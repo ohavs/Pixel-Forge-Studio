@@ -1,1 +1,1 @@
-probe python3${IFS}tools/lab/probe.py${IFS}out/probe 115,105;240,105;365,105;70,220;70,220;175,220;270,310
+probe2 python3${IFS}tools/lab/probe2.py${IFS}out/probe2 110,90;390,140
