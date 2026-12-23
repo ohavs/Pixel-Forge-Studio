@@ -1,0 +1,42 @@
+// Faces that carry a little information. Same passes as the designs, plus parts that are placed from the start.
+const mesh=C=>{const m=C.ms,b=(x,y,r,c)=>{const [u,d]=rad([[c,0,1],[c,1,0]]);return d+`<circle cx="${x}" cy="${y}" r="${r}" fill="${u}"/>`};const [u,d]=lin([m[2],m[3]]);return d+disk(u)+b(-120,-150,250,m[0])+b(140,-60,230,m[1])+b(-90,150,200,m[2])+b(120,190,180,m[1])+b(-20,-10,120,m[0])};
+const burst=C=>{let s='';for(let k=0;k<120;k++){const a=k*3,l=.5+.5*Math.cos((a-35)*RAD*2);s+=`<path d="M0 0L${pt(228,a)}L${pt(228,a+3.2)}Z" fill="#fff" opacity="${F2(.02+.15*l*l)}"/>`}const [u,d]=rad([C.bg,C.bg,C.bg2||mix(C.bg,'#000000',.75)],'r=".52"');return d+disk(u)+s};
+const applied=(C,o={})=>{const [u,d]=lin([[C.m1,0],[C.m1,.5],[C.m2,.5],[C.m2,1]],0,0,1,0);let s=d;for(let i=0;i<12;i++){if((o.skip||[]).includes(i))continue;const l=o.l||34,q=i%3===0;s+=rot(i*30,q&&!o.same?`<rect x="-7.500" y="-200" width="6.400" height="${l}" fill="${u}"/><rect x="1.100" y="-200" width="6.400" height="${l}" fill="${u}"/>`:`<rect x="-3.600" y="-200" width="7.200" height="${l}" fill="${u}"/>`)}return s+ticks(60,207,214,1.3,C.mut)};
+const carbon=C=>{const i=uid();return `<pattern id="${i}" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="${C.bg}"/><rect width="5" height="5" fill="#fff" opacity=".055"/><rect x="5" y="5" width="5" height="5" fill="#fff" opacity=".055"/><rect x="5" width="5" height="5" fill="#000" opacity=".25"/></pattern>`+disk(`url(#${i})`)};
+const grid=C=>{const i=uid();return `<pattern id="${i}" width="15" height="15" patternUnits="userSpaceOnUse"><circle cx="7.500" cy="7.500" r="1.700" fill="${C.tr}" opacity=".55"/></pattern>`+disk(C.bg)+disk(`url(#${i})`)};
+const rim=(C,o={})=>{let s=ticks(60,206,218,2.6,C.mut,i=>i%5)+ticks(12,o.r1b||200,218,4.6,C.ink,i=>i||!o.tri);if(o.num!==0)for(let i=1;i<12;i++){const a=i*30;s+=curve(String(i*5).padStart(2,'0'),188,a,17,C.mut,SKINS.ridge.lab,a>90&&a<270)}return s+(o.tri?poly([[-13,-219],[13,-219],[0,-197]],C.b):'')};
+const bars=C=>{let s='';for(let i=0;i<12;i++)s+=rot(i*30,poly(i%6?[[-8,-218],[8,-218],[6,-184],[-6,-184]]:[[-8,-218],[8,-218],[6,-198],[-6,-198]],C.lume));return s};
+const num=(s,x,y,z,c,f,o={})=>T(s,x,y,z,c,f,{num:1,...o});
+const clock=(K,x,y,z,o={})=>{const seg=K.id==='segment',f=o.w?{...K.S.num,w:o.w}:K.S.num,q=seg?z*.62:z;return dg(()=>g(x,y,X('H:M',0,0,f,q*met(f).h,K.C.ink,{ls:seg?0:-.02,w:o.max})))};
+const ghost=(x,y,z,K)=>num('88:88',x,y,z*.62,K.C.tr,K.S.num);
+const stacked=(K,x,y,z,o={})=>dg(()=>{const f=o.f||K.S.num,lh=o.lh||.76;let c=K.C.ink,d='';if(K.C.g){const [u,e]=lin(K.C.g,0,-z*.95,0,z*.95,'gradientUnits="userSpaceOnUse"');c=u;d=e}const h=z*met(f).h;return g(x,y,d+X('H',0,-z*lh/2,f,h,c,{ls:o.ls??-.03})+X('M',0,z*lh/2,f,h,c,{ls:o.ls??-.03}))});
+const analog=(K,st)=>{const [h,m,s,c]=HANDS[st](K.C),sh=(w,x)=>({t:'hand',w,s:()=>`<g filter="url(#soft)">${x}</g>`});return [sh('H',h),sh('M',m),hand('S',()=>s),bg(()=>c)]};
+const PT=(k,f,x,y,s=1)=>({k,f,x,y,s});
+const info=(sk,n,p,x,pt=[])=>({id:'f-'+n.toLowerCase().replace(/[^a-z0-9]+/g,'-').normalize('NFD'),n,g:'info',sk,dp:p,p:SKINS[sk].pals.map(([a,c])=>[a,c]),x:C=>{const K=kit(sk,C);return x(C,K)},pt});
+const INFO=[
+info('ridge','Basecamp',0,(C,K)=>[bg(()=>disk(C.bg)+rim(C,{tri:1})),clock(K,0,-13,142)],[PT('date','date0',225,132),PT('steps','gauge',225,318)]),
+info('stack','Skyline',0,(C,K)=>[bg(()=>disk(C.bg)),stacked(K,0,0,214)],[PT('battery','arc',371,79),PT('steps','arc',79,371)]),
+info('glass','Dusk',0,(C,K)=>[bg(()=>mesh(C)),clock(K,0,-47,142,{w:500})],[PT('steps','card',225,298)]),
+info('atelier','Réserve',0,(C,K)=>[bg(()=>burst(C)+applied(C,{skip:[3]})),...analog(K,'leaf')],[PT('steps','dial',225,317),PT('date','date3',362,225)]),
+info('bloom','Petals',0,(C,K)=>[bg(()=>g(-78,-52,shape('Cookie9Sided',216,C.a))+g(70,72,shape('Clover4Leaf',226,C.t2||C.b))),dg(()=>g(-78,-50,X('H',0,0,K.S.num,118*met(K.S.num).h,C.on))+g(70,74,X('M',0,0,K.S.num,118*met(K.S.num).h,C.on)))].map((p,i)=>i?p:bg(()=>disk(C.bg)+p.s())),[PT('weather','round',338,112),PT('music','btn',112,342)]),
+info('segment','Quartz 83',0,(C,K)=>[bg(()=>disk(C.cs)+rrect(340,222,20,C.bg,`stroke="${C.ct}" stroke-width="3"`)+curve('WATER RESIST',186,180,18,C.cx,K.S.lab,1,{ls:.14})+curve('LIGHT',204,-90,16,C.ct,K.S.lab,0,{ls:.12})+curve('MODE',204,90,16,C.ct,K.S.lab,0,{ls:.12})+line(-152,-46,152,-46,2.2,C.ink)+line(-152,56,152,56,2.2,C.ink)+ghost(-26,5,128,K)),clock(K,-26,5,128)],[PT('date','date0',225,150),PT('sec','sec',352,239,1.25),PT('heart','mini',160,306),PT('battery','mini',290,306)]),
+info('meridian','Equator',0,(C,K)=>[bg(()=>disk(C.bg)+g(72,-58,circ(70,C.c2||C.b))+ticks(12,196,212,4,C.ink)),...analog(K,'slim')],[PT('date','date0',225,330)]),
+info('velocity','Apex',1,(C,K)=>[bg(()=>carbon(C)),clock(K,0,-29,132,{max:348})],[PT('heart','ring',225,40),PT('heart','dial',225,322)]),
+info('matrix','Dotline',0,(C,K)=>[bg(()=>grid(C)+circ(118,C.bg,'transform="scale(1.45 .52)"')),clock(K,0,0,128)],[PT('weather','pill',225,104),PT('music','btn',225,352)]),
+info('blocks','Daily',0,(C,K)=>[bg(()=>disk(C.bg)),clock(K,0,-79,104)],[PT('date','date0',225,74),PT('steps','card',225,250),PT('heart','round',166,360),PT('weather','round',284,360)]),
+info('ridge','Bearing',1,(C,K)=>[bg(()=>disk(C.bg)+rim(C,{tri:1,num:0,r1b:192})+['3','6','9'].map((t,i)=>num(t,...pt(i===1?158:160,90*(i+1)),62,C.ink,K.S.num)).join('')+num('12',0,-150,62,C.ink,K.S.num)),...analog(K,'lume')],[PT('date','date1',225,300)]),
+info('stack','Tower',3,(C,K)=>{const f={...fn('Big Shoulders',900,"font-variation-settings:'opsz' 72")};return [bg(()=>disk(C.bg)+line(48,-120,48,120,3,C.tr)),stacked(K,-62,0,216,{f,ls:-.01})]},[PT('heart','round',340,172),PT('steps','round',340,278)]),
+info('glass','Tide',1,(C,K)=>[bg(()=>mesh(C)+g(-86,-26,PAN.glass(158,196,C))+g(86,-26,PAN.glass(158,196,C))),dg(()=>{const f=K.S.num,h=112*met(f).h;return g(-86,-26,X('H',0,0,f,h,C.ink,{ls:-.04}))+g(86,-26,X('M',0,0,f,h,C.ink,{ls:-.04}))})],[PT('weather','pill',225,352),PT('date','curve',225,30)]),
+info('atelier','Tricompax',2,(C,K)=>[bg(()=>burst(C)+applied(C,{l:22,same:1})),...analog(K,'dauphine')],[PT('battery','dial',141,233,.86),PT('heart','dial',309,233,.86),PT('steps','dial',225,321,.86)]),
+info('segment','Backlight',1,(C,K)=>[bg(()=>disk(C.cs)+circ(196,C.bg)+ticks(60,204,214,2.4,C.ct,i=>i%5)+ticks(12,201,217,5,C.cx)+ghost(0,1,178,K)),clock(K,0,1,178)],[PT('date','week',225,136),PT('battery','bar',225,317)]),
+info('meridian','Quarter',3,(C,K)=>[bg(()=>disk(C.bg)),hand('M',()=>`<path d="M0 0L0 -${F2(DR)}A${F2(DR)} ${F2(DR)} 0 0 1 ${F2(DR)} 0Z" fill="${C.c2||C.b}"/>`),bg(()=>ticks(60,212,219,1.8,C.mut)),val('h12',v=>num(v,0,0,130,C.ink,K.S.num,{ls:-.04}),{x:-92,y:-70}),...analog(K,'baton')],[PT('battery','gauge',150,320)]),
+info('bloom','Sunny side',4,(C,K)=>[bg(()=>disk(C.bg)+shape('Cookie12Sided',420,C.sf)+['12','3','6','9'].map((n,i)=>num(n,...pt(150,i*90),44,C.ink,K.S.num)).join('')),...analog(K,'bloom')]),
+info('matrix','Halves',1,(C,K)=>[bg(()=>disk(C.bg)),stacked(K,0,0,190,{ls:-.02})],[PT('steps','ring',225,40)]),
+info('stack','Wide load',1,(C,K)=>[bg(()=>disk(C.bg)),stacked(K,0,0,168,{f:fn('Unbounded',900),lh:.84,ls:-.05})],[PT('date','curve',225,30),PT('battery','arc',225,430)]),
+info('velocity','Pit lane',0,(C,K)=>[bg(()=>carbon(C)+ticks(60,204,218,2.6,C.mut,i=>i%5)+bars(C)+num('12',0,-148,82,C.a,K.S.num,{ls:-.04})),...analog(K,'lume')],[PT('battery','dial',134,240),PT('steps','dial',316,240),PT('date','date1',225,338)]),
+info('segment','Night shift',3,(C,K)=>[bg(()=>disk(C.bg)+ghost(0,1,176,K)),clock(K,0,1,176)],[PT('steps','ring',225,40),PT('date','date1',225,132),PT('weather','round',225,336)]),
+info('meridian','Quiet hour',1,(C,K)=>[bg(()=>disk(C.bg)+g(0,112,line(-70,0,70,0,1.4,C.tr))),clock(K,0,-29,132,{w:300})],[PT('battery','ring',225,40),PT('date','date0',225,276),PT('heart','mini',176,364),PT('steps','mini',274,364)]),
+info('glass','Ember',2,(C,K)=>[bg(()=>mesh(C)+ticks(60,206,214,2,'#ffffff66',i=>i%5)+ticks(12,200,214,4,'#ffffff')),...analog(K,'pill')],[PT('steps','gauge',225,330)]),
+info('atelier','Lune',3,(C,K)=>[bg(()=>burst(C)+['XII','I','II','III','IV','V','VI','VII','VIII','IX','X','XI'].map((t,i)=>rot(i*30,num(t,0,-172,34,C.ink,K.S.num))).join('')+ticks(60,204,212,1.3,C.mut)+circ(202,'none',`stroke="${C.mut}" stroke-width=".8"`)),...analog(K,'leaf')],[PT('moon','moon',225,316)])
+];
+INFO.forEach(a=>{a.kind=a.x(a.p[0][1]).some(p=>p.t==='dg')?'d':'h'});

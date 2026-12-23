@@ -1,0 +1,121 @@
+// The editor: the same watch, moved up, with four big tools under it.
+const TOOLS=[['color','צבע','color'],['parts','חלקים','parts'],['motion','תנועה','motion'],['aod','AOD','moon']];
+const SLD={sp:['מהירות',.4,2,.05,v=>'×'+v.toFixed(2)],st:['עוצמה',.2,2,.05,v=>Math.round(v*100)+'%'],bo:['קפיציות',0,1,.05,v=>Math.round(v*100)+'%'],sg:['הפרש בין הספרות',0,.25,.01,v=>Math.round(v*1000)+' ms'],lg:['פיגור השכבות',0,.12,.005,v=>Math.round(v*1000)+' ms']};
+const ORDN=[['seq','ברצף'],['rev','מהסוף'],['rand','מעורב'],['all','יחד']];
+const CURATED=['#ffffff','#ff5a36','#ff9f0a','#ffd21f','#9be15d','#30d158','#2fd6c4','#4aa8ff','#5b6cff','#a78bfa','#ff5c9e','#141414'];
+const ED={on:false,tab:'color',sel:null,mo:'wake',cp:null,
+ get f(){return this.face},get a(){return BY[this.face.d]},get live(){return DECK.live},
+ tools(){return TOOLS.filter(t=>t[0]!=='aod'||APP.tab==='watch')},
+ open(item){this.item=item;this.face=clone(item.face);this.hist=[JSON.stringify(this.face)];this.hi=0;this.on=true;this.tab='color';this.sel=this.cp=null;DECK.locked=true;DECK.lock=true;DECK.draw();document.body.dataset.mode='edit';APP.layout();this.live.set(this.face,item.canvas||WATCH);this.dock();this.pane()},
+ async close(){const changed=this.hi>0||this.hist.length>1&&this.hist[this.hi]!==this.hist[0];MINI.stop();this.sel=null;this.over();if(this.live.asleep)this.live.wake();this.on=false;document.body.dataset.mode='home';DECK.locked=false;DECK.lock=false;APP.layout();if(changed)await APP.keep(this.item,clone(this.face));else DECK.draw()},
+ // every finished change is one undo step
+ commit(){const j=JSON.stringify(this.face);if(j===this.hist[this.hi])return;this.hist.length=this.hi+1;this.hist.push(j);this.hi++;this.btns()},
+ go(d){const n=this.hi+d;if(n<0||n>=this.hist.length)return;this.hi=n;this.face=JSON.parse(this.hist[n]);if(!this.face.parts.some(p=>p.id===this.sel))this.sel=this.sel==='time'?'time':null;NATIVE.tick();this.apply();this.pane(true);this.btns()},
+ btns(){$('e-undo').disabled=this.hi===0;$('e-redo').disabled=this.hi>=this.hist.length-1},
+ apply(){const s=this.live.asleep;this.live.set(this.face,this.item.canvas||WATCH);if(s)this.live.sleep();APP.tint(this.face);this.over()},
+ dock(){const T=this.tools();$('etabs').innerHTML='<i id="etabp"></i>'+T.map(([k,n,i])=>`<button data-tool="${k}" ${press(this.tab===k)}>${ic(i)}${n}</button>`).join('');const i=T.findIndex(t=>t[0]===this.tab);$('etabp').style.width=`calc((100% - 10px)/${T.length})`;$('etabp').style.transform=`translateX(${-100*i}%)`;this.btns()},
+ tool(k){if(k===this.tab)return;const was=this.tab;this.tab=k;this.sel=this.cp=null;NATIVE.tick();[...$('etabs').querySelectorAll('button')].forEach((b,i)=>{const on=b.dataset.tool===k;b.setAttribute('aria-pressed',on);if(on)$('etabp').style.transform=`translateX(${-100*i}%)`});this.over();if(k==='aod')this.live.sleep();else if(was==='aod')this.live.wake();this.pane()},
+ pane(still){MINI.stop();const p=$('pane'),y=p.scrollTop;p.classList.toggle('still',!!still);p.innerHTML=PANES[this.tab](this.face,this.a);[...p.children].forEach((e,i)=>e.style.setProperty('--i',Math.min(i,8)));p.scrollTop=still?y:0;p.querySelectorAll('.rowx').forEach(r=>{const t=r.querySelector('[aria-pressed=true]');if(t)r.scrollLeft+=t.getBoundingClientRect().left+t.offsetWidth/2-innerWidth/2});wireSliders(p,(id,v)=>this.slide(id,v),()=>this.commit());if(this.tab==='motion'&&this.mo!=='tilt')MINI.start(p,this.mo)},
+ slide(id,v){const f=this.face;if(id==='hue'){f.hue=v===0?0:v;this.live.dirty=true;this.live.stop();this.swatches();APP.tint(f)}
+  else if(id[0]==='c'&&id[1]===':'){const c=this.cp,k=id[2];c.v['hsl'.indexOf(k)]=v;f.cc={...f.cc,[c.k]:h3(...c.v)};this.live.dirty=true;this.live.stop();this.swatches();APP.tint(f)}
+  else if(id==='size'){if(this.sel==='time'){const L=flow(f);f.T={x:L.x,y:L.y,z:v*this.z0}}else this.part().s=v;this.live.dirty=true;this.live.stop();this.over();return Math.round(v*100)+'%'}
+  else if(id==='dim'){f.aod.dim=v;this.live.paint(null,0);return Math.round(v*100)+'%'}
+  else if(id==='tilt'){f.tilt=v;this.live.tl.demo=this.live.tl.demo||performance.now();this.live.kick();return Math.round(v*100)+'%'}
+  else{f[this.mo].P[id]=v;clearTimeout(this.rt);this.rt=setTimeout(()=>this.live.replay(this.mo),260);return SLD[id][4](v)}},
+ swatches(){const C=palOf(this.face);$('pane').querySelectorAll('[data-role]').forEach(e=>e.style.background=roleVal(C,e.dataset.role));if(this.cp)$('pane').querySelectorAll('.sl.pick').forEach(e=>pickBg(e,this.cp.v))},
+ part(){return this.face.parts.find(p=>p.id===this.sel)},
+ add(k,form){const p=addIds(this.a,[{k,f:form||FORMS[k][0],s:1,x:225,y:225}])[0];if(!this.a.sk){const q=this.face.parts.find(x=>x.skin);p.skin=q?q.skin:SKINFOR[this.a.id]||'meridian'}if(k==='date'&&p.f==='date0'&&!this.a.sk&&this.face.parts.some(q=>q.f==='date0'))p.f='date1';[p.x,p.y]=autoPlace(this.face,p);this.face.parts.push(p);tidy(this.face);NATIVE.tick('pop');this.sel=p.id;this.live.dirty=true;this.live.stop();this.pop(p.id);this.over();this.commit();this.pane()},
+ pop(id){const e=this.live.cg.querySelector(`[data-p="${id}"]>g`);if(!e)return;const t=e.getAttribute('transform')||'';e.animate([{opacity:0,scale:.3},{opacity:1,scale:1.12,offset:.6},{opacity:1,scale:1}],{duration:460,easing:'cubic-bezier(.2,.9,.3,1)'});e.style.transformBox='fill-box';e.style.transformOrigin='center'},
+ del(id=this.sel){this.face.parts=this.face.parts.filter(p=>p.id!==id);this.sel=null;tidy(this.face);NATIVE.tick('pop');this.live.dirty=true;this.live.stop();this.over();this.commit();this.pane()},
+ pick(id){if(this.sel===id)return;this.sel=id;NATIVE.tick();this.over();this.pane()},
+ over(g=''){const ov=this.live.ov;if(!ov)return;let s=g;if(this.on&&this.tab==='parts'&&this.sel){const p=this.part();if(p){if(p.f==='arc'){const [m]=ARCMID(p),q=pt(206,m);s+=`<circle class="selr" cx="${225+q[0]}" cy="${225+q[1]}" r="17"/>`}else if(RIM(p.f))s+=`<circle class="selr" cx="225" cy="225" r="188"/>`;else{const [w,h]=partBox(p);s+=`<rect class="selr" x="${p.x-w-7}" y="${p.y-h-7}" width="${2*w+14}" height="${2*h+14}" rx="${Math.min(w,h)+7>40?26:h+7}"/>`}}
+  else if(this.sel==='time'){const d=digitBox(this.face);if(d)s+=`<rect class="selr" x="${d[0]-d[2]-8}" y="${d[1]-d[3]-8}" width="${2*d[2]+16}" height="${2*d[3]+16}" rx="26"/>`}}ov.innerHTML=s}
+};
+const roleVal=(C,k)=>{const [q,i]=k.split('.');return i===undefined?C[q]:C[q][i]};
+const pickBg=(e,[h,s,l])=>{const k=e.dataset.sl[2];if(k==='s')e.style.background=`linear-gradient(to left,${h3(h,0,l)},${h3(h,1,l)})`;if(k==='l')e.style.background=`linear-gradient(to left,#000,${h3(h,s,.5)},#fff)`};
+// which part set speaks the language of each design
+const SKINFOR={papercut:'bloom',balloon:'bloom',chrome:'velocity',echo:'bloom',halftone:'matrix',sunset:'stack',tangram:'bloom',slice:'stack',stack3d:'blocks',bits:'matrix',neon:'glass',orb:'glass',dunes:'glass',deco:'atelier',instrument:'atelier',crop:'atelier',thread:'atelier',jump:'atelier',climate:'bloom',wide:'velocity',fold:'stack'};
+
+/* ---------- pictures inside the tiles ---------- */
+const partPic=(f,p,C)=>{const a=BY[f.d],q={...p,x:0,y:0,s:1};let vb;if(p.f==='arc'){q.x=371;q.y=79;vb='215 -8 240 192'}else if(RIM(p.f))vb='-15 -15 480 480';else{const [w,h]=partBox(q),W=Math.max(w+8,h*1.3,54),H=Math.max(W/1.25,h+6);vb=`${-W} ${-H} ${2*W} ${2*H}`}setCanvas(WATCH);return `<svg viewBox="${vb}" direction="ltr" aria-hidden="true"><defs>${SOFT}</defs>${partSVG(f,q,C)}</svg>`};
+const underOf=(f,C)=>{const a=BY[f.d],c=a.id==='dunes'?C.bg:(UNDER[a.id]||(x=>x.ms?x.ms[2]:x.bg))(C);return isHex(c)?c:'#111113'};
+const PANES={
+ color(f,a){const C=palOf(f),rot=a.id!=='chrome',cp=ED.cp;
+  return `<div class="g4 ${ED.item.shape&&ED.item.shape!=='round'?'sq':''}">${a.p.map((q,i)=>`<button class="tile look" data-pal="${i}" ${press(f.pal===i&&!f.hue&&!Object.keys(f.cc).length)} style="padding:8px" aria-label="${q[0]}"><img src="${posterOf(a.id,i)}" alt=""></button>`).join('')}</div>
+  ${rot?`<h2>כל הצבעים יחד</h2>${slider('hue',['גוון',-180,180,2,v=>''],f.hue||0,'hue pick')}`:''}
+  <h2>צבעים בודדים<span class="grow"></span>${f.hue||Object.keys(f.cc).length?'<button data-reset="color">איפוס</button>':''}</h2><div class="sws">${rolesOf(a).map(([k,n])=>`<label><button class="sw" data-role="${k}" ${press(cp&&cp.k===k)} style="background:${roleVal(C,k)}" aria-label="${n}"></button>${n}</label>`).join('')}</div>
+  ${cp?`<div id="cpick" style="margin-top:18px">${slider('c:h',['גוון',0,359,1,()=>''],Math.round(cp.v[0]),'hue pick')}${slider('c:s',['עוצמת צבע',0,1,.01,()=>''],cp.v[1],'sat pick')}${slider('c:l',['בהירות',0,1,.01,()=>''],cp.v[2],'lum pick')}</div>`:''}`},
+ parts(f,a){const C=palOf(f),U=underOf(f,C),p=ED.part(),tile=(q,at,on,n)=>`<button class="tile" ${at} ${press(on)} style="background:${U};color:${lumOf(U)>140?'#141414':'#fff'}"><div class="pv">${partPic(f,q,C)}</div>${n}</button>`;
+  if(ED.sel==='time'){const L=flow(f);ED.z0=ED.z0||L.z;return `<div class="phead"><b>השעה</b>${f.T?`<button class="ib" data-reset="time" aria-label="איפוס המיקום">${ic('reset')}</button>`:''}<button class="ib" data-done="1" aria-label="סיום">${ic('check')}</button></div>${slider('size',['גודל',.4,1.3,.02,v=>Math.round(v*100)+'%'],Math.min(1.3,L.z/ED.z0))}<p class="hint">גרירה על השעון מזיזה את הספרות. הן נצמדות לאמצע.</p>`}
+  if(p){const forms=FORMS[p.k],D=DATA[p.k];return `<div class="phead"><b>${D.he}</b><button class="ib danger" data-del="1" aria-label="הסרה">${ic('trash')}</button><button class="ib" data-done="1" aria-label="סיום">${ic('check')}</button></div>
+   ${forms.length>1?`<div class="rowx">${forms.map(x=>tile({...p,f:x},`data-form="${x}"`,p.f===x,FORMN[x])).join('')}</div>`:''}
+   <h2>סגנון</h2><div class="rowx">${Object.entries(SKINS).map(([k,s])=>tile({...p,skin:k},`data-skin="${k}"`,(p.skin||'meridian')===k,s.he)).join('')}</div>
+   <h2>צבע</h2><div class="sws"><button class="sw" data-col="auto" ${press(!p.col||p.col==='auto')} style="background:conic-gradient(${[C.a,C.b,C.ink,C.a].filter(isHex).join(',')})" aria-label="לפי השעון"></button>${[...new Set([C.a,C.b,C.c,C.ink].filter(isHex).concat(CURATED))].slice(0,14).map(c=>`<button class="sw" data-col="${c}" ${press(p.col===c)} style="background:${c}" aria-label="צבע ${c}"></button>`).join('')}</div>
+   ${RIM(p.f)?'':`<h2>גודל</h2>${slider('size',['גודל',.6,1.4,.02,v=>Math.round(v*100)+'%'],p.s)}`}`}
+  const sk=f.parts.find(q=>q.skin)?.skin||a.sk||SKINFOR[a.id]||'meridian';
+  return (f.parts.length?`<p class="hint">לחיצה על חלק בשעון פותחת את העיצוב שלו. גרירה מזיזה, והוא נצמד למקום. גרירה החוצה מסירה.</p>`:'')+PARTS.map(([n,l],i)=>`<h2${i||f.parts.length?'':' style="margin-top:0"'}>${n}</h2><div class="g3">${l.map(k=>tile({k,f:FORMS[k][0]==='date0'?'date1':FORMS[k][0],skin:sk,col:'auto',s:1},`data-add="${k}"`,false,DATA[k].he)).join('')}</div>`).join('')},
+ motion(f,a){const m=ED.mo,seg=`<div class="seg">${[['wake','התעוררות'],['tap','נגיעה'],['tilt','הטיה']].map(([k,n])=>`<button data-mo="${k}" ${press(m===k)}>${n}</button>`).join('')}</div>`;
+  if(m==='tilt')return seg+`${slider('tilt',['עומק בהטיית היד',0,1,.05,v=>Math.round(v*100)+'%'],f.tilt)}<p class="hint">הספרות זזות מעט עם תנועת היד, וכל שכבה בעומק אחר.</p>`;
+  const M=f[m],L=MOTION.list(m==='wake'?MOTION.WAKE:MOTION.TAP,a),e=L.find(x=>x.id===M.id)||L[0];
+  return seg+`<div class="g3">${L.map(x=>`<button class="tile fx" data-fx="${x.id}" ${press(M.id===x.id)}><div class="pv"></div>${x.sig?'ייחודי':x.n}</button>`).join('')}</div>
+  <h2>${e.sig?e.n:e.n}<span class="grow"></span><button data-play="1">הפעלה</button></h2>${['sp','st','bo','sg','lg'].filter(k=>e.u.includes(k)).map(k=>slider(k,SLD[k],M.P[k])).join('')}
+  ${e.u.includes('or')?`<div class="seg">${ORDN.map(([k,n])=>`<button data-or="${k}" ${press(M.P.or===k)}>${n}</button>`).join('')}</div>`:''}`},
+ aod(f){const L=[['same','כרגיל'],['black','רקע שחור'],['red','אדום לילה']],C=palOf(f);return `<div class="g3">${L.map(([k,n])=>`<button class="tile" data-look="${k}" ${press(f.aod.look===k)}>${faceSVG(f,{C:aodOf({...f,aod:{...f.aod,look:k}},C),parts:f.aod.parts,canvas:WATCH})}${n}</button>`).join('')}</div><div style="height:16px"></div>
+  ${slider('dim',['עמעום',0,.7,.05,v=>Math.round(v*100)+'%'],f.aod.dim)}
+  <button class="tog" data-aodp="1" ${press(f.aod.parts)}><span>חלקים גם ב־AOD<small>תאריך, סוללה וכל מה שהוספת</small></span><i></i></button><p class="hint">רקע שחור חוסך הכי הרבה סוללה. לחיצה על השעון מעירה אותו.</p>`}
+};
+$('pane').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,f=ED.face,L=ED.live;
+ const redo=()=>{L.dirty=true;L.stop();ED.over();ED.commit();ED.pane(true)};
+ if(d.pal!==undefined){f.pal=+d.pal;f.cc={};f.hue=0;ED.cp=null;NATIVE.tick();ED.apply();L.run('wake');ED.commit();ED.pane(true)}
+ else if(d.role){if(ED.cp&&ED.cp.k===d.role)ED.cp=null;else ED.cp={k:d.role,v:h2(roleVal(palOf(f),d.role))};NATIVE.tick();ED.pane(true);if(ED.cp){ED.swatches();$('cpick').scrollIntoView({behavior:'smooth',block:'nearest'})}}
+ else if(d.reset==='color'){f.cc={};f.hue=0;ED.cp=null;ED.apply();ED.commit();ED.pane(true)}
+ else if(d.reset==='time'){f.T=null;redo()}
+ else if(d.add)ED.add(d.add)
+ else if(d.done){ED.sel=null;ED.over();ED.pane()}
+ else if(d.del)ED.del()
+ else if(d.form){const p=ED.part(),was=RIM(p.f);p.f=d.form;if(RIM(p.f)!==was)[p.x,p.y]=autoPlace(f,p);else tidy(f);NATIVE.tick();redo()}
+ else if(d.skin){const p=ED.part(),old=p.skin;p.skin=d.skin;NATIVE.tick();redo()}
+ else if(d.col){ED.part().col=d.col;NATIVE.tick();redo()}
+ else if(d.mo){ED.mo=d.mo;NATIVE.tick();ED.pane();if(d.mo==='tilt'){L.tl.demo=performance.now();L.kick()}}
+ else if(d.fx){f[ED.mo]={id:d.fx,P:{...f[ED.mo].P}};NATIVE.tick();ED.commit();ED.pane(true);L.replay(ED.mo)}
+ else if(d.or){f[ED.mo].P.or=d.or;ED.commit();ED.pane(true);L.replay(ED.mo)}
+ else if(d.play)L.replay(ED.mo)
+ else if(d.look){f.aod.look=d.look;NATIVE.tick();ED.commit();L.sleep();ED.pane(true)}
+ else if(d.aodp){f.aod.parts=!f.aod.parts;ED.commit();L.sleep();ED.pane(true)}};
+$('etabs').onclick=e=>{const b=e.target.closest('button');b&&ED.tool(b.dataset.tool)};
+
+/* ---------- small looping previews of the motions ---------- */
+const MINI={list:[],start(root,w){const f=ED.face,a=BY[f.d],h=kindOf(a);this.w=w;this.list=[...root.querySelectorAll('.fx')].map((b,i)=>{const id=b.dataset.fx,pv=b.querySelector('.pv');pv.innerHTML='<svg viewBox="0 0 450 450" direction="ltr"><g></g></svg>';return {id,pv,g:pv.querySelector('g'),E:MOTION.get(w==='wake'?MOTION.WAKE:MOTION.TAP,a,id),t0:performance.now()+i*170,on:true,sig:id==='sig'}});this.h=h;
+  this.io=new IntersectionObserver(es=>es.forEach(e=>{const m=this.list.find(x=>x.pv===e.target);if(m)m.on=e.isIntersecting}),{root});this.list.forEach(m=>{this.io.observe(m.pv);this.draw(m,null)});this.f=f;this.last=0;this.run()},
+ stop(){cancelAnimationFrame(this.raf);this.io&&this.io.disconnect();this.list=[]},
+ draw(m,t){const f=this.f||ED.face,P=f[this.w]?f[this.w].P:MOTION.base,q=t===null?{}:m.E.b(t,P,m.H||{i:1,cx:60,cy:-60,x:60,y:-60});let k=null;if(t===null){m.CE={};q.at=(i,x,y)=>{m.CE[i]=m.CE[i]||[x,y]}}q.m=q.m||(()=>null);
+  const old=[AH,AM,AS],st=document.body;Q=q;let s;setCanvas(WATCH);if(m.sig){const C=palOf(f);s=`<defs>${SOFT}<clipPath id="mc"><circle cx="225" cy="225" r="222"/></clipPath></defs><g clip-path="url(#mc)">${bodySVG(f,C)}</g>`}
+  else if(this.h==='h'){const ov=q.over?MOTION.overlay(q.over,{ink:'#fff'},1):'';if(q.ang){AH+=q.ang.h||0;AM+=q.ang.m||0}s=`<g transform="translate(225 225)">${circ(205,'none','stroke="#ffffff30" stroke-width="7"')}${rot(AH,line(0,0,0,-105,24,'#fff','stroke-linecap="round"'))}${rot(AM,line(0,0,0,-165,15,'#fff','stroke-linecap="round"'))}${ov?clipT('<circle r="205"/>',ov):''}</g>`}
+  else if(this.h==='w')s=`<g transform="translate(225 225)">${[0,1,2].map(i=>dgw(i,0,(i-1)*120,90,()=>rrect([300,220,270][i],84,30,i%2?'#8e8e93':'#fff').replace('<rect','<rect transform="translate(0 '+(i-1)*120+')"'))).join('')}</g>`;
+  else s=`<g transform="translate(225 225)">${both(fn('Outfit',800),150,26,'#fff')}</g>`;
+  Q=null;[AH,AM,AS]=old;if(t===null&&m.CE&&m.CE[1])m.H={i:1,cx:m.CE[1][0],cy:m.CE[1][1],x:m.CE[1][0],y:m.CE[1][1]};m.g.innerHTML=s;setCanvas(DECK.live.cv||WATCH)},
+ run(){this.raf=requestAnimationFrame(()=>this.run());const n=performance.now();if(n-this.last<30)return;this.last=n;for(const m of this.list){if(!m.on||!m.E)continue;const P=this.f[this.w].P,D=m.E.d(P)/P.sp,t=((n-m.t0)/1000)%(D+1.1);if(t<0)continue;if(t<D){this.draw(m,t*P.sp);m.r=0}else if(!m.r){m.r=1;this.draw(m,null)}}}};
+
+/* ---------- dragging with magnets ---------- */
+const MAG={t:11,
+ snap(f,p,x,y){const o=f.parts.filter(q=>q.id!==p.id&&!RIM(q.f)),W=CANVAS.w,H=CANVAS.h,cx=W/2,cy=H/2;let g='',best=null;
+  const pts=[...SPOTS,...TRIO[2].map(q=>[225+q[0],q[1]]),...TRIO[3].map(q=>[225+q[0],q[1]]),...o.flatMap(q=>[[W-q.x,q.y],[q.x,H-q.y],[W-q.x,H-q.y]])];
+  if(CANVAS.round)for(const s of pts){const d=Math.hypot(s[0]-x,s[1]-y);if(d<this.t&&(!best||d<best.d))best={d,s}}
+  if(best){[x,y]=best.s;const r=Math.hypot(x-cx,y-cy);g=r>8?`<circle class="gdc" cx="${cx}" cy="${cy}" r="${F2(r)}"/>`:''}
+  else{const X1=[cx,...o.flatMap(q=>[q.x,W-q.x])],Y1=[cy,...o.flatMap(q=>[q.y,H-q.y])],n=(l,v)=>l.reduce((b,c)=>Math.abs(c-v)<Math.abs(b-v)?c:b);const a=n(X1,x),b=n(Y1,y);if(Math.abs(a-x)<this.t*.8)x=a;if(Math.abs(b-y)<this.t*.8)y=b}
+  const vx=[cx,...o.map(q=>q.x)].some(v=>Math.abs(v-x)<.6),vy=[cy,...o.map(q=>q.y)].some(v=>Math.abs(v-y)<.6);if(vx)g+=`<path class="gd" d="M${F2(x)} 12V${H-12}"/>`;if(vy)g+=`<path class="gd" d="M12 ${F2(y)}H${W-12}"/>`;
+  return {x,y,g,key:(best?'p'+best.s.map(v=>v|0):'')+(vx?'x'+(x|0):'')+(vy?'y'+(y|0):'')}}};
+(()=>{const e=$('deck');let d=null;
+ const pos=ev=>ED.live.point(ev);
+ const hitPart=(x,y)=>{const f=ED.face;let b=null;for(const p of f.parts){let q;if(p.f==='ring'||p.f==='curve')q=Math.abs(Math.hypot(x-225,y-225)-205)<20&&(p.f==='ring'||y<70)?6:99;else if(p.f==='arc'){const [m]=ARCMID(p),a=(Math.atan2(x-225,225-y)/RAD+360)%360,da=Math.abs((a-m+540)%360-180);q=Math.abs(Math.hypot(x-225,y-225)-205)<26&&da<34?4:99}else{const [w,h]=partBox(p),dx=Math.max(0,Math.abs(x-p.x)-w),dy=Math.max(0,Math.abs(y-p.y)-h);q=Math.hypot(dx,dy)<16?Math.hypot(dx,dy)+Math.hypot(x-p.x,y-p.y)*.01:99}if(q<99&&(!b||q<b.q))b={q,p}}return b&&b.p};
+ e.addEventListener('pointerdown',ev=>{if(!ED.on||d)return;const [x,y]=pos(ev);d={id:ev.pointerId,x,y,cx:ev.clientX,cy:ev.clientY,mv:false,key:''};e.setPointerCapture(ev.pointerId);
+  if(ED.tab==='parts'&&!ED.live.asleep){const p=hitPart(x,y);if(p){d.p=p;d.ox=p.x;d.oy=p.y}else{const b=digitBox(ED.face);if(b&&!SCENE[ED.face.d]&&Math.abs(x-b[0])<b[2]+8&&Math.abs(y-b[1])<b[3]+8){d.time=true;d.L=flow(ED.face);if(isInfo(ED.a)&&!ED.face.T){const q=ext(ED.a);d.L={x:225+q.cx,y:225+q.cy,z:1}}}}}});
+ e.addEventListener('pointermove',ev=>{if(!d||ev.pointerId!==d.id)return;const [x,y]=pos(ev);if(!d.mv&&Math.hypot(ev.clientX-d.cx,ev.clientY-d.cy)<6)return;const L=ED.live,f=ED.face;if(!d.mv){d.mv=true;if(L.anim)L.stop();if(d.p&&ED.sel!==d.p.id){ED.sel=d.p.id;ED.pane()}if(d.time&&ED.sel!=='time'){ED.sel='time';ED.z0=0;ED.pane()}}
+  if(d.p){const p=d.p;let s;if(RIM(p.f)){if(p.f==='arc'){const a=Math.atan2(x-225,225-y)/RAD,k=Math.round(a/15)*15,q=pt(206,k);s={x:225+q[0],y:225+q[1],g:'',key:'a'+k}}else return}else{s=MAG.snap(f,p,d.ox+x-d.x,d.oy+y-d.y);if(!CANVAS.round){const [w,h]=partBox(p);d.out=s.x<-6||s.y<-6||s.x>CANVAS.w+6||s.y>CANVAS.h+6}else d.out=Math.hypot(s.x-225,s.y-225)>232;f.free=true}
+   if(s.key&&s.key!==d.key)NATIVE.tick();d.key=s.key;p.x=s.x;p.y=s.y;L.dirty=true;L.paint(null);const n=L.cg.querySelector(`[data-p="${p.id}"]`);if(n&&d.out)n.style.opacity=.35;ED.over(s.g)}
+  else if(d.time){let X1=d.L.x+x-d.x,Y1=d.L.y+y-d.y,g='',k='';const mx=CANVAS.w/2,my=CANVAS.h/2;if(Math.abs(X1-mx)<9){X1=mx;k+='x';g+=`<path class="gd" d="M${mx} 12V${CANVAS.h-12}"/>`}if(Math.abs(Y1-my)<9){Y1=my;k+='y';g+=`<path class="gd" d="M12 ${my}H${CANVAS.w-12}"/>`}if(k&&k!==d.key)NATIVE.tick();d.key=k;f.T={x:X1,y:Y1,z:d.L.z};L.paint(null);ED.over(g)}
+  else if(!L.asleep&&f.tilt){L.tl.demo=0;L.tl.gx=Math.max(-1,Math.min(1,(x-d.x)/150));L.tl.gy=Math.max(-1,Math.min(1,(y-d.y)/150));L.kick()}});
+ const up=ev=>{if(!d||ev.pointerId!==d.id)return;const q=d;d=null;const L=ED.live;if(q.mv){L.tl.gx=L.tl.gy=0;L.kick();if(q.p&&q.out){ED.del(q.p.id);return}if(q.p||q.time){ED.over();ED.commit();if(q.time)ED.pane(true)}return}
+  if(ev.type==='pointercancel')return;if(ED.tab==='parts'){if(q.p)ED.pick(q.p.id);else if(q.time){ED.z0=0;ED.pick('time')}else if(ED.sel){ED.sel=null;ED.over();ED.pane()}else L.tapAt(ev);return}
+  if(L.asleep){L.wake();if(ED.tab==='aod')setTimeout(()=>ED.on&&ED.tab==='aod'&&L.sleep(),2600)}else L.tapAt(ev)};
+ e.addEventListener('pointerup',up);e.addEventListener('pointercancel',up)})();

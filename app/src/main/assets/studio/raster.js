@@ -1,0 +1,14 @@
+// SVG to bitmap. A picture cannot see the page's fonts, so the ones it uses travel inside it.
+const RASTER=(()=>{
+const files={};let faces=null;
+const b64=async u=>files[u]||(files[u]=fetch(u).then(r=>r.arrayBuffer()).then(b=>{const a=new Uint8Array(b);let s='';for(let i=0;i<a.length;i+=32768)s+=String.fromCharCode.apply(null,a.subarray(i,i+32768));return btoa(s)}));
+const load=async()=>faces||(faces=(await(await fetch('fonts.css')).text()).match(/@font-face\s*{[^}]+}/g).map(t=>({t,n:(t.match(/font-family:\s*'?([^';]+)'?/)||[])[1].trim(),w:+(t.match(/font-weight:\s*(\d+)/)||[0,0])[1],u:t.match(/url\(([^)]+)\)/)[1],he:/U\+0590/.test(t)})));
+const css=async svg=>{const all=await load(),he=/[\u0590-\u05ff]/.test(svg),pairs=new Set();
+ for(const m of svg.matchAll(/font-family[:=]["']?([^;"]+)/g))for(const n of m[1].split(','))pairs.add(n.replace(/['"&;]|quot/g,'').trim());
+ const use=all.filter(f=>pairs.has(f.n)&&(f.n!=='Rubik'||he||/font-family="Rubik|font-family:'Rubik/.test(svg))&&(!f.he||he));
+ return (await Promise.all(use.map(async f=>f.t.replace(/url\([^)]+\)/,`url(data:font/woff2;base64,${await b64(f.u)})`)))).join('')};
+// svg: markup of one <svg>; w,h: pixels
+const canvas=async(svg,w,h,o={})=>{const st=await css(svg);let s=svg.replace(/^<svg/,`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"`);const i=s.indexOf('>')+1;s=s.slice(0,i)+`<style>${st}</style>`+s.slice(i);
+ const img=new Image();const u=URL.createObjectURL(new Blob([s],{type:'image/svg+xml'}));try{img.src=u;await img.decode();const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:!!o.read});x.drawImage(img,0,0,w,h);return c}finally{URL.revokeObjectURL(u)}};
+return {canvas,css};
+})();
