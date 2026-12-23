@@ -10,19 +10,21 @@ def run(*a, **k): return subprocess.run(a, capture_output=True, text=True, timeo
 def console(*a): return run('adb', 'emu', *a).stdout
 
 def read(png):
-    """Lines of text with their middle: [(text, x, y)]"""
-    run('ffmpeg', '-loglevel', 'error', '-y', '-i', png, '-vf', 'scale=1816:-1:flags=lanczos,format=gray,negate', png + '.big.png')
-    tsv = run('tesseract', png + '.big.png', '-', '--psm', '11', '-l', 'eng', 'tsv').stdout
-    lines = {}
-    for r in csv.DictReader(io.StringIO(tsv), delimiter='\t', quoting=csv.QUOTE_NONE):
-        if (r.get('text') or '').strip() and float(r['conf']) > 25:
-            lines.setdefault((r['block_num'], r['par_num'], r['line_num']), []).append(r)
+    """Lines of text with their middle: [(text, x, y)]. Read twice, for light words on dark and dark words on light."""
     res = []
-    for ws in lines.values():
-        l = min(int(w['left']) for w in ws); t = min(int(w['top']) for w in ws)
-        rr = max(int(w['left']) + int(w['width']) for w in ws); b = max(int(w['top']) + int(w['height']) for w in ws)
-        res.append((' '.join(w['text'] for w in ws), (l + rr) // 8, (t + b) // 8))
-    return sorted(res, key=lambda x: x[2])
+    for k, neg in enumerate((',negate', '')):
+        big = f'{png}.{k}.big.png'
+        run('ffmpeg', '-loglevel', 'error', '-y', '-i', png, '-vf', 'scale=1816:-1:flags=lanczos,format=gray' + neg, big)
+        lines = {}
+        for r in csv.DictReader(io.StringIO(run('tesseract', big, '-', '--psm', '11', '-l', 'eng', 'tsv').stdout), delimiter='\t', quoting=csv.QUOTE_NONE):
+            if (r.get('text') or '').strip() and float(r['conf']) > 25:
+                lines.setdefault((r['block_num'], r['par_num'], r['line_num']), []).append(r)
+        for ws in lines.values():
+            l = min(int(w['left']) for w in ws); t = min(int(w['top']) for w in ws)
+            rr = max(int(w['left']) + int(w['width']) for w in ws); b = max(int(w['top']) + int(w['height']) for w in ws)
+            x, y = (l + rr) // 8, (t + b) // 8
+            if not any(abs(y - q[2]) < 12 and abs(x - q[1]) < 40 for q in res): res.append((' '.join(w['text'] for w in ws), x, y))
+    return sorted(res, key=lambda q: q[2])
 
 def look(name):
     global n
