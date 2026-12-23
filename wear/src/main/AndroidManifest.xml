@@ -6,7 +6,7 @@
     <uses-feature android:name="android.hardware.type.watch" />
 
     <application
-        android:label="Orbit Studio"
+        android:label="Rega"
         android:icon="@mipmap/ic_launcher"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.DeviceDefault">

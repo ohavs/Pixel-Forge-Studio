@@ -128,3 +128,4 @@ h2{font-size:17px;font-weight:700;margin:26px 2px 12px;display:flex;align-items:
 .intro .home-ui{opacity:0}.intro #top,.intro #secs{transform:translateY(-34px)}.intro #info,.intro #dock{transform:translateY(60px)}
 .wm{font:600 24px/1.1 Outfit,Rubik;letter-spacing:-.045em;direction:ltr;display:block;text-align:right}
 [data-tab=widget] .sec{visibility:hidden}
+[data-mode=edit] #phone{opacity:0}#phone{transition:opacity .35s}.g4.sq .look img{border-radius:22%}

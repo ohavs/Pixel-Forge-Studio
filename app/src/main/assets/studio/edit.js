@@ -5,7 +5,7 @@ const ORDN=[['seq','ברצף'],['rev','מהסוף'],['rand','מעורב'],['all'
 const CURATED=['#ffffff','#ff5a36','#ff9f0a','#ffd21f','#9be15d','#30d158','#2fd6c4','#4aa8ff','#5b6cff','#a78bfa','#ff5c9e','#141414'];
 const ED={on:false,tab:'color',sel:null,mo:'wake',cp:null,
  get f(){return this.face},get a(){return BY[this.face.d]},get live(){return DECK.live},
- tools(){return TOOLS.filter(t=>t[0]!=='aod'||APP.tab==='watch')},
+ tools(){return APP.tab==='watch'?TOOLS:TOOLS.slice(0,2)},
  open(item){this.item=item;this.face=clone(item.face);this.hist=[JSON.stringify(this.face)];this.hi=0;this.on=true;this.tab='color';this.sel=this.cp=null;DECK.locked=true;DECK.lock=true;DECK.draw();document.body.dataset.mode='edit';APP.layout();this.live.set(this.face,item.canvas||WATCH);this.dock();this.pane()},
  async close(){const changed=this.hi>0||this.hist.length>1&&this.hist[this.hi]!==this.hist[0];MINI.stop();this.sel=null;this.over();if(this.live.asleep)this.live.wake();this.on=false;document.body.dataset.mode='home';DECK.locked=false;DECK.lock=false;APP.layout();if(changed)await APP.keep(this.item,clone(this.face));else DECK.draw()},
  // every finished change is one undo step
@@ -43,7 +43,7 @@ const underOf=(f,C)=>{const a=BY[f.d],c=a.id==='dunes'?C.bg:(UNDER[a.id]||(x=>x.
 const partList=()=>APP.tab==='watch'?PARTS:PARTS.map(([n,l])=>[n,l.filter(k=>PHONE.includes(k))]).filter(x=>x[1].length);
 const PANES={
  color(f,a){const C=palOf(f),rot=a.id!=='chrome',cp=ED.cp;
-  return `<div class="g4 ${ED.item.shape&&ED.item.shape!=='round'?'sq':''}">${a.p.map((q,i)=>`<button class="tile look" data-pal="${i}" ${press(f.pal===i&&!f.hue&&!Object.keys(f.cc).length)} style="padding:8px" aria-label="${q[0]}"><img src="${posterOf(a.id,i)}" alt=""></button>`).join('')}</div>
+  return `<div class="g4 ${ED.item.shape&&ED.item.shape!=='round'?'sq':''}">${a.p.map((q,i)=>`<button class="tile look" data-pal="${i}" ${press(f.pal===i&&!f.hue&&!Object.keys(f.cc).length)} style="padding:8px" aria-label="${q[0]}"><img src="${posterOf(a.id,i,ED.item.shape&&ED.item.shape!=='round'?'square':'round')}" alt=""></button>`).join('')}</div>
   ${rot?`<h2>כל הצבעים יחד</h2>${slider('hue',['גוון',-180,180,2,v=>''],f.hue||0,'hue pick')}`:''}
   <h2>צבעים בודדים<span class="grow"></span>${f.hue||Object.keys(f.cc).length?'<button data-reset="color">איפוס</button>':''}</h2><div class="sws">${rolesOf(a).map(([k,n])=>`<label><button class="sw" data-role="${k}" ${press(cp&&cp.k===k)} style="background:${roleVal(C,k)}" aria-label="${n}"></button>${n}</label>`).join('')}</div>
   ${cp?`<div id="cpick" style="margin-top:18px">${slider('c:h',['גוון',0,359,1,()=>''],Math.round(cp.v[0]),'hue pick')}${slider('c:s',['עוצמת צבע',0,1,.01,()=>''],cp.v[1],'sat pick')}${slider('c:l',['בהירות',0,1,.01,()=>''],cp.v[2],'lum pick')}</div>`:''}`},

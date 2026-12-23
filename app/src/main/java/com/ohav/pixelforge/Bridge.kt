@@ -95,6 +95,11 @@ class Bridge(private val a: MainActivity) {
             event("stage", .25)
             JSONObject().put("msg", WatchLink.push(a, face))
         }
+        "build" -> { // lab only: everything "push" does except the trip to the watch
+            check(BuildConfig.DEBUG)
+            val face = withContext(Dispatchers.Default) { FaceBuilder.build(a, q.getString("xml"), inbox()) }
+            JSONObject().put("bytes", face.apk.length()).put("token", face.token.length)
+        }
         "weather" -> JSONObject().put("ok", Weather.locate(a) || a.request(Manifest.permission.ACCESS_COARSE_LOCATION) && Weather.locate(a))
         "pin" -> {
             withContext(Dispatchers.IO) { Widgets.save(a, q.getString("key"), q.getJSONObject("tree"), inbox()) }

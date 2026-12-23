@@ -55,12 +55,19 @@ android {
             signingConfig = signingConfigs.getByName("release")
         }
         debug {
+            isDebuggable = true
             signingConfig = signingConfigs.getByName("release")
         }
     }
 
     // Pages and fonts of the studio are read straight from the package; dev pages stay out of it.
     androidResources { noCompress += listOf("ttf", "woff2"); ignoreAssetsPatterns += listOf("dev.html") }
+
+    testOptions.unitTests.isIncludeAndroidResources = true
+    testOptions.unitTests.all {
+        it.systemProperty("robolectric.graphicsMode", "NATIVE")
+        listOf("widgetIn", "widgetOut").forEach { k -> it.systemProperty(k, System.getenv(k) ?: "") }
+    }
 
     lint {
         checkReleaseBuilds = false
@@ -83,6 +90,8 @@ kotlin {
 tasks.named("preBuild") { dependsOn(prepareTemplate) }
 
 dependencies {
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.14.1")
     implementation("androidx.activity:activity-ktx:1.11.0")
     implementation("androidx.core:core-ktx:1.17.0")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.9.4")

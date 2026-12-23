@@ -39,14 +39,16 @@ class Scene(private val context: Context, private val dir: File, private val tre
         val out = Bitmap.createBitmap((w * scale).roundToInt(), (h * scale).roundToInt(), Bitmap.Config.ARGB_8888)
         val c = Canvas(out)
         c.scale(scale, scale)
-        val clip = Path().apply { if (tree.optBoolean("round")) addOval(0f, 0f, w.toFloat(), h.toFloat(), Path.Direction.CW) else tree.optInt("r", 60).toFloat().let { addRoundRect(0f, 0f, w.toFloat(), h.toFloat(), it, it, Path.Direction.CW) } }
-        // Painted square, then trimmed with a soft edge: clipPath alone would leave a jagged rim.
         c.drawColor(color(tree.getString("back")))
         each(tree.getJSONArray("nodes")) { node(c, it) }
-        paint.reset(); paint.isAntiAlias = true; paint.blendMode = BlendMode.DST_IN; paint.color = Color.BLACK
-        val mask = Bitmap.createBitmap(out.width, out.height, Bitmap.Config.ALPHA_8)
-        Canvas(mask).apply { scale(scale, scale); drawPath(clip, Paint(Paint.ANTI_ALIAS_FLAG)) }
-        c.setMatrix(null); c.drawBitmap(mask, 0f, 0f, paint)
+        // Painted square, then everything outside the shape is wiped with a soft edge (clipPath would leave a jagged rim).
+        fill("#000000")
+        paint.blendMode = BlendMode.DST_OUT
+        c.drawPath(Path().apply {
+            val r = tree.optInt("r", 60).toFloat()
+            if (tree.optBoolean("round")) addOval(0f, 0f, w.toFloat(), h.toFloat(), Path.Direction.CW) else addRoundRect(0f, 0f, w.toFloat(), h.toFloat(), r, r, Path.Direction.CW)
+            fillType = Path.FillType.INVERSE_WINDING
+        }, paint)
         return out
     }
 
