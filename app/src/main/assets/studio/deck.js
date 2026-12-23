@@ -17,9 +17,11 @@ class Deck{
    if(Math.abs(this.v)<.012&&Math.abs(this.pos-this.to)<.0012){this.pos=this.to;this.v=0;this.draw();this.settle();return}}
   this.draw();if(!this.held)this.go()}
  go(){if(!this.raf){this.raf=requestAnimationFrame(this.tick)}}
- aim(i,v){this.to=Math.max(0,Math.min(this.items.length-1,i));if(v!==undefined)this.v=v;this.ft=performance.now();if(this.to!==Math.round(this.pos)||this.pos!==this.to)this.unlive();this.go()}
+ // a button pressed while the deck is still moving means the design it is moving to
+ land(){const i=this.fl??this.to;this.fl=undefined;this.to=this.pos=i;this.v=0;this.draw();return this.items[i]}
+ aim(i,v){this.fl=undefined;this.to=Math.max(0,Math.min(this.items.length-1,i));if(v!==undefined)this.v=v;this.ft=performance.now();if(this.to!==Math.round(this.pos)||this.pos!==this.to)this.unlive();this.go()}
  // far jumps start two steps away, so the deck arrives instead of rushing past everything
- fly(i){const d=i-this.pos;if(Math.abs(d)>3){this.unlive();this.el.animate([{opacity:1},{opacity:0}],{duration:130,fill:'forwards'}).onfinish=a=>{a.target.cancel();this.pos=i-Math.sign(d)*2;this.v=0;this.draw();this.el.animate([{opacity:0},{opacity:1}],{duration:220});this.aim(i,Math.sign(d)*5)}}else this.aim(i)}
+ fly(i){this.fl=i;const d=i-this.pos;if(Math.abs(d)>3){this.unlive();this.el.animate([{opacity:1},{opacity:0}],{duration:130,fill:'forwards'}).onfinish=a=>{a.target.cancel();if(this.fl!==i)return;this.pos=i-Math.sign(d)*2;this.v=0;this.draw();this.el.animate([{opacity:0},{opacity:1}],{duration:220});this.aim(i,Math.sign(d)*5)}}else this.aim(i)}
  unlive(){if(this.live.el.isConnected){this.live.stop();this.live.off=true;this.live.el.remove()}}
  settle(){const it=this.items[this.to];if(!it||it.isNew){this.onSettle(it,this.to);return}this.show();this.onSettle(it,this.to)}
  show(quiet){const it=this.items[this.to],n=this.node(this.to);this.live.off=false;this.live.asleep=false;n.append(this.live.el);this.live.set(it.face,it.canvas||WATCH);if(!quiet)this.live.run('wake')}

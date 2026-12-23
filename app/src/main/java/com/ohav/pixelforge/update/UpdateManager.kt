@@ -32,7 +32,7 @@ object UpdateManager {
             readTimeout = 15_000
         }
         try {
-            if (conn.responseCode != 200) error("GitHub ${conn.responseCode}")
+            if (conn.responseCode != 200) error(if (conn.responseCode == 403 || conn.responseCode == 429) "GitHub עמוס כרגע. נסו שוב בעוד כמה דקות" else "לא הצלחתי לבדוק עדכונים (GitHub ${conn.responseCode})")
             val json = JSONObject(conn.inputStream.bufferedReader().readText())
             val tag = json.getString("tag_name").removePrefix("v")
             val assets = json.getJSONArray("assets")

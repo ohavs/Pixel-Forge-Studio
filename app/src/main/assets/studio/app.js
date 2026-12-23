@@ -37,7 +37,7 @@ const DK=$('dock').querySelectorAll('button');DK[0].innerHTML=ic('watch')+'שע�
 const sendLabel=()=>{const w=APP.tab==='watch',h=w?ic('watch')+'<span>לשעון</span>':ic('home')+'<span>למסך הבית</span>';$('b-send').innerHTML=h;$('e-send').innerHTML=h};sendLabel();
 const DECK=new Deck($('deck'),{D:300,gap:270,onNear:(...a)=>APP.near(...a),onSettle:()=>{}});
 DECK.onTap=ev=>{const r=$('hold').getBoundingClientRect(),dx=ev.clientX-r.left,w=APP.D*.5;if(dx<-w)DECK.aim(DECK.to+1);else if(dx>w)DECK.aim(DECK.to-1);else if(DECK.live.el.isConnected)DECK.live.tapAt(ev)};
-$('b-edit').onclick=()=>{DECK.pos=DECK.to;DECK.draw();if(!DECK.live.el.isConnected)DECK.show(true);NATIVE.tick('pop');ED.open(DECK.items[DECK.to])};
+$('b-edit').onclick=()=>{DECK.land();if(!DECK.live.el.isConnected)DECK.show(true);NATIVE.tick('pop');ED.open(DECK.items[DECK.to])};
 $('e-back').onclick=()=>ED.close();$('e-undo').onclick=()=>ED.go(-1);$('e-redo').onclick=()=>ED.go(1);
 $('secs').onclick=e=>{const b=e.target.closest('button');if(b){DECK.fly(DECK.items.findIndex(i=>i.sec===b.dataset.sec))}};
 $('dock').onclick=e=>{const b=e.target.closest('button');b&&APP.setTab(b.dataset.tab)};
@@ -69,7 +69,7 @@ const SEND={busy:false,p(v,c){const e=$('prog');if(!e.firstChild)e.innerHTML=`<g
   try{lab.textContent='מכין';await pushFace(f,item,v=>{this.p(v*.8);lab.textContent=Math.round(v*80)+'%'});this.p(1,'#30d158');lab.textContent='על השעון';NATIVE.tick('ok');if(!DECK.live.asleep)DECK.live.run('wake');toast('השעון החדש על היד שלך')}
   catch(e){this.p(1,'#ff453a');NATIVE.tick('err');toast(e.message||'השליחה לא הצליחה',4200)}
   setTimeout(()=>{$('hold').classList.remove('sending');lab.textContent=old;btn.disabled=false;this.busy=false;this.p(0)},1500)}};
-$('b-send').onclick=()=>{const it=DECK.items[DECK.near];SEND.go($('b-send'),it,clone(it.face))};
+$('b-send').onclick=()=>{const it=DECK.land();if(!DECK.live.el.isConnected)DECK.go();SEND.go($('b-send'),it,clone(it.face))};
 $('e-send').onclick=()=>SEND.go($('e-send'),ED.item,clone(ED.face));
 
 /* ---------- start ---------- */

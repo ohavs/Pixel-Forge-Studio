@@ -103,8 +103,10 @@ class Bridge(private val a: MainActivity) {
         }
         "weather" -> JSONObject().put("ok", Weather.locate(a) || a.request(Manifest.permission.ACCESS_COARSE_LOCATION) && Weather.locate(a))
         "pin" -> {
-            withContext(Dispatchers.IO) { Widgets.save(a, q.getString("key"), q.getJSONObject("tree"), inbox()) }
-            JSONObject().put("ok", Widgets.pin(a, q.getString("key"), q.getString("shape")))
+            JSONObject().put("ok", withContext(Dispatchers.IO) {
+                Widgets.save(a, q.getString("key"), q.getJSONObject("tree"), inbox())
+                Widgets.pin(a, q.getString("key"), q.getString("shape"))
+            })
         }
         "widget" -> { // an edited design that is already on the home screen
             withContext(Dispatchers.IO) { Widgets.save(a, q.getString("key"), q.getJSONObject("tree"), inbox()) }

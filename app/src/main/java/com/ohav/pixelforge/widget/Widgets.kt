@@ -87,8 +87,18 @@ object Widgets {
         tidy(c)
         if (!m.isRequestPinAppWidgetSupported) return false
         val done = PendingIntent.getBroadcast(c, key.hashCode(), Intent(c, WidgetTick::class.java).putExtra("key", key), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
-        return m.requestPinAppWidget(ComponentName(c, KINDS.getValue(shape)), null, done)
+        return m.requestPinAppWidget(ComponentName(c, KINDS.getValue(shape)), preview(c, key), done)
     }
+
+    /** The design itself for the launcher's dialog, instead of the general picture of the shape. */
+    private fun preview(c: Context, key: String): Bundle? = runCatching {
+        val dir = home(c, key)
+        val tree = JSONObject(File(dir, "tree.json").readText())
+        val scene = Scene(c, dir, tree, Now(c, android.text.format.DateFormat.is24HourFormat(c)))
+        val views = RemoteViews(c.packageName, R.layout.widget)
+        views.setImageViewBitmap(R.id.face, scene.draw(min(tree.optDouble("k", 1.0).toFloat(), 480f / scene.width)))
+        Bundle().apply { putParcelable(AppWidgetManager.EXTRA_APPWIDGET_PREVIEW, views) }
+    }.getOrNull()
 
     fun updateAsync(r: BroadcastReceiver, context: Context) {
         val pending = r.goAsync()
