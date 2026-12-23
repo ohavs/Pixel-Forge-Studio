@@ -51,26 +51,27 @@ const flow=f=>{const a=BY[f.d],W=CANVAS.w,H=CANVAS.h,mx=W/2,my=H/2;if(f.T)return
 const SPOTS=(()=>{const s=[];for(const r of [132,146,160])for(let i=0;i<12;i++)s.push([225+r*Math.sin(i*30*RAD),225-r*Math.cos(i*30*RAD)]);s.push([225,225]);return s})();
 // Where the digits are now, as a box [x,y,half width,half height].
 const digitBox=f=>{const a=BY[f.d];if(kindOf(a)==='h')return null;const e=ext(a),L=flow(f);return isInfo(a)&&!f.T?[225+e.cx,225+e.cy,e.w,e.h]:[L.x+e.cx*L.z,L.y+e.cy*L.z,e.w*L.z,e.h*L.z]};
-// numerals printed on the dials
-const AXES=(r)=>[[225,225-r],[225,225+r],[225-r,225],[225+r,225]],NUMS={'f-bearing':AXES(154),'f-sunny-side':AXES(152),'f-lune':AXES(171),'f-quarter':[[150,150]]};
+// what a design draws that a part must not cover: numerals of a dial, the sun of the dunes [x, y, half width, half height, weight]
+const AXES=(r)=>[[225,225-r],[225,225+r],[225-r,225],[225+r,225]],NUMS={'f-bearing':AXES(154),'f-sunny-side':AXES(152),'f-lune':AXES(171),'f-quarter':[[150,150]],dunes:[[180,86,34,34,2]],jump:[[225,132,48,48,2],[225,330,140,50,2]]};
 const autoPlace=(f,p)=>{autoPlace.c=0;const a=BY[f.d],others=f.parts.filter(q=>q.id!==p.id&&!RIM(q.f));
  if(WIDE){p.s=1.5;const D=digitBox(f),[w,h]=partBox(p);let best=null;for(const y of [220,110,330])for(let x=60+w;x<=CANVAS.w-60-w;x+=30){let c=0;const hit=([X,Y,W,H],k)=>{const ox=Math.min(w+W+8-Math.abs(x-X),2*w),oy=Math.min(h+H+8-Math.abs(y-Y),2*h);if(ox>0&&oy>0)c+=k*ox*oy/(4*w*h)};others.forEach(q=>hit([q.x,q.y,...partBox(q)],3));D&&hit(D,2);if(!best||c<best.c-1e-6)best={c,x,y}}return [best.x,best.y]}
  if(RIM(p.f)){if(p.f==='ring'||p.f==='curve')return [225,40];const used=f.parts.filter(q=>q.f==='arc'&&q.id!==p.id).map(q=>ARCMID(q)[0]);const m=[45,225,135,315].find(x=>!used.includes(x))??45;return [225+206*Math.sin(m*RAD),225-206*Math.cos(m*RAD)]}
  const flows=!isInfo(a)&&kindOf(a)!=='h'&&!SCENE[a.id],D=flows?null:digitBox(f),rim=f.parts.some(q=>RIM(q.f))?196:219,tall=partBox(p)[1]>34;
- const cost=(x,y)=>{const [w,h]=partBox(p);let c=0;const hit=(X,Y,W,H,k)=>{const ox=Math.min(w+W+6-Math.abs(x-X),2*w),oy=Math.min(h+H+6-Math.abs(y-Y),2*h);if(ox>0&&oy>0)c+=k*ox*oy/(4*w*h)};others.forEach(q=>hit(q.x,q.y,...partBox(q),3));D&&hit(...D,2.5);if(kindOf(a)==='h'){hit(225,225,26,26,1.5);for(const [X,Y] of NUMS[a.id]||[])hit(X,Y,24,18,.7)}const far=Math.hypot(Math.abs(x-225)+w*(w>60?.95:.86),Math.abs(y-225)+h*.86);if(far>rim)c+=(far-rim)/9;return c};
+ const cost=(x,y)=>{const [w,h]=partBox(p);let c=0;const hit=(X,Y,W,H,k)=>{const ox=Math.min(w+W+6-Math.abs(x-X),2*w),oy=Math.min(h+H+6-Math.abs(y-Y),2*h);if(ox>0&&oy>0)c+=k*ox*oy/(4*w*h)};others.forEach(q=>hit(q.x,q.y,...partBox(q),3));D&&hit(...D,2.5);if(kindOf(a)==='h')hit(225,225,26,26,1.5);for(const [X,Y,W=24,H=18,k=.7] of NUMS[a.id]||[])hit(X,Y,W,H,k);const far=Math.hypot(Math.abs(x-225)+w*(w>60?.95:.86),Math.abs(y-225)+h*.86);if(far>rim)c+=(far-rim)/9;return c};
  const pref=flows||SCENE[a.id]?[[225,tall?348:362],[225,tall?102:88]]:[[225,318],[225,132],[132,225],[318,225],[225,356],[225,96]];
  let best=null;for(const k of [1,.86,.74]){p.s=k;for(const [i,[x,y]] of [...pref,...kindOf(a)==='h'?SPOTS.filter(([x,y])=>Math.abs(x-225)<1||Math.abs(y-225)<1):SPOTS].entries()){const c=cost(x,y)+i*.002+(1-k)*.9;if(!best||c<best.c-1e-6)best={c,x,y,k}}if(best.c<.12)break}p.s=best.k;autoPlace.c=best.c;return [best.x,best.y]};
 const SKINFOR={papercut:'bloom',balloon:'bloom',chrome:'velocity',echo:'bloom',halftone:'matrix',sunset:'stack',tangram:'bloom',slice:'stack',stack3d:'blocks',bits:'matrix',neon:'glass',orb:'glass',dunes:'glass',deco:'atelier',instrument:'atelier',crop:'atelier',thread:'atelier',jump:'atelier',climate:'bloom',wide:'velocity',fold:'stack'};
 // Two kinds of room: small round parts and wide ones. A part can take over the place of any other of its kind.
-const PLATE=['round','pill','card']; // forms that bring their own background, for a dial that is all one screen
+// forms that bring their own background, for dials with no quiet place
+const PLATE=['round','pill','card','date1','date3'],PLATED={'f-quartz-83':1,crop:1};
 const SMALL=['round','gauge','btn','moon','date2'],WIDEF=['pill','card','text','bar'];
 const FULL_=new Set(['f-dotline','f-petals','f-tide','f-daily','f-quarter']); // nothing can be added here without covering something
-const formFor=(f,k,form)=>{const l=FORMS[k].filter(x=>!RIM(x));return form||(f.d==='f-quartz-83'&&l.find(x=>PLATE.includes(x)))||(kindOf(BY[f.d])==='h'&&l.find(x=>x!=='card'&&x!=='text'))||FORMS[k][0]};
+const formFor=(f,k,form)=>{const l=FORMS[k].filter(x=>!RIM(x));return form||(PLATED[f.d]&&l.find(x=>PLATE.includes(x)))||(kindOf(BY[f.d])==='h'&&l.find(x=>x!=='card'&&x!=='text'))||FORMS[k][0]};
 // A new part finds its own place: in the form asked for, else in a smaller one. In a face that is already full it takes over
 // the place and the look of the part most like it, else the digits move over for it. Returns the part and the one it replaced.
 const addPart=(f,k,form)=>{const a=BY[f.d],p=addIds(a,[{k,f:formFor(f,k,form),s:1,x:225,y:225}])[0],hh=kindOf(a)==='h';if(!a.sk){const q=f.parts.find(x=>x.skin);p.skin=q?q.skin:SKINFOR[a.id]||'meridian'}
  if(k==='date'&&p.f==='date0'&&!a.sk&&f.parts.some(q=>q.f==='date0'))p.f='date1';
- const look=()=>{let best=null;for(const fm of [p.f,...form||RIM(p.f)?[]:FORMS[k].filter(x=>x!==p.f&&x!=='bar'&&x!=='dial'&&!RIM(x)&&!(hh&&(x==='card'||x==='text'))&&(f.d!=='f-quartz-83'||PLATE.includes(x)))]){const q={...p,f:fm},[x,y]=autoPlace(f,q),c=autoPlace.c;if(!best||c<best.c-.06)best={c,f:fm,x,y,s:q.s};if(c<.12)break}return best};
+ const look=()=>{let best=null;for(const fm of [p.f,...form||RIM(p.f)?[]:FORMS[k].filter(x=>x!==p.f&&x!=='bar'&&x!=='dial'&&!RIM(x)&&!(hh&&(x==='card'||x==='text'))&&(!PLATED[f.d]||PLATE.includes(x)))]){const q={...p,f:fm},[x,y]=autoPlace(f,q),c=autoPlace.c;if(!best||c<best.c-.06)best={c,f:fm,x,y,s:q.s};if(c<.12)break}return best};
  let best=look(),out=null;
  if((best.c>.35||FULL_.has(a.id)&&!RIM(p.f))&&(isInfo(a)||hh)){const kin=q=>[SMALL,WIDEF].findIndex(l=>l.includes(q)),l=f.parts.filter(q=>q.k!==k&&q.k!=='date'&&!RIM(q.f)&&(FULL_.has(a.id)?kin(q.f)>=0:FORMS[k].some(x=>kin(x)===kin(q.f)&&kin(x)>=0)));out=l.sort((q,r)=>FORMS[k].includes(r.f)-FORMS[k].includes(q.f)||(kin(r.f)===kin(p.f))-(kin(q.f)===kin(p.f)))[0]||null;
   if(out){f.parts.splice(f.parts.indexOf(out),1,p);p.f=FORMS[k].includes(out.f)?out.f:FORMS[k].find(x=>kin(x)===kin(out.f))||FORMS[k][0];for(const n of ['x','y','s','skin','col'])p[n]=out[n];return {p,out}}
