@@ -7,6 +7,7 @@ b=base64.b64encode(open(sys.argv[1],'rb').read()).decode()
 print('@@FILE '+sys.argv[2]); [print('@@ '+b[i:i+3000]) for i in range(0,len(b),3000)]; print('@@END')" "$1" "$2"; }
 adb shell settings put global window_animation_scale 1; adb shell settings put secure doze_always_on 0; adb shell svc power stayon true; adb shell input keyevent 82
 adb root; sleep 3; adb wait-for-device; adb install -r -g apks/app-debug.apk || exit 1 # built like the release, so its files take root to read
+if [ -n "$SCRIPT" ]; then [[ "$SCRIPT" =~ ^[a-z]+\.cjs$ ]] || exit 1; adb shell input keyevent KEYCODE_HOME; sleep 12; adb shell am start -W -n $P/.MainActivity | grep Status; sleep 6; timeout 400 node tools/lab/$SCRIPT; exit $?; fi
 adb shell pm revoke $P android.permission.ACCESS_COARSE_LOCATION
 adb shell settings put global hide_error_dialogs 1; adb shell input keyevent KEYCODE_HOME; sleep 15; adb logcat -c; timeout 700 adb logcat -v time > logcat.txt & LC=$!
 timeout 20 adb shell screenrecord --time-limit 7 /sdcard/open.mp4 & SR=$!; sleep 1; timeout 30 adb shell am start -W -n $P/.MainActivity | grep -E "Time|Status"; wait $SR

@@ -8,6 +8,11 @@ on:
     branches: ['ccr-**']
     paths: ['app/**', 'wear/**', 'watchface/**', '*.gradle.kts', 'tools/lab/phone.*', 'tools/lab/page.cjs', 'tools/lab/pair.sh', '.github/workflows/app-lab.yml']
   workflow_dispatch:
+    inputs:
+      from:
+        description: run whose apps to drive, instead of building
+      script:
+        description: a script of tools/lab to run on the phone instead of the whole tour
 
 permissions:
   contents: read
@@ -18,6 +23,7 @@ concurrency:
 
 jobs:
   build:
+    if: ${{ !inputs.from }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -48,6 +54,10 @@ jobs:
 
   phone:
     needs: build
+    if: ${{ !cancelled() && (needs.build.result == 'success' || inputs.from) }}
+    permissions:
+      contents: read
+      actions: read
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -67,6 +77,8 @@ jobs:
         with:
           name: apks
           path: apks
+          run-id: ${{ inputs.from || github.run_id }}
+          github-token: ${{ github.token }}
       - name: Tools
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -83,7 +95,7 @@ jobs:
           mkdir -p ~/.android; [ -f ~/.android/adbkey ] || adb keygen ~/.android/adbkey; adb start-server
           (set +e; $ANDROID_HOME/emulator/emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -accel on -gpu ${{ matrix.gpu }} -memory 4096 -cores 4 > emu.log 2>&1; echo "emulator ended with $? at $(date)" >> emu.log) &
           for i in $(seq 1 60); do B=$(timeout 5 adb shell getprop sys.boot_completed 2>&1 | tr -d '\r'); [ "$B" = 1 ] && break; sleep 3; done; [ "$B" = 1 ] || { tail -30 emu.log; exit 1; }
-          bash tools/lab/phone.sh
+          SCRIPT='${{ inputs.script }}' bash tools/lab/phone.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
