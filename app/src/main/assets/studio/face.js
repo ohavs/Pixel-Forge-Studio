@@ -42,7 +42,7 @@ const flow=f=>{const a=BY[f.d],W=CANVAS.w,H=CANVAS.h,mx=W/2,my=H/2;if(f.T)return
  const e=ext(a),big=f.parts.filter(p=>!RIM(p.f)),rim=f.parts.some(p=>p.f!=='curve'?RIM(p.f):true);
  if(!f.parts.length)return {x:mx,y:my,z:base};
  let lo=0,hi=H,le=0,ri=W;for(const p of big){const [w,h]=partBox(p),dx=p.x-mx,dy=p.y-my;if(Math.abs(dx)>w*.9&&Math.abs(dy)<Math.abs(dx)*.8){if(dx<0)le=Math.max(le,p.x+w);else ri=Math.min(ri,p.x-w)}else if(dy<0)lo=Math.max(lo,p.y+h);else hi=Math.min(hi,p.y-h)}
- const pad=WIDE?30:12,m=WIDE?54:0;lo=lo?lo+pad:0;hi=hi<H?hi-pad:H;le=le?le+pad:m;ri=ri<W?ri-pad:W-m;
+ const pad=WIDE?30:12,m=WIDE?54:CANVAS.round?0:36,n=CANVAS.round?0:34;lo=lo?lo+pad:n;hi=hi<H?hi-pad:H-n;le=le?le+pad:m;ri=ri<W?ri-pad:W-m;
  let z=Math.min(base,(hi-lo)/(2*e.h),(ri-le)/(2*e.w)*(WIDE?1:1.02)),x,y;const nat=Math.hypot(e.w,e.h)*base,R=rim?186:Math.max(212,Math.min(nat,230));
  const put=()=>{x=Math.min(Math.max(WIDE?(le+ri)/2:mx,le+e.w*z),ri-e.w*z);y=Math.min(Math.max(my,lo+e.h*z),hi-e.h*z);if(ri-le<2*e.w*z)x=(ri+le)/2;if(hi-lo<2*e.h*z)y=(lo+hi)/2};
  put();if(CANVAS.round)for(let i=0;i<60;i++){const far=Math.hypot(Math.abs(x-mx)+e.w*z*.94,Math.abs(y-my)+e.h*z*.94);if(far<=R)break;z*=.975;put()}

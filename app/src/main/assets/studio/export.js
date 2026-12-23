@@ -52,7 +52,7 @@ const build=async(f,opt={})=>{setCanvas(opt.canvas||WATCH);const a=BY[f.d],st=ne
  const WK=still?null:MOTION.get(MOTION.WAKE,a,f.wake.id),WP=f.wake.P,TK=still?null:MOTION.get(MOTION.TAP,a,f.tap.id),TP=f.tap.P;
  const films=WK&&(!WK.v||WK.mix),taps=TK&&!TK.over;
  const move=(nm,q={})=>{if(!WK||!WK.pose||!nm)return null;const p=WK.pose(WP,nm);if(!p||!(p.x||p.y||p.r||(p.s??1)!==1))return null;const c=MOTION.curve(WP),e={off:Math.min(.95,Math.max(0,WK.off(WP,nm))),dur:Math.max(.05,Math.min(1,WK.span(WP))),c};const v=[];if(p.x)v.push({t:'x',by:p.x*F.z,...e});if(p.y)v.push({t:'y',by:p.y*F.z,...e});if(p.r)v.push({t:'angle',by:(q.neg?-1:1)*p.r,...e});if((p.s??1)!==1)v.push({t:'scaleX',to:p.s,...e},{t:'scaleY',to:p.s,...e});return v};
- const R0=Math.ceil(CANVAS.round?236:Math.hypot(CANVAS.w,CANVAS.h)/2+10),SQ=()=>{const x=Math.round(F.x),y=Math.round(F.y);return [x-R0,y-R0,x+R0,y+R0]};
+ const R0=Math.ceil((CANVAS.round?236:Math.hypot(CANVAS.w,CANVAS.h)/2+10)+Math.hypot(F.x-CANVAS.w/2,F.y-CANVAS.h/2)),SQ=()=>{const x=Math.round(F.x),y=Math.round(F.y);return [x-R0,y-R0,x+R0,y+R0]};
  const centred=(kids,o={})=>{const b=SQ();return grp(b,kids.map(n=>shift(n,b[0],b[1])),o)};
  const piece=(nm,kids)=>{const v=move(nm);return v?[centred(kids,{vr:v})]:kids};
 

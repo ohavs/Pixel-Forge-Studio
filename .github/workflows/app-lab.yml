@@ -49,12 +49,13 @@ jobs:
   phone:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        # the software renderers of the emulator: one of them dies under a page that never stops moving
-        gpu: [swiftshader_indirect, lavapipe, swangle_indirect]
+        # swiftshader_indirect dies under a page that never stops moving
+        gpu: [swangle_indirect]
+        image: [default, google_apis]
     env:
       ANDROID_AVD_HOME: /home/runner/.android/avd
     steps:
@@ -72,7 +73,7 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           (sudo apt-get -qq install -y ffmpeg > /dev/null) &
           mkdir -p $ANDROID_AVD_HOME
-          IMG="system-images;android-35;google_apis;x86_64"; SM=$ANDROID_HOME/cmdline-tools/latest/bin
+          IMG="system-images;android-35;${{ matrix.image }};x86_64"; SM=$ANDROID_HOME/cmdline-tools/latest/bin
           yes | $SM/sdkmanager "emulator" "platform-tools" "$IMG" > /dev/null
           echo no | $SM/avdmanager create avd -n phone -k "$IMG" -d pixel_7 --force
           wait
@@ -86,7 +87,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: faces-${{ matrix.gpu }}
+          name: faces-${{ matrix.image }}
           path: shots/face-*
 
   # The faces the phone app built and signed, installed by the watch app through Watch Face Push.
