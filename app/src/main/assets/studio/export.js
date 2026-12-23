@@ -156,8 +156,8 @@ const build=async(f,opt={})=>{setCanvas(opt.canvas||WATCH);const a=BY[f.d],st=ne
  /* ---- hands, values, words ---- */
  const turn=(p,kids)=>{const b=SQ(),v=move(p.w),dy=(p.dy||0)*F.z;let n=grp(b,kids.map(x=>shift(x,b[0],b[1])),{rot:p.w});if(p.w==='S')n.vis='act';const B0=[0,0,b[2]-b[0],b[3]-b[1]];if(v)n=grp(b,[{...n,x:0,y:0}],{vr:v});if(dy){n={...n,y:n.y+Math.round(dy)}}return [n]};
  const handPic=async(p,p2)=>{const flat=(q,c)=>F.wrap(q,q.s());return turn(p,await pair((c,k)=>{const r=DR;DR=F.R;try{return flat(k?p2:p)}finally{DR=r}},{day:p.w==='S',at:{}}))};
- const valPic=async(p,p2)=>{const key=p.key,vals=key==='h12'?Array.from({length:12},(_,i)=>i+1):key==='dom'?Array.from({length:31},(_,i)=>i+1):Array.from({length:key==='hh'?24:key==='dow'?7:60},(_,i)=>i),cases=[];
-  for(const v of vals){const t=key==='h12'||key==='dom'||key==='dow'?String(v):String(v).padStart(2,'0');cases.push([v,await pair((c,k)=>F.wrap(p,(k?p2:p).s(t)))])}
+ const valPic=async(p,p2)=>{const key=p.key,vals=key==='h12'?Array.from({length:12},(_,i)=>i+1):key==='mon'?Array.from({length:12},(_,i)=>i+1):key==='dom'?Array.from({length:31},(_,i)=>i+1):Array.from({length:key==='hh'?24:{dow:7,moon:28,leap:4,night:2}[key]||60},(_,i)=>i),cases=[];
+  for(const v of vals){const t=!/^(hh|mm)$/.test(key)?String(v):String(v).padStart(2,'0');cases.push([v,await pair((c,k)=>F.wrap(p,(k?p2:p).s(t)))])}
   const b=grow(union(cases.flatMap(([,l])=>l.map(n=>[n.x,n.y,n.x+n.w,n.y+n.h]))),0),X=Math.round(F.x),Y=Math.round(F.y);
   const sw=(ox,oy)=>({k:'sw',key,cases:cases.map(([v,l])=>[v,l.map(n=>shift(n,ox,oy))])});
   if(!p.orbit){const dx=Math.round((p.x||0)*F.z),dy=Math.round((p.y||0)*F.z);return piece('v',[grp([b[0]+dx,b[1]+dy,b[2]+dx,b[3]+dy],[sw(b[0],b[1])])])}
@@ -197,7 +197,7 @@ const build=async(f,opt={})=>{setCanvas(opt.canvas||WATCH);const a=BY[f.d],st=ne
 
  /* ---- everything, back to front ---- */
  const P1=a.x(C),P2=C2?a.x(C2):null,n0=seam(P1),nodes=[];
- total=8+f.parts.length*2;P1.forEach((p,i)=>{total+=p.t==='dg'?(i&&P1[i-1].t==='dg'&&!own1(P1[i-1])&&!own1(p)?0:30):p.t==='cut'?30:p.t==='val'?({h12:12,hh:24,dom:31,dow:7}[p.key]||60):p.t==='words'?144:1});
+ total=8+f.parts.length*2;P1.forEach((p,i)=>{total+=p.t==='dg'?(i&&P1[i-1].t==='dg'&&!own1(P1[i-1])&&!own1(p)?0:30):p.t==='cut'?30:p.t==='val'?({h12:12,hh:24,dom:31,dow:7,mon:12,moon:28,leap:4,night:2}[p.key]||60):p.t==='words'?144:1});
  // every digit answers a touch once, in the topmost group that draws it
  const touch=new Map();{setD(0,0);const seen=new Set();for(let hi=P1.length;hi>0;hi--){if(P1[hi-1].t!=='dg')continue;let lo=hi-1;while(lo>0&&P1[lo-1].t==='dg'&&!own1(P1[lo-1])&&!own1(P1[lo]))lo--;const p=P1[lo],set=new Set();if(!p.halo&&!(p.L>=1&&p.nr))for(const r of rowsOf(P1.slice(lo,hi)))if(!seen.has(r.i)){seen.add(r.i);set.add(r.i)}touch.set(lo,set);hi=lo+1}}
  // digit groups still to come, and room kept for a touch effect and a moving backdrop

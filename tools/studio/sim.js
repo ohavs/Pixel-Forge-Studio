@@ -1,7 +1,7 @@
 // Draws an exported node tree the way the watch would, at one moment, to compare it with the preview.
 // o: {h,m,s, amb, wake: 0..1 while leaving always-on (null = awake)}
 const SIM=async(e,o)=>{const im={};await Promise.all(e.images.map(async x=>{im[x.n]=await createImageBitmap(new Blob([x.b],{type:'image/webp'}))}));
- const {h,m,s}=o,A={H:(h%12)*30+m/2,M:m*6+s/10,S:s*6,R:-6*m,D:(h+m/60)*15,d:-(h+m/60)*15,Q:(m%30+s/60)*12,N:TODAY.m*30},K={h1:h/10|0,h2:h%10,m1:m/10|0,m2:m%10,h12:h%12||12,h0:h%12,hh:h,mm:m,dow:TODAY.w,dom:TODAY.d,moon:14,wx:1};
+ const {h,m,s}=o,A={H:(h%12)*30+m/2,M:m*6+s/10,S:s*6,R:-6*m,D:(h+m/60)*15,d:-(h+m/60)*15,Q:(m%30+s/60)*12,N:TODAY.m*30,T:TODAY.d*360/31,W:TODAY.w*360/7,B:DATA.battery.v*1.2-60},K={h1:h/10|0,h2:h%10,m1:m/10|0,m2:m%10,h12:h%12||12,h0:h%12,hh:h,mm:m,dow:TODAY.w,dom:TODAY.d,mon:TODAY.m,leap:TODAY.leap,night:TODAY.night,moon:TODAY.moon,wx:1};
  const val=k=>k.startsWith('ang:')?(([,w,n])=>Math.floor((((A[w]%360)+360)%360+180/n)/(360/n))%n)(k.split(':')):k.startsWith('pct:')?(([,d,n])=>Math.round((d==='slot'?.5:pc(d))*n))(k.split(':')):K[k];const ang=k=>k?k[0]==='-'?-A[k[1]]:A[k]:0;
  const slide=dx=>(dx||[]).reduce((t,[k,w])=>t+w[val(k)],0);
  const mk=(w,hh)=>{const c=document.createElement('canvas');c.width=Math.max(1,w);c.height=Math.max(1,hh);return c};

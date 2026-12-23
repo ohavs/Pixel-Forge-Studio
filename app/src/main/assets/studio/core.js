@@ -59,7 +59,7 @@ const hand=(w,s,o={})=>({t:'hand',w,s,...o});             // drawn pointing at 1
 const val=(key,s,o={})=>({t:'val',key,s,...o});           // one picture per value. orbit {w,r} rides on a hand
 const cut=o=>({t:'cut',...o});                            // paper sheet with digit-shaped holes
 const ANG={H:()=>AH,M:()=>AM,S:()=>AS,R:()=>-6*(+MM+V('jm',0))};
-const VAL={h12:()=>String(+HH%12||12),hh:()=>HH,mm:()=>MM,dom:()=>TODAY.d,dow:()=>TODAY.w};
+const VAL={h12:()=>String(+HH%12||12),hh:()=>HH,mm:()=>MM,dom:()=>TODAY.d,dow:()=>TODAY.w,mon:()=>TODAY.m,moon:()=>TODAY.moon,leap:()=>TODAY.leap,night:()=>TODAY.night};
 // A resting pose while the watch sleeps. Pieces have names: hands H M S R, word halves h m, paper sheets c0.., rings e1.., fan, or the nm of a pass.
 const posed=(k,s)=>{const p=Q&&Q.vp&&Q.vp(k);return p?`<g transform="translate(${F2(p.x||0)} ${F2(p.y||0)}) rotate(${F2(p.r||0)}) scale(${(p.s??1).toFixed(4)})">${s}</g>`:s};
 const spin=k=>{const p=Q&&Q.vp&&Q.vp(k);return p?p.r||0:0},only=(k,f)=>{const v=Q&&Q.vp;if(!v)return f();const p=v(k);return p&&(p.x||p.y||(p.s??1)!==1)?`<g transform="translate(${F2(p.x||0)} ${F2(p.y||0)}) scale(${(p.s??1).toFixed(4)})">${f()}</g>`:f()};

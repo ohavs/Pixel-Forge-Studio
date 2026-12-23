@@ -1,12 +1,12 @@
 // Writes the node tree of export.js as Watch Face Format 4.
 const WFF=(()=>{
 let HX='[HOUR_0_23]';const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'),n1=v=>+(+v).toFixed(2);
-const ANGLE={H:'([HOUR_0_11] * 30 + [MINUTE] * 0.5)',M:'([MINUTE] * 6 + [SECOND] * 0.1)',S:'([SECOND_MILLISECOND] * 6)',D:'(([HOUR_0_23] + [MINUTE] / 60) * 15)',d:'(([HOUR_0_23] + [MINUTE] / 60) * -15)',Q:'((([MINUTE] % 30) + [SECOND] / 60) * 12)',N:'([MONTH] * 30)',R:'([MINUTE] * -6)'};
+const ANGLE={H:'([HOUR_0_11] * 30 + [MINUTE] * 0.5)',M:'([MINUTE] * 6 + [SECOND] * 0.1)',S:'([SECOND_MILLISECOND] * 6)',D:'(([HOUR_0_23] + [MINUTE] / 60) * 15)',d:'(([HOUR_0_23] + [MINUTE] / 60) * -15)',Q:'((([MINUTE] % 30) + [SECOND] / 60) * 12)',N:'([MONTH] * 30)',T:'([DAY] * 360 / 31)',W:'(([DAY_OF_WEEK] - 1) * 360 / 7)',B:'([BATTERY_PERCENT] * 1.2 - 60)',R:'([MINUTE] * -6)'};
 const angle=k=>k[0]==='-'?`0 - ${ANGLE[k[1]]}`:ANGLE[k];
 const PCT={battery:'[BATTERY_PERCENT] / 100',steps:'[STEP_COUNT] / ([STEP_GOAL] > 0 ? [STEP_GOAL] : 10000)',heart:'[HEART_RATE] / 180',rain:'[WEATHER.CHANCE_OF_PRECIPITATION] / 100',uv:'[WEATHER.UV_INDEX] / 11',weather:'[WEATHER.TEMPERATURE] / 40',moon:'[MOON_PHASE_POSITION] / 28',bell:'[UNREAD_NOTIFICATION_COUNT] / 10',sec:'[SECOND] / 60',
  slot:'([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN])'};
 const val=k=>{if(k.startsWith('ang:')){const [,w,n]=k.split(':');return `(floor((${ANGLE[w]} + ${180/n}) / ${360/n}) % ${n})`}if(k.startsWith('pct:')){const [,d,n]=k.split(':');return `round(clamp(${PCT[d]||'0'}, 0, 1) * ${n})`}
- return {h1:`floor(${HX} / 10)`,h2:`(${HX} % 10)`,m1:'floor([MINUTE] / 10)',m2:'([MINUTE] % 10)',h12:'[HOUR_1_12]',h0:'[HOUR_0_11]',hh:HX,mm:'[MINUTE]',dow:'([DAY_OF_WEEK] - 1)',dom:'[DAY]',moon:'[MOON_PHASE_POSITION]',
+ return {h1:`floor(${HX} / 10)`,h2:`(${HX} % 10)`,m1:'floor([MINUTE] / 10)',m2:'([MINUTE] % 10)',h12:'[HOUR_1_12]',h0:'[HOUR_0_11]',hh:HX,mm:'[MINUTE]',dow:'([DAY_OF_WEEK] - 1)',dom:'[DAY]',mon:'[MONTH]',leap:'([YEAR] % 4)',night:'(([HOUR_0_23] < 6 || [HOUR_0_23] >= 18) ? 1 : 0)',moon:'[MOON_PHASE_POSITION]',
   wx:'(([WEATHER.CONDITION] == 1 || [WEATHER.CONDITION] == 8) ? 0 : (([WEATHER.CONDITION] == 14 || [WEATHER.CONDITION] == 0) ? 1 : (([WEATHER.CONDITION] == 2 || [WEATHER.CONDITION] == 3 || [WEATHER.CONDITION] == 13 || [WEATHER.CONDITION] == 15) ? 2 : 3)))'}[k]};
 // value picked by a digit: only the ones that differ from the usual are spelled out
 const pick=(key,w)=>{const cnt={};w.forEach(x=>cnt[x]=(cnt[x]||0)+1);const base=+Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0][0];let s=String(base);w.forEach((x,i)=>{if(x!==base)s=`(${val(key)} == ${i} ? ${x} : ${s})`});return s};

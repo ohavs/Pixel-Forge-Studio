@@ -1,9 +1,9 @@
 """make.py quick <folder> <design[:version]>...   small proofs with the hands at ten past ten
 make.py full <folder> <design[:version]>...    everything the app needs"""
 import sys, os, json, glob; sys.path[:0] = [os.path.dirname(os.path.abspath(__file__)), os.path.join(os.path.dirname(os.path.abspath(__file__)), 'marks')]
-from forge import *; from PIL import ImageDraw; import importlib
+from forge import *; from PIL import ImageDraw, ImageChops; import importlib
 MK = importlib.import_module(os.environ.get('LUX_MAKER', 'house')); mode, out = sys.argv[1:3]; os.makedirs(out, exist_ok=True); T0 = time.time()
-ANG = dict(H=304, M=54, S=192, D=152, d=-152, Q=108, N=0); TILTS = (-18, -9, 0, 9, 18); NUMF = lambda: font('Archivo', wght=440, wdth=106)
+ANG = dict(H=304, M=54, S=192, D=152, d=-152, Q=108, N=0, T=28 * 360 / 31, W=3 * 360 / 7, B=33.6); NOW = dict(dow=3, mon=12, moon=11, leap=2, night=0); TILTS = (-18, -9, 0, 9, 18); NUMF = lambda: font('Archivo', wght=440, wdth=106)
 log = lambda *a: print(*a, round(time.time() - T0), flush=True)
 def ink(shape, size, box_, col):
     """Draws a flat shape into a picture; box_ is its frame in screen units."""
@@ -15,10 +15,34 @@ def ink(shape, size, box_, col):
 def numeral(n, D): return text(str(n), D['size'], NUMF(), D['x'], D['y'], .02)
 def dayname(n, D): return arc(['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'][n], D['size'], font('Archivo', wght=520, wdth=100), D['r'], 0, .06)
 def soften(im, blur, k): a = im.split()[3].filter(ImageFilter.GaussianBlur(blur)).point(lambda v: v * k); s = Image.new('RGBA', im.size, (0, 0, 0, 0)); s.putalpha(a); return s
+def sprites(w):
+    """Windows whose content changes: [(key, first value, frame in screen units, [pictures])]. A kind is either flat shapes for every value or a wheel that turns behind an opening."""
+    o = []
+    for e in w.meta.get('spr', []):
+        x0, y0, x1, y1 = b = e['box']; z = (round((x1 - x0) * K), round((y1 - y0) * K)); L = []
+        if 'wheel' in e:
+            w.show(e['wheel']); w.light(card=1); im = w.shot(f'{out}/_wheel{os.getpid()}.png', samples=48); k = im.width / 450; cx, cy = (e['x'] + 225) * k, (225 - e['y']) * k; os.remove(f'{out}/_wheel{os.getpid()}.png')
+            m = ink(e['mask'], z, b, '#ffffff'); a = m.split()[3]; dark = a.filter(ImageFilter.GaussianBlur(5)).point(lambda v: 70 + v * 185 // 255) if e.get('deep', 1) else None
+            for i in range(e['n']):
+                q = im.rotate(-e['turn'](i), Image.BICUBIC, center=(cx, cy)).crop([round(v) for v in ((x0 + 225) * k, (225 - y1) * k, (x1 + 225) * k, (225 - y0) * k)]).resize(z, Image.LANCZOS)
+                if dark: r, g, bl, al = q.split(); q = Image.merge('RGBA', [ImageChops.multiply(c, dark) for c in (r, g, bl)] + [al])
+                q.putalpha(ImageChops.multiply(q.split()[3], a)); L.append(q)
+        else:
+            for i in range(e['n']):
+                q = Image.new('RGBA', z)
+                for g, col in e['draw'](i): q.alpha_composite(ink(g, z, b, col))
+                L.append(q)
+        o.append((e['key'], e.get('base', 0), b, L))
+    return o
+def paste_sprites(im, S):
+    k = im.width / 450
+    for key, base, b, L in S:
+        q = L[NOW[key] - base]; q = q.resize((round((b[2] - b[0]) * k), round((b[3] - b[1]) * k)), Image.LANCZOS); t = Image.new('RGBA', im.size); t.paste(q, (round((b[0] + 225) * k), round((225 - b[3]) * k))); im.alpha_composite(t)
 def proof(w, name, N=600):
     tmp = f'{out}/_{name}.png'; w.sc.render.resolution_x = w.sc.render.resolution_y = N; w.light(); w.show('dial'); im = Image.new('RGBA', (N, N), (0, 0, 0, 255)); im.alpha_composite(w.shot(tmp, samples=24)); F = (-225, -225, 225, 225); M = w.meta
     if 'date' in M: im.alpha_composite(ink(numeral(28, M['date']), (N, N), F, M['date']['ink']))
     if 'day' in M: im.alpha_composite(ink(dayname(3, M['day']), (N, N), F, M['day']['ink']))
+    paste_sprites(im, sprites(w))
     for h in M['hands']:
         a = ANG[h['turn']]; w.show(h['id']); w.light(turn=a, card=1); g = w.shot(tmp, samples=12).rotate(-a, Image.BICUBIC); k = N / 450; q = Image.new('RGBA', g.size, (0, 0, 0, 0)); q.paste(g, (round(h['x'] * k), round(-h['y'] * k)))
         if h['dirs'] > 1: im.alpha_composite(soften(q, 3, .5), (3, 6))
@@ -66,8 +90,13 @@ def full(w, key, name, pal):
         b = (-60, 114, 60, 150); z = (round(120 * K), round(36 * K)); S = Image.new('RGBA', (z[0] * 7, z[1]))
         for i in range(7): S.paste(ink(dayname(i, Y), z, b, Y['ink']), (i * z[0], 0))
         webp(S, f'{d}/day.webp', 90); info['day'] = dict(box=b)
+    X = sprites(w)
+    for key_, base, b, L in X:
+        S = Image.new('RGBA', (L[0].width * len(L), L[0].height))
+        for i, q in enumerate(L): S.paste(q, (i * q.width, 0))
+        webp(S, f'{d}/{key_}.webp', 92); info.setdefault('spr', []).append(dict(key=key_, base=base, n=len(L), box=list(b)))
     # the still for the catalogue: ten past ten
-    im = T[2].convert('RGBA'); fr = lambda g, col: im.alpha_composite(ink(g, im.size, F, col))
+    im = T[2].convert('RGBA'); paste_sprites(im, X); fr = lambda g, col: im.alpha_composite(ink(g, im.size, F, col))
     if D: fr(numeral(28, D), D['ink'])
     if Y: fr(dayname(3, Y), Y['ink'])
     for h in hands:
