@@ -1,6 +1,8 @@
 package com.ohav.pixelforge
 
 import android.Manifest
+import android.content.Intent
+import android.net.Uri
 import android.text.format.DateFormat
 import android.util.Base64
 import android.view.HapticFeedbackConstants
@@ -70,6 +72,10 @@ class Bridge(private val a: MainActivity) {
         }
         "ready" -> { a.pageReady(); JSONObject() }
         "watch" -> WatchLink.state(a).let { (state, name) -> JSONObject().put("state", state).put("name", name ?: "") }
+        "wearapk" -> { // the watch app's file, for the instructions sheet
+            a.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/${BuildConfig.GITHUB_REPO}/releases/latest/download/wear-pixel-forge.apk")))
+            JSONObject()
+        }
         "update" -> UpdateManager.latest().let { release = it; JSONObject().put("latest", UpdateManager.isNewer(it)).put("version", it.versionName) }
         "install" -> {
             if (!UpdateManager.canInstall(a)) {

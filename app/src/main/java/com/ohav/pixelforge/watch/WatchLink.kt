@@ -13,11 +13,11 @@ import kotlin.coroutines.resume
 
 /** Phone ↔ watch over the Wear Data Layer. The watch app answers "/wf/push" with a "/wf/result" message. */
 object WatchLink {
-    /** "ok" (watch with our app), "noapp" (a watch without it) or "none", with the watch's name. */
+    /** "ok" (watch with our app), "old" (with the app from before Rega), "noapp" (a watch without it) or "none", with the watch's name. */
     suspend fun state(context: Context): Pair<String, String?> = try {
-        val app = Wearable.getCapabilityClient(context).getCapability("pixelforge_watch", CapabilityClient.FILTER_REACHABLE).await().nodes.firstOrNull()
-        if (app != null) "ok" to app.displayName
-        else Wearable.getNodeClient(context).connectedNodes.await().firstOrNull()?.let { "noapp" to it.displayName } ?: ("none" to null)
+        suspend fun with(name: String) = Wearable.getCapabilityClient(context).getCapability(name, CapabilityClient.FILTER_REACHABLE).await().nodes.firstOrNull()
+        with("rega_watch")?.let { "ok" to it.displayName } ?: with("pixelforge_watch")?.let { "old" to it.displayName }
+            ?: Wearable.getNodeClient(context).connectedNodes.await().firstOrNull()?.let { "noapp" to it.displayName } ?: ("none" to null)
     } catch (e: com.google.android.gms.common.api.ApiException) {
         "none" to null // no Wear OS services on this phone
     }
