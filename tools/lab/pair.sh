@@ -14,6 +14,7 @@ adb shell am force-stop $P; timeout 30 adb shell am start -W -n $P/.wear.MainAct
 bad=0; for f in $(find . -name 'face-*.apk'); do n=$(basename $f .apk); n=${n#face-}; ls -la $f; adb logcat -c
  adb push $f /data/local/tmp/face.apk > /dev/null; adb push ${f%.apk}.token /data/local/tmp/face.token > /dev/null; adb shell chmod 644 /data/local/tmp/face.apk /data/local/tmp/face.token
  for x in apk token; do adb shell run-as $P sh -c "'mkdir -p files; cat /data/local/tmp/face.$x > files/face.$x'"; done
- timeout 30 adb shell am start -W -n $P/.wear.LabActivity | grep Status; for i in $(seq 1 20); do R=$(timeout 10 adb logcat -d -s RegaLab | grep push:); [ -n "$R" ] && break; sleep 1.5; done; echo "== $n: $R"; [[ "$R" == *הותקן* ]] || { bad=1; timeout 10 adb logcat -d | grep -iE "watchface|dwf|$P" | tail -25; }
- sleep 7; adb shell input keyevent KEYCODE_HOME; sleep 3; snap pushed-$n; done
+ timeout 30 adb shell am start -W -n $P/.wear.LabActivity | grep Status; for i in $(seq 1 20); do R=$(timeout 10 adb logcat -d -s RegaLab | grep push:); [ -n "$R" ] && break; sleep 1.5; done; echo "== $n: $R"; [[ "$R" == *הותקן\ והופעל* ]] || { bad=1; timeout 10 adb logcat -d | grep -iE "watchface|dwf|$P" | tail -25; }
+ sleep 7; for i in 1 2; do adb shell input keyevent KEYCODE_HOME; sleep 3; timeout 25 adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb shell cat /sdcard/ui.xml | grep -q 'text="Apps"' || break; done # home, pressed on a face, opens the apps
+ adb shell rm -f /sdcard/ui.xml; snap pushed-$n; done
 [ -n "$n" ] || { echo 'no faces to install'; bad=1; }; exit $bad

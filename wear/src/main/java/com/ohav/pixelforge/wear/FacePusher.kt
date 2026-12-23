@@ -18,6 +18,8 @@ object FacePusher {
         val pkg = context.packageManager.getPackageArchiveInfo(apk.path, 0)?.packageName ?: return "קובץ פני שעון לא תקין"
         val placed = manager.listWatchFaces().installedWatchFaceDetails
         val old = placed.firstOrNull { it.packageName == pkg } ?: placed.firstOrNull()
+        // Asked before the swap: right after it the watch has not settled yet and answers no for a face that is on.
+        var active = old != null && runCatching { manager.isWatchFaceActive(old.packageName) }.getOrDefault(false)
         val slot = if (old == null) {
             open(apk) { manager.addWatchFace(it, token) }.slotId
         } else try {
@@ -27,10 +29,11 @@ object FacePusher {
             if (e.errorCode in REFUSED) throw e
             // Different signing key or version: empty the place first.
             manager.removeWatchFace(old.slotId)
+            active = false
             open(apk) { manager.addWatchFace(it, token) }.slotId
         }
         return try {
-            if (!runCatching { manager.isWatchFaceActive(pkg) }.getOrDefault(false)) manager.setWatchFaceAsActive(slot)
+            if (!active) manager.setWatchFaceAsActive(slot)
             "הותקן והופעל ✓"
         } catch (e: Exception) {
             "הותקן ✓ (להפעלה: לחיצה ארוכה על השעון ובחירה)"
