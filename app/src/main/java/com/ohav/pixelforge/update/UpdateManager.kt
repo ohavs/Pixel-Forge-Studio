@@ -24,6 +24,8 @@ data class Download(val apk: File, val dm: File?)
 object UpdateManager {
     private val api = "https://api.github.com/repos/${BuildConfig.GITHUB_REPO}/releases/latest"
 
+    private const val OFFLINE = "אין חיבור לאינטרנט. בדקו את הרשת ונסו שוב"
+
     suspend fun latest(): Release = withContext(Dispatchers.IO) {
         val conn = (URL(api).openConnection() as HttpURLConnection).apply {
             setRequestProperty("Accept", "application/vnd.github+json")
@@ -37,7 +39,7 @@ object UpdateManager {
             val tag = json.getString("tag_name").removePrefix("v")
             val assets = json.getJSONArray("assets")
             val apk = (0 until assets.length()).map { assets.getJSONObject(it) }
-                .let { list -> list.firstOrNull { it.getString("name") == "pixel-forge.apk" } ?: list.firstOrNull { it.getString("name").endsWith(".apk") && !it.getString("name").contains("wear") } } ?: error("no APK in release")
+                .let { list -> list.firstOrNull { it.getString("name") == "pixel-forge.apk" } ?: list.firstOrNull { it.getString("name").endsWith(".apk") && !it.getString("name").contains("wear") } } ?: error("אין קובץ התקנה בגרסה האחרונה")
             val dm = (0 until assets.length()).map { assets.getJSONObject(it) }.firstOrNull { it.getString("name").endsWith(".dm") }
             Release(
                 versionName = tag,
@@ -46,6 +48,8 @@ object UpdateManager {
                 size = apk.optLong("size"),
                 dmUrl = dm?.getString("browser_download_url"),
             )
+        } catch (e: java.io.IOException) {
+            error(OFFLINE)
         } finally {
             conn.disconnect()
         }
@@ -84,7 +88,7 @@ object UpdateManager {
             readTimeout = 30_000
         }
         try {
-            if (conn.responseCode !in 200..299) error("download ${conn.responseCode}")
+            if (conn.responseCode !in 200..299) error("ההורדה נכשלה (${conn.responseCode}). נסו שוב")
             val total = conn.contentLengthLong.takeIf { it > 0 } ?: size
             conn.inputStream.use { input ->
                 out.outputStream().use { output ->
@@ -102,6 +106,8 @@ object UpdateManager {
                 }
             }
             return out
+        } catch (e: java.io.IOException) {
+            error(OFFLINE)
         } finally {
             conn.disconnect()
         }
