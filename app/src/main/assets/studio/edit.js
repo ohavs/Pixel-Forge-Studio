@@ -75,7 +75,7 @@ $('pane').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.
  else if(d.add)ED.add(d.add)
  else if(d.done){ED.sel=null;ED.over();ED.pane()}
  else if(d.del)ED.del()
- else if(d.form){ED.home();const p=ED.part(),was=RIM(p.f);p.f=d.form;if(RIM(p.f)!==was)[p.x,p.y]=autoPlace(f,p);else tidy(f);NATIVE.tick();redo()}
+ else if(d.form){ED.home();restyle(f,ED.part(),d.form);NATIVE.tick();redo()}
  else if(d.skin){const p=ED.part(),old=p.skin;p.skin=d.skin;NATIVE.tick();redo()}
  else if(d.col){ED.part().col=d.col;NATIVE.tick();redo()}
  else if(d.mo){ED.mo=d.mo;NATIVE.tick();ED.pane();if(d.mo==='tilt'){L.tl.demo=performance.now();L.kick()}}

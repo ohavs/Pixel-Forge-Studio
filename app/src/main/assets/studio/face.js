@@ -85,6 +85,10 @@ const tidyWide=f=>{const a=BY[f.d],l=f.parts.filter(p=>!RIM(p.f));if(!l.length||
  const room=a.id==='crop'||a.id==='horizon'?CANVAS.w-2*ext(a).w-150:SCENE[a.id]?CANVAS.w/2-ext(a).w-84:kindOf(a)==='h'?170:380,k=Math.min(1,350/sum(),room/wide());l.forEach(p=>p.s*=k);
  const Z=size(),cx=52+wide()/2;let y=CANVAS.h/2-sum()/2;rows.forEach((r,i)=>{let x=cx-Z[i][0]/2;for(const p of r){const [w]=partBox(p);p.x=x+w;p.y=y+Z[i][1]/2;x+=2*w+G}y+=Z[i][1]+G});
  if(a.id==='horizon'){const q=l.length>1?[...l].sort((p,r)=>small(r)-small(p)):l,up=q.slice(0,Math.ceil(q.length/2)),dn=q.slice(up.length);for(const [r,Y] of [[up,112],[dn,328]]){const n=Math.max(1,r.length),W=(room-G*(n-1))/n;let t=0;for(const p of r){p.s=small(p)?1.6:1.5;const [w,h]=partBox(p);p.s*=Math.min(1,W/(2*w),164/(2*h));t+=2*partBox(p)[0]}let x=52+(room-t-G*(n-1))/2;for(const p of r){const [w]=partBox(p);p.x=x+w;p.y=Y;x+=2*w+G}}}};
+// Another form for a part. It stays where it is unless it no longer fits there.
+const restyle=(f,p,form)=>{const was=RIM(p.f);p.f=form;tidy(f);if(RIM(form)!==was){[p.x,p.y]=autoPlace(f,p);tidy(f);return}if(RIM(form)||WIDE&&!f.free)return;
+ const [w,h]=partBox(p),out=CANVAS.round?Math.hypot(Math.abs(p.x-225)+w*.7,Math.abs(p.y-225)+h*.7)>226:p.x<w||p.y<h||p.x+w>CANVAS.w||p.y+h>CANVAS.h;
+ if(out||f.parts.some(q=>{if(q===p||RIM(q.f))return false;const [W,H]=partBox(q);return w+W-Math.abs(q.x-p.x)>8&&h+H-Math.abs(q.y-p.y)>8}))[p.x,p.y]=autoPlace(f,p)};
 // Up to three parts under a digit design line up on their own until the user moves one of them.
 const TRIO={1:[[0,350]],2:[[-54,346],[54,346]],3:[[-94,328],[0,366],[94,328]]};
 const tidy=f=>{const a=BY[f.d];if(WIDE)return tidyWide(f);if(a.g==='info'||kindOf(a)==='h'||f.free||SCENE[a.id])return;const l=f.parts.filter(p=>!RIM(p.f)&&(p.f==='round'||p.f==='gauge'||p.f==='btn'));if(l.length&&l.length<4&&l.length===f.parts.filter(p=>!RIM(p.f)).length){l.forEach((p,i)=>{[p.x,p.y]=[225+TRIO[l.length][i][0],TRIO[l.length][i][1]];p.s=.92})}};
