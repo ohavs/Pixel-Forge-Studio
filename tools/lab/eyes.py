@@ -83,7 +83,7 @@ def main():
         c = re.findall(r'(?<![\d.:])(\d{3}\s?\d{3})(?![\d.:])', re.sub(r'\d+\.\d+\.\d+\.\d+\s*:\s*\d+', ' ', whole))
         if a: pair = a[-1]
         if c: code = c[0].replace(' ', '')
-        if pair and code: break
+        if pair and (code or re.search('pairing code', whole, re.I)): break  # the exact code comes from the watch's log
         scroll()
     print(f'PAIR={pair or ""}\nPORT={port or ""}\nCODE={code or ""}')
 

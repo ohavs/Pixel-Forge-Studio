@@ -38,11 +38,11 @@ P=$(flip); [ -n "$P" ] && { echo "switch at $P"; adb shell input tap $P; sleep 4
 # From here the watch restarts its debugging service and the lab's own cable goes dead: see tools/lab/eyes.py
 python3 tools/lab/eyes.py | tee eyes.txt; for f in out/eyes/*.webp; do emit $f $(basename $f); done
 eval "$(grep -E '^(PAIR|PORT|CODE)=[0-9]*$' eyes.txt)"; echo "pairing port $PAIR, code ${#CODE} digits, port $PORT, cable: $(timeout 5 adb get-state 2>&1)"
-[ -n "$PAIR" ] && [ -n "$PORT" ] && [ ${#CODE} = 6 ] || exit 1
 for i in $(seq 1 10); do [ "$(timeout 5 adb get-state 2>&1)" = device ] && break; adb reconnect offline; sleep 2; done # approving brings the cable back
 # reading a picture mistakes a digit now and then: the watch's own log has the exact ones
 adb logcat -d > log.txt; exact(){ X=$(grep -oE "$1" log.txt | tail -1 | grep -oE '[0-9]+$'); echo "${X:-$2}"; }
 echo "read: $CODE $PAIR $PORT"; CODE=$(exact 'updateUIPairCode: [0-9]{6}' $CODE); PAIR=$(exact 'Pairing server started on port [0-9]+' $PAIR); PORT=$(adb shell getprop service.adb.tls.port | tr -d '\r' | grep -E '^[1-9][0-9]+$' || echo $PORT); echo "exact: $CODE $PAIR $PORT"
+[ -n "$PAIR" ] && [ -n "$PORT" ] && [ ${#CODE} = 6 ] || exit 1
 adb forward tcp:$PAIR tcp:$PAIR && adb forward tcp:$PORT tcp:$PORT; adb forward --list; adb shell "cat /proc/net/tcp /proc/net/tcp6 | grep ' 0A '" | awk '{print $2}' | sort -u | tr '\n' ' '; echo; printf 'wanted in hex: %X %X\n' $PAIR $PORT
 LINK_PAIR=$PAIR,$PORT,$CODE,$(realpath wear/build/outputs/apk/debug/wear-debug.apk) ./gradlew --no-daemon :app:testDebugUnitTest --tests '*LinkTest*' > test.log 2>&1; R=$?
 python3 - <<'P'
