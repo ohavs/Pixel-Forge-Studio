@@ -101,7 +101,7 @@ const build=async(f,opt={})=>{setCanvas(opt.canvas||WATCH);const a=BY[f.d],st=ne
    const seal=async(cs,rest,T,box,size,lo)=>{const kk=rest.width/(box[2]-box[0]),all=cv(rest.width,rest.height),ax=all.getContext('2d');for(const c of cs)ax.drawImage(c,0,0);ax.drawImage(rest,0,0);const I=inked(all);if(!I)return null;
     const B=clampBox(grow([box[0]+I[0]/kk,box[1]+I[1]/kk,box[0]+I[2]/kk,box[1]+I[3]/kk],0)),kz=kk*lo,w1=Math.round((B[2]-B[0])*kz),h1=Math.round((B[3]-B[1])*kz),cost=w1*h1*4*(cs.length+1);if(size)return w1*h1*4;
     const trim=c=>{const x=cv(w1,h1),g=x.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(c,(box[0]-B[0])*kz,(box[1]-B[1])*kz,c.width*lo,c.height*lo);return x};cs=cs.map(trim);rest=trim(rest);box=B;
-    const R=await WEBP.still(rest,.9),e=await Promise.all(cs.map((c,j)=>j?WEBP.still(c,.7):R)),fr=e.map((bytes,j)=>({bytes,ms:T[j].ms}));fr.push({bytes:R,ms:200});const w=rest.width,h=rest.height,b=WEBP.anim(fr,w,h),had=st.l.length,r=st.put(b,w,h,fr.length);if(st.l.length>had)FILMS.left-=cost;return {r,b:box,T:T.map(t=>t.ms)}};
+    const R=await WEBP.still(rest,.9),e=await Promise.all(cs.map((c,j)=>j?WEBP.still(c,.7):R)),fr=e.map((bytes,j)=>({bytes,ms:T[j].ms}));fr.push({bytes:R,ms:200});const w=rest.width,h=rest.height,b=WEBP.anim(fr,w,h),had=st.l.length,r=st.put(b,w,h,fr.length);if(st.l.length>had)FILMS.left-=cost;return {r,b:box}};
    const H0={i,cx:(cx-F.x)/F.z,cy:(cy-F.y)/F.z,x:(cx-F.x)/F.z,y:(cy-F.y)/F.z};
    if(i===present[0]&&(E1||E2)){ // frames per film: digits that move alike share their films
     setD(i,vals[0]);let need=0;FILMS.cap=99;FILMS.lo=FILMS.lt=1;const at=l=>{const g=new Map();for(const i of present){const k=l(i);g.set(k,new Set([...g.get(k)||[],...i===4?[':']:DIG[KEY[i]]]))}return [...g.values()].reduce((t,s)=>t+s.size,0)};
@@ -114,16 +114,13 @@ const build=async(f,opt={})=>{setCanvas(opt.canvas||WATCH);const a=BY[f.d],st=ne
     const W=E1&&await film(v,E1,WP,null,null,'wake',0,E2&&main.has(i)?FILMS.lo:1),TT=E2&&main.has(i)&&await film(v,E2,TP,H0,null,'tap',0,FILMS.lt);
     if(W&&!TT)kids.push(an(W.r,W.b,'wake','first',vis));
     else{if(TT)kids.push(an(TT.r,TT.b,'tap','first',vis));else{const S=await keep(await picture(svg(ps,i,{}),FULL(),k),.92);if(S)kids.push(img(S.r,S.b,vis))}
-     if(W){kids.push(an(await hider(W.T),TT.b,'wake','hide',{blend:'DST_OUT'}));kids.push(an(W.r,W.b,'wake','hide'))}}
+     if(W)kids.push(an(W.r,W.b,'wake','hide',{blend:'SRC'}))} // replaces the resting digit under it while it plays
     if(kids.length)cases.push([v,kids]);tick()}
    if(!cases.length)continue;
    const box=grow(union(cases.flatMap(([,l])=>l.map(n=>[n.x,n.y,n.x+n.w,n.y+n.h]))),0),d=(i===4?.75:i%4<2?.55:1)*(1-Math.min(1.5,(ps[0].L||0)*.16)),dx=slide(rows,i),g1={id:i,key:i===4?null:KEY[i],b:box,dx,gy:!still&&f.tilt&&!o0.nr?+(f.tilt*20*d*F.z).toFixed(1):0,cases};out.push(g1)}
   // lower rows first, so a tap on the hours reaches the hours
   if(E2&&!BELOW[a.id])out.sort((p,q)=>(q.id===4?1:q.id>>1)-(p.id===4?1:p.id>>1));
   return out.map(({key,b,dx,gy,cases})=>o0.blend?{k:'sw',key,cases:cases.map(([v,l])=>[v,l.map(n=>({...n,blend:(n.vis==='amb'?ps[0].s2[0].blend:o0.blend).toUpperCase(),dx}))])}:grp(b,key?[{k:'sw',key,cases:cases.map(([v,l])=>[v,l.map(n=>shift(n,b[0],b[1]))])}]:cases[0][1].map(n=>shift(n,b[0],b[1])),{dx,...gy?{gy:{x:gy,y:gy}}:{}}))};
- // Covers the resting digit while its film plays. A slow watch drags films frame by frame, so the cover has the same frames
- // (all but the last still one) and drags along; it lifts on the last moving frame, which is already home.
- const hid={};const hider=async ms=>{const key=ms.map(Math.round).join();if(hid[key])return hid[key];const c=cv(8,8),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,8,8);const bytes=await WEBP.still(c,1);return hid[key]=st.put(WEBP.anim(ms.map(q=>({bytes,ms:q})),8,8),8,8,ms.length)};
 
  /* ---- paper sheets: a coloured disc and a shadow, both with digit holes knocked out ---- */
  const sheet=async(p,p2)=>{const rows=(setD(0,0),locate(()=>F.wrap(p,p.holes(p.w())))),holes=[],soft=[];const draw=(i)=>calm(()=>paint({t:'x',s:()=>p.holes(p.w())},{m:()=>null,only:i,L:p.n,nr:true}));

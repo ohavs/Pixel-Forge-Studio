@@ -13,6 +13,6 @@ timeout 20 adb shell screenrecord --time-limit 7 /sdcard/open.mp4 & sleep 1; tim
 adb pull -q /sdcard/open.mp4 shots/ > /dev/null; ffmpeg -loglevel error -y -i shots/open.mp4 -vf "fps=5,scale=180:-1,tile=10x3" -frames:v 1 -q:v 70 shots/open.webp && emit shots/open.webp open.webp
 timeout 330 node tools/lab/phone.cjs; R=$?; date
 for f in shots/s-*.png; do n=$(basename $f .png); ffmpeg -loglevel error -y -i $f -vf scale=540:-1 -q:v 75 shots/$n.webp && emit shots/$n.webp $n.webp; done
-[ -f shots/face.apk ] && emit shots/face.apk face.apk
+ls -la shots/face-*
 adb devices; free -m | head -2; tail -3 emu.log; timeout 20 adb logcat -d | grep -E "AndroidRuntime|FATAL|chromium.*(ERROR|Uncaught)|$P.*(Exception|Error)" | tail -40
 exit $R

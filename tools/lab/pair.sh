@@ -1,0 +1,19 @@
+#!/bin/bash
+# Runs on CI next to a booted Wear emulator: the watch app installs the faces the phone app built (App lab, second job).
+export PATH=$ANDROID_HOME/platform-tools:$PATH; P=com.ohav.pixelforge; mkdir -p out; find . -name 'face-*' -not -path './.git/*' -o -name wear-debug.apk | head
+emit(){ python3 -c "
+import sys,base64
+b=base64.b64encode(open(sys.argv[1],'rb').read()).decode()
+print('@@FILE '+sys.argv[2]); [print('@@ '+b[i:i+3000]) for i in range(0,len(b),3000)]; print('@@END')" "$1" "$2"; }
+snap(){ timeout 20 adb exec-out screencap -p > out/$1.png; ffmpeg -loglevel error -y -i out/$1.png -vf scale=450:-1 out/$1.webp; emit out/$1.webp $1.webp; }
+sleep 20; adb shell settings put system screen_off_timeout 600000; adb shell input keyevent KEYCODE_WAKEUP
+timeout 90 adb install -r $(find . -name wear-debug.apk | head -1) || exit 1
+timeout 30 adb shell am start -W -n $P/.wear.MainActivity | grep -E "Status|Time"; sleep 5; snap wear-ask
+for x in com.google.wear.permission.PUSH_WATCH_FACES com.google.wear.permission.SET_PUSHED_WATCH_FACE_AS_ACTIVE; do adb shell pm grant $P $x; done
+adb shell am force-stop $P; timeout 30 adb shell am start -W -n $P/.wear.MainActivity | grep Status; sleep 5; snap wear-ready
+bad=0; for f in $(find . -name 'face-*.apk'); do n=$(basename $f .apk); n=${n#face-}; ls -la $f; adb logcat -c
+ adb push $f /data/local/tmp/face.apk > /dev/null; adb push ${f%.apk}.token /data/local/tmp/face.token > /dev/null; adb shell chmod 644 /data/local/tmp/face.apk /data/local/tmp/face.token
+ for x in apk token; do adb shell run-as $P sh -c "'mkdir -p files; cat /data/local/tmp/face.$x > files/face.$x'"; done
+ timeout 30 adb shell am start -W -n $P/.wear.LabActivity | grep Status; for i in $(seq 1 20); do R=$(timeout 10 adb logcat -d -s RegaLab | grep push:); [ -n "$R" ] && break; sleep 1.5; done; echo "== $n: $R"; [[ "$R" == *הותקן* ]] || { bad=1; timeout 10 adb logcat -d | grep -iE "watchface|dwf|$P" | tail -25; }
+ sleep 7; adb shell input keyevent KEYCODE_HOME; sleep 3; snap pushed-$n; done
+exit $bad

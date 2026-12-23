@@ -98,6 +98,7 @@ class Bridge(private val a: MainActivity) {
         "build" -> { // lab only: everything "push" does except the trip to the watch
             check(BuildConfig.DEBUG)
             val face = withContext(Dispatchers.Default) { FaceBuilder.build(a, q.getString("xml"), inbox()) }
+            java.io.File(a.cacheDir, "face.token").writeText(face.token)
             JSONObject().put("bytes", face.apk.length()).put("token", face.token.length)
         }
         "weather" -> JSONObject().put("ok", Weather.locate(a) || a.request(Manifest.permission.ACCESS_COARSE_LOCATION) && Weather.locate(a))

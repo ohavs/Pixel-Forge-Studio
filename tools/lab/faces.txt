@@ -1,4 +1,5 @@
-x1 crop,wake=hop 225,225
-x2 papercut,wake=spin 160,140
-x3 needle,wake=jelly,tap=twirl 160,200
-sky f-petals,add=battery.arc+event.card 160,140
+x1 needle,wake=jelly,tap=twirl 160,200
+x2 reverse,wake=hop,tap=twirl 160,140
+x3 balloon 160,140
+x4 stack3d 160,140
+x5 f-basecamp 225,225
