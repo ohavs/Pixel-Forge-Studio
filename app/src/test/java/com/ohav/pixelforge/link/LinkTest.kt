@@ -51,7 +51,9 @@ class LinkTest {
         fun why(f: () -> Unit) = try { f(); "ok" } catch (e: LinkException) { println("LINK ${e.message} / ${e.cause}"); e.why }
         println("LINK unknown phone: " + why { Adb.connect("127.0.0.1", port.toInt(), key).close() })
         assertEquals("ok", why { Pairing.run("127.0.0.1", pair.toInt(), code, key, "rega@lab") })
-        Adb.connect("127.0.0.1", port.toInt(), key).use { adb ->
+        val since = System.currentTimeMillis()
+        Adb.connectAfterPairing("127.0.0.1", port.toInt(), key).use { adb ->
+            println("LINK let in after ${System.currentTimeMillis() - since} ms")
             println("LINK connected to " + adb.run("getprop ro.product.model"))
             var p = 0f
             val t = System.currentTimeMillis()

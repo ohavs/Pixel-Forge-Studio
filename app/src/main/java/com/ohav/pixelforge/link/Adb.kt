@@ -212,6 +212,15 @@ class Adb private constructor(private val socket: Socket, private val max: Int) 
         private const val CLSE = 0x45534c43
         private const val VERSION = 0x01000001
 
+        /** Right after pairing the watch is still writing our key down, and turns us away for a moment as if we never met. */
+        fun connectAfterPairing(host: String, port: Int, key: LinkKey): Adb {
+            repeat(12) {
+                try { return connect(host, port, key) } catch (e: LinkException) { if (e.why != "unpaired") throw e }
+                Thread.sleep(700)
+            }
+            return connect(host, port, key)
+        }
+
         fun connect(host: String, port: Int, key: LinkKey): Adb {
             val plain = dial(host, port)
             try {

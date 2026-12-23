@@ -86,7 +86,8 @@ class Bridge(private val a: MainActivity) {
         var at = place("link") ?: finder?.link
         if (pair != null && at?.host != pair.host) for (i in 0 until 20) { at = finder?.linkAt(pair.host); if (at != null) break; delay(500) }
         val apk = File(a.cacheDir, "wear.apk").also { f -> a.assets.open("wear.apk").use { i -> f.outputStream().use(i::copyTo) } }
-        Adb.connect((at ?: throw LinkException("where")).host, at.port, key).use { adb ->
+        val to = at ?: throw LinkException("where")
+        (if (code.isEmpty()) Adb.connect(to.host, to.port, key) else Adb.connectAfterPairing(to.host, to.port, key)).use { adb ->
             var last = -1
             WatchInstaller.install(adb, apk) { p -> (p * 100).toInt().let { if (it != last) { last = it; event("linkp", p) } } }
         }
