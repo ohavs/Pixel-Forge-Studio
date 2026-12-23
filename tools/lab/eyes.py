@@ -68,13 +68,14 @@ def main():
         if b: tap(b[1], b[2])
         else: tap(300, 380)  # a round tick on the right, without words
     port = pair = code = None
-    for _ in range(3):
+    for _ in range(7):
         t = look('page')
         a = [m for x in t for m in re.findall(r'\d+\.\d+\.\d+\.\d+\s*:\s*(\d{4,5})', x[0])]
         if a: port = a[0]
         p = [x for x in t if re.search(r'pair new|pair device', x[0], re.I) and 50 < x[2] < 405]
         if p: tap(p[0][1], p[0][2]); break
         scroll()
+    else: return print('no way to the code')
     for _ in range(4):
         t = look('code')
         whole = ' '.join(x[0] for x in t)
