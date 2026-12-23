@@ -13,6 +13,7 @@
 - **Kotlin** (`app/src/main/java/com/ohav/pixelforge/`): `MainActivity`, `Bridge` (הגשר ל־JS), `watch/` (מילוי תבנית ה־APK, חתימה, שליחה), `widget/` (`Scene` מצייר כל דקה, `Weather` מ־Open-Meteo), `update/` (בדוק עדכונים).
 - **תבנית השעון** (`watchface/`): 640 מקומות לתמונות ש־Gradle מייצר; הטלפון מחליף אותם וחותם מחדש.
 - `wear/`: אפליקציית השעון שמקבלת ומתקינה.
+- **התקנה בשעון מתוך Rega** (`link/`): `packWear` ב־Gradle מצרף את אפליקציית השעון ל־assets. `WatchFinder` מוצא את השעון ב־Wi-Fi, ‏`Pairing` נצמד עם שש הספרות (SPAKE2 ב־`Spake.kt`, ‏TLS 1.3 דרך conscrypt), ‏`WatchInstaller` מתקין ונותן את שתי ההרשאות. המסך: `LINK` ב־`app.js`. בדיקה מול מערכת שעון אמיתית: Link lab (`tools/lab/link.sh`).
 
 ### מה שלמדנו על השעון (נבדק על אמולטור Wear OS 6.1)
 - הבודק של Google סופר את **כל הפריימים של כל הסרטונים** יחד: 100MB. הייצוא מחלק תקציב (`FILMS` ב־`export.js`), וכל 57 העיצובים עוברים את הכלי הרשמי.

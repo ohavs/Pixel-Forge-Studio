@@ -78,7 +78,7 @@ class Bridge(private val a: MainActivity) {
     /** Pairs when there is a code, connects, and puts the watch app that is packed inside this one on the watch. */
     private suspend fun linkInstall(q: JSONObject) = withContext(Dispatchers.IO) {
         fun place(k: String) = q.optJSONObject(k)?.let { Place(it.getString("host"), it.getInt("port")) }
-        val key = LinkKey.load(File(a.filesDir, "link"))
+        val key = LinkKey.load(File(a.noBackupFilesDir, "link")) // never leaves this phone, not even in a backup
         val code = q.optString("code")
         val pair = place("pair")
         if (code.isNotEmpty()) Pairing.run((pair ?: throw LinkException("reach")).host, pair.port, code, key, "rega@${Build.MODEL.replace(' ', '-')}")
