@@ -100,6 +100,10 @@ const MINI={list:[],start(root,w){const f=ED.face,a=BY[f.d],h=kindOf(a);this.w=w
 
 /* ---------- dragging with magnets ---------- */
 const MAG={t:11,
+ // A part dropped on another one takes its place, and the other moves to where the first came from.
+ lap(p,q){if(p===q||RIM(p.f)||RIM(q.f))return false;const [w,h]=partBox(p),[W,H]=partBox(q);return w+W-Math.abs(q.x-p.x)>.5*Math.min(w,W)&&h+H-Math.abs(q.y-p.y)>.5*Math.min(h,H)},
+ swap(f,p,ox,oy){const q=f.parts.find(q=>this.lap(p,q));if(!q)return false;const [x,y]=[q.x,q.y],[w,h]=partBox(p),out=CANVAS.round?Math.hypot(Math.abs(x-225)+w*.7,Math.abs(y-225)+h*.7)>226:x<w||y<h||x+w>CANVAS.w||y+h>CANVAS.h;
+  q.x=ox;q.y=oy;if(!out){p.x=x;p.y=y}for(const r of [q,p])if(f.parts.some(o=>this.lap(r,o)))[r.x,r.y]=autoPlace(f,r);return true},
  snap(f,p,x,y){const o=f.parts.filter(q=>q.id!==p.id&&!RIM(q.f)),W=CANVAS.w,H=CANVAS.h,cx=W/2,cy=H/2;let g='',best=null;
   const pts=[...WIDE?[]:[...SPOTS,...TRIO[2].map(q=>[225+q[0],q[1]]),...TRIO[3].map(q=>[225+q[0],q[1]])],...o.flatMap(q=>[[W-q.x,q.y],[q.x,H-q.y],[W-q.x,H-q.y]])];
   if(CANVAS.round)for(const s of pts){const d=Math.hypot(s[0]-x,s[1]-y);if(d<this.t&&(!best||d<best.d))best={d,s}}
@@ -117,7 +121,7 @@ const MAG={t:11,
    if(s.key&&s.key!==d.key)NATIVE.tick();d.key=s.key;p.x=s.x;p.y=s.y;L.dirty=true;L.paint(null);const n=L.cg.querySelector(`[data-p="${p.id}"]`);if(n&&d.out)n.style.opacity=.35;ED.over(s.g)}
   else if(d.time){let X1=d.L.x+x-d.x,Y1=d.L.y+y-d.y,g='',k='';const mx=CANVAS.w/2,my=CANVAS.h/2;if(Math.abs(X1-mx)<9){X1=mx;k+='x';g+=`<path class="gd" d="M${mx} 12V${CANVAS.h-12}"/>`}if(Math.abs(Y1-my)<9){Y1=my;k+='y';g+=`<path class="gd" d="M12 ${my}H${CANVAS.w-12}"/>`}if(k&&k!==d.key)NATIVE.tick();d.key=k;f.T={x:X1,y:Y1,z:d.L.z};L.paint(null);ED.over(g)}
   else if(!L.asleep&&f.tilt){L.tl.demo=0;L.tl.gx=Math.max(-1,Math.min(1,(x-d.x)/150));L.tl.gy=Math.max(-1,Math.min(1,(y-d.y)/150));L.kick()}});
- const up=ev=>{if(!d||ev.pointerId!==d.id)return;const q=d;d=null;const L=ED.live;if(q.mv){L.tl.gx=L.tl.gy=0;L.kick();if(q.p&&q.out){ED.del(q.p.id);return}if(q.p||q.time){ED.over();ED.commit();if(q.time)ED.pane(true)}return}
+ const up=ev=>{if(!d||ev.pointerId!==d.id)return;const q=d;d=null;const L=ED.live;if(q.mv){L.tl.gx=L.tl.gy=0;L.kick();if(q.p&&q.out){ED.del(q.p.id);return}if(q.p||q.time){if(q.p&&MAG.swap(ED.face,q.p,q.ox,q.oy)){NATIVE.tick();L.dirty=true;L.paint(null)}ED.over();ED.commit();if(q.time)ED.pane(true)}return}
   if(ev.type==='pointercancel')return;if(ED.tab==='parts'){if(q.p)ED.pick(q.p.id);else if(q.time){ED.z0=0;ED.pick('time')}else if(ED.sel){ED.sel=null;ED.over();ED.pane()}else L.tapAt(ev);return}
   if(L.asleep){L.wake();if(ED.tab==='aod')setTimeout(()=>ED.on&&ED.tab==='aod'&&L.sleep(),2600)}else L.tapAt(ev)};
  e.addEventListener('pointerup',up);e.addEventListener('pointercancel',up)})();
