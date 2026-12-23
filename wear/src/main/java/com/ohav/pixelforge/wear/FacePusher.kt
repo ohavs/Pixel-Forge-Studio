@@ -6,23 +6,29 @@ import androidx.wear.watchfacepush.WatchFacePushManager
 import androidx.wear.watchfacepush.WatchFacePushManagerFactory
 import java.io.File
 
-/** Installs or replaces a watch face APK through Watch Face Push and tries to make it active. */
+/**
+ * Puts a watch face APK in this app's place on the watch through Watch Face Push and tries to make it active.
+ * The system gives one place, and fills it with the bundled face when the app is installed, so a new face replaces
+ * whatever is there. Replacing also keeps the face active, without spending one of the few attempts to activate.
+ */
 object FacePusher {
-    suspend fun install(context: Context, apk: File, token: String): String {
+    suspend fun install(caller: Context, apk: File, token: String): String {
+        val context = caller.applicationContext // the service connection must outlive a closing screen
         val manager = WatchFacePushManagerFactory.createWatchFacePushManager(context)
         val pkg = context.packageManager.getPackageArchiveInfo(apk.path, 0)?.packageName ?: return "קובץ פני שעון לא תקין"
-        val existing = manager.listWatchFaces().installedWatchFaceDetails.firstOrNull { it.packageName == pkg }
-        val slot = if (existing == null) {
+        val placed = manager.listWatchFaces().installedWatchFaceDetails
+        val old = placed.firstOrNull { it.packageName == pkg } ?: placed.firstOrNull()
+        val slot = if (old == null) {
             open(apk) { manager.addWatchFace(it, token) }.slotId
         } else try {
-            open(apk) { manager.updateWatchFace(existing.slotId, it, token) }.slotId
+            open(apk) { manager.updateWatchFace(old.slotId, it, token) }.slotId
         } catch (e: WatchFacePushManager.UpdateWatchFaceException) {
-            // Different signing key or version: replace the slot instead.
-            manager.removeWatchFace(existing.slotId)
+            // Different signing key or version: empty the place first.
+            manager.removeWatchFace(old.slotId)
             open(apk) { manager.addWatchFace(it, token) }.slotId
         }
         return try {
-            manager.setWatchFaceAsActive(slot)
+            if (!runCatching { manager.isWatchFaceActive(pkg) }.getOrDefault(false)) manager.setWatchFaceAsActive(slot)
             "הותקן והופעל ✓"
         } catch (e: Exception) {
             "הותקן ✓ (להפעלה: לחיצה ארוכה על השעון ובחירה)"
@@ -30,7 +36,7 @@ object FacePusher {
     }
 
     suspend fun list(context: Context): List<String> =
-        WatchFacePushManagerFactory.createWatchFacePushManager(context).listWatchFaces().installedWatchFaceDetails.map { it.packageName.substringAfterLast('.') }
+        WatchFacePushManagerFactory.createWatchFacePushManager(context.applicationContext).listWatchFaces().installedWatchFaceDetails.map { it.packageName.substringAfterLast('.') }
 
     private inline fun <T> open(apk: File, block: (ParcelFileDescriptor) -> T): T =
         ParcelFileDescriptor.open(apk, ParcelFileDescriptor.MODE_READ_ONLY).use(block)

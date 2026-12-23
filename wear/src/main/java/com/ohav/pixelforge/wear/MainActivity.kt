@@ -22,11 +22,13 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.LocalTextStyle
 import androidx.wear.compose.material3.Text
 
 private const val ACTIVE = "com.google.wear.permission.SET_PUSHED_WATCH_FACE_AS_ACTIVE"
@@ -58,7 +60,7 @@ private fun WatchHome() {
         }
         Column(Modifier.padding(horizontal = 34.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("rega", fontSize = 34.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-1).sp)
-            Text(if (allowed) "הכול מוכן.\nבוחרים עיצוב בטלפון והוא מופיע כאן." else "כדי שעיצוב חדש יופיע לבד,\nצריך אישור אחד.", textAlign = TextAlign.Center, fontSize = 14.sp, color = Color(0xFFB9BBC4))
+            Text(if (allowed) "הכול מוכן.\nבוחרים עיצוב בטלפון והוא מופיע כאן." else "כדי שעיצוב חדש יופיע לבד,\nצריך אישור אחד.", style = LocalTextStyle.current.copy(textDirection = TextDirection.Rtl), textAlign = TextAlign.Center, fontSize = 14.sp, color = Color(0xFFB9BBC4))
             if (!allowed) Button(onClick = { ask.launch(ACTIVE) }, colors = ButtonDefaults.buttonColors(containerColor = Orange, contentColor = Color.White)) { Text("אישור", fontSize = 16.sp) }
         }
     }
