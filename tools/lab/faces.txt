@@ -1,5 +1,4 @@
-x1 reverse,wake=hop,tap=twirl 160,140
-x2 balloon 160,140
-x3 f-skyline 160,140
-x4 f-halves 160,140
-x5 crop,wake=hop 225,225
+x1 crop,wake=hop 225,225
+x2 papercut,wake=spin 160,140
+x3 needle,wake=jelly,tap=twirl 160,200
+sky f-petals,add=battery.arc+event.card 160,140

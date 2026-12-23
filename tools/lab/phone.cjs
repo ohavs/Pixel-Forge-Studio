@@ -1,6 +1,6 @@
 // Drives the app on an emulator through its WebView's debugging port. Prints what the phone answered.
 const {chromium}=require('playwright-core'),{execSync,execFileSync}=require('child_process');
-const adb=(...a)=>execFileSync('adb',a,{maxBuffer:1e8}),sh=c=>adb('shell',c).toString(),wait=ms=>new Promise(r=>setTimeout(r,ms)),P='com.ohav.pixelforge';
+const adb=(...a)=>execFileSync('adb',a,{maxBuffer:1e8,timeout:25000}),sh=c=>adb('shell',c).toString(),wait=ms=>new Promise(r=>setTimeout(r,ms)),P='com.ohav.pixelforge';
 const shot=n=>require('fs').writeFileSync(`shots/s-${n}.png`,adb('exec-out','screencap','-p'));
 let bad=0;const step=async(n,f)=>{const t=Date.now();try{const r=await f();console.log(`${n}: ok ${Date.now()-t} ms`,r===undefined?'':JSON.stringify(r).slice(0,600))}catch(e){bad++;console.log(`${n}: FAILED ${Date.now()-t} ms`,String(e.message||e).slice(0,900))}};
 // taps a button of the system by its text

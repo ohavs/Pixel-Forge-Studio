@@ -60,14 +60,16 @@ const build=async(f,opt={})=>{setCanvas(opt.canvas||WATCH);const a=BY[f.d],st=ne
  // How far a digit slides because its neighbours are narrower or wider than the reference.
  const slide=(rows,i)=>{const r=rows.find(q=>q.i===i);if(!r||r.fixed)return null;const z=r.z*r.k/2,o=[];r.ids.forEach((d,j)=>{if(d===4||j===r.j)return;const sg=j<r.j?1:-1,w=DIG[KEY[d]].map(v=>+(sg*(r.A[v]-r.A[REF])*z).toFixed(1));if(w.some(Boolean))o.push([KEY[d],w])});return o.length?o:null};
  // films: the bytes they may take, how many the next digit groups need, and the frames each may have
- const MB=1048576,FILMS={left:86*MB*(opt.tight||1),later:0,cap:99};
+ const MB=1048576,FILMS={left:82*MB*(opt.tight||1),later:0,cap:99};
+ const rowsOf=ps=>locate(()=>{const r=DR;DR=F.R;const s=ps.map(p=>F.wrap(p,drawPass(p))).join('');DR=r;return s});
+ // main: the digits this group answers a touch for
  const digits=async(ps,main)=>{
   const o0=ps[0],k=(o0.res||1)*K0,out=[],ids=[0,1,2,3];let rows,cen={};setD(0,0);
-  rows=locate(()=>{const r=DR;DR=F.R;const s=ps.map(p=>F.wrap(p,drawPass(p))).join('');DR=r;return s});
+  rows=rowsOf(ps);
   if(rows.some(r=>r.i===4))ids.push(4);
   const present=ids.filter(i=>rows.some(r=>r.i===i));
   const pals=C2&&ps[0].s2?[ps,ps[0].s2]:[ps];
-  const E1=films&&!o0.nr0?WK:null,E2=main&&taps?TK:null;
+  const E1=films&&!o0.nr0?WK:null,E2=main.size&&taps?TK:null;
   const joined=l=>calm(()=>l.map(p=>paint(p,p.q)).join(''));
   const svg=(l,i,q)=>calm(()=>l.map(p=>paint(p,{m:()=>null,...q,only:i})).join(''));
   const clips=/clip-path|filter|mask/.test(svg(ps,present[0],{}));
@@ -102,14 +104,14 @@ const build=async(f,opt={})=>{setCanvas(opt.canvas||WATCH);const a=BY[f.d],st=ne
     const R=await WEBP.still(rest,.9),e=await Promise.all(cs.map((c,j)=>j?WEBP.still(c,.7):R)),fr=e.map((bytes,j)=>({bytes,ms:T[j].ms}));fr.push({bytes:R,ms:200});const w=rest.width,h=rest.height,b=WEBP.anim(fr,w,h),had=st.l.length,r=st.put(b,w,h,fr.length);if(st.l.length>had)FILMS.left-=cost;return {r,b:box,T:T.map(t=>t.ms)}};
    const H0={i,cx:(cx-F.x)/F.z,cy:(cy-F.y)/F.z,x:(cx-F.x)/F.z,y:(cy-F.y)/F.z};
    if(i===present[0]&&(E1||E2)){ // frames per film: digits that move alike share their films
-    setD(i,vals[0]);let need=0;FILMS.cap=99;FILMS.lo=1;const at=l=>{const g=new Map();for(const i of present){const k=l(i);g.set(k,new Set([...g.get(k)||[],...i===4?[':']:DIG[KEY[i]]]))}return [...g.values()].reduce((t,s)=>t+s.size,0)};
+    setD(i,vals[0]);let need=0;FILMS.cap=99;FILMS.lo=FILMS.lt=1;const at=l=>{const g=new Map();for(const i of present){const k=l(i);g.set(k,new Set([...g.get(k)||[],...i===4?[':']:DIG[KEY[i]]]))}return [...g.values()].reduce((t,s)=>t+s.size,0)};
     const alike=(E,P,h)=>at(i=>{const e=[.07,.2,.33,.5,.71].map(x=>{const b=E.b(E.d(P)*x,P,h&&{...h,i});return [b.m&&b.m(i,0,h?h.cx:0,h?h.cy:0,H/F.z),b.v&&Object.keys(b.v)]});return JSON.stringify(e)});
-    const w=E1?await film(vals[0],E1,WP,null,null,'wake',1)*alike(E1,WP):0,t=E2?await film(vals[0],E2,TP,H0,null,'tap',1)*alike(E2,TP,H0):0;need=w+t;if(w&&t&&FILMS.left/(need*(1+FILMS.later))<22){FILMS.lo=.72;need=w*.52+t}
+    const w=E1?await film(vals[0],E1,WP,null,null,'wake',1)*alike(E1,WP):0,t=E2?await film(vals[0],E2,TP,H0,null,'tap',1)*alike(E2,TP,H0):0;need=w+t;if(w&&t&&FILMS.left/(need*(1+FILMS.later))<22){FILMS.lo=.72;need=w*.52+t}if(t&&FILMS.left/(need*(1+FILMS.later))<11){FILMS.lt=.85;need-=t*.28}
     if(need)FILMS.cap=Math.max(8,Math.floor(FILMS.left/(need*(1+FILMS.later))/.93)-1)}
    for(const v of vals){setD(i,v);const kids=[];
     if(ps[0].s2){const s2=svg(ps[0].s2,i,{}),s1=svg(ps,i,{});if(s1!==s2){const B=await keep(await picture(s2,FULL(),k));if(B)kids.push(img(B.r,B.b,{vis:'amb'}))}}
     const vis=kids.length?{vis:'act'}:{};
-    const W=E1&&await film(v,E1,WP,null,null,'wake',0,E2?FILMS.lo:1),TT=E2&&await film(v,E2,TP,H0,null,'tap');
+    const W=E1&&await film(v,E1,WP,null,null,'wake',0,E2&&main.has(i)?FILMS.lo:1),TT=E2&&main.has(i)&&await film(v,E2,TP,H0,null,'tap',0,FILMS.lt);
     if(W&&!TT)kids.push(an(W.r,W.b,'wake','first',vis));
     else{if(TT)kids.push(an(TT.r,TT.b,'tap','first',vis));else{const S=await keep(await picture(svg(ps,i,{}),FULL(),k),.92);if(S)kids.push(img(S.r,S.b,vis))}
      if(W){kids.push(an(await hider(W.T),TT.b,'wake','hide',{blend:'DST_OUT'}));kids.push(an(W.r,W.b,'wake','hide'))}}
@@ -178,13 +180,14 @@ const build=async(f,opt={})=>{setCanvas(opt.canvas||WATCH);const a=BY[f.d],st=ne
  /* ---- everything, back to front ---- */
  const P1=a.x(C),P2=C2?a.x(C2):null,n0=seam(P1),nodes=[];
  total=8+f.parts.length*2;P1.forEach((p,i)=>{total+=p.t==='dg'?(i&&P1[i-1].t==='dg'&&!own1(P1[i-1])&&!own1(p)?0:30):p.t==='cut'?30:p.t==='val'?(p.key==='h12'?12:p.key==='hh'?24:60):p.t==='words'?144:1});
- const lastDg=P1.reduce((r,p,i)=>p.t==='dg'&&!p.halo&&!(p.L>=1&&p.nr)?i:r,-1);
+ // every digit answers a touch once, in the topmost group that draws it
+ const touch=new Map();{setD(0,0);const seen=new Set();for(let hi=P1.length;hi>0;hi--){if(P1[hi-1].t!=='dg')continue;let lo=hi-1;while(lo>0&&P1[lo-1].t==='dg'&&!own1(P1[lo-1])&&!own1(P1[lo]))lo--;const p=P1[lo],set=new Set();if(!p.halo&&!(p.L>=1&&p.nr))for(const r of rowsOf(P1.slice(lo,hi)))if(!seen.has(r.i)){seen.add(r.i);set.add(r.i)}touch.set(lo,set);hi=lo+1}}
  // digit groups still to come, and room kept for a touch effect and a moving backdrop
  const runs=P1.filter((p,i)=>p.t==='dg'&&!(i&&P1[i-1].t==='dg'&&!own1(P1[i-1])&&!own1(p))).length;if(TK&&TK.over)FILMS.left-=8*MB;if(films&&P1.some(p=>p.t!=='dg'&&!p.nm))FILMS.left-=11*MB;
  let run=0;const later=()=>{run++;FILMS.later=runs-run};
  const ov=async()=>{if(!TK||!TK.over)return [];const D=TK.d(TP),sp=TP.sp||1,N=26,k=.6,w=CANVAS.w,h=CANVAS.h,fr=[];const blank=await WEBP.still(cv(w*k,h*k),.8);fr.push({bytes:blank,ms:16});for(let j=1;j<N;j++){const o=TK.b(D*j/N,TP);fr.push({bytes:await WEBP.still(await RASTER.canvas(doc([0,0,w,h],`<g transform="translate(${w/2} ${h/2})">${MOTION.overlay(o.over,C,TP.st)}</g>`),w*k,h*k),.8),ms:D/sp*1000/N})}fr.push({bytes:blank,ms:40});tick();return [an(st.put(WEBP.anim(fr,w*k,h*k),w*k,h*k,fr.length),[0,0,w,h],'tap','first')]};
  const layer=async(lo,hi)=>{let i=lo;while(i<hi){const p=P1[i];
-   if(p.t==='dg'){let j=i+1;while(j<hi&&P1[j].t==='dg'&&!own1(p)&&!own1(P1[j]))j++;const ps=P1.slice(i,j);if(P2)ps[0].s2=P2.slice(i,j);const ring=p.L>=1&&p.nr;ps[0].nr0=ring&&own1(p);later();nodes.push(...piece(ring?'e'+p.L:p.nm,await digits(ps,lastDg>=i&&lastDg<j)));i=j;continue}
+   if(p.t==='dg'){let j=i+1;while(j<hi&&P1[j].t==='dg'&&!own1(p)&&!own1(P1[j]))j++;const ps=P1.slice(i,j);if(P2)ps[0].s2=P2.slice(i,j);const ring=p.L>=1&&p.nr;ps[0].nr0=ring&&own1(p);later();nodes.push(...piece(ring?'e'+p.L:p.nm,await digits(ps,touch.get(i)||new Set())));i=j;continue}
    if(p.t==='cut'){nodes.push(...await sheet(p,P2&&P2[i]));i++;continue}
    if(p.t==='hand'){nodes.push(...await handPic(p,P2&&P2[i]));i++;continue}
    if(p.t==='val'){nodes.push(...await valPic(p,P2&&P2[i]));i++;continue}
@@ -200,7 +203,7 @@ const build=async(f,opt={})=>{setCanvas(opt.canvas||WATCH);const a=BY[f.d],st=ne
   await layer(0,n0);nodes.push(...await ov());const PN=await partsAll();nodes.push(...PN.low);await layer(n0,P1.length);nodes.push(...PN.top.filter(n=>n.k!=='slot'));const slots=PN.top.filter(n=>n.k==='slot').slice(0,8);
   if(!still&&f.aod.dim)nodes.push({k:'dim',a:f.aod.dim});nodes.push(...slots);
   const back=isHex(C.bg)&&kind!=='x'?C.bg:'#000000';
-  if(!still&&st.mem>97*MB&&(opt.tight||1)>.4)return await build(f,{...opt,tight:(opt.tight||1)*.8});
+  if(!still&&st.mem>95*MB&&FILMS.cap>8&&(opt.tight||1)>.4)return await build(f,{...opt,tight:(opt.tight||1)*.8});
   return {w:CANVAS.w,h:CANVAS.h,k:K0,nodes,images:st.l,mem:st.mem,bytes:st.bytes,back,amb:C2?'#000000':back,digital:kind!=='h'}
  }finally{DG=keepDG;[HH,MM,AH,AM,AS,HR]=keepH}};
 const own1=p=>!!(p.res||p.blend||p.at||p.nm||p.halo||(p.L>=1&&p.nr));
