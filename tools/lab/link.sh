@@ -6,7 +6,7 @@ emit(){ python3 -c "
 import sys,base64
 b=base64.b64encode(open(sys.argv[1],'rb').read()).decode()
 print('@@FILE '+sys.argv[2]); [print('@@ '+b[i:i+3000]) for i in range(0,len(b),3000)]; print('@@END')" "$1" "$2"; }
-snap(){ timeout 20 adb exec-out screencap -p > out/$1.png; ffmpeg -loglevel error -y -i out/$1.png -vf scale=300:-1 out/$1.webp; emit out/$1.webp $1.webp; }
+snap(){ timeout 20 adb exec-out screencap -p > out/$1.png; [ -s out/$1.png ] || return; ffmpeg -loglevel error -y -i out/$1.png -vf scale=300:-1 out/$1.webp; emit out/$1.webp $1.webp; }
 ui(){ for i in 1 2 3 4 5; do timeout 25 adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 && adb shell cat /sdcard/ui.xml > ui.xml && [ -s ui.xml ] && return; sleep 1; done; }
 texts(){ python3 -c "
 import re
@@ -28,14 +28,18 @@ adb shell svc wifi enable; adb shell cmd wifi connect-network AndroidWifi open; 
 echo "== pages of the settings"; adb shell dumpsys package com.google.android.apps.wearable.settings | grep -oiE "com\.[a-z.]*settings/[A-Za-z0-9_.]*(debug|adb|develop)[A-Za-z0-9_.]*|android\.settings\.[A-Z_]*(DEBUG|ADB|DEVEL)[A-Z_]*" | sort -u | head -30
 open -a android.settings.APPLICATION_DEVELOPMENT_SETTINGS; ui; texts; snap dev
 press '^wireless debugging|^debug over wi' 25; ui; texts; snap wireless
+# turning the switch restarts the watch's debugging service, and this lab's own cable with it
+back(){ for i in $(seq 1 16); do A=$(timeout 5 adb get-state 2>&1); [ "$A" = device ] && timeout 5 adb shell true && { echo "cable back after $i"; return 0; }
+ case $i in 3|9) echo "$A"; adb reconnect offline;; 6|12) adb kill-server; adb start-server;; esac; sleep 2.5; done
+ echo "cable lost: $(adb devices | tail -n +2 | tr '\n' ' ')"; mkdir -p out/emu; adb emu screenrecord screenshot $PWD/out/emu; for f in out/emu/*.png; do ffmpeg -loglevel error -y -i $f -vf scale=300:-1 out/emu.webp && emit out/emu.webp emu.webp; done; tail -15 emu.log; return 1; }
 # the switch, not the title with the same words
 flip(){ python3 -c "
 import re
 for n in re.findall(r'<node [^>]*>',open('ui.xml').read()):
     if 'ToggleButton' in n and ' clickable=\"true\"' in n and 'checked=\"false\"' in n:
         a,b,c,d=map(int,re.search(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]',n).groups()); print((a+c)//2,(b+d)//2); break"; }
-grep -qi 'pair new\|pair device' ui.xml || { P=$(flip); echo "switch at $P"; adb shell input tap $P; sleep 4; ui; texts; snap wireless-on; }
-grep -qiE 'text="(always allow|allow|ok|yes)' ui.xml && { press '^(always allow|allow|ok|yes)' 3; ui; texts; snap allowed; }
+grep -qi 'pair new\|pair device' ui.xml || { P=$(flip); echo "switch at $P"; adb shell input tap $P; sleep 4; back; ui; texts; snap wireless-on; }
+grep -qiE 'text="(always allow|allow|ok|yes)' ui.xml && { press '^(always allow|allow|ok|yes)' 3; back; ui; texts; snap allowed; }
 PORT=$(adb shell getprop service.adb.tls.port | tr -d '\r'); echo "port $PORT"
 press '^pair (new )?device|^pair new' 6; sleep 2; ui; texts; snap code
 CODE=$(grep -oE 'text="[0-9 ]{6,7}"' ui.xml | tr -dc '0-9' | head -c 6); PAIR=$(grep -oE '[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+:[0-9]+' ui.xml | tail -1 | cut -d: -f2)
