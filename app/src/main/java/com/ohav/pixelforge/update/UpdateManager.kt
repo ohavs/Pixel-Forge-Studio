@@ -29,7 +29,7 @@ object UpdateManager {
     suspend fun latest(): Release = withContext(Dispatchers.IO) {
         val conn = (URL(api).openConnection() as HttpURLConnection).apply {
             setRequestProperty("Accept", "application/vnd.github+json")
-            setRequestProperty("User-Agent", "PixelForge/${BuildConfig.VERSION_NAME}")
+            setRequestProperty("User-Agent", "Rega/${BuildConfig.VERSION_NAME}")
             connectTimeout = 10_000
             readTimeout = 15_000
         }
@@ -39,7 +39,7 @@ object UpdateManager {
             val tag = json.getString("tag_name").removePrefix("v")
             val assets = json.getJSONArray("assets")
             val apk = (0 until assets.length()).map { assets.getJSONObject(it) }
-                .let { list -> list.firstOrNull { it.getString("name") == "pixel-forge.apk" } ?: list.firstOrNull { it.getString("name").endsWith(".apk") && !it.getString("name").contains("wear") } } ?: error("אין קובץ התקנה בגרסה האחרונה")
+                .let { list -> list.firstOrNull { it.getString("name") == "rega.apk" } ?: list.firstOrNull { it.getString("name").endsWith(".apk") && !it.getString("name").contains("wear") } } ?: error("אין קובץ התקנה בגרסה האחרונה")
             val dm = (0 until assets.length()).map { assets.getJSONObject(it) }.firstOrNull { it.getString("name").endsWith(".dm") }
             Release(
                 versionName = tag,
