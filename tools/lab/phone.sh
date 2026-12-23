@@ -17,6 +17,9 @@ if [ $R = 9 ]; then # the page did not answer at all: the system's view of it, a
   for p in $(adb shell ps -A | grep -E "sandboxed_process|$P" | awk '{print $2}'); do echo "== $p $(adb shell cat /proc/$p/cmdline | tr '\0' ' ' | cut -c1-90)"; adb shell cat /proc/$p/oom_score_adj; timeout 20 adb shell debuggerd -b $p | grep -A14 -E "CrRendererMain|CrGpuMain|RenderThread|\"$P|name: .*pixelforge" | cut -c1-160 | head -70; done
   adb shell am force-stop $P; sleep 2; adb shell am start -W -n $P/.MainActivity | grep Status; sleep 6; timeout 560 node tools/lab/phone.cjs; R=$?; echo "== second opening: $R"
 fi
+# the release itself, as a phone gets it: shrunk, arm code only
+adb uninstall $P > /dev/null; adb install --abi arm64-v8a apks/app-release.apk || R=1; adb logcat -c; adb shell am start -W -n $P/.MainActivity | grep -E "Status|TotalTime"; sleep 9; adb exec-out screencap -p > shots/s-release.png
+adb shell pidof $P > /dev/null && echo "release: running" || { echo "release: DIED"; R=1; }; adb logcat -d | grep -E "FATAL|AndroidRuntime|UnsatisfiedLink" | head
 for f in shots/s-*.png; do n=$(basename $f .png); ffmpeg -loglevel error -y -i $f -vf scale=540:-1 -q:v 75 shots/$n.webp && emit shots/$n.webp $n.webp; done
 ls -la shots/face-*
 adb devices; free -m | head -2; tail -25 emu.log; sudo dmesg | tail -5; pgrep -a qemu | cut -c1-80; kill $LC

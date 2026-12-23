@@ -79,7 +79,7 @@ const LINK={at:{},on:false,busy:false,
  typed(id){const m=($(id)?.value||'').trim().match(/^([\d.]+):(\d{2,5})$/);return m?{host:m[1],port:+m[2]}:null},
  places(){return {pair:this.typed('l-p')||this.at.pair,link:this.typed('l-l')||this.at.link}},
  say(b,s,c=''){const e=$('l-find');if(!e)return;e.className='find '+c;e.querySelector('b').textContent=b;e.querySelector('small').textContent=s},
- err(m){const e=$('l-err');if(!e)return;e.hidden=!m;e.textContent=m||''},
+ err(m){const e=$('l-err');if(!e)return;e.hidden=!m;e.textContent=m||'';if(m)requestAnimationFrame(()=>e.scrollIntoView({block:'center',behavior:'smooth'}))},
  see(){if(!this.on||this.busy)return;const {pair,link}=this.places(),d=(n,v)=>$('l-'+n).classList.toggle('done',!!v);d(1,link||pair);d(2,link||pair);d(3,false);
   const known=!!(link&&S.linked);$('l-go').hidden=!known||!!pair;$('l-3').hidden=$('l-code').hidden=known&&!pair;
   if(pair){this.say('השעון מחכה לקוד','מקלידים את שש הספרות שמופיעות בו','ok');if(this.was!=='pair'){NATIVE.tick('ok');$('l-in').focus({preventScroll:true});$('l-code').scrollIntoView({block:'center',behavior:'smooth'})}}
