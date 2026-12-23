@@ -75,8 +75,8 @@ class Bridge(private val a: MainActivity) {
         event("link", JSONObject().put("pair", json(f.pair)).put("link", json(f.link)))
     }
 
-    /** Pairs when there is a code, connects, and puts the watch app that is packed inside this one on the watch. */
-    private suspend fun linkInstall(q: JSONObject) = withContext(Dispatchers.IO) {
+    /** Pairs when there is a code, connects, and puts the watch app that is packed inside this one on the watch. True when the watch app already answers. */
+    private suspend fun linkInstall(q: JSONObject): Boolean = withContext(Dispatchers.IO) {
         fun place(k: String) = q.optJSONObject(k)?.let { Place(it.getString("host"), it.getInt("port")) }
         val key = LinkKey.load(File(a.noBackupFilesDir, "link")) // never leaves this phone, not even in a backup
         val code = q.optString("code")
@@ -91,7 +91,8 @@ class Bridge(private val a: MainActivity) {
             var last = -1
             WatchInstaller.install(adb, apk) { p -> (p * 100).toInt().let { if (it != last) { last = it; event("linkp", p) } } }
         }
-        for (i in 0 until 30) { if (WatchLink.state(a).first == "ok") break; delay(700) }
+        for (i in 0 until 20) { if (WatchLink.state(a).first == "ok") return@withContext true; delay(700) }
+        false
     }
 
     private fun explain(e: LinkException) = when (e.why) {
@@ -123,7 +124,7 @@ class Bridge(private val a: MainActivity) {
             JSONObject()
         }
         "linkstop" -> { finder?.stop(); finder = null; JSONObject() }
-        "linkinstall" -> { linkInstall(q); JSONObject() }
+        "linkinstall" -> JSONObject().put("ready", linkInstall(q))
         "update" -> UpdateManager.latest().let { release = it; JSONObject().put("latest", UpdateManager.isNewer(it)).put("version", it.versionName) }
         "install" -> {
             if (!UpdateManager.canInstall(a)) {

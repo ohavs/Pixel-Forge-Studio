@@ -5,7 +5,7 @@ name: Link lab
 on:
   push:
     branches: ['ccr-**']
-    paths: ['app/src/main/java/com/ohav/pixelforge/link/**', 'app/src/test/java/com/ohav/pixelforge/link/**', 'tools/lab/link.sh', 'tools/lab/eyes.py', '.github/workflows/link-lab.yml']
+    paths: ['app/src/main/java/com/ohav/pixelforge/link/**', 'app/src/test/java/com/ohav/pixelforge/link/**', 'tools/lab/link.sh', 'tools/lab/eyes.py', 'tools/lab/hub.cjs', 'tools/lab/page.cjs', '.github/workflows/link-lab.yml']
   workflow_dispatch:
 
 permissions:
@@ -36,20 +36,24 @@ jobs:
         with:
           path: /usr/local/lib/android/sdk/system-images/android-36.1
           key: wear-36.1-signed
+      - uses: actions/cache@v4
+        with:
+          path: /usr/local/lib/android/sdk/system-images/android-35
+          key: phone-35-google_apis
       - name: Build and fetch the watch system
         run: |
           ls $ANDROID_HOME/system-images 2>/dev/null || true; date
-          (export PATH=$ANDROID_HOME/platform-tools:$PATH; SM=$ANDROID_HOME/cmdline-tools/latest/bin; IMG="system-images;android-36.1;android-wear-signed;x86_64"; yes | $SM/sdkmanager "emulator" "platform-tools" "$IMG" > /dev/null; mkdir -p $ANDROID_AVD_HOME; echo no | $SM/avdmanager create avd -n wear -k "$IMG" -d wearos_large_round --force; sudo apt-get -qq install -y ffmpeg tesseract-ocr > /dev/null; date) > sdk.log 2>&1 &
+          (export PATH=$ANDROID_HOME/platform-tools:$PATH; SM=$ANDROID_HOME/cmdline-tools/latest/bin; IMG="system-images;android-36.1;android-wear-signed;x86_64"; PH="system-images;android-35;google_apis;x86_64"; yes | $SM/sdkmanager "emulator" "platform-tools" "$IMG" "$PH" > /dev/null; mkdir -p $ANDROID_AVD_HOME; echo no | $SM/avdmanager create avd -n wear -k "$IMG" -d wearos_large_round --force; echo no | $SM/avdmanager create avd -n phone -k "$PH" -d pixel_7 --force; sudo apt-get -qq install -y ffmpeg tesseract-ocr > /dev/null; date) > sdk.log 2>&1 &
           keytool -genkeypair -keystore lab.jks -storepass android -keypass android -alias lab -keyalg RSA -dname CN=lab -validity 9999 2>/dev/null
-          chmod +x gradlew; ./gradlew --no-daemon :wear:assembleDebug :app:compileDebugUnitTestKotlin > build.log 2>&1 || { grep -E '^e: |error:|What went wrong|invalid:' -A8 build.log | head -60; exit 1; }
-          wait; tail -3 sdk.log
+          chmod +x gradlew; ./gradlew --no-daemon :wear:assembleDebug :app:compileDebugUnitTestKotlin :app:assembleDebug -Pshrunk > build.log 2>&1 || { grep -E '^e: |error:|What went wrong|invalid:' -A8 build.log | head -60; exit 1; }
+          wait; tail -3 sdk.log; df -h / | tail -1; ls -la app/build/outputs/apk/debug/*.apk
       - name: Boot
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           export PATH=$ANDROID_HOME/platform-tools:$PATH
           mkdir -p ~/.android; [ -f ~/.android/adbkey ] || adb keygen ~/.android/adbkey; adb start-server
-          nohup $ANDROID_HOME/emulator/emulator -avd wear -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -accel on -gpu swiftshader_indirect -memory 3072 -cores 4 > emu.log 2>&1 &
-          for i in $(seq 1 90); do B=$(timeout 5 adb shell getprop sys.boot_completed 2>&1 | tr -d '\r'); [ "$B" = 1 ] && { sleep 15; exit 0; }; sleep 3; done; tail -30 emu.log; exit 1
+          nohup $ANDROID_HOME/emulator/emulator -avd wear -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -accel on -gpu swiftshader_indirect -memory 3072 -cores 4 > emu.log 2>&1 &
+          for i in $(seq 1 90); do B=$(timeout 5 adb -s emulator-5554 shell getprop sys.boot_completed 2>&1 | tr -d '\r'); [ "$B" = 1 ] && { nohup $ANDROID_HOME/emulator/emulator -avd phone -port 5556 -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -accel on -gpu swangle_indirect -memory 3072 -cores 3 > phone-emu.log 2>&1 & sleep 15; exit 0; }; sleep 3; done; tail -30 emu.log; exit 1
       - name: Link
         run: bash tools/lab/link.sh

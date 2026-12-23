@@ -58,6 +58,10 @@ android {
         debug {
             isDebuggable = true
             signingConfig = signingConfigs.getByName("release")
+            if (project.hasProperty("shrunk")) { // Link lab: the release's shrinking, with a page the lab can still drive
+                isMinifyEnabled = true
+                proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            }
         }
     }
 

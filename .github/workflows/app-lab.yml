@@ -6,7 +6,7 @@ name: App lab
 on:
   push:
     branches: ['ccr-**']
-    paths: ['app/**', 'wear/**', 'watchface/**', '*.gradle.kts', 'tools/lab/phone.*', 'tools/lab/pair.sh', '.github/workflows/app-lab.yml']
+    paths: ['app/**', 'wear/**', 'watchface/**', '*.gradle.kts', 'tools/lab/phone.*', 'tools/lab/page.cjs', 'tools/lab/pair.sh', '.github/workflows/app-lab.yml']
   workflow_dispatch:
 
 permissions:
