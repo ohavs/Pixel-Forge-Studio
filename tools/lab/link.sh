@@ -56,15 +56,15 @@ import sys; sys.path.insert(0,'tools/lab'); import eyes; eyes.n=50; eyes.look('a
 [ $R = 0 ] || exit $R
 
 echo "== the same from the app's own screen"
-P=com.ohav.pixelforge; H="adb -s emulator-5556"; adb shell cmd package uninstall $P
+APP=com.ohav.pixelforge; H="adb -s emulator-5556"; adb shell cmd package uninstall $APP
 for i in $(seq 1 60); do [ "$(timeout 5 $H shell getprop sys.boot_completed 2>&1 | tr -d '\r')" = 1 ] && break; sleep 3; done; echo "phone booted after $i"
 timeout 120 $H install -r -g app/build/outputs/apk/debug/app-debug.apk || { tail -20 phone-emu.log; exit 1; }
 adb logcat -c; open -a android.settings.APPLICATION_DEVELOPMENT_SETTINGS; press '^wireless debugging|^debug over wi' 25; press '^pair new' 10; sleep 2; ui; texts; snap code2
-adb logcat -d > log.txt; CODE=$(exact 'updateUIPairCode: [0-9]{6}'); PAIR=$(exact 'Pairing server started on port [0-9]+'); PORT=$(adb shell getprop service.adb.tls.port | tr -d '\r'); echo "exact: $CODE $PAIR $PORT"
+adb logcat -d > log.txt; CODE=$(exact 'updateUIPairCode: [0-9]{6}'); PAIR=$(exact 'Pairing server started on port [0-9]+'); echo "exact: $CODE $PAIR $PORT"
 [ ${#CODE} = 6 ] && [ -n "$PAIR" ] || exit 1
 adb forward tcp:$PAIR tcp:$PAIR; adb forward tcp:$PORT tcp:$PORT
-$H logcat -c; $H shell am start -W -n $P/.MainActivity | grep -E "Status|TotalTime"; sleep 4
+$H logcat -c; $H shell am start -W -n $APP/.MainActivity | grep -E "Status|TotalTime"; sleep 4
 timeout 240 node tools/lab/hub.cjs $PAIR $PORT $CODE; R=$?
 for f in out/hub-*.png; do n=$(basename $f .png); ffmpeg -loglevel error -y -i $f -vf scale=400:-1 -q:v 70 out/$n.webp && emit out/$n.webp $n.webp; done
-[ $R = 0 ] || { $H logcat -d | grep -E "AndroidRuntime|conscrypt|chromium.*(ERR|Error)|$P" | tail -30 | cut -c1-240; adb logcat -d | grep -iE 'adbd|pairing' | tail -20 | cut -c1-200; }
-adb shell dumpsys package $P | grep -E "versionName|WATCH_FACE.*granted"; adb shell pidof $P > /dev/null && echo "Rega is open on the watch"; snap after2; exit $R
+[ $R = 0 ] || { $H logcat -d | grep -E "AndroidRuntime|conscrypt|chromium.*(ERR|Error)|$APP" | tail -30 | cut -c1-240; adb logcat -d | grep -iE 'adbd|pairing' | tail -20 | cut -c1-200; }
+adb shell dumpsys package $APP | grep -E "versionName|WATCH_FACE.*granted"; adb shell pidof $APP > /dev/null && echo "Rega is open on the watch"; snap after2; exit $R
