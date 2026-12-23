@@ -39,13 +39,14 @@ P=$(flip); [ -n "$P" ] && { echo "switch at $P"; adb shell input tap $P; sleep 4
 python3 tools/lab/eyes.py | tee eyes.txt; for f in out/eyes/*.webp; do emit $f $(basename $f); done
 eval "$(grep -E '^(PAIR|PORT|CODE)=[0-9]*$' eyes.txt)"; echo "pairing port $PAIR, code ${#CODE} digits, port $PORT, cable: $(timeout 5 adb get-state 2>&1)"
 [ -n "$PAIR" ] && [ -n "$PORT" ] && [ ${#CODE} = 6 ] || exit 1
-adb emu redir add tcp:$PAIR:$PAIR; adb emu redir add tcp:$PORT:$PORT; adb emu redir list
+for i in $(seq 1 10); do [ "$(timeout 5 adb get-state 2>&1)" = device ] && break; adb reconnect offline; sleep 2; done # approving brings the cable back
+adb forward tcp:$PAIR tcp:$PAIR && adb forward tcp:$PORT tcp:$PORT; adb forward --list; adb shell "cat /proc/net/tcp /proc/net/tcp6 | grep ' 0A '" | awk '{print $2}' | sort -u | tr '\n' ' '; echo; printf 'wanted in hex: %X %X\n' $PAIR $PORT
 LINK_PAIR=$PAIR,$PORT,$CODE,$(realpath wear/build/outputs/apk/debug/wear-debug.apk) ./gradlew --no-daemon :app:testDebugUnitTest --tests '*LinkTest*' > test.log 2>&1; R=$?
 python3 - <<'P'
 import glob,re,html
 for f in glob.glob('app/build/test-results/testDebugUnitTest/*LinkTest.xml'):
     s=html.unescape(open(f).read()); print('\n'.join(l for l in s.split('\n') if 'LINK' in l or '<testsuite' in l or 'failure' in l or 'aused by' in l)[:5000])
 P
-[ $R = 0 ] || tail -30 test.log
+[ $R = 0 ] || { tail -12 test.log; adb logcat -d -t 400 | grep -iE 'adbd|adbdebug|pairing' | tail -25 | cut -c1-220; }
 python3 -c "
 import sys; sys.path.insert(0,'tools/lab'); import eyes; eyes.n=50; eyes.look('after')"; emit out/eyes/51-after.webp after.webp; exit $R

@@ -10,6 +10,7 @@ import java.io.IOException
 import java.math.BigInteger
 import java.net.InetSocketAddress
 import java.net.Socket
+import java.net.SocketTimeoutException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.security.KeyFactory
@@ -33,12 +34,11 @@ import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLEngine
-import javax.net.ssl.SSLException
 import javax.net.ssl.SSLSocket
 import javax.net.ssl.X509ExtendedKeyManager
 import javax.net.ssl.X509TrustManager
 
-/** What went wrong, in one word the page turns into a sentence: code, reach, unpaired, old, notwatch, install. */
+/** What went wrong, in one word the page turns into a sentence: code, reach, unpaired, where, old, notwatch, install, lost. */
 class LinkException(val why: String, detail: String = "", cause: Throwable? = null) : IOException("$why $detail".trim(), cause)
 
 /** This phone's identity towards the watch: made once, kept in the app's private files. The watch remembers it after pairing. */
@@ -127,7 +127,7 @@ object Pairing {
     fun run(host: String, port: Int, code: String, key: LinkKey, name: String) {
         val socket = dial(host, port)
         socket.use {
-            val s = try { key.secure(socket, host, port) } catch (e: SSLException) { throw LinkException("reach", "pairing", e) }
+            val s = try { key.secure(socket, host, port) } catch (e: IOException) { throw LinkException("reach", "pairing", e) }
             try {
                 // The code is mixed with this connection's own secret, so nobody can sit in the middle.
                 val password = code.toByteArray() + Conscrypt.exportKeyingMaterial(s, "adb-label\u0000", null, 64)
@@ -147,6 +147,8 @@ object Pairing {
                 gcm(Cipher.DECRYPT_MODE, read(1)) // proves the watch used the same code
             } catch (e: LinkException) {
                 throw e
+            } catch (e: SocketTimeoutException) {
+                throw LinkException("reach", "pairing", e)
             } catch (e: Exception) { // a wrong code: the watch hangs up, or its answer does not open
                 throw LinkException("code", "", e)
             }
@@ -219,6 +221,8 @@ class Adb private constructor(private val socket: Socket, private val max: Int) 
                 val hello = try {
                     val s = key.secure(plain, host, port)
                     s to read(s)
+                } catch (e: SocketTimeoutException) {
+                    throw LinkException("reach", "connect", e)
                 } catch (e: IOException) { throw LinkException("unpaired", "", e) } // the watch hangs up on a key it does not know
                 if (hello.second.command != CNXN) throw LinkException("unpaired")
                 hello.first.soTimeout = 150_000 // installing compiles the app on the watch
@@ -252,7 +256,13 @@ class Adb private constructor(private val socket: Socket, private val max: Int) 
 object WatchInstaller {
     private const val APP = "com.ohav.pixelforge"
 
-    fun install(adb: Adb, apk: File, progress: (Float) -> Unit) {
+    fun install(adb: Adb, apk: File, progress: (Float) -> Unit) = try {
+        steps(adb, apk, progress)
+    } catch (e: LinkException) {
+        throw e
+    } catch (e: IOException) { throw LinkException("lost", "", e) }
+
+    private fun steps(adb: Adb, apk: File, progress: (Float) -> Unit) {
         if ("watch" !in adb.run("getprop ro.build.characteristics")) throw LinkException("notwatch")
         val sdk = adb.run("getprop ro.build.version.sdk").toIntOrNull() ?: 0
         if (sdk < 36) throw LinkException("old", "$sdk")
