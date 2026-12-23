@@ -146,12 +146,17 @@ class Watch:
         if not isinstance(h, str): return (*h, 1)
         c = [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]; return (*[x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4 for x in c], 1)
     METALS = dict(steel=(.66, .665, .68), white=(.74, .735, .72), gold=(.98, .66, .26), rose=(.95, .56, .38), platinum=(.78, .78, .77), dark=(.05, .05, .055), blue=(.035, .09, .34))
-    def metal(s, kind='steel', rough=.1, brush=None):
+    def metal(s, kind='steel', rough=.1, brush=None, dome=0):
         """brush: 'round' for lines around the centre, 'ray' for lines from the centre, 'up' for straight lines."""
         def make(p, t):
             p.inputs['Base Color'].default_value = (*s.METALS[kind], 1) if kind in s.METALS else s.lin(kind); p.inputs['Metallic'].default_value = 1; p.inputs['Roughness'].default_value = rough
             if brush: s.brushed(p, t, brush, .03)
-        return s.mat(('metal', kind, rough, brush), make)
+            if dome: s.domed(p, t, dome)
+        return s.mat(('metal', kind, rough, brush) + ((dome,) if dome else ()), make)
+    def domed(s, p, t, k):
+        """The camera looks straight down everywhere, so a flat face would mirror one single spot of the room. Leaning its normal outwards brings back the slow run from light to dark that a flat face has in life."""
+        N, L = t.nodes.new, t.links.new; geo, sc, ad, nm = N('ShaderNodeNewGeometry'), N('ShaderNodeVectorMath'), N('ShaderNodeVectorMath'), N('ShaderNodeVectorMath'); sc.operation = 'MULTIPLY'; sc.inputs[1].default_value = (k, k, 0); ad.operation = 'ADD'; nm.operation = 'NORMALIZE'
+        L(geo.outputs['Position'], sc.inputs[0]); L(geo.outputs['Normal'], ad.inputs[0]); L(sc.outputs[0], ad.inputs[1]); L(ad.outputs[0], nm.inputs[0]); L(nm.outputs[0], p.inputs['Normal'])
     def brushed(s, p, t, brush, amp, scale=900):
         N, L = t.nodes.new, t.links.new; p.inputs['Anisotropic'].default_value = .85; g = N('ShaderNodeTangent'); g.direction_type = 'RADIAL'; g.axis = 'Z' if brush != 'up' else 'X'; L(g.outputs[0], p.inputs['Tangent']); p.inputs['Anisotropic Rotation'].default_value = .25 if brush == 'ray' else 0
         geo, sep, nz, mr = N('ShaderNodeNewGeometry'), N('ShaderNodeSeparateXYZ'), N('ShaderNodeTexNoise'), N('ShaderNodeMapRange'); L(geo.outputs['Position'], sep.inputs[0]); nz.noise_dimensions = '1D'; nz.inputs['Detail'].default_value = 3; nz.inputs['Scale'].default_value = 1

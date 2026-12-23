@@ -1,2 +1,1 @@
 x1 x-diver 225,225
-x2 x-diver,wake=lap,tap=glint,aod=same 225,225

@@ -26,8 +26,8 @@ svg{display:block}.ic{width:24px;height:24px;fill:none;stroke:currentColor;strok
 #title{flex:1;font-size:34px;line-height:46px;font-weight:700;letter-spacing:-.01em;display:grid}
 #title span{grid-area:1/1;transition:opacity .3s,transform .5s var(--sp)}
 [data-tab=watch] [data-t=widget]{opacity:0;transform:translateX(-26px)}[data-tab=widget] [data-t=watch]{opacity:0;transform:translateX(26px)}
-#secs{position:fixed;top:calc(var(--st) + 74px);inset-inline:14px;display:flex;justify-content:space-between;z-index:3}
-#secs button{padding:9px 6px;flex:1 1 auto;color:var(--t2);font-size:16px;position:relative;transition:color .3s}
+#secs{position:fixed;top:calc(var(--st) + 74px);inset-inline:0;padding-inline:14px;display:flex;justify-content:space-between;z-index:3;overflow:auto hidden;scrollbar-width:none;overscroll-behavior:contain}#secs::-webkit-scrollbar{display:none}
+#secs button{padding:9px 8px;flex:1 0 auto;white-space:nowrap;color:var(--t2);font-size:16px;position:relative;transition:color .3s}
 #secs button[aria-pressed=true]{color:var(--t1);font-weight:700}
 #secs button::after{content:"";position:absolute;bottom:3px;left:50%;width:18px;height:3px;border-radius:2px;background:var(--ac);transform:translateX(-50%) scaleX(0);transition:transform .45s var(--sp)}
 #secs button[aria-pressed=true]::after{transform:translateX(-50%) scaleX(1)}
