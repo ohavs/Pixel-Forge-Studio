@@ -87,7 +87,7 @@ $('pane').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.
 $('etabs').onclick=e=>{const b=e.target.closest('button');b&&ED.tool(b.dataset.tool)};
 
 /* ---------- small looping previews of the motions ---------- */
-const MINI={list:[],start(root,w){const f=ED.face,a=BY[f.d],h=kindOf(a);this.w=w;this.list=[...root.querySelectorAll('.fx')].map((b,i)=>{const id=b.dataset.fx,pv=b.querySelector('.pv');pv.innerHTML='<svg viewBox="0 0 450 450" direction="ltr"><g></g></svg>';return {id,pv,g:pv.querySelector('g'),E:MOTION.get(w==='wake'?MOTION.WAKE:MOTION.TAP,a,id),t0:performance.now()+i*170,on:true,sig:id==='sig'}});this.h=h;
+const MINI={list:[],start(root,w){const f=ED.face,a=BY[f.d],h=kindOf(a);this.w=w;this.list=[...root.querySelectorAll('.fx')].map((b,i)=>{const id=b.dataset.fx,pv=b.querySelector('.pv');pv.innerHTML='<svg viewBox="0 0 450 450" direction="ltr"><g></g></svg>';return {id,pv,g:pv.querySelector('g'),E:MOTION.get(w==='wake'?MOTION.WAKE:MOTION.TAP,a,id),t0:performance.now()+i*170,on:true,sig:id==='sig'||w==='wake'&&(MOTION.WAKE[id]||{}).g==='p'}});this.h=h;
   this.io=new IntersectionObserver(es=>es.forEach(e=>{const m=this.list.find(x=>x.pv===e.target);if(m)m.on=e.isIntersecting}),{root});this.list.forEach(m=>{this.io.observe(m.pv);this.draw(m,null)});this.f=f;this.last=0;this.run()},
  stop(){cancelAnimationFrame(this.raf);this.io&&this.io.disconnect();this.list=[]},
  draw(m,t){const f=this.f||ED.face,P=f[this.w]?f[this.w].P:MOTION.base,q=t===null?{}:m.E.b(t,P,m.H||{i:1,cx:60,cy:-60,x:60,y:-60});let k=null;if(t===null){m.CE={};q.at=(i,x,y)=>{m.CE[i]=m.CE[i]||[x,y]}}q.m=q.m||(()=>null);
