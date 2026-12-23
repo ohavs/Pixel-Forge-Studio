@@ -13,8 +13,8 @@ class Deck{
   const off=Math.abs(this.pos-c);$('case').style.opacity=Math.max(0,1-off*3.4).toFixed(3);$('case').style.transform=`scale(${(1-off*.16).toFixed(4)})`;
   const k=Math.max(0,Math.min(this.items.length-1,c));if(k!==this.near){const dir=k-this.near;const first=this.near<0;this.near=k;if(!first)NATIVE.tick();this.onNear(this.items[k],k,first?0:dir)}}
  // one loop for the finger and for the spring: whoever asked for the frame, a deck that was let go always runs home
- tick(now){this.raf=0;if(this.held){this.draw();return}const dt=Math.min(.032,(now-this.ft)/1000||.016);this.ft=now;
-  const K=150,C=2*Math.sqrt(K)*.82;for(let j=0;j<2;j++){const f=-K*(this.pos-this.to)-C*this.v;this.v+=f*dt/2;this.pos+=this.v*dt/2}
+ tick(now){this.raf=0;if(this.held){this.draw();return}const dt=Math.max(.001,Math.min(.3,(now-this.ft)/1000||.016)),n=Math.ceil(dt/.008),h=dt/n;this.ft=now; // small steps, but all of the time that passed: a slow frame must not slow the watch down
+  const K=150,C=2*Math.sqrt(K)*.82;for(let j=0;j<n;j++){const f=-K*(this.pos-this.to)-C*this.v;this.v+=f*h;this.pos+=this.v*h}
    if(Math.abs(this.v)<.012&&Math.abs(this.pos-this.to)<.0012){this.pos=this.to;this.v=0;this.draw();this.settle();return}
   this.draw();this.go()}
  go(){if(!this.raf){this.raf=requestAnimationFrame(this.tick)}}
