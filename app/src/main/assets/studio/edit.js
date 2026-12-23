@@ -24,7 +24,7 @@ const ED={on:false,tab:'color',sel:null,mo:'wake',cp:null,
   else{f[this.mo].P[id]=v;clearTimeout(this.rt);this.rt=setTimeout(()=>this.live.replay(this.mo),260);return SLD[id][4](v)}},
  swatches(){const C=palOf(this.face);$('pane').querySelectorAll('[data-role]').forEach(e=>e.style.background=roleVal(C,e.dataset.role));if(this.cp)$('pane').querySelectorAll('.sl.pick').forEach(e=>pickBg(e,this.cp.v))},
  part(){return this.face.parts.find(p=>p.id===this.sel)},
- add(k,form){if(DATA[k].src==='slot'&&this.face.parts.filter(p=>DATA[p.k].src==='slot').length>=8){toast('בשעון אחד יש מקום לשמונה חלקים מאפליקציות');return}const p=addIds(this.a,[{k,f:form||FORMS[k][0],s:1,x:225,y:225}])[0];if(!this.a.sk){const q=this.face.parts.find(x=>x.skin);p.skin=q?q.skin:SKINFOR[this.a.id]||'meridian'}if(k==='date'&&p.f==='date0'&&!this.a.sk&&this.face.parts.some(q=>q.f==='date0'))p.f='date1';[p.x,p.y]=autoPlace(this.face,p);this.face.parts.push(p);tidy(this.face);NATIVE.tick('pop');this.sel=p.id;this.live.dirty=true;this.live.stop();this.pop(p.id);this.over();this.commit();this.pane()},
+ add(k,form){if(DATA[k].src==='slot'&&this.face.parts.filter(p=>DATA[p.k].src==='slot').length>=8){toast('בשעון אחד יש מקום לשמונה חלקים מאפליקציות');return}const {p,out}=addPart(this.face,k,form);if(out)toast(`${DATA[k].he} במקום ${DATA[out.k].he}`);NATIVE.tick('pop');this.sel=p.id;this.live.dirty=true;this.live.stop();this.pop(p.id);this.over();this.commit();this.pane()},
  pop(id){const e=this.live.cg.querySelector(`[data-p="${id}"]>g`);if(!e)return;const t=e.getAttribute('transform')||'';e.animate([{opacity:0,scale:.3},{opacity:1,scale:1.12,offset:.6},{opacity:1,scale:1}],{duration:460,easing:'cubic-bezier(.2,.9,.3,1)'});e.style.transformBox='fill-box';e.style.transformOrigin='center'},
  del(id=this.sel){this.face.parts=this.face.parts.filter(p=>p.id!==id);this.sel=null;tidy(this.face);NATIVE.tick('pop');this.live.dirty=true;this.live.stop();this.over();this.commit();this.pane()},
  pick(id){if(this.sel===id)return;this.sel=id;NATIVE.tick();this.over();this.pane()},
@@ -34,8 +34,6 @@ const ED={on:false,tab:'color',sel:null,mo:'wake',cp:null,
 const roleVal=(C,k)=>{const [q,i]=k.split('.');return i===undefined?C[q]:C[q][i]};
 const pickBg=(e,[h,s,l])=>{const k=e.dataset.sl[2];if(k==='s')e.style.background=`linear-gradient(to left,${h3(h,0,l)},${h3(h,1,l)})`;if(k==='l')e.style.background=`linear-gradient(to left,#000,${h3(h,s,.5)},#fff)`};
 // which part set speaks the language of each design
-const SKINFOR={papercut:'bloom',balloon:'bloom',chrome:'velocity',echo:'bloom',halftone:'matrix',sunset:'stack',tangram:'bloom',slice:'stack',stack3d:'blocks',bits:'matrix',neon:'glass',orb:'glass',dunes:'glass',deco:'atelier',instrument:'atelier',crop:'atelier',thread:'atelier',jump:'atelier',climate:'bloom',wide:'velocity',fold:'stack'};
-
 /* ---------- pictures inside the tiles ---------- */
 const partPic=(f,p,C)=>{const a=BY[f.d],q={...p,x:0,y:0,s:1};let vb;if(p.f==='arc'){q.x=371;q.y=79;vb='215 -8 240 192'}else if(RIM(p.f))vb='-15 -15 480 480';else{const [w,h]=partBox(q),W=Math.max(w+8,h*1.3,54),H=Math.max(W/1.25,h+6);vb=`${-W} ${-H} ${2*W} ${2*H}`}setCanvas(WATCH);return `<svg viewBox="${vb}" direction="ltr" aria-hidden="true"><defs>${SOFT}</defs>${partSVG(f,q,C)}</svg>`};
 const underOf=(f,C)=>{const a=BY[f.d],c=a.id==='dunes'?C.bg:(UNDER[a.id]||(x=>x.ms?x.ms[2]:x.bg))(C);return isHex(c)?c:'#111113'};
@@ -49,7 +47,7 @@ const PANES={
   ${cp?`<div id="cpick" style="margin-top:18px">${slider('c:h',['גוון',0,359,1,()=>''],Math.round(cp.v[0]),'hue pick')}${slider('c:s',['עוצמת צבע',0,1,.01,()=>''],cp.v[1],'sat pick')}${slider('c:l',['בהירות',0,1,.01,()=>''],cp.v[2],'lum pick')}</div>`:''}`},
  parts(f,a){const C=palOf(f),U=underOf(f,C),p=ED.part(),tile=(q,at,on,n)=>`<button class="tile" ${at} ${press(on)} style="background:${U};color:${lumOf(U)>140?'#141414':'#fff'}"><div class="pv">${partPic(f,q,C)}</div>${n}</button>`;
   if(ED.sel==='time'){const L=flow(f);ED.z0=ED.z0||L.z;return `<div class="phead"><b>השעה</b>${f.T?`<button class="ib" data-reset="time" aria-label="איפוס המיקום">${ic('reset')}</button>`:''}<button class="ib" data-done="1" aria-label="סיום">${ic('check')}</button></div>${slider('size',['גודל',.4,1.3,.02,v=>Math.round(v*100)+'%'],Math.min(1.3,L.z/ED.z0))}<p class="hint">גרירה על השעון מזיזה את הספרות. הן נצמדות לאמצע.</p>`}
-  if(p){const forms=FORMS[p.k],D=DATA[p.k];return `<div class="phead"><b>${D.he}</b><button class="ib danger" data-del="1" aria-label="הסרה">${ic('trash')}</button><button class="ib" data-done="1" aria-label="סיום">${ic('check')}</button></div>
+  if(p){const forms=FORMS[p.k].filter(x=>CANVAS.round||!RIM(x)),D=DATA[p.k];return `<div class="phead"><b>${D.he}</b><button class="ib danger" data-del="1" aria-label="הסרה">${ic('trash')}</button><button class="ib" data-done="1" aria-label="סיום">${ic('check')}</button></div>
    ${forms.length>1?`<div class="rowx">${forms.map(x=>tile({...p,f:x},`data-form="${x}"`,p.f===x,FORMN[x])).join('')}</div>`:''}
    <h2>סגנון</h2><div class="rowx">${Object.entries(SKINS).map(([k,s])=>tile({...p,skin:k},`data-skin="${k}"`,(p.skin||'meridian')===k,s.he)).join('')}</div>
    <h2>צבע</h2><div class="sws"><button class="sw" data-col="auto" ${press(!p.col||p.col==='auto')} style="background:conic-gradient(${[C.a,C.b,C.ink,C.a].filter(isHex).join(',')})" aria-label="לפי השעון"></button>${[...new Set([C.a,C.b,C.c,C.ink].filter(isHex).concat(CURATED))].slice(0,14).map(c=>`<button class="sw" data-col="${c}" ${press(p.col===c)} style="background:${c}" aria-label="צבע ${c}"></button>`).join('')}</div>
@@ -101,7 +99,7 @@ const MINI={list:[],start(root,w){const f=ED.face,a=BY[f.d],h=kindOf(a);this.w=w
 /* ---------- dragging with magnets ---------- */
 const MAG={t:11,
  snap(f,p,x,y){const o=f.parts.filter(q=>q.id!==p.id&&!RIM(q.f)),W=CANVAS.w,H=CANVAS.h,cx=W/2,cy=H/2;let g='',best=null;
-  const pts=[...SPOTS,...TRIO[2].map(q=>[225+q[0],q[1]]),...TRIO[3].map(q=>[225+q[0],q[1]]),...o.flatMap(q=>[[W-q.x,q.y],[q.x,H-q.y],[W-q.x,H-q.y]])];
+  const pts=[...WIDE?[]:[...SPOTS,...TRIO[2].map(q=>[225+q[0],q[1]]),...TRIO[3].map(q=>[225+q[0],q[1]])],...o.flatMap(q=>[[W-q.x,q.y],[q.x,H-q.y],[W-q.x,H-q.y]])];
   if(CANVAS.round)for(const s of pts){const d=Math.hypot(s[0]-x,s[1]-y);if(d<this.t&&(!best||d<best.d))best={d,s}}
   if(best){[x,y]=best.s;const r=Math.hypot(x-cx,y-cy);g=r>8?`<circle class="gdc" cx="${cx}" cy="${cy}" r="${F2(r)}"/>`:''}
   else{const X1=[cx,...o.flatMap(q=>[q.x,W-q.x])],Y1=[cy,...o.flatMap(q=>[q.y,H-q.y])],n=(l,v)=>l.reduce((b,c)=>Math.abs(c-v)<Math.abs(b-v)?c:b);const a=n(X1,x),b=n(Y1,y);if(Math.abs(a-x)<this.t*.8)x=a;if(Math.abs(b-y)<this.t*.8)y=b}

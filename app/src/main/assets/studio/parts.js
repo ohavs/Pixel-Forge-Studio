@@ -13,7 +13,9 @@ const TOK={battery:()=>DATA.battery.v+'%',batteryn:()=>''+DATA.battery.v,steps:(
  sec:()=>SS,d:()=>DATE().d,n:()=>DATE().n,line:()=>{const D=DATE();return `${D.d} ${D.n} ${D.ms}`}};
 const tokText=k=>k.startsWith('slot:')?DATA[k.slice(5)].t:k.startsWith('title:')?(he()?DATA[k.slice(6)].lh:DATA[k.slice(6)].l)||nm(k.slice(6)):TOK[k]();
 const TOKMAX={battery:'100%',batteryn:'100',steps:'28,888',stepsk:'28.8K',stepsn:'28888',heart:'188',weather:'-28°',weathern:'28',whi:'28°',wlo:'28°',rain:'100%',rainn:'100',uv:'11',bell:'88',moon:'100%',moonn:'100',sec:'88',n:'28'};
-const live=(k,x,y,z,c,f,o={})=>{if(REC){REC.texts.push({k,x,y,z,c,f,a:o.a||'middle',ls:o.ls??f.ls??0,max:o.max});return ''}const s=tokText(k);return T(s,x,y,z,c,f,{num:!/[\u0590-\u05ff]/.test(s),...o})};
+// Shortens a text to the room it has, the way the watch does.
+const trimT=(s,z,f,o)=>{if(!o.max)return s;MCV=MCV||document.createElement('canvas').getContext('2d');MCV.font=`${f.w} 100px ${f.ff}`;const w=t=>MCV.measureText(t).width*z/100+t.length*(o.ls??f.ls??0)*z;if(w(s)<=o.max+1)return s;while(s.length>1&&w(s+'…')>o.max)s=s.slice(0,-1);return s.trimEnd()+'…'};
+const live=(k,x,y,z,c,f,o={})=>{if(REC){REC.texts.push({k,x,y,z,c,f,a:o.a||'middle',ls:o.ls??f.ls??0,max:o.max});return ''}const s=trimT(tokText(k),z,f,o);return T(s,x,y,z,c,f,{num:!/[\u0590-\u05ff]/.test(s),...o})};
 const prog=(d,draw,x=0,y=0)=>{if(REC){REC.progs.push({d,draw,x,y});return ''}return g(x,y,draw(pc(d)))};
 const WX=[['sun',[1]],['partly',[6,3]],['cloud',[2,4,12]],['rain',[5,7,8,10,11,13,14,15]]];
 const adaptPal=(under,ink,a)=>{const far=(x,y)=>Math.abs(lumOf(x)-lumOf(y));return {bg:under,ink,a,b:a,sf:mix(under,ink,.13),tr:mix(under,ink,.3),mut:mix(ink,under,.22),on:far(a,under)>90?under:lumOf(a)>140?'#141414':'#ffffff',one:1,m1:ink,m2:mix(ink,under,.22),ms:null,lume:ink}};
@@ -37,10 +39,10 @@ function kit(id,C0){
   gauge(d){const C=tn(d,C0),k=tks(d),z=fit(k,60,34);
    if(id==='atelier'||id==='velocity'){const c=tn(d,IN);return S.disc(48,c,d)+prog(d,p=>meter(37,-125,125,p,8,c))+NUM(k,0,30,17,c.ink)}
    return (id==='glass'?S.disc(49,C,d):'')+prog(d,p=>meter(id==='glass'?39:42,-132,132,p,8,C))+NUM(k,0,-1,id==='glass'?z*.86:z,C.ink)+I(d,0,id==='glass'?28:35,21,C.a)},
-  btn(d){const C=tn(d,IN),c={...C,sf:C.a};return (id==='atelier'?S.disc(38,C0,d):id==='glass'?S.disc(38,C0,d):seg?circ(38,C.ink):id==='blocks'?circ(38,mix(C.sf,C.a,.24)):id==='velocity'?S.disc(38,C0,d)+circ(32,C.a):S.disc(38,c,d))+I(d,0,0,36,id==='atelier'||id==='glass'||id==='blocks'?C.a:seg?C.sf:id==='velocity'&&C0.inv?C0.ink:C.on)},
+  btn(d){const C=tn(d,IN),c={...C,sf:C.a};return (id==='atelier'?S.disc(38,C0,d):id==='glass'?S.disc(38,C0,d):seg?S.disc(38,C,d):id==='blocks'?circ(38,mix(C.sf,C.a,.24)):id==='velocity'?S.disc(38,C0,d)+circ(32,C.a):S.disc(38,c,d))+I(d,0,0,36,id==='atelier'||id==='glass'||id==='blocks'?C.a:seg?C.ink:id==='velocity'&&C0.inv?C0.ink:C.on)},
   pill(d){const C=tn(d,IN),k=tk(d),w=PILLW(d);return S.panel(w,54,C)+I(d,-w/2+31,0,29,C.a)+NUM(k,20,0,30,C.ink)},
   mini(d){const C=tn(d,C0),k=tks(d);return I(d,-28,0,24,C.a)+NUM(k,-10,0,26,C.ink,{a:'start'})},
-  text(d){const C=tn(d,C0);return I(d,-92,0,22,C.a)+live('title:'+d,-74,0,20,C.ink,S.lab,{a:'start',max:110})+live('slot:'+d,102,0,20,C.mut,S.lab,{a:'end',max:60})},
+  text(d){const C=tn(d,C0);return I(d,-92,0,22,C.a)+live('title:'+d,-76,0,18,C.ink,S.lab,{a:'start',max:106})+live('slot:'+d,104,0,17,C.mut,S.lab,{a:'end',max:68})},
   bar(d){const C=tn(d,C0);return prog(d,p=>bar(190,p,id==='matrix'?14:seg?20:12,C))},
   ring(d){const C=tn(d,C0);return prog(d,p=>meter===METER.needle?METER.thin(204,-150,150,p,12,C):(S.meter==='redline'?METER.solid:meter)(204,-150,150,p,13,C))},
   card(d){const w=296,C=tn(d,IN),L=-w/2+22,R=w/2-22,s=S.panel(w,96,C);
