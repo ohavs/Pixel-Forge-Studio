@@ -19,6 +19,8 @@ jobs:
   watch:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      ANDROID_AVD_HOME: /home/runner/.android/avd
     steps:
       - uses: actions/checkout@v4
       - name: Tools
@@ -26,17 +28,19 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           (pip install -q pillow fonttools brotli; sudo apt-get -qq install -y ffmpeg > /dev/null) &
+          mkdir -p $ANDROID_AVD_HOME
           IMG="system-images;android-36.1;android-wear-signed;x86_64"
           SM=$ANDROID_HOME/cmdline-tools/latest/bin
           yes | $SM/sdkmanager "emulator" "platform-tools" "$IMG" > /dev/null
           echo no | $SM/avdmanager create avd -n wear -k "$IMG" -d wearos_large_round --force
+          $ANDROID_HOME/emulator/emulator -list-avds; ls -R $ANDROID_AVD_HOME | head
           wait
       - name: Boot
         run: |
           export PATH=$ANDROID_HOME/platform-tools:$PATH
           mkdir -p ~/.android; [ -f ~/.android/adbkey ] || adb keygen ~/.android/adbkey; adb start-server
           nohup $ANDROID_HOME/emulator/emulator -avd wear -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -accel on -gpu swiftshader_indirect -memory 3072 -cores 4 > emu.log 2>&1 &
-          for i in $(seq 1 90); do S=$(adb devices | sed -n 2p); B=$(timeout 5 adb shell getprop sys.boot_completed 2>&1 | tr -d '\r'); [ $((i % 6)) = 0 ] && echo "$i $S / $B"; [ "$B" = 1 ] && exit 0; sleep 4; done
+          for i in $(seq 1 90); do S=$(adb devices | sed -n 2p); B=$(timeout 5 adb shell getprop sys.boot_completed 2>&1 | tr -d '\r'); [ $((i % 6)) = 0 ] && echo "$i $S / $B"; [ "$B" = 1 ] && exit 0; pgrep -f "avd wear" >/dev/null || break; sleep 4; done
           tail -40 emu.log; exit 1
       - name: Film
         run: bash tools/lab/film.sh
