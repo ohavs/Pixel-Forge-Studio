@@ -1,0 +1,23 @@
+#!/bin/bash
+# Runs on CI next to a booted Wear emulator. Films every face of tools/lab/faces.txt.
+export PATH=$ANDROID_HOME/platform-tools:$PATH; L=tools/lab; mkdir -p shots
+emit(){ python3 -c "
+import sys,base64
+b=base64.b64encode(open(sys.argv[1],'rb').read()).decode()
+print('@@FILE '+sys.argv[2]); [print('@@ '+b[i:i+3000]) for i in range(0,len(b),3000)]; print('@@END')" "$1" "$2"; }
+# n frames of a clip side by side
+sheet(){ ffmpeg -loglevel error -y -i $1 -vf "fps=$3,scale=225:-1,tile=8x3" -frames:v 1 -q:v 70 $2; }
+adb shell getprop ro.build.version.release; adb shell dumpsys package com.google.wear.watchface.runtime | grep -m1 versionName
+adb shell settings put global stay_on_while_plugged_in 0; adb shell settings put system screen_off_timeout 60000
+adb shell settings put secure doze_always_on 1; adb shell settings put global ambient_enabled 1
+sleep 25; adb shell input keyevent KEYCODE_WAKEUP; adb exec-out screencap -p > shots/boot.png; ffmpeg -loglevel error -y -i shots/boot.png -vf scale=300:-1 shots/boot.webp; emit shots/boot.webp boot.webp
+film(){ n=$1; pkg=$2
+ adb shell am broadcast -a com.google.android.wearable.app.DEBUG_SURFACE --es operation set-watchface --es watchFaceId $pkg | tail -1; sleep 7
+ adb shell input keyevent KEYCODE_HOME; sleep 2; adb exec-out screencap -p > shots/a.png
+ adb shell input keyevent KEYCODE_SLEEP; sleep 6; adb exec-out screencap -p > shots/b.png; adb shell dumpsys power | grep -m1 mWakefulness=
+ adb shell screenrecord --time-limit 5 /sdcard/w.mp4 & sleep 1.2; adb shell input keyevent KEYCODE_WAKEUP; wait $!; adb pull -q /sdcard/w.mp4 shots/w.mp4 >/dev/null
+ adb shell screenrecord --time-limit 5 /sdcard/t.mp4 & sleep 1.2; adb shell input tap ${3:-225} ${4:-225}; wait $!; adb pull -q /sdcard/t.mp4 shots/t.mp4 >/dev/null
+ ffmpeg -loglevel error -y -i shots/a.png -i shots/b.png -filter_complex "[0]scale=450:-1[a];[1]scale=450:-1[b];[a][b]hstack" shots/$n.webp; emit shots/$n.webp $n.webp
+ for k in w t; do sheet shots/$k.mp4 shots/$n-$k.webp 6 && emit shots/$n-$k.webp $n-$k.webp; done
+ adb logcat -d -t 4000 | grep -iE "watchface.*(error|exception|memory|fail)|WFF.*(error|warn)" | tail -8; adb logcat -c; }
+while read -r n gen x y; do [ -z "$n" ] && continue; mkdir -p out/$n; eval "$gen" || continue; bash $L/mkface.sh out/$n com.ohav.lab.$n out/$n.apk && adb install -r -g out/$n.apk && film $n com.ohav.lab.$n $x $y; done < $L/faces.txt
