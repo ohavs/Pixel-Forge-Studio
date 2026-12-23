@@ -12,11 +12,11 @@ def console(*a): return run('adb', 'emu', *a).stdout
 def read(png):
     """Lines of text with their middle: [(text, x, y)]. Read twice, for light words on dark and dark words on light."""
     res = []
-    for k, neg in enumerate((',negate', '')):
+    for k, (look_, psm) in enumerate(((',negate', '11'), (",lutyuv=y='if(gt(val,150),255,0)'", '6'))):
         big = f'{png}.{k}.big.png'
-        run('ffmpeg', '-loglevel', 'error', '-y', '-i', png, '-vf', 'scale=1816:-1:flags=lanczos,format=gray' + neg, big)
+        run('ffmpeg', '-loglevel', 'error', '-y', '-i', png, '-vf', 'scale=1816:-1:flags=lanczos,format=gray' + look_, big)
         lines = {}
-        for r in csv.DictReader(io.StringIO(run('tesseract', big, '-', '--psm', '11', '-l', 'eng', 'tsv').stdout), delimiter='\t', quoting=csv.QUOTE_NONE):
+        for r in csv.DictReader(io.StringIO(run('tesseract', big, '-', '--psm', psm, '-l', 'eng', 'tsv').stdout), delimiter='\t', quoting=csv.QUOTE_NONE):
             if (r.get('text') or '').strip() and float(r['conf']) > 25:
                 lines.setdefault((r['block_num'], r['par_num'], r['line_num']), []).append(r)
         for ws in lines.values():
@@ -64,7 +64,7 @@ def main():
     if any(re.search('allow debugging|this network', x[0], re.I) for x in t):
         box = [x for x in t if re.search('always allow', x[0], re.I)]
         if box: tap(box[0][1], box[0][2])
-        b = find(r'^\W*(allow|ok|yes)\W*$', 'allow')
+        b = find(r'^\W*\w?\W*(allow|ok|yes)\W*$', 'allow')
         if b: tap(b[1], b[2])
         else: tap(300, 380)  # a round tick on the right, without words
     port = pair = code = None
