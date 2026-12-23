@@ -8,7 +8,9 @@ const css=async svg=>{const all=await load(),he=/[\u0590-\u05ff]/.test(svg),pair
  const use=all.filter(f=>pairs.has(f.n)&&(f.n!=='Rubik'||he||/font-family="Rubik|font-family:'Rubik/.test(svg))&&(!f.he||he));
  return (await Promise.all(use.map(async f=>f.t.replace(/url\([^)]+\)/,`url(data:font/woff2;base64,${await b64(f.u)})`)))).join('')};
 // svg: markup of one <svg>; w,h: pixels
-const canvas=async(svg,w,h,o={})=>{const st=await css(svg);let s=svg.replace(/^<svg/,`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"`);const i=s.indexOf('>')+1;s=s.slice(0,i)+`<style>${st}</style>`+s.slice(i);
+// photographs travel inside the picture too
+const inl=async s=>{const l=[...new Set([...s.matchAll(/href="((?:lux|house)\/[^"]+)"/g)].map(m=>m[1]))];for(const u of l){const d=await b64(u);s=s.replaceAll(`href="${u}"`,`href="data:image/webp;base64,${d}"`)}return s};
+const canvas=async(svg,w,h,o={})=>{const st=await css(svg);svg=await inl(svg);let s=svg.replace(/^<svg/,`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"`);const i=s.indexOf('>')+1;s=s.slice(0,i)+`<style>${st}</style>`+s.slice(i);
  const img=new Image();const u=URL.createObjectURL(new Blob([s],{type:'image/svg+xml'}));try{img.src=u;await img.decode();const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:!!o.read});x.drawImage(img,0,0,w,h);return c}finally{URL.revokeObjectURL(u)}};
 return {canvas,css};
 })();

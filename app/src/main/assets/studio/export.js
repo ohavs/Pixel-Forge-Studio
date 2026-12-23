@@ -136,11 +136,28 @@ const build=async(f,opt={})=>{setCanvas(opt.canvas||WATCH);const a=BY[f.d],st=ne
   const both=[...sh,grp(base,kids([...col,...holes]))],v=move('c'+p.n);return v?[centred(both,{vr:v})]:both};
  const DR0=()=>F.R+9;
 
+ /* ---- photographed watches ---- */
+ const PICS={},photo=u=>PICS[u]||(PICS[u]=fetch(u).then(r=>r.blob()).then(b=>createImageBitmap(b)));
+ const LK=still?K0:480/450; // the watch's own pixels
+ const luxDialNodes=async(p,p2)=>{const D=`${p.L.dir}/`,B=[Math.round(F.x-225*F.z),Math.round(F.y-225*F.z),Math.round(F.x+225*F.z),Math.round(F.y+225*F.z)],W=Math.round((B[2]-B[0])*LK);
+  const at=(im,c=cv(W,W),a=1)=>{const x=c.getContext('2d');x.imageSmoothingQuality='high';x.globalAlpha=a;x.drawImage(im,0,0,c.width,c.width);return c},put=async(c,q)=>st.put(await WEBP.still(c,q),c.width,c.height),day=[];
+  const need=still||!f.tilt&&!WK?.beam&&!TK?.beam?[2]:[0,1,2,3,4];for(const i of need)day[i]=await photo(D+`d${i}.webp`);tick();
+  const kids=[];for(const i of still||!f.tilt?[2]:[0,1,2,3,4])kids.push(img(await put(at(day[i]),.92),[0,0,B[2]-B[0],B[3]-B[1]],i&&!still&&f.tilt?{gy:{alpha:[LTILT[i-1],LTILT[i],+(f.tilt*2).toFixed(2)]},a0:i>2?0:255}:{}));
+  const out=[grp(B,kids,p2?{vis:'act',fade:.5}:{})];
+  const film=async(E,P,play)=>{const N=30,w=Math.round(W*.8),T=E.d(P),fr=[];for(let j=0;j<=N;j++){const x=j===N?0:(E.b(T*j/N,P).v||{}).beam||0,c=cv(w,w);let lo=0;while(lo<4&&x>=LTILT[lo+1])lo++;at(day[lo],c);if(lo<4&&x>LTILT[lo])at(day[lo+1],c,lerpA(x,lo+1));fr.push({bytes:await WEBP.still(c,.82),ms:j===N?60:T/(P.sp||1)*1000/N})}tick();return an(st.put(WEBP.anim(fr,w,w),w,w,N+1),B,play,'hide',p2?{vis:'act'}:{})};
+  if(WK&&WK.beam)out.push(await film(WK,WP,'wake'));if(TK&&TK.beam)out.push(await film(TK,TP,'tap'));
+  if(p2)out.push(img(await put(at(await photo(D+'n.webp')),.9),B,{vis:'amb',fade:.5}));return out};
+ const luxHandNodes=async(p,p2)=>{const h=p.h,cx=Math.round(F.x+p.x*F.z),cy=Math.round(F.y+p.y*F.z),b=[cx-R0,cy-R0,cx+R0,cy+R0],v=move(p.w),z=F.z,box=q=>[R0+q[0]*z,R0-q[3]*z,R0+q[2]*z,R0-q[1]*z].map((k,i)=>i<2?Math.floor(k):Math.ceil(k));
+  const cell=async(src,q,n,i)=>{const im=await photo(src),w=im.width/n,B=box(q),k=still?K0*1.2:im.height/((q[3]-q[1])*z),c=cv((B[2]-B[0])*k,(B[3]-B[1])*k),x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,i*w,0,w,im.height,(R0+q[0]*z-B[0])*k,(R0-q[3]*z-B[1])*k,(q[2]-q[0])*z*k,(q[3]-q[1])*z*k);return img(st.put(await WEBP.still(c,.94),c.width,c.height),B)};
+  const n=h.dirs+1,S=`${h.src}.webp`,kids=[],act=p2?{vis:'act',fade:.5}:{},turned=(l,o={},dx=0,dy=0)=>{const B=[b[0]+dx,b[1]+dy,b[2]+dx,b[3]+dy];let g1=grp(B,l,{rot:p.w,...o});if(v)g1=grp(B,[{...g1,x:0,y:0}],{vr:v});return g1};
+  if(h.dirs<2)kids.push(await cell(S,h.box,n,0));else{const cs=[];for(let i=0;i<h.dirs;i++)cs.push([i,[await cell(S,h.box,n,i)]]);kids.push(still?cs[0][1][0]:{k:'sw',key:`ang:${p.w}:${h.dirs}`,cases:cs})}
+  const sec=p.w==='S',out=[];if(h.dirs>1)out.push(turned([await cell(`${h.src}-s.webp`,h.sbox,1,0)],sec?{vis:'act'}:act,1,3));out.push(turned(kids,sec?{vis:'act'}:act));if(p2&&!sec)out.push(turned([await cell(S,h.box,n,h.dirs)],{vis:'amb',fade:.5}));tick();return out};
+
  /* ---- hands, values, words ---- */
  const turn=(p,kids)=>{const b=SQ(),v=move(p.w),dy=(p.dy||0)*F.z;let n=grp(b,kids.map(x=>shift(x,b[0],b[1])),{rot:p.w});if(p.w==='S')n.vis='act';const B0=[0,0,b[2]-b[0],b[3]-b[1]];if(v)n=grp(b,[{...n,x:0,y:0}],{vr:v});if(dy){n={...n,y:n.y+Math.round(dy)}}return [n]};
  const handPic=async(p,p2)=>{const flat=(q,c)=>F.wrap(q,q.s());return turn(p,await pair((c,k)=>{const r=DR;DR=F.R;try{return flat(k?p2:p)}finally{DR=r}},{day:p.w==='S',at:{}}))};
- const valPic=async(p,p2)=>{const key=p.key,vals=key==='h12'?Array.from({length:12},(_,i)=>i+1):Array.from({length:key==='hh'?24:60},(_,i)=>i),cases=[];
-  for(const v of vals){const t=key==='h12'?String(v):String(v).padStart(2,'0');cases.push([v,await pair((c,k)=>F.wrap(p,(k?p2:p).s(t)))])}
+ const valPic=async(p,p2)=>{const key=p.key,vals=key==='h12'?Array.from({length:12},(_,i)=>i+1):key==='dom'?Array.from({length:31},(_,i)=>i+1):Array.from({length:key==='hh'?24:key==='dow'?7:60},(_,i)=>i),cases=[];
+  for(const v of vals){const t=key==='h12'||key==='dom'||key==='dow'?String(v):String(v).padStart(2,'0');cases.push([v,await pair((c,k)=>F.wrap(p,(k?p2:p).s(t)))])}
   const b=grow(union(cases.flatMap(([,l])=>l.map(n=>[n.x,n.y,n.x+n.w,n.y+n.h]))),0),X=Math.round(F.x),Y=Math.round(F.y);
   const sw=(ox,oy)=>({k:'sw',key,cases:cases.map(([v,l])=>[v,l.map(n=>shift(n,ox,oy))])});
   if(!p.orbit){const dx=Math.round((p.x||0)*F.z),dy=Math.round((p.y||0)*F.z);return piece('v',[grp([b[0]+dx,b[1]+dy,b[2]+dx,b[3]+dy],[sw(b[0],b[1])])])}
@@ -180,7 +197,7 @@ const build=async(f,opt={})=>{setCanvas(opt.canvas||WATCH);const a=BY[f.d],st=ne
 
  /* ---- everything, back to front ---- */
  const P1=a.x(C),P2=C2?a.x(C2):null,n0=seam(P1),nodes=[];
- total=8+f.parts.length*2;P1.forEach((p,i)=>{total+=p.t==='dg'?(i&&P1[i-1].t==='dg'&&!own1(P1[i-1])&&!own1(p)?0:30):p.t==='cut'?30:p.t==='val'?(p.key==='h12'?12:p.key==='hh'?24:60):p.t==='words'?144:1});
+ total=8+f.parts.length*2;P1.forEach((p,i)=>{total+=p.t==='dg'?(i&&P1[i-1].t==='dg'&&!own1(P1[i-1])&&!own1(p)?0:30):p.t==='cut'?30:p.t==='val'?({h12:12,hh:24,dom:31,dow:7}[p.key]||60):p.t==='words'?144:1});
  // every digit answers a touch once, in the topmost group that draws it
  const touch=new Map();{setD(0,0);const seen=new Set();for(let hi=P1.length;hi>0;hi--){if(P1[hi-1].t!=='dg')continue;let lo=hi-1;while(lo>0&&P1[lo-1].t==='dg'&&!own1(P1[lo-1])&&!own1(P1[lo]))lo--;const p=P1[lo],set=new Set();if(!p.halo&&!(p.L>=1&&p.nr))for(const r of rowsOf(P1.slice(lo,hi)))if(!seen.has(r.i)){seen.add(r.i);set.add(r.i)}touch.set(lo,set);hi=lo+1}}
  // digit groups still to come, and room kept for a touch effect and a moving backdrop
@@ -190,6 +207,8 @@ const build=async(f,opt={})=>{setCanvas(opt.canvas||WATCH);const a=BY[f.d],st=ne
  const layer=async(lo,hi)=>{let i=lo;while(i<hi){const p=P1[i];
    if(p.t==='dg'){let j=i+1;while(j<hi&&P1[j].t==='dg'&&!own1(p)&&!own1(P1[j]))j++;const ps=P1.slice(i,j);if(P2)ps[0].s2=P2.slice(i,j);const ring=p.L>=1&&p.nr;ps[0].nr0=ring&&own1(p);later();nodes.push(...piece(ring?'e'+p.L:p.nm,await digits(ps,touch.get(i)||new Set())));i=j;continue}
    if(p.t==='cut'){nodes.push(...await sheet(p,P2&&P2[i]));i++;continue}
+   if(p.t==='lux'){nodes.push(...await luxDialNodes(p,P2&&P2[i]));i++;continue}
+   if(p.t==='lh'){nodes.push(...await luxHandNodes(p,P2&&P2[i]));i++;continue}
    if(p.t==='hand'){nodes.push(...await handPic(p,P2&&P2[i]));i++;continue}
    if(p.t==='val'){nodes.push(...await valPic(p,P2&&P2[i]));i++;continue}
    if(p.t==='words'){nodes.push(...await wordPics(p,P2&&P2[i]));i++;continue}

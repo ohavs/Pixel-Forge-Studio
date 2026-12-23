@@ -1,16 +1,16 @@
 // Home: two decks (watches, widgets), collections, settings, sending to the watch.
 const SHAPES3={round:{w:450,h:450,round:true},square:{w:450,h:450,r:76},wide:{w:900,h:440,r:76}};
-const GN={art:'אמנות',quiet:'שקט',word:'מילים',hand:'מחוגים',info:'מידע',mine:'שלי',wide:'רחב',square:'ריבוע',round:'עגול'};
+const GN={lux:'יוקרה',art:'אמנות',quiet:'שקט',word:'מילים',hand:'מחוגים',info:'מידע',mine:'שלי',wide:'רחב',square:'ריבוע',round:'עגול'};
 const HOME_T='10:08';
 let BUST='';
-const posterOf=(id,p,shape='round')=>`posters/${id}-${p}${shape==='round'?'':'-'+shape[0]}.webp${BUST}`;
+const posterOf=(id,p,shape='round')=>BY[id].g==='lux'?`${BY[id].p[p][1].lx.dir}/p.webp`:`posters/${id}-${p}${shape==='round'?'':'-'+shape[0]}.webp${BUST}`;
 const accent=C=>{const c=[C.bg,...(C.ms||[]),...(C.g||[]),C.a,C.b,C.c,C.ink].filter(isHex).map(x=>[x,h2(x)]).map(([x,[h,s,l]])=>[x,s*(1-Math.abs(2*l-1))]).sort((a,b)=>b[1]-a[1]);return c[0]&&c[0][1]>.12?c[0][0]:C.bg};
 const APP={tab:'watch',cur:null,
  items(){const w=this.tab==='watch',out=[],mine=w?S.mine:S.wid;
   mine.forEach(m=>out.push({key:m.key,sec:'mine',mine:m,name:m.name,sub:'העיצוב שלי',shape:m.shape||'round',canvas:SHAPES3[m.shape||'round'],get face(){return m.face},poster:()=>m.th}));
   const add=(a,shape,sec)=>out.push({key:a.id+shape,id:a.id,sec,name:a.n,shape,canvas:SHAPES3[shape],a,get face(){const f=newFace(a.id);f.pal=S.pal[a.id]??(a.dp||0);if(shape!=='round')f.parts=[];else if(!w)forPhone(f);return f},get pal(){return S.pal[a.id]??(a.dp||0)},poster(){return posterOf(a.id,this.pal,!w&&shape==='round'&&(a.g==='info'||a.g==='hand')?'phone':shape)}});
-  if(w)for(const g1 of ['art','quiet','word','hand','info'])ALL.filter(a=>a.g===g1).forEach(a=>add(a,'round',g1));
-  else{ARTS.filter(a=>a.g!=='hand').forEach(a=>add(a,'wide','wide'));ARTS.forEach(a=>add(a,'square','square'));ALL.forEach(a=>add(a,'round','round'))}
+  if(w)for(const g1 of ['lux','art','quiet','word','hand','info'])ALL.filter(a=>a.g===g1).forEach(a=>add(a,'round',g1));
+  else{ARTS.filter(a=>a.g!=='hand').forEach(a=>add(a,'wide','wide'));ARTS.forEach(a=>add(a,'square','square'));ALL.filter(a=>a.g!=='lux').forEach(a=>add(a,'round','round'))}
   return out},
  layout(){const W=innerWidth,H=innerHeight,cs=getComputedStyle(document.documentElement),px=v=>{const e=document.createElement('i');e.style.cssText=`position:fixed;height:${v}`;document.body.append(e);const h=e.offsetHeight;e.remove();return h},st=px('var(--st)'),sb=px('var(--sb)');
   const top=st+124,bot=sb+98+194+8,room=H-top-bot,D=Math.round(Math.min(W*.72,room*.8,420)),edit=document.body.dataset.mode==='edit';this.D=D;DECK.D=D;DECK.gap=Math.min(W*.715,D*1.02);
@@ -50,11 +50,11 @@ const SETS={
  grid(){const G1=[...new Set(DECK.items.map(i=>i.sec))];SHEET.open(`<h1>${APP.tab==='watch'?'כל השעונים':'כל הווידג׳טים'}</h1>`+G1.map(s=>`<div><h2>${GN[s]}</h2><div class="gridp ${s==='square'?'sq':''}" ${s==='wide'?'style="grid-template-columns:repeat(2,1fr)"':''}>${DECK.items.map((it,i)=>it.sec===s?`<button data-i="${i}"><img loading="lazy" decoding="async" src="${it.poster()}" alt="" ${it.shape==='wide'?'style="aspect-ratio:900/440;border-radius:22px"':''}>${esc(it.name)}</button>`:'').join('')}</div></div>`).join(''),true)},
  async open(){const it=DECK.items[DECK.near];SHEET.open(`<h1>הגדרות</h1><div class="card setw"><img src="${it&&it.shape==='round'?it.poster():posterOf('papercut',0)}" alt=""><div class="line" style="flex:1"><div><b id="s-w">בודק חיבור…</b><small id="s-ws">השעון שלך</small></div></div></div>
   <button class="tog" id="s-24" ${press(S.h24)}><span>שעון 24 שעות<small>בשעונים שיישלחו מעכשיו</small></span><i></i></button>
-  <div class="card"><div class="line">${ic('down')}<div><b id="s-u">בדיקת עדכונים</b><small id="s-us">גרסה ${esc(ENV.version)}</small></div><button class="cta sm" id="s-ub">בדיקה</button></div><div class="bar" id="s-ubar" hidden><i></i></div></div>
+  <div class="card"><div class="line">${ic('down')}<div><b id="s-u">בדיקת עדכונים</b><small id="s-us">גרסה ${esc(ENV.version)}</small></div><button class="cta sm" id="s-ub">בדיקה</button></div><div class="bar" id="s-ubar" hidden><i></i></div><div class="man" id="s-key" hidden><label>מפתח לעדכונים<input id="s-kin" type="password" dir="ltr" autocomplete="off" spellcheck="false" placeholder="github_pat_"></label></div></div>
   <div class="card"><div class="line">${ic('copy')}<div><b>משהו לא עובד?</b><small>מעתיקים את הלוג ושולחים</small></div><button class="cta sm" id="s-log">העתקה</button></div></div>
   <div class="card"><div class="line">${MARK.icon(52)}<div><b class="wm">rega</b><small>הפונטים והאייקונים ברישיון פתוח: OFL, Apache 2.0, MIT</small></div></div></div>`);
   $('s-24').onclick=()=>{S.h24=!S.h24;H24=S.h24;setClock(10,8,36);save();$('s-24').setAttribute('aria-pressed',S.h24);NATIVE.tick()};
-  $('s-log').onclick=copyLog;$('s-ub').onclick=UPD.check;UPD.draw();
+  $('s-log').onclick=copyLog;$('s-ub').onclick=UPD.check;$('s-kin').oninput=()=>UPD.key($('s-kin').value.trim());UPD.draw();
   try{const w=await NATIVE.call('watch');$('s-w').textContent=w.name||'לא נמצא שעון';$('s-ws').textContent=WST[w.state]||w.msg||'';if(w.state!=='ok'){const c=$('s-w').closest('.card');c.classList.add('go');c.onclick=()=>{NATIVE.tick();HELP(w)}}}catch(e){$('s-w').textContent='לא נמצא שעון';$('s-ws').textContent='כדאי לבדוק שה־Bluetooth פעיל'}}
 };
 const WST={ok:'מחובר ומוכן',old:'יש גרסה חדשה לשעון. איך מעדכנים?',noapp:'עוד לא מותקנת בשעון. איך מתקינים?',none:'השעון לא מחובר לטלפון. מה עושים?'};
@@ -96,8 +96,8 @@ const LINK={at:{},on:false,busy:false,
   NATIVE.on.linkstep=()=>{if(!known){S.linked=true;save();NATIVE.tick('ok');$('l-3')&&$('l-3').classList.add('done')}this.say('מתקין בשעון','להשאיר אותו קרוב ועל המסך','run')};NATIVE.on.linkp=v=>{fill(v*.9);if(v>=1)this.say('עוד רגע','השעון מסיים את ההתקנה','run')};
   try{const r=await NATIVE.call('linkinstall',{code,pair,link}),fine=r&&r.ready===false?'הותקנה. הטלפון עוד מחכה לסימן ממנה':'הכול מוכן. אפשר לשלוח עיצוב';fill(1);NATIVE.tick('ok');this.say('Rega בשעון',fine,'fine');[1,2,3].forEach(n=>$('l-'+n)&&$('l-'+n).classList.add('done'));setTimeout(()=>{if(this.on)SHEET.close();toast(r&&r.ready===false?'Rega הותקנה בשעון. אם שליחה לא עובדת, פותחים אותה בו פעם אחת':'הכול מוכן. אפשר לשלוח עיצוב לשעון')},1900)}
   catch(e){this.busy=false;fill(0);NATIVE.tick('err');if(e.why==='unpaired'){S.linked=false;save()}if($('l-in')){$('l-in').disabled=false;$('l-go').disabled=false;$('l-in').value='';$('l-in').oninput&&[...$('l-code').querySelectorAll('span')].forEach(x=>x.textContent='')}if(e.why==='where'){S.linked=true;save();$('l-more')&&$('l-more').click()}this.see();if(!e.said)fault('link',e);this.err(e.said?e.message:'ההתקנה בשעון לא הצליחה. אפשר לנסות שוב',!e.said||e.log)}}};
-const UPD={st:null,p:0,async check(){const b=$('s-ub');if(UPD.st==='ready'){UPD.st='load';UPD.draw();try{await NATIVE.call('install')}catch(e){UPD.st='err';UPD.msg=e.message;UPD.draw()}return}b.disabled=true;try{const u=await NATIVE.call('update');UPD.st=u.latest?'ready':'same';UPD.v=u.version}catch(e){UPD.st='err';UPD.msg=e.message}b.disabled=false;UPD.draw()},
- draw(){if(!$('s-u'))return;const s=UPD.st;$('s-u').textContent=s==='ready'||s==='load'?`גרסה ${UPD.v} מוכנה`:s==='same'?'הכול מעודכן':s==='err'?'הבדיקה לא הצליחה':'בדיקת עדכונים';$('s-us').textContent=s==='load'?'מוריד ומתקין':s==='err'?UPD.msg||'אין חיבור לאינטרנט':`מותקנת גרסה ${ENV.version}`;$('s-ub').textContent=s==='ready'?'התקנה':s==='load'?Math.round(UPD.p*100)+'%':'בדיקה';$('s-ub').disabled=s==='load';$('s-ubar').hidden=s!=='load';$('s-ubar').firstChild.style.setProperty('--v',UPD.p)}};
+const UPD={st:null,p:0,need:false,async key(k){if(!/^(github_pat_\w{60,}|ghp_\w{30,})$/.test(k))return;$('s-kin').blur();await NATIVE.call('updkey',{key:k});UPD.need=false;UPD.st=null;UPD.check()},async check(){const b=$('s-ub');if(UPD.st==='ready'){UPD.st='load';UPD.draw();try{await NATIVE.call('install')}catch(e){UPD.st='err';UPD.msg=e.message;UPD.draw()}return}b.disabled=true;try{const u=await NATIVE.call('update');UPD.st=u.latest?'ready':'same';UPD.v=u.version;UPD.need=false}catch(e){UPD.st='err';UPD.msg=e.message;UPD.need=e.why==='key'}b.disabled=false;UPD.draw()},
+ draw(){if(!$('s-u'))return;const s=UPD.st;$('s-u').textContent=s==='ready'||s==='load'?`גרסה ${UPD.v} מוכנה`:s==='same'?'הכול מעודכן':s==='err'?'הבדיקה לא הצליחה':'בדיקת עדכונים';$('s-us').textContent=s==='load'?'מוריד ומתקין':s==='err'?UPD.msg||'אין חיבור לאינטרנט':`מותקנת גרסה ${ENV.version}`;$('s-ub').textContent=s==='ready'?'התקנה':s==='load'?Math.round(UPD.p*100)+'%':'בדיקה';$('s-ub').disabled=s==='load';$('s-ubar').hidden=s!=='load';$('s-key').hidden=!UPD.need;$('s-ubar').firstChild.style.setProperty('--v',UPD.p)}};
 NATIVE.on.dl=p=>{UPD.p=p;UPD.draw()};
 $('b-grid').onclick=()=>{NATIVE.tick();SETS.grid()};$('b-set').onclick=()=>{NATIVE.tick();SETS.open()};
 $('sheetc').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b){SHEET.close();DECK.fly(+b.dataset.i)}});

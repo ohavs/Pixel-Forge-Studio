@@ -1,6 +1,6 @@
 // A small client of the app page's own debugging socket: a WebView has no browser target for Playwright to hold.
 module.exports=async(port,onError=()=>{})=>{
- let t;for(let i=0;i<60&&!t;i++){t=await fetch(`http://127.0.0.1:${port}/json`).then(r=>r.json()).then(l=>l.find(x=>x.type==='page')).catch(()=>0);if(!t)await new Promise(r=>setTimeout(r,500))}if(!t)throw new Error('the page never opened'); // a slow machine opens it late
+ let t;for(let i=0;i<180&&!t;i++){t=await fetch(`http://127.0.0.1:${port}/json`).then(r=>r.json()).then(l=>l.find(x=>x.type==='page')).catch(()=>0);if(!t)await new Promise(r=>setTimeout(r,500))}if(!t)throw new Error('the page never opened'); // a slow machine opens it late
  console.log(t.url,t.webSocketDebuggerUrl);
  const ws=new WebSocket(t.webSocketDebuggerUrl);await new Promise((r,j)=>{ws.onopen=r;ws.onerror=()=>j(new Error('no socket'))});let n=0;const wait4=new Map();
  ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.id){wait4.get(m.id)(m);wait4.delete(m.id)}else if(m.method==='Runtime.exceptionThrown'){onError();const d=m.params.exceptionDetails;console.log('PAGE ERROR',(d.exception&&d.exception.description||d.text).slice(0,500))}else if(m.method==='Runtime.consoleAPICalled')console.log('page:',m.params.args.map(a=>a.value||a.description).join(' ').slice(0,300))};

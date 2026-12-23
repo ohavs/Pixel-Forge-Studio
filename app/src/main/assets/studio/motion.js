@@ -20,6 +20,8 @@ const leap=(t,H,P,s=1)=>{const a=.13,c=.075;if(t<=0)return {};if(t<a){const q=Ma
 const leapDur=P=>.13+.5+.42*(Math.sqrt(P.bo*.62+.04)*2.2)+.5;
 // Moves the watch plays by itself while it leaves always-on: from a resting pose to the place, on one springy curve.
 const TW=.55,curve=P=>[.24,1+1.5*P.bo,.36,1],bez=([a,b,c,d])=>x=>{if(x<=0)return 0;if(x>=1)return 1;let lo=0,hi=1,t=x;for(let i=0;i<22;i++){t=(lo+hi)/2;const X=3*(1-t)*(1-t)*t*a+3*(1-t)*t*t*c+t*t*t;X<x?lo=t:hi=t}return 3*(1-t)*(1-t)*t*b+3*(1-t)*t*t*d+t*t*t};
+// the wrist turns once under the light and comes back
+const beam=u=>u<=0||u>=1?0:-30*Math.sin(TAU*io(u));
 const vw=(n,u,pose,o={})=>({n,u,v:1,g:o.g,pose,off:o.off||(()=>0),span:o.span||(()=>1),d:()=>TW+.05,b(t,P){const c=bez(curve(P)),w=this.span(P);const x=o.b?o.b(t,P):{};return {...x,vp:k=>{const p=pose(P,k);if(!p)return null;const e=1-c((t/TW-this.off(P,k))/w);return {x:(p.x||0)*e,y:(p.y||0)*e,r:(p.r||0)*e,s:1+((p.s??1)-1)*e}}}}});
 const laps=q=>(P,k)=>q[k]?{r:q[k]}:null,num=(k,c)=>k[0]===c?+k.slice(1):-1;
 const base={sp:1,st:1,bo:.55,sg:.07,or:'seq',lg:.04};
@@ -74,6 +76,7 @@ flip:{n:'היפוך',g:'d',u:'bo sg or',d:P=>settle(1,Math.max(.4,Z(P)))+P.sg*4,
 magnet:{n:'מגנט',g:'d',u:'st bo sg or lg',d:P=>rDur(P,{a:.2,h:.05,f:2})+P.sg*4,b:(t,P)=>({m:(i,L,x,y)=>{const q=1-reb(lt(t,P,L)-dl(P,i)*.4,0,P,{a:.2,h:.05,f:2}),n=Math.hypot(x,y)||1;return {x:x/n*48*q*P.st,y:y/n*48*q*P.st,r:[-13,11,9,-12,0][i]*q*P.st}}})},
 swing:{n:'נדנדה',g:'d',u:'st bo sg or lg',d:P=>settle(1.5,Z(P)*.75)+P.sg*4,b:(t,P)=>({m:(i,L)=>({r:19*P.st*imp(lt(t,P,L)-dl(P,i),1.5,Z(P)*.75),p:-.5})})},
 breath:{n:'נשימה',g:'d',u:'st sg or',d:P=>1.5+P.sg*3,b:(t,P)=>({m:(i,L)=>{const q=bell((t-dl(P,i))/1.4)*.075*P.st*(1-.5*Math.min(1,L||0));return {sx:1+q,sy:1+q}}})},
+beam:{n:'אור עובר על השעון',g:'l',u:'',beam:1,d:()=>1.7,b:t=>({v:{beam:beam(t/1.7)}})},
 lap:vw('הקפה מלאה','bo',laps({H:-360,M:-360,R:360}),{g:'h'}),
 counter:vw('הקפה הפוכה','bo',laps({H:360,M:-360,R:360}),{g:'h'}),
 grow:vw('צמיחה','st bo',(P,k)=>k==='fan'||k==='v'||'HM'.includes(k)?{s:1-.1*P.st}:null,{g:'h'}),
@@ -97,6 +100,7 @@ jelly:{n:'ג׳לי',g:'d',u:'st bo lg',d:P=>settle(2.3,Z(P)*.8),b:own((t,P,L)=>{
 shake:{n:'רעד',g:'d',u:'st bo lg',d:P=>settle(3.2,Z(P)*.6),b:own((t,P,L)=>({r:13*P.st*imp(lt(t,P,L),3.2,Z(P)*.6)}))},
 turn:{n:'היפוך',g:'d',u:'bo',d:P=>settle(1,Math.max(.4,Z(P))),b:own((t,P)=>{const c=Math.cos(Math.PI*spr(t,1,Math.max(.4,Z(P))));return {sy:Math.max(.02,Math.abs(c)),o:.5+.5*Math.abs(c)}})},
 ripple:{n:'אדווה',g:'hw',u:'st',d:()=>1.15,over:1,b:t=>({over:{k:'ripple',t:t/1.1}})},
+beam:{n:'אור עובר על השעון',g:'l',u:'',beam:1,d:()=>1.7,b:t=>({v:{beam:beam(t/1.7)}})},
 glint:{n:'ניצוץ אור',g:'hw',u:'st',d:()=>1.05,over:1,b:t=>({over:{k:'glint',t:t/1}})}
 };
 // Light that passes over a dial. C: colours of the face, st: strength, u: 0 to 1
@@ -105,8 +109,8 @@ const overlay=(o,C,st)=>{const u=cl(o.t),f=Math.sin(Math.PI*Math.min(1,u*1.02));
 const kind=a=>kindOf(a);
 // layered paper has a wake of its own; digits that mix with each other's ink only get light on touch
 const PAPER={papercut:1},INKS={papercut:1,overprint:1};
-const list=(set,a)=>[...(SIG[a.id]&&set===WAKE?[['sig',{...SIG[a.id],u:SIGUSE[a.id],sig:1}]]:[]),...Object.entries(set).filter(([,e])=>set===TAP&&INKS[a.id]?e.over:set===WAKE&&PAPER[a.id]?e.g==='p':e.g.includes(kind(a)))].map(([id,e])=>({id,n:e.n,sig:e.sig,u:(e.u+(e.v?'':' sp')).split(' ').filter(k=>k!=='lg'||LAYERED[a.id])}));
+const list=(set,a)=>[...(SIG[a.id]&&set===WAKE?[['sig',{...SIG[a.id],u:SIGUSE[a.id],sig:1}]]:[]),...Object.entries(set).filter(([,e])=>set===TAP&&INKS[a.id]?e.over:set===WAKE&&PAPER[a.id]?e.g==='p':e.g.includes(kind(a))||a.g==='lux'&&e.g==='l')].map(([id,e])=>({id,n:e.n,sig:e.sig,u:(e.u+(e.v?'':' sp')).split(' ').filter(k=>k!=='lg'||LAYERED[a.id])}));
 // rings of the echo design stay with the dial while its digits move
 const get=(set,a,id)=>{const e=id==='sig'?SIG[a.id]:set[id];if(!e||a.id!=='echo'||e.v)return e;return {...e,b:(...q)=>{const r=e.b(...q);return r.m?{...r,m:(i,L,...z)=>L?null:r.m(i,L,...z)}:r}}};
-return {SIG,WAKE,TAP,list,get,base,io,kind,LAYERED,overlay,curve,TW};
+return {SIG,WAKE,TAP,beam,list,get,base,io,kind,LAYERED,overlay,curve,TW};
 })();

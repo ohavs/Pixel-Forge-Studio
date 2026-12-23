@@ -1,6 +1,6 @@
 // A face the user owns: a design, its colours, its parts and how it moves. This file lays it out and paints it.
-const ALL=[...ARTS,...INFO],BY=Object.fromEntries(ALL.map(a=>[a.id,a]));
-const kindOf=a=>a.g==='hand'?'h':a.g==='word'?'w':a.g==='info'?a.kind:'d';
+const ALL=[...ARTS,...LUX,...INFO],BY=Object.fromEntries(ALL.map(a=>[a.id,a]));
+const kindOf=a=>a.g==='hand'||a.g==='lux'?'h':a.g==='word'?'w':a.g==='info'?a.kind:'d';
 const isInfo=a=>a.g==='info';
 let PID=0;
 const addIds=(a,l)=>l.map(p=>({skin:a.sk||null,col:'auto',...p,id:p.id||'p'+(++PID)}));
@@ -8,16 +8,16 @@ const addIds=(a,l)=>l.map(p=>({skin:a.sk||null,col:'auto',...p,id:p.id||'p'+(++P
 const INFO_MO={ridge:['roll','spin'],segment:['wave','poke'],matrix:['wave','shake'],bloom:['jelly','toss'],stack:['hop','toss'],blocks:['magnet','poke'],glass:['breath','poke'],velocity:['roll','spin'],atelier:['lap','glint'],meridian:['lap','ripple']};
 const TAPS={balloon:'jelly',chrome:'twirl',tangram:'twirl',needle:'jelly',hairline:'turn',deco:'turn',crop:'poke',instrument:'poke',wide:'spin',orb:'poke',bits:'shake',neon:'shake',slice:'shake',fold:'turn',horizon:'jelly',echo:'poke'};
 const newFace=id=>{const a=BY[id],m=a.sk&&INFO_MO[a.sk],h=kindOf(a)==='h',B=()=>({...MOTION.base});return {d:id,pal:a.dp||0,cc:{},parts:addIds(a,a.pt||[]),T:null,
- wake:{id:m?(h?'lap':m[0]==='lap'?'breath':m[0]):'sig',P:B()},tap:{id:h||kindOf(a)==='w'||id==='papercut'||id==='overprint'?'ripple':TAPS[id]||(m?m[1]:'toss'),P:B()},tilt:.5,aod:{look:'same',dim:.3,parts:true}}};
+ wake:{id:a.g==='lux'?'beam':m?(h?'lap':m[0]==='lap'?'breath':m[0]):'sig',P:B()},tap:{id:a.g==='lux'?'beam':h||kindOf(a)==='w'||id==='papercut'||id==='overprint'?'ripple':TAPS[id]||(m?m[1]:'toss'),P:B()},tilt:.5,aod:a.g==='lux'?{look:'black',dim:0,parts:true}:{look:'same',dim:.3,parts:true}}};
 const h2=c=>{const [r,g1,b]=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255),M=Math.max(r,g1,b),m=Math.min(r,g1,b),d=M-m,l=(M+m)/2;let h=0;if(d)h=M===r?((g1-b)/d+6)%6:M===g1?(b-r)/d+2:(r-g1)/d+4;return [h*60,d?d/(1-Math.abs(2*l-1)):0,l]};
 const h3=(h,s,l)=>{h=(h%360+360)%360;const c=(1-Math.abs(2*l-1))*s,x=c*(1-Math.abs(h/60%2-1)),m=l-c/2,k=[[c,x,0],[x,c,0],[0,c,x],[0,x,c],[x,0,c],[c,0,x]][h/60|0];return '#'+k.map(v=>Math.round((v+m)*255).toString(16).padStart(2,'0')).join('')};
 const turnHue=(c,d)=>{if(!isHex(c))return c;const [h,s,l]=h2(c);return s<.04?c:h3(h+d,s,l)};
 // Preset, then one hue turn for the whole face, then single colours the user picked.
-const palOf=f=>{let C={...BY[f.d].p[f.pal][1]};if(f.hue)C=Object.fromEntries(Object.entries(C).map(([k,v])=>[k,Array.isArray(v)?v.map(x=>turnHue(x,f.hue)):turnHue(v,f.hue)]));
+const palOf=f=>{let C={...BY[f.d].p[f.pal][1]};if(C.lx)return C;if(f.hue)C=Object.fromEntries(Object.entries(C).map(([k,v])=>[k,Array.isArray(v)?v.map(x=>turnHue(x,f.hue)):turnHue(v,f.hue)]));
  const cc=f.cc||{};if(!Object.keys(cc).length)return C;for(const [k,v] of Object.entries(cc)){const [q,i]=k.split('.');if(i!==undefined){C[q]=[...C[q]];C[q][i]=v}else C[q]=v}
  if(BY[f.d].sk&&(cc.bg||cc.ink)){C.sf=mix(C.bg,C.ink,.1);C.tr=mix(C.bg,C.ink,.24);C.mut=mix(C.ink,C.bg,.35);if(C.bg2)C.bg2=mix(C.bg,'#000000',.75)}return C};
 // The colours a design really uses, with equal ones tied together.
-const ROLES={},rolesOf=a=>{if(ROLES[a.id])return ROLES[a.id];const C=a.p[0][1],seen=new Set();a.x(new Proxy({...C},{get:(t,k)=>{typeof k==='string'&&seen.add(k);return t[k]}})).forEach(p=>{try{drawPass(p)}catch(e){}});
+const ROLES={},rolesOf=a=>{if(a.g==='lux')return [];if(ROLES[a.id])return ROLES[a.id];const C=a.p[0][1],seen=new Set();a.x(new Proxy({...C},{get:(t,k)=>{typeof k==='string'&&seen.add(k);return t[k]}})).forEach(p=>{try{drawPass(p)}catch(e){}});
  const N={bg:'רקע',ink:kindOf(a)==='h'?'מחוגים':'ספרות',a:'הדגשה',b:'גוון שני',c:'גוון שלישי',c2:'צורה',t2:'צורה שנייה',lume:'זוהר',cs:'גוף',ct:'כיתוב'},out=[],ks=[...(C.ms?[0,1,2,3].map(i=>'ms.'+i):[]),...(C.g?C.g.map((_,i)=>'g.'+i):[]),'bg','ink','a','b','c','c2','t2','cs','lume'];
  for(const k of ks){const [q,i]=k.split('.');if(!seen.has(q)&&!(a.sk&&'a'===q))continue;const v=i===undefined?C[q]:C[q][i];if(!isHex(v))continue;out.push([k,i!==undefined?'גוון '+(+i+1):N[q]||k])}return ROLES[a.id]=out};
 
@@ -111,7 +111,7 @@ const aodInfo=C=>{const bright=lumOf(C.bg)>110,d=c=>isHex(c)?mix(c,'#000000',.86
  if(bright){o.ink=mix(C.bg,'#ffffff',.15);o.a=lumOf(C.a)>70?C.a:o.ink;o.b=lumOf(C.b)>70?C.b:lift(C.b);o.mut=mix(o.ink,'#000000',.4);o.on='#000000';if(C.ct)o.ct=mix(C.bg,'#000000',.5)}o.sf=isHex(C.sf)?mix(bright?C.bg:C.sf,'#000000',bright?.88:.45):C.sf;o.tr=isHex(C.tr)?mix(bright?C.bg:C.tr,'#000000',bright?.75:.35):C.tr;
  if(C.c2)o.c2=mix(C.c2,'#000000',.7);if(C.t2)o.t2=bright?o.ink:C.t2;if(C.hand)o.hand=mix(C.bg,'#000000',.3);if(C.m1&&bright){o.m1=C.bg;o.m2=mix(C.bg,'#000000',.35)}return o};
 const redOf=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,isHex(v)?mix('#000000','#ff3b21',Math.min(1,lumOf(v)/215)):Array.isArray(v)?v.map(x=>isHex(x)?mix('#000000','#ff3b21',Math.min(1,lumOf(x)/300)):x):v]));
-const aodOf=(f,C)=>{const a=BY[f.d],l=f.aod.look;if(l==='same')return C;if(a.g!=='info')return aodPal(a,C,l);const o=aodInfo(C);return l==='red'?redOf(o):o};
+const aodOf=(f,C)=>{const a=BY[f.d],l=f.aod.look;if(l==='same')return C;if(C.lx)return {...C,bg:'#000000',ink:lumOf(C.ink)>120?C.ink:'#dfe3e6',a:'#8fc7ff',nt:1};if(a.g!=='info')return aodPal(a,C,l);const o=aodInfo(C);return l==='red'?redOf(o):o};
 
 /* ---------- painting ---------- */
 // Where the passes of a design sit on the page. Info faces keep their dial still and only move the digits.
@@ -120,7 +120,7 @@ const frameOf=f=>{const a=BY[f.d],L=flow(f),mx=CANVAS.w/2,my=CANVAS.h/2,far=CANV
  const e=ext(a),mv=!!f.T,at=mv?`translate(${F2(L.x-mx)} ${F2(L.y-my)}) scale(${F2(L.z)}) translate(${F2(-e.cx)} ${F2(-e.cy)})`:'';
  return {R:far,x:mx,y:my,z:1,dz:mv?L.z:1,wrap:(p,s)=>`<g transform="translate(${mx} ${my})">${mv&&p.t==='dg'?`<g transform="${at}">${s}</g>`:s}</g>`}};
 // Hands turn above the parts, everything else lies below them.
-const seam=ps=>{let i=ps.findIndex(p=>p.t==='hand'&&p.w==='H');if(i<0)i=ps.findIndex(p=>p.t==='hand'&&p.w==='M');return i<0?ps.length:i};
+const seam=ps=>{let i=ps.findIndex(p=>p.t==='lh');if(i<0)i=ps.findIndex(p=>p.t==='hand'&&p.w==='H');if(i<0)i=ps.findIndex(p=>p.t==='hand'&&p.w==='M');return i<0?ps.length:i};
 // which: 0 below the parts, 1 above them, nothing for all
 const bodySVG=(f,C,which)=>{const F=frameOf(f),ps=BY[f.d].x(C),n=seam(ps),l=which===undefined?ps:which?ps.slice(n):ps.slice(0,n);DR=F.R;const s=l.length?`<g style="isolation:isolate">${l.map(p=>F.wrap(p,drawPass(p))).join('')}</g>`:'';DR=227;return s};
 const partsSVG=(f,C,skip)=>f.parts.map(p=>p.id===skip?'':`<g data-p="${p.id}">${partSVG(f,p,C)}</g>`).join('');

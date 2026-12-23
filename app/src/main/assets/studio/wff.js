@@ -1,20 +1,20 @@
 // Writes the node tree of export.js as Watch Face Format 4.
 const WFF=(()=>{
 let HX='[HOUR_0_23]';const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'),n1=v=>+(+v).toFixed(2);
-const ANGLE={H:'([HOUR_0_11] * 30 + [MINUTE] * 0.5)',M:'([MINUTE] * 6 + [SECOND] * 0.1)',S:'([SECOND_MILLISECOND] * 6)',R:'([MINUTE] * -6)'};
+const ANGLE={H:'([HOUR_0_11] * 30 + [MINUTE] * 0.5)',M:'([MINUTE] * 6 + [SECOND] * 0.1)',S:'([SECOND_MILLISECOND] * 6)',D:'(([HOUR_0_23] + [MINUTE] / 60) * 15)',d:'(([HOUR_0_23] + [MINUTE] / 60) * -15)',Q:'((([MINUTE] % 30) + [SECOND] / 60) * 12)',N:'([MONTH] * 30)',R:'([MINUTE] * -6)'};
 const angle=k=>k[0]==='-'?`0 - ${ANGLE[k[1]]}`:ANGLE[k];
 const PCT={battery:'[BATTERY_PERCENT] / 100',steps:'[STEP_COUNT] / ([STEP_GOAL] > 0 ? [STEP_GOAL] : 10000)',heart:'[HEART_RATE] / 180',rain:'[WEATHER.CHANCE_OF_PRECIPITATION] / 100',uv:'[WEATHER.UV_INDEX] / 11',weather:'[WEATHER.TEMPERATURE] / 40',moon:'[MOON_PHASE_POSITION] / 28',bell:'[UNREAD_NOTIFICATION_COUNT] / 10',sec:'[SECOND] / 60',
  slot:'([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN])'};
-const val=k=>{if(k.startsWith('pct:')){const [,d,n]=k.split(':');return `round(clamp(${PCT[d]||'0'}, 0, 1) * ${n})`}
- return {h1:`floor(${HX} / 10)`,h2:`(${HX} % 10)`,m1:'floor([MINUTE] / 10)',m2:'([MINUTE] % 10)',h12:'[HOUR_1_12]',h0:'[HOUR_0_11]',hh:HX,mm:'[MINUTE]',dow:'([DAY_OF_WEEK] - 1)',moon:'[MOON_PHASE_POSITION]',
+const val=k=>{if(k.startsWith('ang:')){const [,w,n]=k.split(':');return `(floor((${ANGLE[w]} + ${180/n}) / ${360/n}) % ${n})`}if(k.startsWith('pct:')){const [,d,n]=k.split(':');return `round(clamp(${PCT[d]||'0'}, 0, 1) * ${n})`}
+ return {h1:`floor(${HX} / 10)`,h2:`(${HX} % 10)`,m1:'floor([MINUTE] / 10)',m2:'([MINUTE] % 10)',h12:'[HOUR_1_12]',h0:'[HOUR_0_11]',hh:HX,mm:'[MINUTE]',dow:'([DAY_OF_WEEK] - 1)',dom:'[DAY]',moon:'[MOON_PHASE_POSITION]',
   wx:'(([WEATHER.CONDITION] == 1 || [WEATHER.CONDITION] == 8) ? 0 : (([WEATHER.CONDITION] == 14 || [WEATHER.CONDITION] == 0) ? 1 : (([WEATHER.CONDITION] == 2 || [WEATHER.CONDITION] == 3 || [WEATHER.CONDITION] == 13 || [WEATHER.CONDITION] == 15) ? 2 : 3)))'}[k]};
 // value picked by a digit: only the ones that differ from the usual are spelled out
 const pick=(key,w)=>{const cnt={};w.forEach(x=>cnt[x]=(cnt[x]||0)+1);const base=+Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0][0];let s=String(base);w.forEach((x,i)=>{if(x!==base)s=`(${val(key)} == ${i} ? ${x} : ${s})`});return s};
 const slide=dx=>dx.map(([k,w])=>pick(k,w)).join(' + ');
-const vis=n=>n.vis==='act'?'<Variant mode="AMBIENT" target="alpha" value="0"/>':n.vis==='amb'?'<Variant mode="AMBIENT" target="alpha" value="255"/>':'';
-const alpha=n=>n.vis==='amb'?' alpha="0"':'';
+const vis=n=>{const f=n.fade?` duration="${n.fade}" startOffset="0" interpolation="EASE_IN_OUT"`:'';return n.vis==='act'?`<Variant mode="AMBIENT" target="alpha" value="0"${f}/>`:n.vis==='amb'?`<Variant mode="AMBIENT" target="alpha" value="255"${f}/>`:''};
+const alpha=n=>n.vis==='amb'||n.a0===0?' alpha="0"':'';
 const variant=(v,n)=>{const d=Math.min(v.dur,1-v.off),c=v.c;return `<Variant mode="AMBIENT" target="${v.t}" value="${n1(v.to!==undefined?v.to:v.t==='x'?n.x+v.by:v.t==='y'?n.y+v.by:v.by)}" duration="${n1(d)}" startOffset="${n1(v.off)}" interpolation="CUBIC_BEZIER" controls="${c.map(n1).join(' ')}"/>`};
-const tilt=g=>`<Gyro${g.x?` x="${g.x} * clamp([ACCELEROMETER_ANGLE_X], -40, 40) / 40"`:''}${g.y?` y="${g.y} * clamp([ACCELEROMETER_ANGLE_Y], -40, 40) / 40"`:''}${g.angle?` angle="${g.angle} * clamp([ACCELEROMETER_ANGLE_X], -40, 40) / 40"`:''}/>`;
+const tilt=g=>`<Gyro${g.x?` x="${g.x} * clamp([ACCELEROMETER_ANGLE_X], -40, 40) / 40"`:''}${g.y?` y="${g.y} * clamp([ACCELEROMETER_ANGLE_Y], -40, 40) / 40"`:''}${g.alpha?` alpha="255 * clamp(${g.alpha[2]===1?'':g.alpha[2]+' * '}[ACCELEROMETER_ANGLE_X] ${g.alpha[0]<0?'+ '+-g.alpha[0]:'- '+g.alpha[0]}, 0, ${g.alpha[1]-g.alpha[0]}) / ${g.alpha[1]-g.alpha[0]}"`:''}${g.angle?` angle="${g.angle} * clamp([ACCELEROMETER_ANGLE_X], -40, 40) / 40"`:''}/>`;
 let ID=0;const box=n=>`x="${Math.round(n.x)}" y="${Math.round(n.y)}" width="${Math.max(1,Math.round(n.w))}" height="${Math.max(1,Math.round(n.h))}"`;
 const END=['SUN','MON','TUE','WED','THU','FRI','SAT'].join(''),ENM=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'].join('');
 const three=(s,i)=>`subText("${s}", ${i} * 3 - 3, ${i} * 3)`;
@@ -35,7 +35,7 @@ const cond=(key,cases,one)=>{const pairs=cases.filter(([,l])=>l.length);if(!pair
 const test=(ex,bodies,other)=>`<Condition><Expressions>${ex.map((e,i)=>`<Expression name="e${i}"><![CDATA[${e}]]></Expression>`).join('')}</Expressions>${bodies.map((b,i)=>`<Compare expression="e${i}">${b}</Compare>`).join('')}${other?`<Default>${other}</Default>`:''}</Condition>`;
 const node=(n,cx)=>{const one=q=>node(q,cx);
  if(n.k==='img'||n.k==='an'){const at=`${box(n)}${alpha(n)}${n.blend?` blendMode="${n.blend}"`:''}`,in0=(n.dx?`<Transform target="x" value="${esc(`${Math.round(n.x)} + ${slide(n.dx)}`)}"/>`:'')+vis(n);
-  if(n.k==='img')return `<PartImage ${at}>${in0}<Image resource="${n.r}"/></PartImage>`;const e=n.rest==='hide'?'HIDE':'FIRST_FRAME';
+  if(n.k==='img')return `<PartImage ${at}>${n.gy?tilt(n.gy):''}${in0}<Image resource="${n.r}"/></PartImage>`;const e=n.rest==='hide'?'HIDE':'FIRST_FRAME';
   return `<PartAnimatedImage ${at}>${in0}<AnimationController play="${n.play==='wake'?'ON_VISIBLE':'TAP'}" beforePlaying="${e}" afterPlaying="${e}"/><AnimatedImage resource="${n.r}" format="WEBP"/></PartAnimatedImage>`}
  if(n.k==='sw')return cond(n.key,n.cases,one);
  if(n.k==='if')return test([n.in.map(v=>`${val(n.key)} == ${v}`).join(' || ')],[n.kids.map(one).join('')],n.other.map(one).join(''));

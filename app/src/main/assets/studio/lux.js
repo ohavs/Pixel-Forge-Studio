@@ -1,0 +1,23 @@
+// Photographed watches: every piece was built and lit as a real object (tools/lux) and arrives here as pictures.
+// The dial is there in five tilts of the wrist and once in the dark, each hand in 24 directions of the light.
+// lux/index.js and house/index.js list them, each next to its own pictures.
+const LUXD=['lux','house'].flatMap(at=>((globalThis.LUX_DATA||{})[at]||[]).map(d=>({...d,p:d.p.map(p=>({...p,dir:at+'/'+p.dir,hands:p.hands.map(h=>({...h,src:at+'/h/'+h.src}))}))})));
+const TODAY={d:28,w:3,m:12}; // day of the month, weekday from Sunday, month
+const LUXQ={low:false};     // small pictures for grids and thumbnails
+const luxOf=C=>C.lx;
+const lerpA=(x,i)=>i?Math.max(0,Math.min(1,(x-LTILT[i-1])/(LTILT[i]-LTILT[i-1]))):1;
+const LTILT=[-30,-15,0,15,30]; // wrist angle at which each of the five pictures is the whole truth
+const lpic=(src,op=1)=>op<=0?'':`<image href="${src}" x="-225" y="-225" width="450" height="450"${op<1?` opacity="${op.toFixed(3)}"`:''}/>`;
+// one cell of a strip of pictures: b the box of a cell in dial units, n cells, i the one to show
+const lcell=(src,b,n,i,op=1)=>op<=0?'':`<svg x="${b[0]}" y="${-b[3]}" width="${F2(b[2]-b[0])}" height="${F2(b[3]-b[1])}" viewBox="${i} 0 1 1" preserveAspectRatio="none"${op<1?` opacity="${op.toFixed(3)}"`:''}><image href="${src}" width="${n}" height="1" preserveAspectRatio="none"/></svg>`;
+const luxAng={D:()=>(HR+(+MM)/60)*15,d:()=>-(HR+(+MM)/60)*15,Q:()=>((+MM)%30+AS/360)*12,N:()=>TODAY.m*30};
+const luxTurn=w=>(luxAng[w]||ANG[w])();
+// the dial at a wrist angle, C.nt: how dark it is
+const luxDial=(L,x,nt)=>{if(LUXQ.low)return lpic(`${L.dir}/${nt>=1?'t':'s'}.webp`);let s='';if(nt<1){let lo=0;while(lo<4&&x>=LTILT[lo+1])lo++;s=lpic(`${L.dir}/d${lo}.webp`)+(lo<4&&x>LTILT[lo]?lpic(`${L.dir}/d${lo+1}.webp`,lerpA(x,lo+1)):'')}return s+lpic(`${L.dir}/n.webp`,nt)};
+const luxHand=(h,a,nt)=>{const n=h.dirs+1,i=Math.round((((a%360)+360)%360)/(360/h.dirs))%h.dirs;return lcell(`${h.src}.webp`,h.box,n,i,1-nt)+lcell(`${h.src}.webp`,h.box,n,h.dirs,nt)};
+const luxShade=(h,nt)=>nt>=1||h.dirs<2?'':lcell(`${h.src}-s.webp`,h.sbox,1,0,1-nt);
+const luxPasses=C=>{const L=C.lx,nt=C.nt||0,o=[{t:'lux',L,nt,s:()=>luxDial(L,V('tl',0)*30/40+V('beam',0),nt)}],D=L.date,W=L.day;
+ if(D)o.push(val('dom',v=>nt>=1?'':lcell(`${L.dir}/date.webp`,[D.x-D.w/2,D.y-D.h/2,D.x+D.w/2,D.y+D.h/2],31,v-1,1-nt)));
+ if(W)o.push(val('dow',v=>nt>=1?'':lcell(`${L.dir}/day.webp`,W.box,7,+v,1-nt)));
+ for(const h of L.hands)o.push({t:'lh',w:h.turn,h,nt,x:h.x,y:-h.y,s:a=>luxHand(h,a,nt),sh:()=>luxShade(h,nt)});return o};
+const LUX=LUXD.map(d=>({id:d.id,n:d.n,g:'lux',mk:d.mk,x:luxPasses,p:d.p.map(p=>[p.n,{...p.c,lx:p}])}));
