@@ -36,6 +36,8 @@ svg{display:block}.ic{width:24px;height:24px;fill:none;stroke:currentColor;strok
 #hold>*{position:absolute}
 #deck{left:-50vw;width:100vw;top:calc(var(--D)*-.62);height:calc(var(--D)*1.24);touch-action:none}
 .it{position:absolute;left:50%;top:50%;width:var(--w);height:var(--h);margin:calc(var(--h)/-2) 0 0 calc(var(--w)/-2);will-change:transform;border-radius:var(--r);background:var(--b,#0a0a0b);box-shadow:0 0 0 1px rgba(255,255,255,.09)}
+/* every touch belongs to the deck itself: pictures in it are repainted and removed under the finger */
+#deck *{pointer-events:none}
 .it img,.it svg.live{position:absolute;inset:0;width:100%;height:100%;border-radius:var(--r)}
 .it svg.live{overflow:hidden;isolation:isolate}
 .it.new{display:grid;place-items:center;background:var(--r1);color:var(--t2);font-size:17px;text-align:center}

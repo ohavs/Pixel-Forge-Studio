@@ -32,7 +32,9 @@ class Deck{
    let p=p0+(ev.clientX-x0)/this.gap;const m=this.items.length-1;if(p<0)p*=.3;if(p>m)p=m+(p-m)*.3;this.pos=p;hist.push([ev.timeStamp,ev.clientX]);if(hist.length>6)hist.shift();this.go()};
   const end=ev=>{if(ev.pointerId!==id)return;id=null;this.held=false;if(!moved){if(this.wasMoving){this.aim(Math.round(this.pos),0);return}this.onTap&&this.onTap(ev);return}
    const h=hist[0],l=hist[hist.length-1],dt=(ev.timeStamp-h[0])/1000||.016,v=ev.timeStamp-l[0]>90?0:(l[1]-h[1])/dt/this.gap,from=Math.round(p0);let t=Math.round(this.pos+v*.16);if(Math.abs(v)>.7&&t===from)t+=Math.sign(v);t=Math.max(from-4,Math.min(from+4,t));this.aim(t,Math.max(-14,Math.min(14,v)))};
-  e.onpointerup=end;e.onpointercancel=end;e.addEventListener('lostpointercapture',ev=>{if(ev.target===e)end(ev)})}
+  e.onpointerup=end;e.onpointercancel=end;e.addEventListener('lostpointercapture',ev=>{if(ev.target===e)end(ev)});
+  // the finger left the glass and nobody said so to the pointer: the deck is let go all the same
+  const late=ev=>{const t=ev.changedTouches[0];if(id!==null&&!ev.touches.length)end({pointerId:id,timeStamp:ev.timeStamp,clientX:t.clientX,clientY:t.clientY})};e.addEventListener('touchend',late,{passive:true});e.addEventListener('touchcancel',late,{passive:true})}
 }
 const WATCH={w:450,h:450,round:true};
 const CASE=()=>`<svg viewBox="-67.500 -130 585 710"><defs><linearGradient id="cs" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8b8e94"/><stop offset=".3" stop-color="#4c4e53"/><stop offset=".62" stop-color="#232427"/><stop offset="1" stop-color="#5a5c62"/></linearGradient><linearGradient id="fd" x1="0" x2="0" y1="-130" y2="580" gradientUnits="userSpaceOnUse"><stop stop-color="#000"/><stop offset=".16" stop-color="#fff"/><stop offset=".84" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient><mask id="fdm" maskUnits="userSpaceOnUse" x="-20" y="-130" width="500" height="710"><rect x="-20" y="-130" width="500" height="710" fill="url(#fd)"/></mask></defs>
