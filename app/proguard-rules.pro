@@ -6,6 +6,10 @@
 -keep class org.apache.xml.** { *; }
 -keep class org.apache.html.** { *; }
 -keep class org.apache.wml.** { *; }
+# Copies of what Android itself has. Under their own names Android's win, as in every unshrunk build; renamed, the copies would run.
+-keep class javax.xml.** { *; }
+-keep class org.w3c.** { *; }
+-keep class org.xml.sax.** { *; }
 -keep class org.eclipse.wst.** { *; }
 -keep class java_cup.** { *; }
 -keep class com.ibm.icu.** { *; }
