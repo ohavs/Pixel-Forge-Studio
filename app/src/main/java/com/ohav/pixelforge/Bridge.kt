@@ -1,13 +1,19 @@
 package com.ohav.pixelforge
 
 import android.Manifest
-import android.content.Intent
-import android.net.Uri
+import android.os.Build
 import android.text.format.DateFormat
 import android.util.Base64
 import android.view.HapticFeedbackConstants
 import android.webkit.JavascriptInterface
 import androidx.lifecycle.lifecycleScope
+import com.ohav.pixelforge.link.Adb
+import com.ohav.pixelforge.link.LinkException
+import com.ohav.pixelforge.link.LinkKey
+import com.ohav.pixelforge.link.Pairing
+import com.ohav.pixelforge.link.Place
+import com.ohav.pixelforge.link.WatchFinder
+import com.ohav.pixelforge.link.WatchInstaller
 import com.ohav.pixelforge.update.Release
 import com.ohav.pixelforge.update.UpdateManager
 import com.ohav.pixelforge.watch.FaceBuilder
@@ -17,6 +23,7 @@ import com.ohav.pixelforge.widget.Widgets
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -30,6 +37,7 @@ import java.io.File
  */
 class Bridge(private val a: MainActivity) {
     private var release: Release? = null
+    private var finder: WatchFinder? = null
 
     @JavascriptInterface
     fun haptic(kind: String) {
@@ -51,6 +59,8 @@ class Bridge(private val a: MainActivity) {
                 JSONObject().put("error", "השעון לא ענה בזמן. כדאי לקרב אותו לטלפון ולנסות שוב")
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: LinkException) {
+                JSONObject().put("why", e.why).put("error", explain(e))
             } catch (e: Throwable) {
                 JSONObject().put("error", e.message ?: e.javaClass.simpleName)
             }
@@ -59,6 +69,39 @@ class Bridge(private val a: MainActivity) {
     }
 
     private fun event(name: String, value: Any) = a.runOnUiThread { a.web.evaluateJavascript("__native('$name',$value)", null) }
+
+    private fun tellPlaces() = finder?.let { f ->
+        fun json(p: Place?) = p?.let { JSONObject().put("host", it.host).put("port", it.port) } ?: JSONObject.NULL
+        event("link", JSONObject().put("pair", json(f.pair)).put("link", json(f.link)))
+    }
+
+    /** Pairs when there is a code, connects, and puts the watch app that is packed inside this one on the watch. */
+    private suspend fun linkInstall(q: JSONObject) = withContext(Dispatchers.IO) {
+        fun place(k: String) = q.optJSONObject(k)?.let { Place(it.getString("host"), it.getInt("port")) }
+        val key = LinkKey.load(File(a.filesDir, "link"))
+        val code = q.optString("code")
+        val pair = place("pair")
+        if (code.isNotEmpty()) Pairing.run((pair ?: throw LinkException("reach")).host, pair.port, code, key, "rega@${Build.MODEL.replace(' ', '-')}")
+        event("linkstep", "'install'")
+        var at = place("link") ?: finder?.link
+        if (pair != null && at?.host != pair.host) for (i in 0 until 20) { at = finder?.linkAt(pair.host); if (at != null) break; delay(500) }
+        val apk = File(a.cacheDir, "wear.apk").also { f -> a.assets.open("wear.apk").use { i -> f.outputStream().use(i::copyTo) } }
+        Adb.connect((at ?: throw LinkException("where")).host, at.port, key).use { adb ->
+            var last = -1
+            WatchInstaller.install(adb, apk) { p -> (p * 100).toInt().let { if (it != last) { last = it; event("linkp", p) } } }
+        }
+        for (i in 0 until 30) { if (WatchLink.state(a).first == "ok") break; delay(700) }
+    }
+
+    private fun explain(e: LinkException) = when (e.why) {
+        "code" -> "הקוד לא התאים. בוחרים שוב צימוד בשעון ומקלידים את הקוד החדש"
+        "unpaired" -> "השעון עוד לא מכיר את הטלפון. צריך להקליד קוד צימוד"
+        "where" -> "הצימוד הצליח, אבל כתובת החיבור לא נמצאה. אפשר להקליד אותה ידנית"
+        "notwatch" -> "המכשיר שנמצא ברשת הוא לא שעון"
+        "old" -> "צריך בשעון Wear OS 6 ומעלה"
+        "install" -> "השעון לא קיבל את ההתקנה: ${e.message?.removePrefix("install ")}"
+        else -> "לא הצלחתי להגיע לשעון. הטלפון והשעון צריכים להיות באותה רשת Wi-Fi"
+    }
 
     /** Files the page sends (pictures of a face or a widget) wait here until the call that uses them. */
     private fun inbox() = File(a.cacheDir, "inbox")
@@ -72,10 +115,13 @@ class Bridge(private val a: MainActivity) {
         }
         "ready" -> { a.pageReady(); JSONObject() }
         "watch" -> WatchLink.state(a).let { (state, name) -> JSONObject().put("state", state).put("name", name ?: "") }
-        "wearapk" -> { // the watch app's file, for the instructions sheet
-            a.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/${BuildConfig.GITHUB_REPO}/releases/latest/download/wear-pixel-forge.apk")))
+        "linkfind" -> { // looks for the watch on the Wi-Fi; the page hears about it in "link"
+            finder?.stop()
+            finder = WatchFinder(a, a.lifecycleScope) { tellPlaces() }.also { it.start() }
             JSONObject()
         }
+        "linkstop" -> { finder?.stop(); finder = null; JSONObject() }
+        "linkinstall" -> { linkInstall(q); JSONObject() }
         "update" -> UpdateManager.latest().let { release = it; JSONObject().put("latest", UpdateManager.isNewer(it)).put("version", it.versionName) }
         "install" -> {
             if (!UpdateManager.canInstall(a)) {

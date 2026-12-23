@@ -53,6 +53,7 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.getByName("release")
+            ndk { abiFilters += "arm64-v8a" } // phones; the emulators of the lab run the debug build
         }
         debug {
             isDebuggable = true
@@ -88,6 +89,20 @@ kotlin {
 }
 
 tasks.named("preBuild") { dependsOn(prepareTemplate) }
+
+// The watch app travels inside this one, so the phone can put it on the watch by itself (link/Adb.kt).
+abstract class PackWear : DefaultTask() {
+    @get:InputFile abstract val apk: RegularFileProperty
+    @get:OutputDirectory abstract val out: DirectoryProperty
+    @TaskAction fun pack() { apk.get().asFile.copyTo(out.get().file("wear.apk").asFile, overwrite = true) }
+}
+androidComponents.onVariants { v ->
+    val pack = tasks.register<PackWear>("packWear${v.name.replaceFirstChar(Char::titlecase)}") {
+        dependsOn(":wear:assemble${v.name.replaceFirstChar(Char::titlecase)}")
+        apk = rootProject.layout.projectDirectory.file("wear/build/outputs/apk/${v.name}/wear-${v.name}.apk")
+    }
+    v.sources.assets?.addGeneratedSourceDirectory(pack, PackWear::out)
+}
 
 // Tests run on a computer: they take the computer's build of the same library (it comes with Robolectric).
 configurations.matching { it.name.endsWith("UnitTestRuntimeClasspath") }.configureEach { exclude(group = "org.conscrypt", module = "conscrypt-android") }
