@@ -18,6 +18,7 @@ film(){ n=$1; pkg=$2
  adb shell screenrecord --time-limit 5 /sdcard/w.mp4 & sleep 1.2; adb shell input keyevent KEYCODE_WAKEUP; wait $!; adb pull -q /sdcard/w.mp4 shots/w.mp4 >/dev/null
  T=(${3//;/ }); N=${#T[@]}; adb shell screenrecord --time-limit $((N*3+2)) /sdcard/t.mp4 & sleep 1.2; for p in "${T[@]}"; do adb shell input tap ${p/,/ }; sleep 2.7; done; wait $!; adb pull -q /sdcard/t.mp4 shots/t.mp4 >/dev/null
  ffmpeg -loglevel error -y -i shots/a.png -i shots/b.png -filter_complex "[0]scale=450:-1[a];[1]scale=450:-1[b];[a][b]hstack" shots/$n.webp; emit shots/$n.webp $n.webp
+ [[ $n == x* ]] && { sheet shots/w.mp4 shots/$n-w2.webp 20 10x10 180 && emit shots/$n-w2.webp $n-w2.webp; sheet shots/t.mp4 shots/$n-t2.webp 15 10x6 180 && emit shots/$n-t2.webp $n-t2.webp; }
  sheet shots/w.mp4 shots/$n-w.webp 6 && emit shots/$n-w.webp $n-w.webp; sheet shots/t.mp4 shots/$n-t.webp 4 10x$(((N*3+2)*4/10+1)) 180 && emit shots/$n-t.webp $n-t.webp
  adb logcat -d -t 4000 | grep -iE "watchface.*(error|exception|memory|fail)|WFF.*(error|warn)" | tail -8; adb logcat -c; }
 while read -r n gen taps; do [ -z "$n" ] && continue; mkdir -p out/$n; case $gen in py:*) python3 $L/${gen#py:}.py out/$n || continue;; esac; bash $L/mkface.sh out/$n com.ohav.lab.$n out/$n.apk && adb install -r -g out/$n.apk && film $n com.ohav.lab.$n "${taps:-225,225}" < /dev/null; done < $L/faces.txt
