@@ -33,7 +33,10 @@ jobs:
           wait
       - name: Boot
         run: |
-          nohup $ANDROID_HOME/emulator/emulator -avd wear -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 > emu.log 2>&1 &
-          timeout 420 $ANDROID_HOME/platform-tools/adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          export PATH=$ANDROID_HOME/platform-tools:$PATH
+          mkdir -p ~/.android; [ -f ~/.android/adbkey ] || adb keygen ~/.android/adbkey; adb start-server
+          nohup $ANDROID_HOME/emulator/emulator -avd wear -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -accel on -gpu swiftshader_indirect -memory 3072 -cores 4 > emu.log 2>&1 &
+          for i in $(seq 1 90); do S=$(adb devices | sed -n 2p); B=$(timeout 5 adb shell getprop sys.boot_completed 2>&1 | tr -d '\r'); [ $((i % 6)) = 0 ] && echo "$i $S / $B"; [ "$B" = 1 ] && exit 0; sleep 4; done
+          tail -40 emu.log; exit 1
       - name: Film
         run: bash tools/lab/film.sh
