@@ -22,7 +22,16 @@ extra["wfToken"] = fun(apk: File, marketplacePackage: String): String {
     fun Any.call(name: String, vararg args: Any): Any? =
         javaClass.methods.first { it.name == name && it.parameterCount == args.size }.apply { isAccessible = true }.invoke(this, *args)
     val validator = loader.loadClass("com.google.android.wearable.watchface.validator.client.DwfValidatorFactory").getMethod("create").invoke(null)!!
-    val result = validator.call("validate", apk, marketplacePackage)!!
+    // ImageIO finds its WebP reader through the thread's class loader.
+    val thread = Thread.currentThread()
+    val before = thread.contextClassLoader
+    thread.contextClassLoader = loader
+    val result = try {
+        loader.loadClass("javax.imageio.ImageIO").getMethod("scanForPlugins").invoke(null)
+        validator.call("validate", apk, marketplacePackage)!!
+    } finally {
+        thread.contextClassLoader = before
+    }
     val failures = result.call("failures") as Collection<*>
     if (failures.isNotEmpty())
         throw GradleException("Watch face ${apk.name} invalid:\n" + failures.joinToString("\n"))

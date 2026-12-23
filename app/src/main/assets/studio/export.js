@@ -18,7 +18,7 @@ const calm=f=>{const k=UID;UID=5e5;try{return f()}finally{UID=k}};
 /* ---------- the picture store ---------- */
 class Store{
  constructor(){this.l=[];this.seen=new Map();this.mem=0;this.bytes=0}
- put(b,w,h){let x=2166136261;for(let i=0;i<b.length;i++)x=Math.imul(x^b[i],16777619);const k=b.length+':'+(x>>>0);if(this.seen.has(k))return this.seen.get(k);const n='s'+String(this.l.length).padStart(3,'0');this.l.push({n,b});this.seen.set(k,n);this.mem+=w*h*4;this.bytes+=b.length;return n}
+ put(b,w,h,frames=1){let x=2166136261;for(let i=0;i<b.length;i++)x=Math.imul(x^b[i],16777619);const k=b.length+':'+(x>>>0);if(this.seen.has(k))return this.seen.get(k);const n='s'+String(this.l.length).padStart(3,'0');this.l.push({n,b});this.seen.set(k,n);this.mem+=w*h*4*frames;this.bytes+=b.length;return n}
 }
 /* ---------- timing: frames are spent where something moves ---------- */
 const SY=[-150,-75,0,75,150],feel=(v)=>{const o=[];for(const k in v){const x=v[k];if(typeof x==='number')o.push(k==='sun'||k==='ph'?x*4:x*60);else if(k==='tile')o.push(NaN);else if(typeof x==='function')for(const y of k==='dot'?SY:[0,2,5,9,14,20,25])o.push(x(y)*30)}return o};
@@ -59,6 +59,8 @@ const build=async(f,opt={})=>{setCanvas(opt.canvas||WATCH);const a=BY[f.d],st=ne
  const setD=(i,v)=>{DG=[REF,REF,REF,REF];if(i<4)DG[i]=String(v)};
  // How far a digit slides because its neighbours are narrower or wider than the reference.
  const slide=(rows,i)=>{const r=rows.find(q=>q.i===i);if(!r||r.fixed)return null;const z=r.z*r.k/2,o=[];r.ids.forEach((d,j)=>{if(d===4||j===r.j)return;const sg=j<r.j?1:-1,w=DIG[KEY[d]].map(v=>+(sg*(r.A[v]-r.A[REF])*z).toFixed(1));if(w.some(Boolean))o.push([KEY[d],w])});return o.length?o:null};
+ // films: the bytes they may take, how many the next digit groups need, and the frames each may have
+ const MB=1048576,FILMS={left:86*MB*(opt.tight||1),later:0,cap:99};
  const digits=async(ps,main)=>{
   const o0=ps[0],k=(o0.res||1)*K0,out=[],ids=[0,1,2,3];let rows,cen={};setD(0,0);
   rows=locate(()=>{const r=DR;DR=F.R;const s=ps.map(p=>F.wrap(p,drawPass(p))).join('');DR=r;return s});
@@ -72,11 +74,10 @@ const build=async(f,opt={})=>{setCanvas(opt.canvas||WATCH);const a=BY[f.d],st=ne
   for(const i of present){
    const vals=i===4?[':']:DIG[KEY[i]],r=rows.find(q=>q.i===i),H=r.h*r.k,cases=[];let cx=r.X,cy=r.Y;
    if(!r.fixed){const A=r.A,z=r.z*r.k,wd=r.ids.map(d=>(d===4?A[':']:A[REF])*z),tot=wd.reduce((p,q)=>p+q,0);cx=r.X-tot/2+wd.slice(0,r.j).reduce((p,q)=>p+q,0)+wd[r.j]/2}
-   const film=async(v,E,P,H0,rest,first)=>{ // frames of one digit
+   const film=async(v,E,P,H0,rest,first,size,lo=1)=>{ // frames of one digit
     const D=E.d(P),sp=P.sp||1,q=t=>{const e=E.b(t,P,H0);return {m:e.m||(()=>null),v:e.v,off:0}};
     const probe=q(D*.37);const affine=!clips&&!probe.v&&!(probe.m(i,0,0,0,100)||{}).roll;
-    const T=plan(t=>{const e=q(t);return [...poseN(e.m(i,0,(cx-F.x)/F.z,(cy-F.y)/F.z,H/F.z),H),...feel(e.v||{})]},D,sp,first==='tap'?26:24);if(T.length<2)return null;
-    const put=async(cs,box,kk)=>{const w=cs[0].width,h=cs[0].height;const enc=await Promise.all(cs.map(c=>WEBP.still(c,.82))),fr=enc.map((bytes,j)=>({bytes,ms:T[j].ms}));fr.push({bytes:enc.rest,ms:200});return {fr,w,h}};
+    const T=plan(t=>{const e=q(t);return [...poseN(e.m(i,0,(cx-F.x)/F.z,(cy-F.y)/F.z,H/F.z),H),...feel(e.v||{})]},D,sp,Math.min(FILMS.cap,first==='tap'?26:24));if(T.length<2)return null;
     let boxes,draw;
     if(affine){ // move the finished picture around: fast and sharp
      const layers=[];for(const p of ps){const pic=await picture(svg([p],i,{}),FULL());if(pic)layers.push({pic,L:p.L||0})}if(!layers.length)return null;
@@ -85,7 +86,7 @@ const build=async(f,opt={})=>{setCanvas(opt.canvas||WATCH);const a=BY[f.d],st=ne
      boxes=[];for(const {t} of T)for(const l of layers){const M=mat(pose(t,l.L)),[x0,y0,x1,y1]=l.pic.b,c=[[x0,y0],[x1,y0],[x0,y1],[x1,y1]].map(([x,y])=>M.transformPoint({x,y}));boxes.push([Math.min(...c.map(p=>p.x)),Math.min(...c.map(p=>p.y)),Math.max(...c.map(p=>p.x)),Math.max(...c.map(p=>p.y))])}
      const box=clampBox(grow(union(boxes),1));
      const one=t=>{const c=cv(box[2]-box[0],box[3]-box[1]),x=c.getContext('2d');for(const l of layers){const m=t===null?null:pose(t,l.L),M=mat(m);x.setTransform(M.a,M.b,M.c,M.d,M.e-box[0],M.f-box[1]);x.globalAlpha=m&&m.o!==undefined?Math.max(0,Math.min(1,m.o)):1;x.drawImage(l.pic.c,l.pic.b[0],l.pic.b[1],l.pic.b[2]-l.pic.b[0],l.pic.b[3]-l.pic.b[1])}return c};
-     return seal(T.map(({t},j)=>one(j?t:null)),one(null),T,box)}
+     return seal(T.map(({t},j)=>one(j?t:null)),one(null),T,box,size,lo)}
     // the drawing itself changes: lay all frames on one sheet and cut it up
     const pic=await picture(svg(ps,i,{}),FULL());if(!pic)return null;boxes=[pic.b];
     for(const {t} of T){const m=q(t).m(i,0,(cx-F.x)/F.z,(cy-F.y)/F.z,H/F.z);if(m){const s=Math.max(m.sx??1,m.sy??1),rr=m.r||m.k?1.2:1,w=(pic.b[2]-pic.b[0])/2*s*rr,h=(pic.b[3]-pic.b[1])/2*s*rr,X=(pic.b[0]+pic.b[2])/2+(m.x||0)*F.z,Y=(pic.b[1]+pic.b[3])/2+(m.y||0)*F.z;boxes.push([X-w,Y-h,X+w,Y+h])}}
@@ -93,23 +94,34 @@ const build=async(f,opt={})=>{setCanvas(opt.canvas||WATCH);const a=BY[f.d],st=ne
     const cell=(j,s)=>`<svg x="${j%cols*w}" y="${(j/cols|0)*h}" width="${w}" height="${h}" viewBox="${box[0]} ${box[1]} ${w} ${h}" overflow="hidden">${s}</svg>`;
     UID=6e5;let s='';for(let j=0;j<=T.length;j++){const e=j&&j<T.length?q(T[j].t):{m:()=>null};s+=cell(j,ps.map(p=>paint(p,{...e,only:i,box:lb})).join(''))}
     const big=await RASTER.canvas(`<svg viewBox="0 0 ${cols*w} ${rowsN*h}" direction="ltr"><defs>${SOFT}</defs>${s}</svg>`,cols*w*k,rowsN*h*k),cut1=j=>{const c=cv(w*k,h*k);c.getContext('2d').drawImage(big,-(j%cols)*w*k,-(j/cols|0)*h*k);return c};
-    return seal(T.map((_,j)=>cut1(j)),cut1(T.length),T,box)};
-   const seal=async(cs,rest,T,box)=>{const R=await WEBP.still(rest,.9),e=await Promise.all(cs.map((c,j)=>j?WEBP.still(c,.7):R)),fr=e.map((bytes,j)=>({bytes,ms:T[j].ms}));fr.push({bytes:R,ms:200});const w=rest.width,h=rest.height,b=WEBP.anim(fr,w,h);return {r:st.put(b,w,h),b:box,ms:fr.reduce((t,x)=>t+x.ms,0)}};
+    return seal(T.map((_,j)=>cut1(j)),cut1(T.length),T,box,size,lo)};
+   // A watch keeps every frame of every film in memory, so films are cut to what they paint and share one budget.
+   const seal=async(cs,rest,T,box,size,lo)=>{const kk=rest.width/(box[2]-box[0]),all=cv(rest.width,rest.height),ax=all.getContext('2d');for(const c of cs)ax.drawImage(c,0,0);ax.drawImage(rest,0,0);const I=inked(all);if(!I)return null;
+    const B=clampBox(grow([box[0]+I[0]/kk,box[1]+I[1]/kk,box[0]+I[2]/kk,box[1]+I[3]/kk],0)),kz=kk*lo,w1=Math.round((B[2]-B[0])*kz),h1=Math.round((B[3]-B[1])*kz),cost=w1*h1*4*(cs.length+1);if(size)return w1*h1*4;
+    const trim=c=>{const x=cv(w1,h1),g=x.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(c,(box[0]-B[0])*kz,(box[1]-B[1])*kz,c.width*lo,c.height*lo);return x};cs=cs.map(trim);rest=trim(rest);box=B;
+    const R=await WEBP.still(rest,.9),e=await Promise.all(cs.map((c,j)=>j?WEBP.still(c,.7):R)),fr=e.map((bytes,j)=>({bytes,ms:T[j].ms}));fr.push({bytes:R,ms:200});const w=rest.width,h=rest.height,b=WEBP.anim(fr,w,h),had=st.l.length,r=st.put(b,w,h,fr.length);if(st.l.length>had)FILMS.left-=cost;return {r,b:box,T:T.map(t=>t.ms)}};
+   const H0={i,cx:(cx-F.x)/F.z,cy:(cy-F.y)/F.z,x:(cx-F.x)/F.z,y:(cy-F.y)/F.z};
+   if(i===present[0]&&(E1||E2)){ // frames per film: digits that move alike share their films
+    setD(i,vals[0]);let need=0;FILMS.cap=99;FILMS.lo=1;const at=l=>{const g=new Map();for(const i of present){const k=l(i);g.set(k,new Set([...g.get(k)||[],...i===4?[':']:DIG[KEY[i]]]))}return [...g.values()].reduce((t,s)=>t+s.size,0)};
+    const alike=(E,P,h)=>at(i=>{const e=[.07,.2,.33,.5,.71].map(x=>{const b=E.b(E.d(P)*x,P,h&&{...h,i});return [b.m&&b.m(i,0,h?h.cx:0,h?h.cy:0,H/F.z),b.v&&Object.keys(b.v)]});return JSON.stringify(e)});
+    const w=E1?await film(vals[0],E1,WP,null,null,'wake',1)*alike(E1,WP):0,t=E2?await film(vals[0],E2,TP,H0,null,'tap',1)*alike(E2,TP,H0):0;need=w+t;if(w&&t&&FILMS.left/(need*(1+FILMS.later))<22){FILMS.lo=.72;need=w*.52+t}
+    if(need)FILMS.cap=Math.max(8,Math.floor(FILMS.left/(need*(1+FILMS.later))/.93)-1)}
    for(const v of vals){setD(i,v);const kids=[];
     if(ps[0].s2){const s2=svg(ps[0].s2,i,{}),s1=svg(ps,i,{});if(s1!==s2){const B=await keep(await picture(s2,FULL(),k));if(B)kids.push(img(B.r,B.b,{vis:'amb'}))}}
     const vis=kids.length?{vis:'act'}:{};
-    const W=E1&&await film(v,E1,WP,null,null,'wake'),TT=E2&&await film(v,E2,TP,{i,cx:(cx-F.x)/F.z,cy:(cy-F.y)/F.z,x:(cx-F.x)/F.z,y:(cy-F.y)/F.z},null,'tap');
+    const W=E1&&await film(v,E1,WP,null,null,'wake',0,E2?FILMS.lo:1),TT=E2&&await film(v,E2,TP,H0,null,'tap');
     if(W&&!TT)kids.push(an(W.r,W.b,'wake','first',vis));
     else{if(TT)kids.push(an(TT.r,TT.b,'tap','first',vis));else{const S=await keep(await picture(svg(ps,i,{}),FULL(),k),.92);if(S)kids.push(img(S.r,S.b,vis))}
-     if(W){kids.push(an(await hider(W.ms-235),TT.b,'wake','hide',{blend:'DST_OUT'}));kids.push(an(W.r,W.b,'wake','hide'))}}
+     if(W){kids.push(an(await hider(W.T),TT.b,'wake','hide',{blend:'DST_OUT'}));kids.push(an(W.r,W.b,'wake','hide'))}}
     if(kids.length)cases.push([v,kids]);tick()}
    if(!cases.length)continue;
    const box=grow(union(cases.flatMap(([,l])=>l.map(n=>[n.x,n.y,n.x+n.w,n.y+n.h]))),0),d=(i===4?.75:i%4<2?.55:1)*(1-Math.min(1.5,(ps[0].L||0)*.16)),dx=slide(rows,i),g1={id:i,key:i===4?null:KEY[i],b:box,dx,gy:!still&&f.tilt&&!o0.nr?+(f.tilt*20*d*F.z).toFixed(1):0,cases};out.push(g1)}
   // lower rows first, so a tap on the hours reaches the hours
   if(E2&&!BELOW[a.id])out.sort((p,q)=>(q.id===4?1:q.id>>1)-(p.id===4?1:p.id>>1));
   return out.map(({key,b,dx,gy,cases})=>o0.blend?{k:'sw',key,cases:cases.map(([v,l])=>[v,l.map(n=>({...n,blend:(n.vis==='amb'?ps[0].s2[0].blend:o0.blend).toUpperCase(),dx}))])}:grp(b,key?[{k:'sw',key,cases:cases.map(([v,l])=>[v,l.map(n=>shift(n,b[0],b[1]))])}]:cases[0][1].map(n=>shift(n,b[0],b[1])),{dx,...gy?{gy:{x:gy,y:gy}}:{}}))};
- // covers the resting digit while its film plays. A watch hides an animation as its last frame begins, so the first one carries the time
- const hid={};const hider=async ms=>{const m=Math.max(20,Math.round(ms));if(hid[m])return hid[m];const c=cv(8,8),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,8,8);const b=await WEBP.still(c,1);return hid[m]=st.put(WEBP.anim([{bytes:b,ms:m},{bytes:b,ms:20}],8,8),8,8)};
+ // Covers the resting digit while its film plays. A slow watch drags films frame by frame, so the cover has the same frames
+ // (all but the last still one) and drags along; it lifts on the last moving frame, which is already home.
+ const hid={};const hider=async ms=>{const key=ms.map(Math.round).join();if(hid[key])return hid[key];const c=cv(8,8),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,8,8);const bytes=await WEBP.still(c,1);return hid[key]=st.put(WEBP.anim(ms.map(q=>({bytes,ms:q})),8,8),8,8,ms.length)};
 
  /* ---- paper sheets: a coloured disc and a shadow, both with digit holes knocked out ---- */
  const sheet=async(p,p2)=>{const rows=(setD(0,0),locate(()=>F.wrap(p,p.holes(p.w())))),holes=[],soft=[];const draw=(i)=>calm(()=>paint({t:'x',s:()=>p.holes(p.w())},{m:()=>null,only:i,L:p.n,nr:true}));
@@ -167,9 +179,12 @@ const build=async(f,opt={})=>{setCanvas(opt.canvas||WATCH);const a=BY[f.d],st=ne
  const P1=a.x(C),P2=C2?a.x(C2):null,n0=seam(P1),nodes=[];
  total=8+f.parts.length*2;P1.forEach((p,i)=>{total+=p.t==='dg'?(i&&P1[i-1].t==='dg'&&!own1(P1[i-1])&&!own1(p)?0:30):p.t==='cut'?30:p.t==='val'?(p.key==='h12'?12:p.key==='hh'?24:60):p.t==='words'?144:1});
  const lastDg=P1.reduce((r,p,i)=>p.t==='dg'&&!p.halo&&!(p.L>=1&&p.nr)?i:r,-1);
- const ov=async()=>{if(!TK||!TK.over)return [];const D=TK.d(TP),sp=TP.sp||1,N=26,k=.6,w=CANVAS.w,h=CANVAS.h,fr=[];const blank=await WEBP.still(cv(w*k,h*k),.8);fr.push({bytes:blank,ms:16});for(let j=1;j<N;j++){const o=TK.b(D*j/N,TP);fr.push({bytes:await WEBP.still(await RASTER.canvas(doc([0,0,w,h],`<g transform="translate(${w/2} ${h/2})">${MOTION.overlay(o.over,C,TP.st)}</g>`),w*k,h*k),.8),ms:D/sp*1000/N})}fr.push({bytes:blank,ms:40});tick();return [an(st.put(WEBP.anim(fr,w*k,h*k),w*k,h*k),[0,0,w,h],'tap','first')]};
+ // digit groups still to come, and room kept for a touch effect and a moving backdrop
+ const runs=P1.filter((p,i)=>p.t==='dg'&&!(i&&P1[i-1].t==='dg'&&!own1(P1[i-1])&&!own1(p))).length;if(TK&&TK.over)FILMS.left-=8*MB;if(films&&P1.some(p=>p.t!=='dg'&&!p.nm))FILMS.left-=11*MB;
+ let run=0;const later=()=>{run++;FILMS.later=runs-run};
+ const ov=async()=>{if(!TK||!TK.over)return [];const D=TK.d(TP),sp=TP.sp||1,N=26,k=.6,w=CANVAS.w,h=CANVAS.h,fr=[];const blank=await WEBP.still(cv(w*k,h*k),.8);fr.push({bytes:blank,ms:16});for(let j=1;j<N;j++){const o=TK.b(D*j/N,TP);fr.push({bytes:await WEBP.still(await RASTER.canvas(doc([0,0,w,h],`<g transform="translate(${w/2} ${h/2})">${MOTION.overlay(o.over,C,TP.st)}</g>`),w*k,h*k),.8),ms:D/sp*1000/N})}fr.push({bytes:blank,ms:40});tick();return [an(st.put(WEBP.anim(fr,w*k,h*k),w*k,h*k,fr.length),[0,0,w,h],'tap','first')]};
  const layer=async(lo,hi)=>{let i=lo;while(i<hi){const p=P1[i];
-   if(p.t==='dg'){let j=i+1;while(j<hi&&P1[j].t==='dg'&&!own1(p)&&!own1(P1[j]))j++;const ps=P1.slice(i,j);if(P2)ps[0].s2=P2.slice(i,j);const ring=p.L>=1&&p.nr;ps[0].nr0=ring&&own1(p);nodes.push(...piece(ring?'e'+p.L:p.nm,await digits(ps,lastDg>=i&&lastDg<j)));i=j;continue}
+   if(p.t==='dg'){let j=i+1;while(j<hi&&P1[j].t==='dg'&&!own1(p)&&!own1(P1[j]))j++;const ps=P1.slice(i,j);if(P2)ps[0].s2=P2.slice(i,j);const ring=p.L>=1&&p.nr;ps[0].nr0=ring&&own1(p);later();nodes.push(...piece(ring?'e'+p.L:p.nm,await digits(ps,lastDg>=i&&lastDg<j)));i=j;continue}
    if(p.t==='cut'){nodes.push(...await sheet(p,P2&&P2[i]));i++;continue}
    if(p.t==='hand'){nodes.push(...await handPic(p,P2&&P2[i]));i++;continue}
    if(p.t==='val'){nodes.push(...await valPic(p,P2&&P2[i]));i++;continue}
@@ -180,11 +195,12 @@ const build=async(f,opt={})=>{setCanvas(opt.canvas||WATCH);const a=BY[f.d],st=ne
    nodes.push(...piece(p.nm,p.nm==='orb'&&f.tilt&&!still?[centred(l,{gy:{angle:f.tilt*80}})]:l));
    if(films&&!p.nm)nodes.push(...await scenery(P1.slice(i,j)));i=j}};
  // a backdrop that moves with the wake (the water): a full film over the still one
- const scenery=async ps=>{const D=WK.d(WP),q=t=>({m:()=>null,...WK.b(t,WP,null)}),s=t=>calm(()=>ps.map(p=>paint(p,t===null?null:{v:q(t).v})).join('')),rest=s(null);if(s(D*.3)===rest&&s(D*.11)===rest)return [];const N=34,k=.6,w=CANVAS.w,h=CANVAS.h,fr=[];for(let j=0;j<=N;j++)fr.push({bytes:await WEBP.still(await raster([0,0,w,h],j===N?rest:s(D*j/N),k),.85),ms:j===N?60:D/(WP.sp||1)*1000/N});return [an(st.put(WEBP.anim(fr,Math.round(w*k),Math.round(h*k)),w*k,h*k),[0,0,w,h],'wake','hide')]};
+ const scenery=async ps=>{const D=WK.d(WP),q=t=>({m:()=>null,...WK.b(t,WP,null)}),s=t=>calm(()=>ps.map(p=>paint(p,t===null?null:{v:q(t).v})).join('')),rest=s(null);if(s(D*.3)===rest&&s(D*.11)===rest)return [];const N=34,k=.6,w=CANVAS.w,h=CANVAS.h,fr=[];for(let j=0;j<=N;j++)fr.push({bytes:await WEBP.still(await raster([0,0,w,h],j===N?rest:s(D*j/N),k),.85),ms:j===N?60:D/(WP.sp||1)*1000/N});return [an(st.put(WEBP.anim(fr,Math.round(w*k),Math.round(h*k)),w*k,h*k,fr.length),[0,0,w,h],'wake','hide')]};
  try{
   await layer(0,n0);nodes.push(...await ov());const PN=await partsAll();nodes.push(...PN.low);await layer(n0,P1.length);nodes.push(...PN.top.filter(n=>n.k!=='slot'));const slots=PN.top.filter(n=>n.k==='slot').slice(0,8);
   if(!still&&f.aod.dim)nodes.push({k:'dim',a:f.aod.dim});nodes.push(...slots);
   const back=isHex(C.bg)&&kind!=='x'?C.bg:'#000000';
+  if(!still&&st.mem>97*MB&&(opt.tight||1)>.4)return await build(f,{...opt,tight:(opt.tight||1)*.8});
   return {w:CANVAS.w,h:CANVAS.h,k:K0,nodes,images:st.l,mem:st.mem,bytes:st.bytes,back,amb:C2?'#000000':back,digital:kind!=='h'}
  }finally{DG=keepDG;[HH,MM,AH,AM,AS,HR]=keepH}};
 const own1=p=>!!(p.res||p.blend||p.at||p.nm||p.halo||(p.L>=1&&p.nr));
