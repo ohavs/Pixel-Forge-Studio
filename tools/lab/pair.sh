@@ -16,4 +16,4 @@ bad=0; for f in $(find . -name 'face-*.apk'); do n=$(basename $f .apk); n=${n#fa
  for x in apk token; do adb shell run-as $P sh -c "'mkdir -p files; cat /data/local/tmp/face.$x > files/face.$x'"; done
  timeout 30 adb shell am start -W -n $P/.wear.LabActivity | grep Status; for i in $(seq 1 20); do R=$(timeout 10 adb logcat -d -s RegaLab | grep push:); [ -n "$R" ] && break; sleep 1.5; done; echo "== $n: $R"; [[ "$R" == *הותקן* ]] || { bad=1; timeout 10 adb logcat -d | grep -iE "watchface|dwf|$P" | tail -25; }
  sleep 7; adb shell input keyevent KEYCODE_HOME; sleep 3; snap pushed-$n; done
-exit $bad
+[ -n "$n" ] || { echo 'no faces to install'; bad=1; }; exit $bad
