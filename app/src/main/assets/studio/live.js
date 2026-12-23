@@ -1,7 +1,7 @@
 // The live face: paints one face into an <svg>, plays its reactions, sleeps and wakes.
 class Live{
- constructor(){const e=this.el=document.createElementNS('http://www.w3.org/2000/svg','svg');e.setAttribute('viewBox','0 0 450 450');e.setAttribute('direction','ltr');e.setAttribute('class','live');const c=uid();e.innerHTML=`<defs>${SOFT}<clipPath id="${c}"></clipPath></defs><g clip-path="url(#${c})"><g class="fg"></g><g class="cg"></g></g><g class="ov"></g>`;
-  this.clip=e.querySelector('clipPath');this.fg=e.querySelector('.fg');this.cg=e.querySelector('.cg');this.ov=e.querySelector('.ov');
+ constructor(){const e=this.el=document.createElementNS('http://www.w3.org/2000/svg','svg');e.setAttribute('viewBox','0 0 450 450');e.setAttribute('direction','ltr');e.setAttribute('class','live');const c=uid();e.innerHTML=`<defs>${SOFT}<clipPath id="${c}"></clipPath></defs><g clip-path="url(#${c})"><g class="fg"></g><g class="cg"></g><g class="hg"></g></g><g class="ov"></g>`;
+  this.clip=e.querySelector('clipPath');this.fg=e.querySelector('.fg');this.cg=e.querySelector('.cg');this.hg=e.querySelector('.hg');this.ov=e.querySelector('.ov');
   this.t0=performance.now();this.CE={};this.tl={x:0,y:0,gx:0,gy:0,demo:0};this.raf=0;this.asleep=false;this.loop=this.loop.bind(this);this.hide=null}
  set(f,canvas=CANVAS){this.f=f;this.cv=canvas;setCanvas(canvas);this.el.setAttribute('viewBox',`0 0 ${canvas.w} ${canvas.h}`);this.clip.innerHTML=frameClip();this.stop(false);this.dirty=true;this.paint(null,this.asleep?0:1);this.kick();return this}
  stop(p=true){clearTimeout(this.timer);this.anim=null;if(p&&this.f)this.paint(null,this.asleep?0:1)}
@@ -12,7 +12,7 @@ class Live{
   if(rest&&k<1){const E=MOTION.get(MOTION.WAKE,a,f.wake.id);if(E&&E.pose)Q.vp=x=>E.pose(f.wake.P,x)}
   AS=216+(performance.now()-this.t0)*.006;if(k<.5)this.el.classList.add('aod');else this.el.classList.remove('aod');
   const ring=q&&q.over?`<g transform="translate(${this.cv.w/2} ${this.cv.h/2})">${MOTION.overlay(q.over,P,f.tap.P.st)}</g>`:'';
-  this.fg.innerHTML=bodySVG(f,P)+ring;Q=null;
+  this.fg.innerHTML=bodySVG(f,P,0)+ring;this.hg.innerHTML=bodySVG(f,P,1);Q=null;
   if(this.k!==k||this.dirty){this.cg.innerHTML=k<.5&&!f.aod.parts?'':partsSVG(f,P,this.hide);this.dirty=false}this.k=k;
   this.fg.parentNode.style.opacity=k<1&&f.aod.dim?F2(1-f.aod.dim*(1-k)):''}
  sec(){const a=BY[this.f.d];return kindOf(a)==='h'||a.id==='hairline'||this.f.d==='f-quartz-83'}
@@ -21,7 +21,7 @@ class Live{
   if(tl.demo){const u=(now-tl.demo)/2600;if(u>=1){tl.demo=0;tl.gx=tl.gy=0}else{tl.gx=Math.sin(u*6.283)*Math.sin(u*Math.PI);tl.gy=Math.sin(u*12.566)*.6*Math.sin(u*Math.PI)}busy=true}
   tl.x+=(tl.gx-tl.x)*.16;tl.y+=(tl.gy-tl.y)*.16;const mv=Math.abs(tl.gx-tl.x)+Math.abs(tl.gy-tl.y)>.004;if(mv)busy=true;else{if(tl.x!==tl.gx)busy=true;tl.x=tl.gx;tl.y=tl.gy}
   const n=this.anim;
-  if(n){const t=(now-n.t0)/1000*n.P.sp;if(t<0)busy=true;else if(t<n.D){const q=n.E.b(t,n.P,n.H);q.H=n.H;this.paint(q,n.wake?Math.min(1,t/.34):1);busy=true}else{this.anim=null;this.paint(null);n.done&&n.done();busy=busy||this.sec()}}
+  if(n){const t=(now-n.t0)/1000*n.P.sp;if(t<0)busy=true;else if(t<n.D){const q=n.E.b(t,n.P,n.H);q.H=n.H;q.tap=!n.wake&&!!n.H;this.paint(q,n.wake?Math.min(1,t/.34):1);busy=true}else{this.anim=null;this.paint(null);n.done&&n.done();busy=busy||this.sec()}}
   else if(!this.asleep&&(busy||this.sec()&&now-(this.ls||0)>120)){this.ls=now;this.paint(null)}
   if(busy)this.kick();else if(!this.asleep&&this.sec()){clearTimeout(this.tk);this.tk=setTimeout(()=>this.kick(),130)}}
  run(w,H,done){const f=this.f,a=BY[f.d],M=f[w],E=MOTION.get(w==='wake'?MOTION.WAKE:MOTION.TAP,a,M.id);clearTimeout(this.timer);if(!E)return;AS=216;this.anim={E,P:M.P,H,D:E.d(M.P),t0:performance.now()+(w==='wake'?60:0),wake:w==='wake'&&this.asleep,done};this.kick()}

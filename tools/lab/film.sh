@@ -20,4 +20,4 @@ film(){ n=$1; pkg=$2
  ffmpeg -loglevel error -y -i shots/a.png -i shots/b.png -filter_complex "[0]scale=450:-1[a];[1]scale=450:-1[b];[a][b]hstack" shots/$n.webp; emit shots/$n.webp $n.webp
  sheet shots/w.mp4 shots/$n-w.webp 6 && emit shots/$n-w.webp $n-w.webp; sheet shots/t.mp4 shots/$n-t.webp 4 10x$(((N*3+2)*4/10+1)) 180 && emit shots/$n-t.webp $n-t.webp
  adb logcat -d -t 4000 | grep -iE "watchface.*(error|exception|memory|fail)|WFF.*(error|warn)" | tail -8; adb logcat -c; }
-while read -r n gen taps; do [ -z "$n" ] && continue; mkdir -p out/$n; eval "$gen" || continue; bash $L/mkface.sh out/$n com.ohav.lab.$n out/$n.apk && adb install -r -g out/$n.apk && film $n com.ohav.lab.$n "${taps:-225,225}" < /dev/null; done < $L/faces.txt
+while read -r n gen taps; do [ -z "$n" ] && continue; mkdir -p out/$n; case $gen in py:*) python3 $L/${gen#py:}.py out/$n || continue;; esac; bash $L/mkface.sh out/$n com.ohav.lab.$n out/$n.apk && adb install -r -g out/$n.apk && film $n com.ohav.lab.$n "${taps:-225,225}" < /dev/null; done < $L/faces.txt

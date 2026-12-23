@@ -15,6 +15,8 @@ const ROW={H:[0,1],M:[2,3],HM:[0,1,2,3],'H:M':[0,1,4,2,3]};
 const ADV={},adv=(f,ls)=>{const k=[f.ff,f.w,f.st,ls].join('|');if(ADV[k])return ADV[k];const a={};let m=0;for(const c of '0123456789'){a[c]=wid(c,f,ls);m=Math.max(m,a[c])}a[':']=wid(':',f,ls);a.max=m;return ADV[k]=a};
 
 /* ---------- motion frame ---------- */
+// A pass can report where its digits really land: Q.row may leave a marker that locate() reads back.
+const locate=(draw,o={})=>{const keep=Q,rows=[];Q={...o,m:()=>null,only:-1,row:(i,r)=>{rows.push({i,...r});return `<g data-q="${rows.length-1}"/>`}};let s='';try{s=draw()}finally{Q=keep}measure('8',{ff:'sans-serif',w:400});const G=document.createElementNS('http://www.w3.org/2000/svg','g');G.innerHTML=s;MSV.append(G);G.querySelectorAll('[data-q]').forEach(e=>{const m=e.getCTM(),r=rows[+e.dataset.q];Object.assign(r,{X:m.a*r.x+m.e,Y:m.d*r.y+m.f,k:m.a})});G.remove();return rows.filter(r=>r.k)};
 // Q=null draws the face at rest. Q.m(i,layer,cx,cy,h) poses digit i, Q.v feeds the design's own reaction,
 // Q.only keeps a single digit (export), Q.at / Q.row report where digits sit.
 let Q=null;
@@ -23,7 +25,7 @@ const dgw=(i,cx,cy,h,draw)=>{
  if(!Q)return draw(0);
  Q.at&&Q.at(i,cx,cy,h);
  if(Q.only!==undefined&&Q.only!==i)return '';
- Q.cd=i;let m=Q.m&&Q.m(i,Q.L||0,cx,cy,h);
+ Q.cd=i;let m=Q.m&&!(Q.hl&&Q.tap)&&Q.m(i,Q.L||0,cx,cy,h);
  if(Q.tx||Q.ty){const d=(i===4?.75:i%4<2?.55:1)*(1-Math.min(1.5,(Q.L||0)*.16));m={...m,x:((m&&m.x)||0)+Q.tx*d,y:((m&&m.y)||0)+Q.ty*d}}
  if(!m)return draw(0);
  let b;
@@ -38,8 +40,8 @@ const X=(s,x,y,f,h,cc,o={})=>{const ls=o.ls||0,ids=ROW[s];let z=h/met(f).h;
  if(!ids){if(o.w){const W=wid(s,f,ls)*z;if(W>o.w)z*=o.w/W}return T(s,x+ls*z/2,y,F2(z),cc,f,{num:1,ls,k:o.k,a:o.a,x:o.x,st:o.st})}
  const A=adv(f,ls),worst=ids.reduce((t,i)=>t+(i===4?A[':']:A.max),0)*z;if(o.w&&worst>o.w)z*=o.w/worst;
  const ch=ids.map(i=>i===4?':':DG[i]),W=ch.map(c=>A[c]*z),hh=z*met(f).h;let px=x-W.reduce((a,b)=>a+b,0)/2;
- if(Q&&Q.row)ids.forEach((i,j)=>Q.row(i,{ids,j,x,y,z,h:hh,A}));
- return ids.map((i,j)=>{const cx=px+W[j]/2;px+=W[j];return dgw(i,cx,y,hh,k=>{const c=ch[j],q=k&&i!==4?String((+c-k%10+10)%10):c;return T(q,cx,y,F2(z),cc,f,{num:1,ls:0,x:o.x,st:o.st})})}).join('')};
+ const mk=Q&&Q.row?ids.map((i,j)=>Q.row(i,{ids,j,x,y,z,h:hh,A})||'').join(''):'';
+ return mk+ids.map((i,j)=>{const cx=px+W[j]/2;px+=W[j];return dgw(i,cx,y,hh,k=>{const c=ch[j],q=k&&i!==4?String((+c-k%10+10)%10):c;return T(q,cx,y,F2(z),cc,f,{num:1,ls:0,x:o.x,st:o.st})})}).join('')};
 // Hours over minutes on a watch or a square widget, side by side on a wide one.
 let WIDE=false;
 const both=(f,h,gap,c,o={})=>{const c2=o.c2||c;if(!WIDE)return X('H',o.dx?-o.dx:0,-(h+gap)/2,f,h,c,o)+X('M',o.dx||0,(h+gap)/2,f,h,c2,o);
@@ -51,19 +53,20 @@ const GRAIN=(id,a=.35)=>`<filter id="${id}" x="0" y="0" width="100%" height="100
 const DROP=(id,dy=5,b=5,o=.45)=>`<filter id="${id}" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="${dy}" stdDeviation="${b}" flood-color="#000" flood-opacity="${o}"/></filter>`;
 
 /* ---------- passes ---------- */
-const bg=s=>({t:'bg',s});                                 // still picture (may react as a whole)
+const bg=(s,nm)=>({t:'bg',s,nm});                                 // still picture (may react as a whole)
 const dg=(s,o={})=>({t:'dg',s,...o});                     // digits. L: depth for lag and tilt, nr: no rolling, blend, res
 const hand=(w,s,o={})=>({t:'hand',w,s,...o});             // drawn pointing at 12, turned by H, M, S or R (jumping minute ring)
 const val=(key,s,o={})=>({t:'val',key,s,...o});           // one picture per value. orbit {w,r} rides on a hand
 const cut=o=>({t:'cut',...o});                            // paper sheet with digit-shaped holes
 const ANG={H:()=>AH,M:()=>AM,S:()=>AS,R:()=>-6*(+MM+V('jm',0))};
 const VAL={h12:()=>String(+HH%12||12),hh:()=>HH,mm:()=>MM};
-// A resting pose while the watch sleeps. Pieces have names: hands H M S R, word halves h m, paper sheets c0.., rings e1.., fan.
+// A resting pose while the watch sleeps. Pieces have names: hands H M S R, word halves h m, paper sheets c0.., rings e1.., fan, or the nm of a pass.
 const posed=(k,s)=>{const p=Q&&Q.vp&&Q.vp(k);return p?`<g transform="translate(${F2(p.x||0)} ${F2(p.y||0)}) rotate(${F2(p.r||0)}) scale(${(p.s??1).toFixed(4)})">${s}</g>`:s};
 const spin=k=>{const p=Q&&Q.vp&&Q.vp(k);return p?p.r||0:0},only=(k,f)=>{const v=Q&&Q.vp;if(!v)return f();const p=v(k);return p&&(p.x||p.y||(p.s??1)!==1)?`<g transform="translate(${F2(p.x||0)} ${F2(p.y||0)}) scale(${(p.s??1).toFixed(4)})">${f()}</g>`:f()};
-const drawPass=p=>{
+const drawPass=p=>p.nm?posed(p.nm,drawOne(p)):drawOne(p);
+const drawOne=p=>{
  if(p.t==='bg')return p.s();
- if(p.t==='dg'){if(Q){Q.L=p.L||0;Q.nr=!!p.nr}const s=p.s();if(Q){Q.L=0;Q.nr=false}return p.blend?`<g style="mix-blend-mode:${p.blend}">${s}</g>`:p.L>=1&&p.nr?posed('e'+p.L,s):s}
+ if(p.t==='dg'){if(Q){Q.L=p.L||0;Q.nr=!!p.nr;Q.hl=!!p.halo}const s=p.s();if(Q){Q.L=0;Q.nr=Q.hl=false}return p.blend?`<g style="mix-blend-mode:${p.blend}">${s}</g>`:p.L>=1&&p.nr?posed('e'+p.L,s):s}
  if(p.t==='hand')return only(p.w,()=>{const s=rot(ANG[p.w]()+spin(p.w),p.s());return p.w==='S'?`<g class="sec">${s}</g>`:p.dy?g(0,p.dy,s):s});
  if(p.t==='val')return only('v',()=>{const s=p.s(VAL[p.key]());return p.orbit?g(...pt(p.orbit.r,ANG[p.orbit.w]()+spin(p.orbit.w)),s):g(p.x||0,p.y||0,s)});
  if(p.t==='cut'){const m=uid(),i=uid(),R=DR+13;if(Q){Q.L=p.n;Q.nr=true}const h=posed('c'+p.n,p.holes(p.w()));if(Q){Q.L=0;Q.nr=false}return DROP(i,p.dy,p.b,p.o)+`<mask id="${m}" maskUnits="userSpaceOnUse" x="${F2(-R)}" y="${F2(-R)}" width="${F2(2*R)}" height="${F2(2*R)}"><rect x="${F2(-R)}" y="${F2(-R)}" width="${F2(2*R)}" height="${F2(2*R)}" fill="#fff"/>${h}</mask><g filter="url(#${i})"><g mask="url(#${m})">${circ(F2(DR+9),p.c)}</g></g>`}

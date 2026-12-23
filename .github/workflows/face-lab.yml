@@ -5,7 +5,7 @@ name: Face lab
 on:
   push:
     branches: ['ccr-**']
-    paths: ['tools/lab/**', '.github/workflows/face-lab.yml']
+    paths: ['tools/lab/faces.txt', '.github/workflows/face-lab.yml']
   workflow_dispatch:
 
 permissions:
@@ -35,6 +35,10 @@ jobs:
           echo no | $SM/avdmanager create avd -n wear -k "$IMG" -d wearos_large_round --force
           $ANDROID_HOME/emulator/emulator -list-avds; ls -R $ANDROID_AVD_HOME | head
           wait
+      - name: Bake
+        run: |
+          mkdir -p /tmp/pw && (cd /tmp/pw && npm init -y >/dev/null && npm i --silent playwright-core)
+          NODE_PATH=/tmp/pw/node_modules CHROME=/usr/bin/google-chrome node tools/studio/export.cjs out $(awk '$2 !~ /^py:/ && NF {print $2",name="$1}' tools/lab/faces.txt)
       - name: Boot
         run: |
           export PATH=$ANDROID_HOME/platform-tools:$PATH

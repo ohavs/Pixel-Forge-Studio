@@ -6,9 +6,9 @@ let PID=0;
 const addIds=(a,l)=>l.map(p=>({skin:a.sk||null,col:'auto',...p,id:p.id||'p'+(++PID)}));
 // How each info set likes to move when its digits have no reaction of their own.
 const INFO_MO={ridge:['roll','spin'],segment:['wave','poke'],matrix:['wave','shake'],bloom:['jelly','toss'],stack:['hop','toss'],blocks:['magnet','poke'],glass:['breath','poke'],velocity:['roll','spin'],atelier:['lap','glint'],meridian:['lap','ripple']};
-const TAPS={balloon:'jelly',chrome:'twirl',tangram:'twirl',needle:'jelly',hairline:'turn',deco:'turn',crop:'poke',instrument:'poke',wide:'spin',orb:'poke',bits:'shake',neon:'shake',overprint:'twirl',slice:'shake',fold:'turn',horizon:'jelly',echo:'poke'};
+const TAPS={balloon:'jelly',chrome:'twirl',tangram:'twirl',needle:'jelly',hairline:'turn',deco:'turn',crop:'poke',instrument:'poke',wide:'spin',orb:'poke',bits:'shake',neon:'shake',slice:'shake',fold:'turn',horizon:'jelly',echo:'poke'};
 const newFace=id=>{const a=BY[id],m=a.sk&&INFO_MO[a.sk],h=kindOf(a)==='h',B=()=>({...MOTION.base});return {d:id,pal:a.dp||0,cc:{},parts:addIds(a,a.pt||[]),T:null,
- wake:{id:m?(h?'lap':m[0]==='lap'?'breath':m[0]):'sig',P:B()},tap:{id:h||kindOf(a)==='w'||id==='papercut'?'ripple':TAPS[id]||(m?m[1]:'toss'),P:B()},tilt:.5,aod:{look:'same',dim:.3,parts:true}}};
+ wake:{id:m?(h?'lap':m[0]==='lap'?'breath':m[0]):'sig',P:B()},tap:{id:h||kindOf(a)==='w'||id==='papercut'||id==='overprint'?'ripple':TAPS[id]||(m?m[1]:'toss'),P:B()},tilt:.5,aod:{look:'same',dim:.3,parts:true}}};
 const h2=c=>{const [r,g1,b]=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255),M=Math.max(r,g1,b),m=Math.min(r,g1,b),d=M-m,l=(M+m)/2;let h=0;if(d)h=M===r?((g1-b)/d+6)%6:M===g1?(b-r)/d+2:(r-g1)/d+4;return [h*60,d?d/(1-Math.abs(2*l-1)):0,l]};
 const h3=(h,s,l)=>{h=(h%360+360)%360;const c=(1-Math.abs(2*l-1))*s,x=c*(1-Math.abs(h/60%2-1)),m=l-c/2,k=[[c,x,0],[x,c,0],[0,c,x],[0,x,c],[x,0,c],[c,0,x]][h/60|0];return '#'+k.map(v=>Math.round((v+m)*255).toString(16).padStart(2,'0')).join('')};
 const turnHue=(c,d)=>{if(!isHex(c))return c;const [h,s,l]=h2(c);return s<.04?c:h3(h+d,s,l)};
@@ -26,10 +26,10 @@ const EXT={};
 // Room around the digits that belongs to the design (paper layers, rings, block depth).
 const HALO={papercut:46,echo:26,stack3d:10,neon:12};
 // Half size and centre of the digit block at its natural size.
-const ext=a=>{const k=a.id+WIDE;if(EXT[k])return EXT[k];const q=Q,b={l:0,r:0,t:0,b:0,n:0};
+const ext=a=>{const k=a.id+WIDE;if(EXT[k])return EXT[k];const b={l:0,r:0,t:0,b:0,n:0};
  if(a.g==='word')return EXT[k]={w:180,h:152,cx:0,cy:0};
- let ox=0,oy=0;Q={m:()=>null,row:(i,r)=>{const W=r.fixed?46:r.ids.reduce((t,j)=>t+(j===4?r.A[':']:r.A.max),0)*r.z/2;const x=r.x+ox,y=r.y+oy;if(!b.n++)Object.assign(b,{l:x-W,r:x+W,t:y-r.h/2,b:y+r.h/2});else{b.l=Math.min(b.l,x-W);b.r=Math.max(b.r,x+W);b.t=Math.min(b.t,y-r.h/2);b.b=Math.max(b.b,y+r.h/2)}}};
- const G=g;g=(x,y,s,o)=>G(x,y,s,o);a.x(a.p[0][1]).filter(p=>p.t==='dg'&&!p.at||p.t==='cut').forEach(p=>{Q.L=p.L||0;p.t==='cut'?p.holes(p.w()):p.s()});if(HALO[a.id]){const o=HALO[a.id];b.l-=o;b.r+=o;b.t-=o;b.b+=o}Q=q;g=G;
+ const ps=a.x(a.p[0][1]).filter(p=>p.t==='dg'&&!p.at||p.t==='cut');for(const r of locate(()=>ps.map(p=>p.t==='cut'?p.holes(p.w()):p.s()).join(''))){const W=(r.fixed?46:r.ids.reduce((t,j)=>t+(j===4?r.A[':']:r.A.max),0)*r.z/2)*r.k,H=r.h*r.k/2;if(!b.n++)Object.assign(b,{l:r.X-W,r:r.X+W,t:r.Y-H,b:r.Y+H});else{b.l=Math.min(b.l,r.X-W);b.r=Math.max(b.r,r.X+W);b.t=Math.min(b.t,r.Y-H);b.b=Math.max(b.b,r.Y+H)}}
+ if(HALO[a.id]){const o=HALO[a.id];b.l-=o;b.r+=o;b.t-=o;b.b+=o}
  return EXT[k]={w:(b.r-b.l)/2||60,h:(b.b-b.t)/2||60,cx:(b.l+b.r)/2,cy:(b.t+b.b)/2}};
 let CANVAS={w:450,h:450,round:true};
 // The page a face is drawn on: the round watch, or a widget. Wide widgets put the minutes beside the hours.
@@ -79,13 +79,16 @@ const redOf=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,isHex(v)?mix
 const aodOf=(f,C)=>{const a=BY[f.d],l=f.aod.look;if(l==='same')return C;if(a.g!=='info')return aodPal(a,C,l);const o=aodInfo(C);return l==='red'?redOf(o):o};
 
 /* ---------- painting ---------- */
-// Everything except the parts. Info faces keep their dial still and only move the digits.
-const bodySVG=(f,C)=>{const a=BY[f.d],L=flow(f),ps=a.x(C),mx=CANVAS.w/2,my=CANVAS.h/2,A=Q&&Q.ang,k=[AH,AM,AS];if(A){AH=(AH+(A.h||0)+3600)%360;AM=(AM+(A.m||0)+3600)%360;AS+=A.s||0}
- const far=CANVAS.round?227:Math.hypot(mx,my)+8;let s;
- if(isInfo(a)){DR=far;const e=ext(a),at=f.T?`translate(${F2(L.x-mx)} ${F2(L.y-my)}) scale(${F2(L.z)}) translate(${F2(-e.cx)} ${F2(-e.cy)})`:'';s=ps.map(p=>at&&p.t==='dg'?`<g transform="${at}">${drawPass(p)}</g>`:drawPass(p)).join('');s=`<g transform="translate(${mx} ${my})">${s}</g>`}
- else{DR=far/L.z+Math.hypot(mx-L.x,my-L.y)/L.z;s=`<g transform="translate(${F2(L.x)} ${F2(L.y)}) scale(${L.z.toFixed(4)})" style="isolation:isolate">${ps.map(drawPass).join('')}</g>`}
- DR=227;[AH,AM,AS]=k;return s};
+// Where the passes of a design sit on the page. Info faces keep their dial still and only move the digits.
+const frameOf=f=>{const a=BY[f.d],L=flow(f),mx=CANVAS.w/2,my=CANVAS.h/2,far=CANVAS.round?227:Math.hypot(mx,my)+8;
+ if(!isInfo(a))return {R:far/L.z+Math.hypot(mx-L.x,my-L.y)/L.z,x:L.x,y:L.y,z:L.z,wrap:(p,s)=>`<g transform="translate(${F2(L.x)} ${F2(L.y)}) scale(${L.z.toFixed(4)})">${s}</g>`};
+ const e=ext(a),mv=!!f.T,at=mv?`translate(${F2(L.x-mx)} ${F2(L.y-my)}) scale(${F2(L.z)}) translate(${F2(-e.cx)} ${F2(-e.cy)})`:'';
+ return {R:far,x:mx,y:my,z:1,dz:mv?L.z:1,wrap:(p,s)=>`<g transform="translate(${mx} ${my})">${mv&&p.t==='dg'?`<g transform="${at}">${s}</g>`:s}</g>`}};
+// Hands turn above the parts, everything else lies below them.
+const seam=ps=>{let i=ps.findIndex(p=>p.t==='hand'&&p.w==='H');if(i<0)i=ps.findIndex(p=>p.t==='hand'&&p.w==='M');return i<0?ps.length:i};
+// which: 0 below the parts, 1 above them, nothing for all
+const bodySVG=(f,C,which)=>{const F=frameOf(f),ps=BY[f.d].x(C),n=seam(ps),l=which===undefined?ps:which?ps.slice(n):ps.slice(0,n);DR=F.R;const s=l.length?`<g style="isolation:isolate">${l.map(p=>F.wrap(p,drawPass(p))).join('')}</g>`:'';DR=227;return s};
 const partsSVG=(f,C,skip)=>f.parts.map(p=>p.id===skip?'':`<g data-p="${p.id}">${partSVG(f,p,C)}</g>`).join('');
 const frameClip=()=>CANVAS.round?'<circle cx="225" cy="225" r="225"/>':`<rect width="${CANVAS.w}" height="${CANVAS.h}" rx="${CANVAS.r||60}"/>`;
-const faceSVG=(f,o={})=>{if(o.canvas)setCanvas(o.canvas);const i=uid(),C=o.C||palOf(f),name=BY[f.d].n;return `<svg class="${o.cls||'face'}" viewBox="0 0 ${CANVAS.w} ${CANVAS.h}" direction="ltr" role="img" aria-label="${name}"><defs>${SOFT}<clipPath id="${i}">${frameClip()}</clipPath></defs><g clip-path="url(#${i})">${bodySVG(f,C)}${o.parts===false?'':partsSVG(f,C)}</g></svg>`};
+const faceSVG=(f,o={})=>{if(o.canvas)setCanvas(o.canvas);const i=uid(),C=o.C||palOf(f),name=BY[f.d].n;return `<svg class="${o.cls||'face'}" viewBox="0 0 ${CANVAS.w} ${CANVAS.h}" direction="ltr" role="img" aria-label="${name}"><defs>${SOFT}<clipPath id="${i}">${frameClip()}</clipPath></defs><g clip-path="url(#${i})">${o.parts===false?bodySVG(f,C):bodySVG(f,C,0)+partsSVG(f,C)+bodySVG(f,C,1)}</g></svg>`};
 const SOFT='<filter id="soft" filterUnits="userSpaceOnUse" x="-240" y="-240" width="480" height="480"><feDropShadow dx="2" dy="4" stdDeviation="3" flood-color="#000" flood-opacity=".45"/></filter>';

@@ -1,0 +1,66 @@
+// Writes the node tree of export.js as Watch Face Format 4.
+const WFF=(()=>{
+const HX='([IS_24_HOUR_MODE] ? [HOUR_0_23] : [HOUR_1_12])',esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'),n1=v=>+(+v).toFixed(2);
+const ANGLE={H:'([HOUR_0_11] * 30 + [MINUTE] * 0.5)',M:'([MINUTE] * 6 + [SECOND] * 0.1)',S:'([SECOND_MILLISECOND] * 6)',R:'([MINUTE] * -6)'};
+const angle=k=>k[0]==='-'?`0 - ${ANGLE[k[1]]}`:ANGLE[k];
+const PCT={battery:'[BATTERY_PERCENT] / 100',steps:'[STEP_COUNT] / ([STEP_GOAL] > 0 ? [STEP_GOAL] : 10000)',heart:'[HEART_RATE] / 180',rain:'[WEATHER.CHANCE_OF_PRECIPITATION] / 100',uv:'[WEATHER.UV_INDEX] / 11',weather:'[WEATHER.TEMPERATURE] / 40',moon:'[MOON_PHASE_POSITION] / 28',bell:'[UNREAD_NOTIFICATION_COUNT] / 10',sec:'[SECOND] / 60',
+ slot:'([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN])'};
+const val=k=>{if(k.startsWith('pct:')){const [,d,n]=k.split(':');return `round(clamp(${PCT[d]||'0'}, 0, 1) * ${n})`}
+ return {h1:`floor(${HX} / 10)`,h2:`(${HX} % 10)`,m1:'floor([MINUTE] / 10)',m2:'([MINUTE] % 10)',h12:'[HOUR_1_12]',h0:'[HOUR_0_11]',hh:HX,mm:'[MINUTE]',dow:'([DAY_OF_WEEK] - 1)',moon:'[MOON_PHASE_POSITION]',
+  wx:'(([WEATHER.CONDITION] == 1 || [WEATHER.CONDITION] == 8) ? 0 : (([WEATHER.CONDITION] == 14 || [WEATHER.CONDITION] == 0) ? 1 : (([WEATHER.CONDITION] == 2 || [WEATHER.CONDITION] == 3 || [WEATHER.CONDITION] == 13 || [WEATHER.CONDITION] == 15) ? 2 : 3)))'}[k]};
+// value picked by a digit: only the ones that differ from the usual are spelled out
+const pick=(key,w)=>{const cnt={};w.forEach(x=>cnt[x]=(cnt[x]||0)+1);const base=+Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0][0];let s=String(base);w.forEach((x,i)=>{if(x!==base)s=`(${val(key)} == ${i} ? ${x} : ${s})`});return s};
+const slide=dx=>dx.map(([k,w])=>pick(k,w)).join(' + ');
+const vis=n=>n.vis==='act'?'<Variant mode="AMBIENT" target="alpha" value="0"/>':n.vis==='amb'?'<Variant mode="AMBIENT" target="alpha" value="255"/>':'';
+const alpha=n=>n.vis==='amb'?' alpha="0"':'';
+const variant=(v,n)=>{const d=Math.min(v.dur,1-v.off),c=v.c;return `<Variant mode="AMBIENT" target="${v.t}" value="${n1(v.to!==undefined?v.to:v.t==='x'?n.x+v.by:v.t==='y'?n.y+v.by:v.by)}" duration="${n1(d)}" startOffset="${n1(v.off)}" interpolation="CUBIC_BEZIER" controls="${c.map(n1).join(' ')}"/>`};
+const tilt=g=>`<Gyro${g.x?` x="${g.x} * clamp([ACCELEROMETER_ANGLE_X], -40, 40) / 40"`:''}${g.y?` y="${g.y} * clamp([ACCELEROMETER_ANGLE_Y], -40, 40) / 40"`:''}${g.angle?` angle="${g.angle} * clamp([ACCELEROMETER_ANGLE_X], -40, 40) / 40"`:''}/>`;
+let ID=0;const box=n=>`x="${Math.round(n.x)}" y="${Math.round(n.y)}" width="${Math.max(1,Math.round(n.w))}" height="${Math.max(1,Math.round(n.h))}"`;
+const END=['SUN','MON','TUE','WED','THU','FRI','SAT'].join(''),ENM=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'].join('');
+const three=(s,i)=>`subText("${s}", ${i} * 3 - 3, ${i} * 3)`;
+const day=h=>h?['יום %s',HED.reduceRight((s,x,i)=>s?`([DAY_OF_WEEK] == ${i+1} ? "${x}" : ${s})`:`"${x}"`,'')]:['%s',three(END,'[DAY_OF_WEEK]')];
+const month=h=>h?HEM.reduceRight((s,x,i)=>s?`([MONTH] == ${i+1} ? "${x}" : ${s})`:`"${x}"`,''):three(ENM,'[MONTH]');
+const wea=e=>`([WEATHER.IS_AVAILABLE] ? numberFormat("#0", ${e}) : "--")`,some=(e,f='#0')=>`(${e} > 0 ? numberFormat("${f}", ${e}) : "--")`;
+const MOON='round((1 - cos([MOON_PHASE_POSITION] * 0.2244)) * 50)';
+// text with its live values: [template, expressions]
+const words=(k,h)=>{const d=day(h);return {battery:['%s%%',['[BATTERY_PERCENT]']],batteryn:['%s',['[BATTERY_PERCENT]']],steps:['%s',['numberFormat("#,##0", [STEP_COUNT])']],stepsk:['%s',['([STEP_COUNT] < 1000 ? numberFormat("#0", [STEP_COUNT]) : numberFormat("#0.0", floor([STEP_COUNT] / 100) / 10))']],stepsn:['%s',['[STEP_COUNT]']],heart:['%s',[some('[HEART_RATE]')]],
+ weather:['%s°',[wea('[WEATHER.TEMPERATURE]')]],weathern:['%s',[wea('[WEATHER.TEMPERATURE]')]],whi:['%s°',[wea('[WEATHER.TEMPERATURE_HIGH]')]],wlo:['%s°',[wea('[WEATHER.TEMPERATURE_LOW]')]],rain:['%s%%',[wea('[WEATHER.CHANCE_OF_PRECIPITATION]')]],rainn:['%s',[wea('[WEATHER.CHANCE_OF_PRECIPITATION]')]],uv:['%s',[wea('[WEATHER.UV_INDEX]')]],
+ bell:['%s',['[UNREAD_NOTIFICATION_COUNT]']],moon:['%s%%',[MOON]],moonn:['%s',[MOON]],sec:['%s',['[SECOND_Z]']],d:[d[0],[d[1]]],n:['%s',['[DAY]']],line:[d[0]+' %s %s',[d[1],'[DAY]',month(h)]]}[k]};
+const tmpl=([t,p])=>`<Template>${esc(t)}${p.map(e=>`<Parameter expression="${esc(e)}"/>`).join('')}</Template>`;
+const font=(n,s)=>`<Font family="${n.fam}" size="${n1(n.z)}" color="${hexA(n.c)}"${n.ls?` letterSpacing="${n1(n.ls)}"`:''}>${s}</Font>`;
+const hexA=c=>c.length===7?'#FF'+c.slice(1).toUpperCase():c.toUpperCase();
+const cond=(key,cases,one)=>{const pairs=cases.filter(([,l])=>l.length);if(!pairs.length)return '';
+ if(pairs.length>12){const tens={};pairs.forEach(c=>(tens[c[0]/10|0]=tens[c[0]/10|0]||[]).push(c));const t=Object.entries(tens);return test(t.map(([d])=>`floor(${val(key)} / 10) == ${d}`),t.map(([,c])=>test(c.map(([v])=>`${val(key)} == ${v}`),c.map(([,l])=>l.map(one).join('')))))}
+ return test(pairs.map(([v])=>`${val(key)} == ${v}`),pairs.map(([,l])=>l.map(one).join('')))};
+const test=(ex,bodies,other)=>`<Condition><Expressions>${ex.map((e,i)=>`<Expression name="e${i}"><![CDATA[${e}]]></Expression>`).join('')}</Expressions>${bodies.map((b,i)=>`<Compare expression="e${i}">${b}</Compare>`).join('')}${other?`<Default>${other}</Default>`:''}</Condition>`;
+const node=(n,cx)=>{const one=q=>node(q,cx);
+ if(n.k==='img'||n.k==='an'){const at=`${box(n)}${alpha(n)}${n.blend?` blendMode="${n.blend}"`:''}`,in0=(n.dx?`<Transform target="x" value="${esc(`${Math.round(n.x)} + ${slide(n.dx)}`)}"/>`:'')+vis(n);
+  if(n.k==='img')return `<PartImage ${at}>${in0}<Image resource="${n.r}"/></PartImage>`;const e=n.rest==='hide'?'HIDE':'FIRST_FRAME';
+  return `<PartAnimatedImage ${at}>${in0}<AnimationController play="${n.play==='wake'?'ON_VISIBLE':'TAP'}" beforePlaying="${e}" afterPlaying="${e}"/><AnimatedImage resource="${n.r}" format="WEBP"/></PartAnimatedImage>`}
+ if(n.k==='sw')return cond(n.key,n.cases,one);
+ if(n.k==='if')return test([n.in.map(v=>`${val(n.key)} == ${v}`).join(' || ')],[n.kids.map(one).join('')],n.other.map(one).join(''));
+ if(n.k==='g'){if(n.dx&&n.gy){const {gy,...r}=n;return node({k:'g',x:n.x,y:n.y,w:n.w,h:n.h,gy,kids:[{...r,x:0,y:0}]},cx)}
+  let s='';if(n.gy)s+=tilt(n.gy);if(n.launch)s+=`<Launch target="${n.launch}"/>`;if(n.rot)s+=`<Transform target="angle" value="${esc(angle(n.rot))}"/>`;if(n.dx)s+=`<Transform target="x" value="${esc(`${Math.round(n.x)} + ${slide(n.dx)}`)}"/>`;
+  if(n.sun){const t='((([HOUR_0_23] + [MINUTE] / 60) + 18) % 12) / 12';s+=`<Transform target="x" value="${esc(`${n.x} + ${n1(n.sun)} * (300 * (${t}) - 150)`)}"/><Transform target="y" value="${esc(`${n.y} - ${n1(n.sun)} * (40 + 110 * sin(3.14159 * (${t})))`)}"/>`}
+  s+=vis(n)+(n.vr||[]).map(v=>variant(v,n)).join('');
+  return `<Group name="g${++ID}" ${box(n)}${alpha(n)}${n.rot||n.vr||n.gy?' pivotX="0.5" pivotY="0.5"':''}>${s}${n.launch?`<PartDraw x="0" y="0" width="${Math.round(n.w)}" height="${Math.round(n.h)}"><Rectangle x="0" y="0" width="${Math.round(n.w)}" height="${Math.round(n.h)}"><Fill color="#01000000"/></Rectangle></PartDraw>`:''}${n.kids.map(one).join('')}</Group>`}
+ if(n.k==='disc'){const x=Math.floor(n.x-n.r),y=Math.floor(n.y-n.r),w=Math.ceil(n.r*2)+2;const c=n.c.length===9?'#'+n.c.slice(7).toUpperCase()+n.c.slice(1,7):hexA(n.c);return `<PartDraw x="${x}" y="${y}" width="${w}" height="${w}"${alpha(n)}>${vis(n)}<Ellipse x="${n1(n.x-n.r-x)}" y="${n1(n.y-n.r-y)}" width="${n1(n.r*2)}" height="${n1(n.r*2)}"><Fill color="${c}"/></Ellipse></PartDraw>`}
+ if(n.k==='fan'){const R=Math.ceil(n.r),x=Math.round(n.x)-R,y=Math.round(n.y)-R,sp='((([MINUTE] * 6 + [SECOND] * 0.1) - ([HOUR_0_11] * 30 + [MINUTE] * 0.5) + 720) % 360)';let s='';
+  for(let i=0;i<n.n;i++)s+=`<PartDraw x="0" y="0" width="${2*R}" height="${2*R}"><Arc centerX="${R}" centerY="${R}" width="${R}" height="${R}" startAngle="0" endAngle="1" direction="CLOCKWISE"><Stroke color="${hexA(mix(n.a,n.b,i/(n.n-1)))}" thickness="${R}" cap="BUTT"/><Transform target="startAngle" value="${esc(`${sp} * ${n1(i/n.n)}`)}"/><Transform target="endAngle" value="${esc(`${sp} * ${(Math.min(1,(i+1.6)/n.n)).toFixed(4)}`)}"/></Arc></PartDraw>`;
+  return `<Group name="g${++ID}" x="${x}" y="${y}" width="${2*R}" height="${2*R}" pivotX="0.5" pivotY="0.5"${alpha(n)}><Transform target="angle" value="${esc(ANGLE.H)}"/>${vis(n)}${s}</Group>`}
+ if(n.k==='tx'){let t;if(n.key.includes(':')){const e=(cx&&cx.two&&n.key.startsWith('slot:'))?'[COMPLICATION.TITLE]':'[COMPLICATION.TEXT]';t=cx&&cx.dots?'···':tmpl(['%s',[e]])}else t=tmpl(words(n.key,n.he));
+  return `<PartText ${box(n)}${alpha(n)}>${vis(n)}<Text align="${n.al}" ellipsis="TRUE" maxLines="1"${n.fit?' isAutoSize="TRUE"':''}>${font(n,t)}</Text></PartText>`}
+ if(n.k==='curve')return `<PartText x="0" y="0" width="450" height="450"${alpha(n)}>${vis(n)}<TextCircular centerX="225" centerY="225" width="${n.r*2}" height="${n.r*2}" startAngle="-80" endAngle="80" direction="CLOCKWISE" align="CENTER">${font(n,tmpl(words('line',n.he)))}</TextCircular></PartText>`;
+ if(n.k==='icon')return cx&&(cx.dots||cx.type==='LONG_TEXT'&&!cx.icon)?'':`<PartImage ${box(n)}${alpha(n)} tintColor="${hexA(n.c)}">${vis(n)}<Image resource="${cx&&cx.type==='SMALL_IMAGE'?'[COMPLICATION.SMALL_IMAGE]':'[COMPLICATION.MONOCHROMATIC_IMAGE]'}"/></PartImage>`.replace(cx&&cx.type==='SMALL_IMAGE'?/ tintColor="[^"]+"/:/$^/,'');
+ if(n.k==='dim')return `<PartDraw x="0" y="0" width="450" height="450" alpha="0"><Variant mode="AMBIENT" target="alpha" value="${Math.round(n.a*255)}"/><Rectangle x="0" y="0" width="450" height="450"><Fill color="#FF000000"/></Rectangle></PartDraw>`;
+ if(n.k==='slot')return slot(n);
+ return ''};
+const PROV={event:['NEXT_EVENT','LONG_TEXT'],sunset:['SUNRISE_SUNSET','SHORT_TEXT'],world:['WORLD_CLOCK','SHORT_TEXT'],any:['EMPTY','EMPTY'],app:['APP_SHORTCUT','MONOCHROMATIC_IMAGE']};
+const slot=n=>{const kids=JSON.stringify(n.kids),two=kids.includes('"title:'),meter=kids.includes('pct:slot'),btn=n.form==='btn',types=btn?['MONOCHROMATIC_IMAGE','SMALL_IMAGE']:two?['LONG_TEXT','SHORT_TEXT']:meter?['RANGED_VALUE','SHORT_TEXT']:['SHORT_TEXT','RANGED_VALUE'];
+ let [pv,pt]=PROV[n.data]||PROV.any;if(!types.includes(pt)&&pt!=='EMPTY')pt=types.includes('SHORT_TEXT')?'SHORT_TEXT':types[0];
+ const body=t=>n.kids.filter(q=>t==='RANGED_VALUE'||!(q.k==='sw'&&q.key.startsWith('pct:slot'))||t==='EMPTY').map(q=>node(t==='EMPTY'&&q.k==='sw'?{k:'x'}:t!=='RANGED_VALUE'&&q.k==='sw'?{k:'x'}:q,{type:t,two:two&&t!=='EMPTY',dots:t==='EMPTY',icon:n.form!=='text'})).join('');
+ const blank='<Group name="none" x="0" y="0" width="1" height="1"/>',w=Math.round(n.w),h=Math.round(n.h);
+ return `<ComplicationSlot ${box(n)} slotId="${n.id}" name="slot${n.id}" displayName="slot${n.id}" supportedTypes="${types.join(' ')} EMPTY" isCustomizable="TRUE"><DefaultProviderPolicy defaultSystemProvider="${pv}" defaultSystemProviderType="${pt}"/>${n.round?`<BoundingOval x="0" y="0" width="${w}" height="${h}"/>`:`<BoundingRoundBox x="0" y="0" width="${w}" height="${h}" cornerRadius="${Math.min(24,h/2)}"/>`}${types.map(t=>`<Complication type="${t}">${body(t)||blank}</Complication>`).join('')}<Complication type="EMPTY">${body('EMPTY')||blank}</Complication>${n.hide?'<Variant mode="AMBIENT" target="alpha" value="0"/>':''}</ComplicationSlot>`};
+const xml=e=>{ID=0;return `<?xml version="1.0" encoding="utf-8"?>\n<WatchFace width="450" height="450" clipShape="CIRCLE"><Metadata key="CLOCK_TYPE" value="${e.digital?'DIGITAL':'ANALOG'}"/><Metadata key="PREVIEW_TIME" value="10:08:36"/><Scene backgroundColor="${hexA(e.back)}">${e.amb!==e.back?`<Variant mode="AMBIENT" target="backgroundColor" value="${hexA(e.amb)}"/>`:''}${e.nodes.map(n=>node(n)).join('\n')}</Scene></WatchFace>`};
+return {xml};
+})();

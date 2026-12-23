@@ -1,1 +1,10 @@
-probe2 python3${IFS}tools/lab/probe2.py${IFS}out/probe2 110,90;390,140
+hop reverse,wake=hop,tap=twirl 160,140;290,310
+paper papercut 225,225
+over overprint 225,225
+hebrew hebrew,aod=black 225,225
+dusk f-dusk 120,170;330,170
+crop crop,wake=sig 225,225
+sweep sweep,add=battery.gauge 225,120
+neon neon,aod=red 160,140
+jump jump 225,225
+reserve f-r-serve,aod=black 225,120

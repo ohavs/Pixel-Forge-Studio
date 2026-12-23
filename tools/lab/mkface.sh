@@ -4,8 +4,8 @@
 set -e
 SDK=${ANDROID_HOME:-/opt/android-sdk}; BT=$(ls -d $SDK/build-tools/* | sort -V | tail -1); PL=$(ls -d $SDK/platforms/android-3[3-9]* | sort -V | tail -1)
 D=$1; W=$(mktemp -d); mkdir -p $W/res/raw $W/res/values
-cp $D/watchface.xml $W/res/raw/; for k in drawable font xml; do [ -d $D/$k ] && { mkdir -p $W/res/$k; cp $D/$k/* $W/res/$k/; }; done
-echo "<resources><string name=\"app_name\">${2##*.}</string></resources>" > $W/res/values/s.xml
+cp $D/watchface.xml $W/res/raw/; for k in drawable font xml; do [ -n "$(ls -A $D/$k 2>/dev/null)" ] && { mkdir -p $W/res/$k; cp $D/$k/* $W/res/$k/; }; done; true
+echo "<resources><string name=\"app_name\">${2##*.}</string>$(for i in 1 2 3 4 5 6 7 8; do echo "<string name=\"slot$i\">Slot $i</string>"; done)</resources>" > $W/res/values/s.xml
 mkdir -p $W/res/xml $W/res/drawable
 [ -f $W/res/xml/watch_face_info.xml ] || echo '<WatchFaceInfo><Preview value="@drawable/lab_preview"/><Category value="CATEGORY_EMPTY"/><AvailableInRetail value="true"/><MultipleInstancesAllowed value="false"/><Editable value="true"/></WatchFaceInfo>' > $W/res/xml/watch_face_info.xml
 python3 -c "from PIL import Image;Image.new('RGB',(450,450)).save('$W/res/drawable/lab_preview.png')"
