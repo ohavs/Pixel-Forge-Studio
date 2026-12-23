@@ -71,7 +71,9 @@ const formFor=(f,k,form)=>{const l=FORMS[k].filter(x=>!RIM(x));return form||(PLA
 // the place and the look of the part most like it, else the digits move over for it. Returns the part and the one it replaced.
 const addPart=(f,k,form)=>{const a=BY[f.d],p=addIds(a,[{k,f:formFor(f,k,form),s:1,x:225,y:225}])[0],hh=kindOf(a)==='h';if(!a.sk){const q=f.parts.find(x=>x.skin);p.skin=q?q.skin:SKINFOR[a.id]||'meridian'}
  if(k==='date'&&p.f==='date0'&&!a.sk&&f.parts.some(q=>q.f==='date0'))p.f='date1';
- const look=()=>{let best=null;for(const fm of [p.f,...form||RIM(p.f)?[]:FORMS[k].filter(x=>x!==p.f&&x!=='bar'&&x!=='dial'&&!RIM(x)&&!(hh&&(x==='card'||x==='text'))&&(!PLATED[f.d]||PLATE.includes(x)))]){const q={...p,f:fm},[x,y]=autoPlace(f,q),c=autoPlace.c;if(!best||c<best.c-.06)best={c,f:fm,x,y,s:q.s};if(c<.12)break}return best};
+ // the time stays the hero: a form that squeezes it costs
+ const flows=!isInfo(a)&&!hh&&!SCENE[a.id]&&!WIDE&&!f.T,z0=flows&&flow({...f,parts:[]}).z,shrink=q=>{if(!flows)return 0;const t={...f,parts:[...f.parts.map(p=>({...p})),q]};tidy(t);return Math.max(0,.72-flow(t).z/z0)*2.4};
+ const look=()=>{let best=null;for(const fm of [p.f,...form||RIM(p.f)?[]:FORMS[k].filter(x=>x!==p.f&&x!=='bar'&&x!=='dial'&&!RIM(x)&&!(hh&&(x==='card'||x==='text'))&&(!PLATED[f.d]||PLATE.includes(x)))]){const q={...p,f:fm},[x,y]=autoPlace(f,q);q.x=x;q.y=y;const c=autoPlace.c+shrink(q);if(!best||c<best.c-.06)best={c,f:fm,x,y,s:q.s};if(c<.12)break}return best};
  let best=look(),out=null;
  if((best.c>.35||FULL_.has(a.id)&&!RIM(p.f))&&(isInfo(a)||hh)){const kin=q=>[SMALL,WIDEF].findIndex(l=>l.includes(q)),l=f.parts.filter(q=>q.k!==k&&q.k!=='date'&&!RIM(q.f)&&(FULL_.has(a.id)?kin(q.f)>=0:FORMS[k].some(x=>kin(x)===kin(q.f)&&kin(x)>=0)));out=l.sort((q,r)=>FORMS[k].includes(r.f)-FORMS[k].includes(q.f)||(kin(r.f)===kin(p.f))-(kin(q.f)===kin(p.f)))[0]||null;
   if(out){f.parts.splice(f.parts.indexOf(out),1,p);p.f=FORMS[k].includes(out.f)?out.f:FORMS[k].find(x=>kin(x)===kin(out.f))||FORMS[k][0];for(const n of ['x','y','s','skin','col'])p[n]=out[n];return {p,out}}
