@@ -64,6 +64,7 @@ const LAYERED={stack3d:1,bits:1};
 
 /* ---------- wake: works on any design ---------- */
 const lt=(t,P,L)=>t-(L||0)*P.lg;
+const PILE={g:'p',off:(P,k)=>(3-num(k,'c'))*P.sg,span:P=>1-3*P.sg};
 const WAKE={
 hop:{n:'קפיצה',g:'d',u:'st bo sg or lg',d:P=>leapDur(P)+P.sg*4,b:(t,P)=>({m:(i,L,x,y,h)=>leap(lt(t,P,L)-dl(P,i),Math.min(62,h*.42)*P.st,P,P.st)})},
 jelly:{n:'ג׳לי',g:'d',u:'st bo sg or lg',d:P=>settle(2.3,Z(P)*.8)+P.sg*4,b:(t,P)=>({m:(i,L)=>{const q=lt(t,P,L)-dl(P,i)*.5,z=Z(P)*.8,a=imp(q,2.3,z),b=imp(q-.06,3.1,z);return {k:-17*a*P.st,sy:1+.11*b*P.st,sx:1-.09*b*P.st,p:.5}}})},
@@ -79,6 +80,10 @@ grow:vw('צמיחה','st bo',(P,k)=>k==='fan'||k==='v'||'HM'.includes(k)?{s:1-.1
 zoom:vw('התקרבות','st bo',(P,k)=>'hm'.includes(k)?{s:1-.08*P.st}:null,{g:'w'}),
 rise:vw('עלייה','st bo sg',(P,k)=>'hm'.includes(k)?{y:16*P.st}:null,{g:'w',off:(P,k)=>k==='m'?P.sg*1.5:0,span:P=>1-P.sg*1.5}),
 lean:vw('הטיה','st bo',(P,k)=>'hm'.includes(k)?{r:-5*P.st}:null,{g:'w'}),
+// layered paper: whole sheets move, one after the other
+spin:vw('שכבות מסתובבות','bo sg',(P,k)=>{const n=num(k,'c');return n<0?null:{r:n%2?360:-360}},PILE),
+twist:vw('מניפה','st bo sg',(P,k)=>{const n=num(k,'c');return n<0?null:{r:(4-n)*-3.2*P.st}},PILE),
+float:vw('ציפה','st bo sg',(P,k)=>{const n=num(k,'c');return n<0?null:{y:(4-n)*5*P.st}},PILE),
 };
 /* ---------- touch: H is the touched digit, its centre and the finger ---------- */
 // The watch wakes only the piece under the finger, so these move the touched digit alone.
@@ -100,7 +105,7 @@ const overlay=(o,C,st)=>{const u=cl(o.t),f=Math.sin(Math.PI*Math.min(1,u*1.02));
 const kind=a=>kindOf(a);
 // layered paper has a wake of its own; digits that mix with each other's ink only get light on touch
 const PAPER={papercut:1},INKS={papercut:1,overprint:1};
-const list=(set,a)=>[...(SIG[a.id]&&set===WAKE?[['sig',{...SIG[a.id],u:SIGUSE[a.id],sig:1}]]:[]),...Object.entries(set).filter(([,e])=>set===TAP&&INKS[a.id]?e.over:set===WAKE&&PAPER[a.id]?0:e.g.includes(kind(a)))].map(([id,e])=>({id,n:e.n,sig:e.sig,u:(e.u+(e.v?'':' sp')).split(' ').filter(k=>k!=='lg'||LAYERED[a.id])}));
+const list=(set,a)=>[...(SIG[a.id]&&set===WAKE?[['sig',{...SIG[a.id],u:SIGUSE[a.id],sig:1}]]:[]),...Object.entries(set).filter(([,e])=>set===TAP&&INKS[a.id]?e.over:set===WAKE&&PAPER[a.id]?e.g==='p':e.g.includes(kind(a)))].map(([id,e])=>({id,n:e.n,sig:e.sig,u:(e.u+(e.v?'':' sp')).split(' ').filter(k=>k!=='lg'||LAYERED[a.id])}));
 // rings of the echo design stay with the dial while its digits move
 const get=(set,a,id)=>{const e=id==='sig'?SIG[a.id]:set[id];if(!e||a.id!=='echo'||e.v)return e;return {...e,b:(...q)=>{const r=e.b(...q);return r.m?{...r,m:(i,L,...z)=>L?null:r.m(i,L,...z)}:r}}};
 return {SIG,WAKE,TAP,list,get,base,io,kind,LAYERED,overlay,curve,TW};

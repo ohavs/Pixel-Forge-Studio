@@ -1,4 +1,4 @@
-// Pixel Forge parts kit: one set of components, many skins.
+// Parts kit: one set of components, many skins.
 // Every part is drawn at (0,0) and takes all its looks from the skin, so any mix stays in one language.
 const RAD=Math.PI/180, F2=n=>+n.toFixed(2);
 const pt=(r,a)=>[F2(r*Math.sin(a*RAD)),F2(-r*Math.cos(a*RAD))];

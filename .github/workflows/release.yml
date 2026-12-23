@@ -55,7 +55,8 @@ jobs:
         run: |
           # Phone APK must be the first asset: updaters up to 1.0.10 install the first .apk they find.
           gh release create "v1.0.${{ github.run_number }}" pixel-forge.apk \
-            --title "Pixel Forge 1.0.${{ github.run_number }}" \
+            --target "$GITHUB_SHA" \
+            --title "Rega 1.0.${{ github.run_number }}" \
             --notes "$(git log -1 --pretty=%s)" \
             --latest
           gh release upload "v1.0.${{ github.run_number }}" wear-pixel-forge.apk

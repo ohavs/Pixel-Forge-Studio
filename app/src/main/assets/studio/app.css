@@ -117,7 +117,7 @@ h2{font-size:17px;font-weight:700;margin:26px 2px 12px;display:flex;align-items:
 .line{display:flex;align-items:center;gap:14px;min-height:52px}.line .ic{width:28px;height:28px;color:var(--t2)}.line div{flex:1}.line b{display:block;font-weight:700;font-size:17px}.line small{color:var(--t2);font-size:14.5px;font-weight:400}
 .bar{height:8px;border-radius:4px;background:#3a3a3f;overflow:hidden;margin-top:12px}.bar i{display:block;height:100%;background:#fff;border-radius:4px;transform-origin:right;transform:scaleX(var(--v,0));transition:transform .3s}
 .setw{display:flex;align-items:center;gap:18px}.setw img{width:104px;height:104px;border-radius:50%;box-shadow:0 0 0 6px #2a2a2e,0 0 0 7px #44454a}
-#toast{position:fixed;left:50%;bottom:calc(var(--sb) + 100px);transform:translate(-50%,30px);background:#f4f4f5;color:#111;border-radius:22px;padding:12px 20px;font-size:16px;opacity:0;pointer-events:none;transition:.4s var(--sp);z-index:12;max-width:88vw;text-align:center}#toast.on{opacity:1;transform:translate(-50%,0)}
+#toast{position:fixed;left:50%;top:calc(var(--st) + 8px);transform:translate(-50%,-30px);background:#f4f4f5;color:#111;border-radius:22px;padding:12px 20px;font-size:16px;opacity:0;pointer-events:none;transition:.4s var(--sp);z-index:12;max-width:88vw;text-align:center}#toast.on{opacity:1;transform:translate(-50%,0)}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
 
 /* ---------- brand ---------- */

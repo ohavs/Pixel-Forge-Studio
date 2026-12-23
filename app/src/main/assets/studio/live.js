@@ -1,7 +1,7 @@
 // The live face: paints one face into an <svg>, plays its reactions, sleeps and wakes.
 class Live{
- constructor(){const e=this.el=document.createElementNS('http://www.w3.org/2000/svg','svg');e.setAttribute('viewBox','0 0 450 450');e.setAttribute('direction','ltr');e.setAttribute('class','live');const c=uid();e.innerHTML=`<defs>${SOFT}<clipPath id="${c}"></clipPath></defs><g clip-path="url(#${c})"><g class="fg"></g><g class="cg"></g><g class="hg"></g></g><g class="ov"></g>`;
-  this.clip=e.querySelector('clipPath');this.fg=e.querySelector('.fg');this.cg=e.querySelector('.cg');this.hg=e.querySelector('.hg');this.ov=e.querySelector('.ov');
+ constructor(){const e=this.el=document.createElementNS('http://www.w3.org/2000/svg','svg');e.setAttribute('viewBox','0 0 450 450');e.setAttribute('direction','ltr');e.setAttribute('class','live');const c=uid();e.innerHTML=`<defs>${SOFT}<clipPath id="${c}"></clipPath></defs><g clip-path="url(#${c})"><g class="fg"></g><g class="cg"></g><g class="hg"></g><rect class="dk" width="900" height="450" opacity="0"/></g><g class="ov"></g>`;
+  this.clip=e.querySelector('clipPath');this.fg=e.querySelector('.fg');this.cg=e.querySelector('.cg');this.hg=e.querySelector('.hg');this.ov=e.querySelector('.ov');this.dk=e.querySelector('.dk');
   this.t0=performance.now();this.CE={};this.tl={x:0,y:0,gx:0,gy:0,demo:0};this.raf=0;this.asleep=false;this.loop=this.loop.bind(this);this.hide=null}
  set(f,canvas=CANVAS){this.f=f;this.cv=canvas;setCanvas(canvas);this.el.setAttribute('viewBox',`0 0 ${canvas.w} ${canvas.h}`);this.clip.innerHTML=frameClip();this.stop(false);this.dirty=true;this.paint(null,this.asleep?0:1);this.kick();return this}
  stop(p=true){clearTimeout(this.timer);this.anim=null;if(p&&this.f)this.paint(null,this.asleep?0:1)}
@@ -14,7 +14,7 @@ class Live{
   const ring=q&&q.over?`<g transform="translate(${this.cv.w/2} ${this.cv.h/2})">${MOTION.overlay(q.over,P,f.tap.P.st)}</g>`:'';
   this.fg.innerHTML=bodySVG(f,P,0)+ring;this.hg.innerHTML=bodySVG(f,P,1);Q=null;
   if(this.k!==k||this.dirty){this.cg.innerHTML=k<.5&&!f.aod.parts?'':partsSVG(f,P,this.hide);this.dirty=false}this.k=k;
-  this.fg.parentNode.style.opacity=k<1&&f.aod.dim?F2(1-f.aod.dim*(1-k)):''}
+  this.dk.setAttribute('opacity',k<1&&f.aod.dim?F2(f.aod.dim*(1-k)):0)}
  sec(){const a=BY[this.f.d];return kindOf(a)==='h'||a.id==='hairline'||this.f.d==='f-quartz-83'}
  kick(){if(!this.raf&&!this.off)this.raf=requestAnimationFrame(this.loop)}
  loop(now){this.raf=0;if(!this.f||!this.el.isConnected)return;const tl=this.tl;let busy=false;
