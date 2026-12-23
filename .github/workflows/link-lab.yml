@@ -38,7 +38,7 @@ jobs:
           key: wear-36.1-signed
       - name: Build and fetch the watch system
         run: |
-          ls $ANDROID_HOME/system-images 2>/dev/null; date
+          ls $ANDROID_HOME/system-images 2>/dev/null || true; date
           (export PATH=$ANDROID_HOME/platform-tools:$PATH; SM=$ANDROID_HOME/cmdline-tools/latest/bin; IMG="system-images;android-36.1;android-wear-signed;x86_64"; yes | $SM/sdkmanager "emulator" "platform-tools" "$IMG" > /dev/null; mkdir -p $ANDROID_AVD_HOME; echo no | $SM/avdmanager create avd -n wear -k "$IMG" -d wearos_large_round --force; sudo apt-get -qq install -y ffmpeg > /dev/null; date) > sdk.log 2>&1 &
           keytool -genkeypair -keystore lab.jks -storepass android -keypass android -alias lab -keyalg RSA -dname CN=lab -validity 9999 2>/dev/null
           chmod +x gradlew; ./gradlew --no-daemon :wear:assembleDebug :app:compileDebugUnitTestKotlin > build.log 2>&1 || { grep -E '^e: |error:|What went wrong|invalid:' -A8 build.log | head -60; exit 1; }
