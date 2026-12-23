@@ -28,8 +28,14 @@ adb shell svc wifi enable; adb shell cmd wifi connect-network AndroidWifi open; 
 echo "== pages of the settings"; adb shell dumpsys package com.google.android.apps.wearable.settings | grep -oiE "com\.[a-z.]*settings/[A-Za-z0-9_.]*(debug|adb|develop)[A-Za-z0-9_.]*|android\.settings\.[A-Z_]*(DEBUG|ADB|DEVEL)[A-Z_]*" | sort -u | head -30
 open -a android.settings.APPLICATION_DEVELOPMENT_SETTINGS; ui; texts; snap dev
 press '^wireless debugging|^debug over wi' 25; ui; texts; snap wireless
-grep -qi 'pair new\|pair device' ui.xml || { press '^wireless debugging|^debug over wi|^use wireless|^off$' 3; ui; texts; snap wireless-on; }
-press '^(always allow|allow|ok)' 2 && { ui; texts; snap allowed; }
+# the switch, not the title with the same words
+flip(){ python3 -c "
+import re
+for n in re.findall(r'<node [^>]*>',open('ui.xml').read()):
+    if 'ToggleButton' in n and ' clickable=\"true\"' in n and 'checked=\"false\"' in n:
+        a,b,c,d=map(int,re.search(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]',n).groups()); print((a+c)//2,(b+d)//2); break"; }
+grep -qi 'pair new\|pair device' ui.xml || { P=$(flip); echo "switch at $P"; adb shell input tap $P; sleep 4; ui; texts; snap wireless-on; }
+grep -qiE 'text="(always allow|allow|ok|yes)' ui.xml && { press '^(always allow|allow|ok|yes)' 3; ui; texts; snap allowed; }
 PORT=$(adb shell getprop service.adb.tls.port | tr -d '\r'); echo "port $PORT"
 press '^pair (new )?device|^pair new' 6; sleep 2; ui; texts; snap code
 CODE=$(grep -oE 'text="[0-9 ]{6,7}"' ui.xml | tr -dc '0-9' | head -c 6); PAIR=$(grep -oE '[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+:[0-9]+' ui.xml | tail -1 | cut -d: -f2)
