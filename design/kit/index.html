@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>קטלוג עיצובי שעון</title>
+<meta name="claude:search" content="A visual catalogue of watch face designs for a round smartwatch, led by beautiful clock numerals. Pick a design in a live studio, change its colours and the time, add small data parts that adopt its style, and mark favourites to copy as a list. Hebrew interface, bold full-colour look. Also: watch face gallery, clock fonts, complications kit.">
+<link rel="stylesheet" href="fonts.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0d0e);--ink:light-dark(#121212,#f4f3ef);--mut:light-dark(#5d5d5b,#a9a8a3);--soft:light-dark(#f0efec,#1c1c1e);--line:light-dark(#d9d8d3,#323234)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Heebo,Rubik,Arial,sans-serif;overflow-x:clip;padding-bottom:88px}
+svg{display:block;direction:ltr}
+h1,h2{font-family:Karantina,Heebo,sans-serif;font-weight:700;line-height:.95;margin:0;letter-spacing:.005em}
+h1{font-size:clamp(52px,8vw,84px)}h2{font-size:clamp(42px,6vw,60px)}
+h3{font-size:18px;margin:0 0 6px;font-weight:700}
+p{margin:0;max-width:62ch}
+.band{padding:clamp(32px,5vw,68px) max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+button:focus-visible,a:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+a{color:inherit;text-underline-offset:3px}
+/* studio */
+#studio{background:var(--fb,#0e5a63);color:var(--fi,#fff);transition:background .35s,color .35s;overflow:clip}
+#studio .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.02fr);gap:clamp(16px,4vw,56px)}
+#studio p.lead{font-size:18px;margin-top:12px;max-width:44ch}
+#panel{align-self:start}
+#stage{display:grid;justify-items:center;gap:6px;position:sticky;top:12px;align-self:start}
+#wrist{width:min(100%,540px);perspective:1100px}
+#watch{width:100%;height:auto;overflow:visible;cursor:pointer;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;transition:transform .5s cubic-bezier(.2,.9,.25,1.1)}
+#watch.down{transform:rotateX(26deg) rotateZ(-7deg) translateY(10px) scale(.95);transition-timing-function:cubic-bezier(.4,0,.3,1)}
+#watch .sec{animation:spin 60s linear infinite}
+#watch.run .sec{animation:none}#watch.aod .sec{display:none}
+#scr{transition:filter .4s}
+.acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+@keyframes spin{from{transform:rotate(var(--s0,216deg))}to{transform:rotate(calc(var(--s0,216deg) + 360deg))}}
+#tabs{display:flex;margin-top:20px;border-bottom:1.5px solid color-mix(in srgb,currentColor 28%,transparent)}
+#tabs button{flex:1;min-height:48px;font-weight:500;opacity:.78;border-bottom:3px solid transparent;margin-bottom:-1.5px;white-space:nowrap}
+#tabs button[aria-selected=true]{opacity:1;font-weight:700;border-color:currentColor}
+.sl{display:grid;grid-template-columns:auto minmax(0,1fr) 3.2em;gap:14px;align-items:center;min-height:44px}
+.sl label{min-width:7.6em;font-weight:500;font-size:15px}.sl output{font-size:15px;direction:ltr;text-align:left;font-variant-numeric:tabular-nums}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:none;margin:0;color:inherit;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:color-mix(in srgb,currentColor 34%,transparent)}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:color-mix(in srgb,currentColor 34%,transparent)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-11px;border-radius:50%;background:currentColor;border:0}
+input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:currentColor;border:0}
+input[type=range]:focus-visible{outline:3px solid currentColor;outline-offset:-6px;border-radius:12px}
+.note{font-size:15px;opacity:.86}
+.ctl{display:grid;gap:18px;margin-top:20px}#pane{min-height:330px;align-content:start}
+.ctl>div>span{display:block;font-weight:500;font-size:15px;margin-bottom:8px;opacity:.86}
+.nav{margin-top:22px;display:flex;align-items:center;gap:10px}
+.nav b{font-size:24px;line-height:1.15;flex:1}.nav b small{display:block;font-size:15px;font-weight:500;opacity:.8;font-family:Heebo,sans-serif}
+.rnd{width:48px;height:48px;border-radius:50%;background:color-mix(in srgb,currentColor 15%,transparent);display:grid;place-items:center;flex:none}
+.rnd svg{width:22px;height:22px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:0 16px;border-radius:22px;background:color-mix(in srgb,currentColor 13%,transparent);font-weight:500;font-size:15px;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--fi,var(--ink));color:var(--fb,var(--bg))}
+.sw{width:44px;height:44px;border-radius:50%;padding:4px;border:2.5px solid transparent}
+.sw[aria-pressed=true]{border-color:currentColor}
+.sw i{display:block;width:100%;height:100%;border-radius:50%;box-shadow:0 0 0 1px #8885}
+/* gallery */
+.head{display:grid;gap:12px;margin-bottom:22px}
+.head p{color:var(--mut)}
+.neutral{--fi:var(--ink);--fb:var(--bg)}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,232px),1fr));gap:30px 22px}
+.tile{content-visibility:auto;contain-intrinsic-size:232px 300px}
+.tile .open{display:block;width:100%;border-radius:50%;transition:transform .25s}
+.tile .open:hover{transform:scale(1.025)}
+.face{width:100%;height:auto;border-radius:50%;box-shadow:0 0 0 1px light-dark(#0000001c,#ffffff26)}
+.cap{display:flex;align-items:center;gap:4px;margin-top:10px}
+.cap div{flex:1;line-height:1.25}.cap b{display:block;font-size:17px}.cap small{color:var(--mut);font-size:14px;overflow-wrap:anywhere}
+.ib{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;flex:none}
+.ib svg{width:24px;height:24px}.ib:hover{background:var(--soft)}
+.like svg path{fill:none;stroke:currentColor;stroke-width:1.8}
+.like[aria-pressed=true]{color:#e5341f}.like[aria-pressed=true] svg path{fill:currentColor}
+@media(max-width:560px){#grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 12px}.cap b{font-size:15px}.cap small{font-size:13px}.cap .dye{display:none}.tile{contain-intrinsic-size:160px 220px}}
+/* parts */
+#parts{background:var(--kb);color:var(--ki);--fi:var(--ki);--fb:var(--kb);transition:background .35s}
+#parts .head p{color:inherit;opacity:.85}
+#kit{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:26px 30px;margin-top:30px}
+#kit svg{height:auto;max-width:100%}
+.khead{display:flex;align-items:center;gap:14px;margin-top:20px;flex-wrap:wrap}
+.khead b{font-size:22px}.khead .like[aria-pressed=true]{color:inherit}
+#namegrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.nm{border-radius:28px;padding:clamp(20px,3vw,34px);display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:18px 10px;align-items:start;background:var(--nb);color:var(--nc)}
+.nm .top{display:flex;align-items:center;gap:18px;direction:ltr;justify-content:flex-end;grid-column:1/-1}
+.nm .top svg{width:clamp(72px,9vw,104px);height:auto;flex:none}
+.nm .wm{font-size:clamp(34px,4.7vw,60px);line-height:1.05;white-space:nowrap}
+.nm p{font-size:16px}.nm .like[aria-pressed=true]{color:inherit}.nm .ib:hover{background:#0000001a}
+@media(max-width:700px){#namegrid{grid-template-columns:minmax(0,1fr)}}
+/* lists */
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px clamp(20px,4vw,56px);margin-top:26px}
+@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}#studio .in{grid-template-columns:minmax(0,1fr)}#stage{order:-1;top:0;z-index:3;background:var(--fb);margin:calc(-1*clamp(32px,5vw,68px)) -5vw 0;padding:0 5vw 6px;transition:background .35s;width:auto;justify-self:stretch;grid-template-columns:minmax(0,250px) auto;justify-content:center;align-items:center;gap:14px}.acts{flex-direction:column}#pane{min-height:0}}
+.cols p{color:var(--mut);margin-bottom:12px}
+ul.d{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+ul.d li{display:flex;gap:12px;align-items:center;min-height:38px;border-top:1px solid var(--line);padding:5px 0}
+ul.d svg{width:22px;height:22px;flex:none}
+#fontwall{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:0 34px;margin-top:20px}
+#fontwall div{border-top:1px solid var(--line);padding:10px 0 12px}
+#fontwall span{display:block;direction:ltr;text-align:left;font-size:46px;line-height:1.25;white-space:nowrap;overflow:hidden}
+#fontwall small{color:var(--mut);font-size:14px;display:block;direction:ltr;text-align:left}
+#src{background:var(--soft)}
+#src li{margin-bottom:8px}#src ul{padding-inline-start:20px;margin:0}
+/* pick bar */
+#bar{position:fixed;inset:auto 0 0 0;background:var(--ink);color:var(--bg);padding:12px max(5vw,16px) calc(12px + env(safe-area-inset-bottom,0px));display:flex;gap:14px;align-items:center;z-index:5}
+#bar span{flex:1;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#bar button{min-height:44px;padding:0 20px;border-radius:22px;background:var(--bg);color:var(--ink);font-weight:700;flex:none}
+#load{padding:20px 0;color:var(--mut)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<section id="studio" class="band"><div class="in">
+ <div id="panel">
+  <h1>השעה היא העיצוב</h1>
+  <p class="lead">בחר עיצוב, ואז החלט איך הוא מתעורר, איך הוא מגיב לנגיעה ואיך הוא נראה כשהיד למטה.</p>
+  <div class="nav"><button class="rnd" id="prev" aria-label="העיצוב הקודם"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><b id="sname"></b><button class="rnd like" id="slike" aria-label="סמן כמועדף"></button><button class="rnd" id="next" aria-label="העיצוב הבא"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+  <div id="tabs" role="tablist"></div>
+  <div id="pane" class="ctl" role="tabpanel"></div>
+ </div>
+ <div id="stage">
+  <div id="wrist"><svg id="watch" viewBox="-60 -96 580 642" role="img" aria-label="תצוגת השעון. נגיעה בספרה מפעילה את התגובה"></svg></div>
+  <div class="acts"><button class="chip" id="raise">הרם יד</button><button class="chip" id="touch">גע בספרה</button><button class="chip" id="sleep" aria-pressed="false">AOD</button></div>
+ </div>
+</div></section>
+
+<section class="band neutral"><div class="in">
+ <div class="head"><h2>הגלריה</h2><p>לחיצה על שעון פותחת אותו בסטודיו שלמעלה. סמן בלב את מה שאהבת, והעתק לי את הרשימה מהפס שלמטה.</p>
+ <div class="row" id="filters"></div></div>
+ <div id="load" role="status">טוען פונטים…</div>
+ <div id="grid"></div>
+</div></section>
+
+<section id="parts" class="band"><div class="in">
+ <div class="head"><h2>הרכיבים</h2><p>עשרה סטים של אותם חלקים: מדדים, לחצנים, כרטיסים, תאריך וירח. בעורך אפשר לשלב חלק מכל סט, והוא יקבל את הצבעים והפונט של השעון שבנית.</p></div>
+ <div class="row" id="ktabs"></div>
+ <div class="khead"><b id="kname"></b><button class="ib like" id="klike" aria-label="סמן את הסט כמועדף"></button><div class="row" id="kpals"></div></div>
+ <div id="kit"></div>
+</div></section>
+
+<section class="band neutral" id="names"><div class="in">
+ <div class="head"><h2>שם חדש לאפליקציה</h2><p>ארבעה כיוונים, לכל אחד סמל וסגנון משלו. סמן את השם שאהבת, ואז אעצב לפיו את האפליקציה כולה. ההמלצה שלי היא Dialect.</p></div>
+ <div id="namegrid"></div>
+ <p style="color:var(--mut);margin-top:16px;font-size:15px">חיפשתי ברשת ולא מצאתי עורך שעונים בשמות האלה. זו לא בדיקת סימן מסחר, ואותה כדאי לעשות לפני פרסום בחנות.</p>
+</div></section>
+
+<section class="band neutral" style="padding-top:0"><div class="in">
+ <h2>מה אפשר לשים על השעון</h2>
+ <div class="cols">
+  <div><h3>נתונים חיים מובנים</h3><p>פורמט השעון קורא אותם ישירות, בלי הגדרה.</p><ul class="d" id="l1"></ul></div>
+  <div><h3>משבצות מאפליקציות</h3><p>עד 8 בכל שעון. כל אפליקציה שמותקנת על השעון ומציעה נתון יכולה להיכנס, ומחליפים מתוך השעון עצמו.</p><ul class="d" id="l2"></ul></div>
+  <div><h3>לחצנים</h3><p>נגיעה פותחת אפליקציה או פעולה.</p><ul class="d" id="l3"></ul></div>
+ </div>
+</div></section>
+
+<section class="band neutral" style="padding-top:0"><div class="in">
+ <h2>הפונטים שנבחרו</h2>
+ <p style="color:var(--mut);margin-top:12px">סיננתי מעל 200 פונטים לפי הספרות בלבד. כולם ברישיון חופשי שמתיר לארוז אותם בתוך השעון.</p>
+ <div id="fontwall"></div>
+</div></section>
+
+<section id="src" class="band"><div class="in">
+ <h2>מה ראיתי במחקר</h2>
+ <div class="cols">
+  <div><h3>מה פופולרי עכשיו</h3><ul>
+   <li>ספרות ענק מוערמות, עם מידע רק בשפת המסך. כך נראים <a href="https://www.youtube.com/watch?v=auWwqhAXf0E">פני השעון של Pixel Watch 5</a>.</li>
+   <li>ספרות גבוהות וצרות על כל המסך, כמו ב־<a href="https://www.youtube.com/watch?v=0wKZCsezEIA">Siri Modular</a> של אפל.</li>
+   <li>LCD רטרו ומכשור ספורט מובילים את <a href="https://www.youtube.com/watch?v=K1X40pSFtj8">סקירות Galaxy Watch Ultra</a>.</li>
+   <li>שתי ספרות גדולות ומעט מידע: <a href="https://sammyguru.com/exclusive-samsung-galaxy-watch-9-ultra-2-watch-faces/">Dual Digit</a> של One UI 9.</li>
+   <li>ספרות שמגיבות: ב־<a href="https://support.apple.com/guide/watch/faces-and-features-apde9218b440/watchos">Nike Bounce</a> הן קופצות עם תנועת היד ובנגיעה, וב־<a href="https://appleinsider.com/articles/22/06/15/hands-on-with-the-new-apple-watch-faces-in-watchos-9">Playtime</a> הן נרדמות כשהמסך מתעמעם.</li><li>Wave, שעון דיגיטלי פשוט עם גל שניות, עבר <a href="https://play.google.com/store/apps/details?id=com.watchfacestudio.awfwave">מיליון הורדות</a>.</li></ul></div>
+  <div><h3>ספריות שנכנסו</h3><ul>
+   <li>Google Fonts, רישיון OFL</li><li>DSEG, ספרות LCD, רישיון OFL</li><li>35 הצורות של Material 3 Expressive, רישיון Apache</li><li>Material Symbols, Phosphor ו־Pixelarticons לאייקונים</li></ul></div>
+  <div><h3>איך זה עובר לשעון</h3><ul>
+   <li>ספרות עם אפקט, כמו בלון או כרום, נשמרות כתמונה לכל ספרה.</li><li>ספרות רגילות מוצגות מהפונט עצמו.</li><li>הפורמט מאפשר <a href="https://developer.android.com/training/wearables/wff/group/part/animated-image/animation-controller">להפעיל אנימציה כשהשעון נדלק או כשנוגעים באלמנט</a>, ולהזיז אלמנטים לפי הטיית היד.</li><li>הוא לא מאפשר גרירה באצבע, ולכן אין כאן תגובות כאלה.</li><li>האנימציות עוד לא נבדקו על שעון אמיתי. זה הצעד הראשון אחרי הבחירה שלך.</li></ul></div>
+ </div>
+ <p style="color:var(--mut);margin-top:26px;font-size:15px">הנתונים בתצוגות הם לדוגמה.</p>
+</div></section>
+
+<div id="bar"><span id="picks" aria-live="polite"></span><button id="copy">העתק בחירה</button></div>
+
+<script src="icons.js"></script><script src="shapes.js"></script><script src="kit.js"></script><script src="faces.js"></script><script src="arts.js"></script><script src="motion.js"></script><script src="lit.js"></script>
+<script>
+(()=>{
+const $=i=>document.getElementById(i);
+const HEART='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 7.5 2.8C19.500 15.400 12 20 12 20z"/></svg>';
+const DYE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.500s6 6.400 6 10.500a6 6 0 0 1-12 0c0-4.100 6-10.500 6-10.500z" fill="none" stroke="currentColor" stroke-width="1.800"/><path d="M12 4v15.900a6 6 0 0 0 6-6C18 9.800 12 4 12 4z" fill="currentColor"/></svg>';
+const BEST='Basecamp,Bearing,Quartz 83,Backlight,Night shift,Dotline,Halves,Petals,Sunny side,Skyline,Tower,Wide load,Daily,Réserve,Tricompax,Lune,Equator,Quarter,Quiet hour,Dusk,Tide,Ember,Pit lane,Apex'.split(',');
+const INFO=FACES.filter(f=>BEST.includes(f.n));
+const GROUPS=[['all','הכול'],['art','ספרות כאמנות'],['quiet','שקט ונקי'],['word','שעה במילים'],['hand','מחוגים'],['info','עם מעט מידע']];
+const TIMES=[['10:08',10,8],['23:57',23,57],['07:42',7,42],['14:36',14,36],['20:19',20,19]];
+const COMPS=['date','weather','steps','battery','heart','event','run','music'];
+const CN={date:'תאריך',event:'פגישה'};
+const S={art:'papercut',pal:0,time:0,comps:[],skin:'meridian',tab:'wake',mo:{},tilt:.5,aod:{look:'same',dim:.35,comps:true},f:'all',kit:'bloom',kp:0,likes:{},pp:{}};
+try{Object.assign(S.likes,JSON.parse(localStorage.getItem('pf-likes')||'{}'))}catch(e){}
+const light=c=>{const n=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));return n[0]*.3+n[1]*.59+n[2]*.11>150};
+const press=(on)=>`aria-pressed="${!!on}"`;
+const applyTime=()=>{if(S.time==='now'){const d=new Date();setTime(d.getHours(),d.getMinutes(),d.getSeconds())}else{const t=TIMES[S.time];setTime(t[1],t[2],36)}};
+const cur=()=>ARTS.find(a=>a.id===S.art);
+const save=()=>{try{localStorage.setItem('pf-likes',JSON.stringify(S.likes))}catch(e){}bar()};
+function bar(){const v=Object.values(S.likes);$('picks').textContent=v.length?`${v.length===1?'בחירה אחת':v.length+' נבחרו'}: ${v.join(', ')}`:'עוד לא סימנת. הלב ליד כל עיצוב מוסיף אותו לכאן.';$('copy').hidden=!v.length;$('copy').textContent='העתק בחירה'}
+const like=(key,label)=>{if(S.likes[key])delete S.likes[key];else S.likes[key]=label;save()};
+
+/* ---------- the live watch ---------- */
+const W=$('watch'),still=matchMedia('(prefers-reduced-motion:reduce)');
+const mo=(w,id=S.art)=>{const a=ARTS.find(x=>x.id===id);S.mo[id]=S.mo[id]||{};return S.mo[id][w]||MOTION.def(a,w)};
+const setMo=(w,o)=>{S.mo[S.art]=S.mo[S.art]||{};S.mo[S.art][w]=o;if(S.likes[S.art]){S.likes[S.art]=alabel(cur(),S.pal);save()}};
+let anim=null,asleep=false,raf=0,timer=0,CE={},tl={x:0,y:0,gx:0,gy:0,demo:0},secRef=performance.now(),secBase=216;
+const secNow=()=>{if(S.time==='now'){const d=new Date();return d.getSeconds()*6+d.getMilliseconds()*.006}return secBase+(performance.now()-secRef)*.006};
+const paint=(q,k=1)=>{
+ const a=cur(),C=a.p[S.pal][1],pal=mixPal(aodPal(a,C,S.aod.look),C,k),rest=!q;
+ Q=q||{};Q.m=Q.m||(()=>null);if(tl.x||tl.y){Q.tx=tl.x*S.tilt*20;Q.ty=tl.y*S.tilt*20;Q.v={...Q.v,tl:tl.x*S.tilt*80}}
+ if(rest){CE={};Q.at=(i,x,y,h)=>{if(i<4&&!CE[i])CE[i]={x,y,h}}}
+ AS=secNow();W.style.setProperty('--s0',AS+'deg');
+ const L=place(a,S.comps),H=q&&q.H;let ring='';if(q&&q.ring!==undefined&&q.ring<.75){ring=`<circle cx="${225+H.x*L.z}" cy="${L.y+H.y*L.z}" r="${F2(8+q.ring*620*L.z)}" fill="none" stroke="${pal.ink}" stroke-width="${F2(5*(1-q.ring/.75))}" opacity="${F2(.6*(1-q.ring/.75))}"/>`}
+ $('fg').innerHTML=digitsSVG(a,pal,S.comps)+ring;Q=null;
+ if(k<1||paint.k!==k||paint.dirty){$('cg').innerHTML=k<.5&&!S.aod.comps?'':compsSVG(a,pal,S.comps,S.skin);paint.dirty=false}
+ paint.k=k};
+const dim=()=>{$('scr').style.filter=asleep&&S.aod.dim?`brightness(${(1-S.aod.dim).toFixed(2)})`:''};
+const loop=now=>{raf=0;let busy=false;
+ if(tl.demo){const u=(now-tl.demo)/2600;if(u>=1){tl.demo=0;tl.gx=tl.gy=0}else{tl.gx=Math.sin(u*TAU2)*Math.sin(u*Math.PI);tl.gy=Math.sin(u*TAU2*2)*.6*Math.sin(u*Math.PI)}busy=true}
+ tl.x+=(tl.gx-tl.x)*.16;tl.y+=(tl.gy-tl.y)*.16;if(Math.abs(tl.gx-tl.x)+Math.abs(tl.gy-tl.y)>.004)busy=true;else{tl.x=tl.gx;tl.y=tl.gy}
+ if(anim){const t=(now-anim.t0)/1000*anim.P.sp;if(t<0){busy=true}else if(t<anim.D){const q=anim.E.b(t,anim.P,anim.H);q.H=anim.H;if(anim.E.ring)q.ring=t;paint(q,anim.wake?Math.min(1,t/.34):1);busy=true}else{anim=null;W.classList.remove('run');paint(null)}}
+ else if(!asleep)paint(null);
+ if(busy)kick()};
+const TAU2=Math.PI*2,kick=()=>{if(!raf)raf=requestAnimationFrame(loop)};
+const run=(w,H)=>{const a=cur(),M=mo(w),E=MOTION.get(w==='wake'?MOTION.WAKE:MOTION.TAP,a,M.id);clearTimeout(timer);anim={E,P:M.P,H,D:E.d(M.P),t0:performance.now()+(w==='wake'?90:0),wake:w==='wake'};W.classList.add('run');if(w==='wake')paint(null,0);kick()};
+const sleepNow=()=>{clearTimeout(timer);anim=null;asleep=true;tl.gx=tl.gy=tl.x=tl.y=tl.demo=0;W.classList.remove('run');W.classList.add('aod','down');$('sleep').setAttribute('aria-pressed',true);dim();paint(null,0)};
+const wakeNow=()=>{asleep=false;W.classList.remove('aod','down');$('sleep').setAttribute('aria-pressed',false);dim();run('wake')};
+const showWake=(wait=620)=>{sleepNow();timer=setTimeout(wakeNow,wait)};
+const hitAt=(x,y)=>{const e=Object.entries(CE);if(!e.length)return {i:0,cx:0,cy:0,x,y};const [i,c]=e.sort((p,q)=>Math.hypot(p[1].x-x,p[1].y-y)-Math.hypot(q[1].x-x,q[1].y-y))[0];return {i:+i,cx:c.x,cy:c.y,x,y}};
+const tapAt=H=>{if(asleep)return wakeNow();if(anim){anim=null;paint(null)}run('tap',H)};
+const tapAny=()=>{if(asleep)return wakeNow();const k=Object.keys(CE),c=CE[k[Math.random()*k.length|0]];tapAt(c?hitAt(c.x,c.y):hitAt(0,0))};
+const local=e=>{const m=$('fg').getScreenCTM().inverse(),p=new DOMPoint(e.clientX,e.clientY).matrixTransform(m);return p};
+W.onclick=e=>{const p=local(e),L=place(cur(),S.comps);if(Math.hypot(p.x-225,p.y-225)>232)return;tapAt(hitAt((p.x-225)/L.z,(p.y-L.y)/L.z))};
+W.onpointermove=e=>{if(asleep||!S.tilt||anim)return;const b=W.getBoundingClientRect();tl.demo=0;tl.gx=Math.max(-1,Math.min(1,((e.clientX-b.left)/b.width-.5)*2));tl.gy=Math.max(-1,Math.min(1,((e.clientY-b.top)/b.height-.5)*2));kick()};
+W.onpointerleave=()=>{if(tl.demo)return;tl.gx=tl.gy=0;kick()};
+$('raise').onclick=()=>showWake(asleep?0:620);$('touch').onclick=tapAny;$('sleep').onclick=()=>asleep?wakeNow():sleepNow();
+
+/* ---------- the panel ---------- */
+const TABS=[['look','עיצוב'],['wake','התעוררות'],['tap','נגיעה'],['tilt','הטיה'],['aod','AOD']];
+const SL={sp:['מהירות',.4,2,.05,v=>'×'+v.toFixed(2)],st:['עוצמה',.2,2,.05,v=>Math.round(v*100)+'%'],bo:['קפיציות',0,1,.05,v=>Math.round(v*100)+'%'],sg:['הפרש בין ספרות',0,.25,.01,v=>Math.round(v*1000)+'ms'],lg:['פיגור השכבות',0,.12,.005,v=>Math.round(v*1000)+'ms']};
+const ORDN=[['seq','ברצף'],['rev','מהסוף'],['rand','מעורב'],['all','יחד']];
+const slider=(id,[n,a,b,s,f],v)=>`<div class="sl"><label for="r-${id}">${n}</label><input type="range" id="r-${id}" data-r="${id}" min="${a}" max="${b}" step="${s}" value="${v}"><output>${f(v)}</output></div>`;
+const chips=(at,list,on)=>`<div class="row">${list.map(([k,n])=>`<button class="chip" data-${at}="${k}" ${press(on===k||on?.includes?.(k)&&Array.isArray(on))}>${n}</button>`).join('')}</div>`;
+const lit=()=>{const t=LIT[S.art][S.pal],f=Math.pow(1-S.aod.dim,2.2),v=x=>{const n=x*f;return n<1?n.toFixed(1):Math.round(n)};return S.aod.look==='same'?`בהירות מסך ממוצעת: ${v(t[0])}%. עם רקע שחור היא תרד ל־${v(t[1])}%.`:`בהירות מסך ממוצעת: ${v(S.aod.look==='red'?t[2]:t[1])}%, לעומת ${v(t[0])}% ברקע המקורי.`};
+function pane(){
+ const a=cur();$('tabs').innerHTML=TABS.map(([k,n])=>`<button role="tab" data-t="${k}" aria-selected="${S.tab===k}">${n}</button>`).join('');
+ let h='';
+ if(S.tab==='look')h=`<div><span>צבע</span><div class="row">${a.p.map((q,i)=>`<button class="sw" data-pal="${i}" ${press(i===S.pal)} aria-label="צבע ${q[0]}"><i style="background:linear-gradient(135deg,${q[1].bg} 50%,${artC(a,i).A===q[1].bg?q[1].ink:artC(a,i).A} 50%)"></i></button>`).join('')}</div></div>
+  <div><span>שעה</span><div class="row" dir="ltr" style="justify-content:flex-end">${TIMES.map((t,i)=>`<button class="chip" data-time="${i}" ${press(S.time===i)}>${t[0]}</button>`).join('')}<button class="chip" data-time="now" ${press(S.time==='now')}>עכשיו</button></div></div>
+  <div><span>תוספות, עד שלוש</span>${chips('c',COMPS.map(c=>[c,CN[c]||DATA[c].he]),S.comps)}</div>`+(!S.comps.length||(S.comps.length===1&&(S.comps[0]==='date'||S.comps[0]==='event'))?'':`<div><span>סגנון התוספות</span>${chips('k',Object.entries(SKINS).filter(([k])=>k!=='stack').map(([k,v])=>[k,v.he]),S.skin)}</div>`);
+ else if(S.tab==='wake'||S.tab==='tap'){const M=mo(S.tab),L=MOTION.list(S.tab==='wake'?MOTION.WAKE:MOTION.TAP,a),e=L.find(x=>x.id===M.id),sig=L[0];
+  h=`<div><span>התגובה שנבנתה לעיצוב הזה</span>${chips('e',[['sig',sig.n]],M.id)}</div><div><span>${S.tab==='wake'?'או אנימציה כללית':'או תגובה כללית'}</span>${chips('e',L.slice(1).map(x=>[x.id,x.n]),M.id)}</div><div>${['sp','st','bo','sg','lg'].filter(k=>e.u.includes(k)).map(k=>slider(k,SL[k],M.P[k])).join('')}</div>`+(e.u.includes('or')?`<div><span>סדר הספרות</span>${chips('o',ORDN,M.P.or)}</div>`:'')+(S.mo[S.art]?.[S.tab]?`<div class="row"><button class="chip" data-reset="1">חזור לברירת המחדל</button></div>`:'')}
+ else if(S.tab==='tilt')h=`<p class="note">הספרות זזות מעט עם הטיית היד, וכל שכבה בעומק אחר. בכרום, בבלון ובכדור גם האור זז.</p><div>${slider('tilt',['עוצמה',0,1,.05,v=>Math.round(v*100)+'%'],S.tilt)}</div><div class="row"><button class="chip" data-demo="1" ${S.tilt?'':'disabled'}>הדגם הטיה</button></div>`;
+ else h=`<div><span>מראה כשהיד למטה</span>${chips('l',[['same','כרגיל'],['black','רקע שחור'],['red','אדום לילה']],S.aod.look)}</div><div>${slider('dim',['עמעום',0,.8,.05,v=>Math.round(v*100)+'%'],S.aod.dim)}</div>`+(S.comps.length?`<div class="row"><button class="chip" data-ac="1" ${press(S.aod.comps)}>הצג תוספות ב־AOD</button></div>`:'')+`<p class="note" id="lit">${lit()}</p><p class="note">ב־AOD השעון מתעדכן פעם בדקה, ולכן מחוג השניות מוסתר.</p>`;
+ $('pane').innerHTML=h;
+}
+function studio(){
+ const a=cur(),C=a.p[S.pal][1],ink=light(C.bg)?'#141414':'#ffffff';
+ $('studio').style.setProperty('--fb',C.bg);$('studio').style.setProperty('--fi',ink);
+ const ac=artC(a,S.pal),strap=mix(ac.A,'#000000',light(C.bg)?.08:.18),[cs,cd]=lin(['#6b6e73','#3a3c40','#1d1e20','#4a4c50'],0,0,1,1);
+ W.innerHTML=`<defs>${cd}${SOFT}<linearGradient id="fade" x1="0" x2="0" y1="-96" y2="546" gradientUnits="userSpaceOnUse"><stop stop-color="#000"/><stop offset=".13" stop-color="#fff"/><stop offset=".87" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient><mask id="fm" maskUnits="userSpaceOnUse" x="0" y="-100" width="450" height="650"><rect x="0" y="-100" width="450" height="650" fill="url(#fade)"/></mask><clipPath id="fc"><circle cx="225" cy="225" r="225"/></clipPath></defs><g mask="url(#fm)"><path d="M60 40C70 -30 80 -90 84 -130H366C370 -90 380 -30 390 40Z" fill="${strap}"/><path d="M60 410C70 480 80 540 84 580H366C370 540 380 480 390 410Z" fill="${strap}"/><path d="M60 40C66 -2 70 -30 73 -60H377C380 -30 384 -2 390 40Z" fill="#000" opacity=".16"/></g><rect x="484" y="196" width="22" height="58" rx="8" fill="#2a2b2e"/><path d="M225 -34C380 -34 484 60 484 225S380 484 225 484-34 390-34 225 70-34 225-34Z" fill="${cs}"/><path d="M225 -24C372 -24 474 66 474 225S372 474 225 474-24 384-24 225 78-24 225-24Z" fill="#0b0b0c"/><circle cx="225" cy="225" r="236" fill="#000"/><g id="scr"><g clip-path="url(#fc)"><g id="fg"></g><g id="cg"></g></g></g>`;
+ $('sname').innerHTML=`${a.n}<small>${a.f==='—'?'מחוגים':a.f}</small>`;
+ $('slike').innerHTML=HEART;$('slike').setAttribute('aria-pressed',!!S.likes[a.id]);
+ paint.dirty=true;dim();paint(null,asleep?0:1);pane();
+}
+const alabel=(a,p)=>{const m=S.mo[a.id]||{},x=[];for(const [w,n,set] of [['wake','התעוררות',MOTION.WAKE],['tap','נגיעה',MOTION.TAP]])if(m[w]){const P=m[w].P,d=['sp','st','bo','sg','lg'].filter(k=>P[k]!==MOTION.base[k]).map(k=>`${SL[k][0]} ${SL[k][4](P[k])}`);x.push(`${n}: ${MOTION.get(set,a,m[w].id).n}${d.length?` [${d.join(', ')}]`:''}`)}return `${a.n} (${[a.p[p][0],...x].join('; ')})`};
+let deb=0;const replay=()=>{clearTimeout(deb);deb=setTimeout(()=>S.tab==='tap'?(asleep&&wakeNow(),tapAny()):showWake(420),170)};
+function grid(){
+ $('filters').innerHTML=GROUPS.map(([k,n])=>`<button class="chip" data-f="${k}" ${press(S.f===k)}>${n}</button>`).join('');
+ const A=ARTS.filter(a=>S.f==='all'||a.g===S.f).map(a=>{const p=S.pp[a.id]||0;return `<div class="tile" data-id="${a.id}"><button class="open" aria-label="פתח את ${a.n}">${artSVG(a,p)}</button><div class="cap"><div><b>${a.n}</b><small dir="ltr">${a.f==='—'?'':a.f}</small></div><button class="ib dye" aria-label="החלף צבע ל${a.n}">${DYE}</button><button class="ib like" ${press(S.likes[a.id])} aria-label="סמן את ${a.n}">${HEART}</button></div></div>`});
+ const B=(S.f==='all'||S.f==='info'?INFO:[]).map(f=>{const id='face:'+f.n,p=S.pp[id]??f.p;return `<div class="tile" data-id="${id}"><button class="open" aria-label="החלף צבע ל${f.n}">${faceSVG(f,p)}</button><div class="cap"><div><b>${f.n}</b><small>${SKINS[f.s].he}</small></div><button class="ib dye" aria-label="החלף צבע ל${f.n}">${DYE}</button><button class="ib like" ${press(S.likes[id])} aria-label="סמן את ${f.n}">${HEART}</button></div></div>`});
+ $('grid').innerHTML=[...A,...B].join('');
+}
+function parts(){
+ const s=SKINS[S.kit],C=s.pals[S.kp][1],K=kit(S.kit,S.kp),bg=C.bg;
+ $('parts').style.setProperty('--kb',bg);$('parts').style.setProperty('--ki',C.ink);
+ $('ktabs').innerHTML=Object.entries(SKINS).map(([k,v])=>`<button class="chip" data-k="${k}" ${press(S.kit===k)}>${v.he}</button>`).join('');
+ $('kname').textContent=`${s.he}, ${s.tag}`;$('klike').innerHTML=HEART;$('klike').setAttribute('aria-pressed',!!S.likes['kit:'+S.kit]);
+ $('kpals').innerHTML=s.pals.map((q,i)=>`<button class="sw" data-i="${i}" ${press(i===S.kp)} aria-label="צבע ${q[0]}"><i style="background:linear-gradient(135deg,${q[1].bg} 50%,${q[1].a===q[1].bg?q[1].ink:q[1].ms?q[1].ms[0]:q[1].a} 50%)"></i></button>`).join('');
+ const B=(w,h,x)=>`<svg width="${w}" height="${h}" viewBox="${-w/2} ${-h/2} ${w} ${h}" style="overflow:visible" aria-hidden="true"><defs>${SOFT}</defs>${x}</svg>`;
+ const gl=S.kit==='glass'?`<defs></defs>`:'';
+ $('parts').style.backgroundImage=C.ms?`radial-gradient(circle at 15% 10%,${C.ms[0]},transparent 45%),radial-gradient(circle at 85% 30%,${C.ms[1]},transparent 50%),linear-gradient(${C.ms[2]},${C.ms[3]})`:'none';
+ $('kit').innerHTML=gl+[B(300,130,K.time(118)),B(136,136,K.dial('steps')),B(306,100,K.card('steps')),B(100,104,K.gauge('battery')),B(100,104,K.round('heart')),B(100,104,K.round('weather')),B(84,84,K.btn('run')),B(84,84,K.btn('music')),B(84,84,K.btn('flash')),B(306,100,K.card('weather')),B(306,100,K.card('event')),B(156,60,K.pill('weather')),B(156,60,K.pill('battery')),B(272,50,K.week()),B(100,56,K.date(1)),B(94,94,K.moon()),B(136,136,K.dial('heart'))].join('');
+}
+const NAMES=[
+{id:'Dialect',b:'#ff4f2e',c:'#1d0a05',w:"font:900 1em 'Google Sans Flex',sans-serif;font-variation-settings:'ROND' 100;letter-spacing:-.045em",t:'dialect',p:'דיאלקט. Dial הוא לוח של שעון, ו־Dialect היא שפה. שם לאפליקציה שכל החלקים בה מדברים זה עם זה.',i:'<rect width="100" height="100" rx="26" fill="#1d0a05"/><path d="M50 17a33 33 0 1 1-17.500 61L18.500 82.500l4.300-14.200A33 33 0 0 1 50 17z" fill="#fff1e4"/><path d="M50 50.500 33.500 40.500M50 50.500 67.500 37" stroke="#ff4f2e" stroke-width="8.500" stroke-linecap="round"/>'},
+{id:'TenEight',b:'#ffd426',c:'#141207',w:"font:900 .8em 'Unbounded',sans-serif;letter-spacing:-.06em",t:'teneight',p:'עשר ושמונה דקות, השעה שמופיעה כמעט בכל פרסומת לשעון. הספרות שלה הן הסמל.',i:'<rect width="100" height="100" rx="26" fill="#141207"/><text x="50" y="47" text-anchor="middle" font-family="Unbounded" font-weight="900" font-size="34" letter-spacing="-2" fill="#ffd426">10</text><text x="50" y="78" text-anchor="middle" font-family="Unbounded" font-weight="900" font-size="34" letter-spacing="-2" fill="#fff">08</text>'},
+{id:'Cadran',b:'#0f4a3c',c:'#f6ead0',w:"font:400 1.06em 'Abril Fatface',serif;letter-spacing:-.02em",t:'Cadran',p:'קדראן, לוח השעון בצרפתית. שם קלאסי ושקט יותר, לכיוון של שענות ועיצוב.',i:'<rect width="100" height="100" rx="26" fill="#f6ead0"/><path d="M50 18A32 32 0 0 0 18 50H50z" fill="#0f4a3c"/><path d="M50 18A32 32 0 0 1 82 50H50z" fill="#e2502c"/><path d="M50 82A32 32 0 0 1 18 50H50z" fill="#eeb03a"/><path d="M50 82A32 32 0 0 0 82 50H50z" fill="#0f4a3c"/><circle cx="50" cy="50" r="7" fill="#f6ead0"/>'},
+{id:'Rega',b:'#2440e8',c:'#ffffff',w:"font:700 1.35em 'Karantina',sans-serif;direction:rtl",t:'רגע',p:'Rega. גם יחידת זמן וגם "חכה שנייה". שם ישראלי, קצר, וקל לומר אותו גם באנגלית.',i:'<rect width="100" height="100" rx="26" fill="#fff"/><circle cx="50" cy="50" r="33" fill="#2440e8"/><path d="M50 50V17A33 33 0 0 1 82.500 44.300z" fill="#ff8fb6"/><circle cx="50" cy="50" r="6" fill="#fff"/>'}];
+const names=()=>{$('namegrid').innerHTML=NAMES.map(n=>`<div class="nm" style="--nb:${n.b};--nc:${n.c}"><div class="top"><span class="wm"><span style="${n.w};line-height:1.05">${n.t}</span></span><svg viewBox="0 0 100 100" aria-hidden="true">${n.i}</svg></div><p>${n.p}</p><button class="ib like" data-n="${n.id}" ${press(S.likes['name:'+n.id])} aria-label="בחר את השם ${n.id}">${HEART}</button></div>`).join('')};
+const li=(ks,f='f')=>ks.map(([i,t])=>`<li><svg viewBox="-12 -12 24 24" aria-hidden="true">${ico(f,i,0,0,24,'currentColor')}</svg>${t}</li>`).join('');
+function lists(){
+ $('l1').innerHTML=li([['calendar','תאריך, יום בשבוע ומספר שבוע'],['battery','סוללת השעון'],['steps','צעדים ויעד יומי'],['heart','דופק'],['partly','מזג אוויר ותחזית לפי שעות וימים'],['drop','סיכוי לגשם'],['sun','מדד קרינה'],['moon','מופע הירח'],['bell','מספר ההתראות'],['globe','אזור זמן נוסף']]);
+ $('l2').innerHTML=li([['calendar','הפגישה הבאה ביומן'],['sunset','זריחה ושקיעה'],['globe','שעון עולמי'],['phone','איש קשר מועדף'],['spark','קיצור דרך לאפליקציה'],['flame','נתוני כושר ושינה, אם האפליקציה מציעה אותם']]);
+ $('l3').innerHTML=li([['alarm','שעון מעורר'],['timer','טיימר'],['music','מוזיקה'],['phone','טלפון'],['message','הודעות'],['run','אימון'],['wallet','ארנק'],['map','מפות']]);
+ const seen={};$('fontwall').innerHTML=ARTS.filter(a=>!/—|Pixel Forge/.test(a.f)&&!seen[a.f]&&(seen[a.f]=1)).map(a=>{const w={'Google Sans Flex':900,'Archivo':900,'Syne':800,'Bodoni Moda':900,'Savate':900,'Foldit':800,'Bitcount Prop Double':700,'Karantina':700,'Frank Ruhl Libre':900,'Fraunces':800,'Outfit':300,'Jost':600,'Oswald':500,'Unbounded':900,'Big Shoulders':900}[a.f]||400;const z=Math.min(46,258/wid('0123456789',fn(a.f,w)));return `<div><span style="font-family:'${a.f}';font-weight:${w};font-size:${z.toFixed(1)}px;line-height:58px">0123456789</span><small>${a.f}</small></div>`}).join('');
+}
+const all=()=>{applyTime();secBase=AS;secRef=performance.now();studio();grid();parts()};
+const open=(id,play=true)=>{S.art=id;S.pal=S.pp[id]||0;anim=null;W.classList.remove('run');studio();if(play&&!still.matches)showWake();};
+const step=n=>{const i=ARTS.findIndex(a=>a.id===S.art);open(ARTS[(i+n+ARTS.length)%ARTS.length].id)};
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
+$('slike').onclick=()=>{const a=cur();like(a.id,alabel(a,S.pal));$('slike').setAttribute('aria-pressed',!!S.likes[a.id]);grid()};
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.tab=b.dataset.t;pane();$('tabs').querySelector('[aria-selected=true]').focus({preventScroll:true});if(S.tab==='aod'){if(!asleep)sleepNow()}else if(asleep)wakeNow()};
+$('pane').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,key=Object.keys(d)[0];
+ if(d.pal!==undefined){S.pal=S.pp[S.art]=+d.pal;if(S.likes[S.art]){S.likes[S.art]=alabel(cur(),S.pal);save()}studio();grid()}
+ else if(d.time!==undefined){S.time=d.time==='now'?'now':+d.time;all()}
+ else if(d.c){const i=S.comps.indexOf(d.c);if(i>=0)S.comps.splice(i,1);else{if(S.comps.length>2)S.comps.shift();S.comps.push(d.c)}studio()}
+ else if(d.k){S.skin=d.k;studio()}
+ else if(d.e){const m=mo(S.tab);setMo(S.tab,{id:d.e,P:{...m.P}});pane();replay()}
+ else if(d.o){const m=mo(S.tab);setMo(S.tab,{id:m.id,P:{...m.P,or:d.o}});pane();replay()}
+ else if(d.reset){delete S.mo[S.art][S.tab];if(S.likes[S.art]){S.likes[S.art]=alabel(cur(),S.pal);save()}pane();replay()}
+ else if(d.demo){if(asleep)wakeNow();tl.demo=performance.now();kick()}
+ else if(d.l){S.aod.look=d.l;pane();sleepNow()}
+ else if(d.ac){S.aod.comps=!S.aod.comps;pane();paint.dirty=true;sleepNow()}
+ const n=$('pane').querySelector(`[data-${key}="${d[key]}"]`);if(n)n.focus({preventScroll:true})};
+$('pane').oninput=e=>{const k=e.target.dataset.r;if(!k)return;const v=+e.target.value,o=e.target.nextElementSibling;
+ if(k==='tilt'){S.tilt=v;o.textContent=Math.round(v*100)+'%';$('pane').querySelector('[data-demo]').disabled=!v}
+ else if(k==='dim'){S.aod.dim=v;o.textContent=Math.round(v*100)+'%';$('lit').textContent=lit();if(!asleep)sleepNow();else dim()}
+ else{const m=mo(S.tab);setMo(S.tab,{id:m.id,P:{...m.P,[k]:v}});o.textContent=SL[k][4](v)}};
+$('pane').onchange=e=>{const k=e.target.dataset.r;if(k&&k!=='tilt'&&k!=='dim'){replay();if(!$('pane').querySelector('[data-reset]')){const id=e.target.id;pane();$(id).focus({preventScroll:true})}}};
+$('filters').onclick=e=>{const b=e.target.closest('button');if(b){S.f=b.dataset.f;grid()}};
+$('grid').onclick=e=>{const b=e.target.closest('button'),t=e.target.closest('.tile');if(!b)return;const id=t.dataset.id,a=ARTS.find(x=>x.id===id),f=!a&&INFO.find(x=>'face:'+x.n===id);
+ const n=a?a.p.length:SKINS[f.s].pals.length,p=S.pp[id]??(a?0:f.p),lab=q=>a?alabel(a,q):`${f.n} (${SKINS[f.s].pals[q][0]})`;
+ if(b.classList.contains('like')){like(id,lab(p));b.setAttribute('aria-pressed',!!S.likes[id]);if(id===S.art)$('slike').setAttribute('aria-pressed',!!S.likes[id])}
+ else if(b.classList.contains('open')&&a){open(id);$('studio').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+ else{const q=S.pp[id]=(p+1)%n;t.querySelector('.open').innerHTML=a?artSVG(a,q):faceSVG(f,q);if(S.likes[id]){S.likes[id]=lab(q);save()}if(id===S.art){S.pal=q;studio()}}};
+// a mouse over a tile plays that design's own reaction once
+let hv=null;$('grid').addEventListener('pointerover',e=>{if(e.pointerType!=='mouse'||still.matches)return;const b=e.target.closest('.open');if(!b||hv?.b===b)return;const id=b.closest('.tile').dataset.id,a=ARTS.find(x=>x.id===id);if(!a)return;const E=MOTION.SIG[id],P=MOTION.base,D=E.d(P),t0=performance.now(),me=hv={b},p=S.pp[id]||0;
+ const f=now=>{const t=(now-t0)/1000;if(hv!==me||t>=D){Q=null;b.innerHTML=artSVG(a,p);if(hv===me)hv={b};return}Q=E.b(t,P,{i:0,cx:0,cy:0,x:0,y:0});Q.m=Q.m||(()=>null);const k=[AH,AM,AS],A=Q.ang;if(A){AH+=A.h||0;AM+=A.m||0;AS+=A.s||0}b.innerHTML=artSVG(a,p);[AH,AM,AS]=k;Q=null;requestAnimationFrame(f)};requestAnimationFrame(f)});
+$('grid').addEventListener('pointerleave',()=>hv=null);
+$('ktabs').onclick=e=>{const b=e.target.closest('button');if(b){S.kit=b.dataset.k;S.kp=0;parts()}};
+$('kpals').onclick=e=>{const b=e.target.closest('button');if(b){S.kp=+b.dataset.i;parts()}};
+$('klike').onclick=()=>{like('kit:'+S.kit,'סט '+SKINS[S.kit].he);parts()};
+$('namegrid').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;const k='name:'+b.dataset.n,on=S.likes[k];Object.keys(S.likes).filter(x=>x.startsWith('name:')).forEach(x=>delete S.likes[x]);if(!on)S.likes[k]='השם '+b.dataset.n;save();names();$('namegrid').querySelector(`[data-n="${b.dataset.n}"]`).focus({preventScroll:true})};
+$('copy').onclick=async()=>{const t='אהבתי: '+Object.values(S.likes).join(', ');try{await navigator.clipboard.writeText(t);$('copy').textContent='הועתק'}catch(e){$('picks').textContent=t;$('copy').textContent='סמן והעתק ידנית'}};
+setInterval(()=>{if(S.time==='now'&&!document.hidden){const m=MM;applyTime();if(m!==MM)all()}},5000);
+const start=d=>{if(d&&d.art)Object.assign(S,d);names();bar();
+ const F=[...document.fonts];let n=0;Promise.all(F.map(f=>f.load().catch(()=>0).then(()=>{$('load').textContent=`טוען פונטים, ${++n} מתוך ${F.length}`}))).then(()=>{$('load').hidden=true;lists();all();if(!still.matches)showWake(900)})};
+window.claude?.hot?.snapshot(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+})()
+</script>
+</body></html>
