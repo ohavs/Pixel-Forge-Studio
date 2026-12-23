@@ -23,6 +23,8 @@ object FacePusher {
         } else try {
             open(apk) { manager.updateWatchFace(old.slotId, it, token) }.slotId
         } catch (e: WatchFacePushManager.UpdateWatchFaceException) {
+            // A face the watch refuses for itself would be refused again, and the place would stay empty.
+            if (e.errorCode in REFUSED) throw e
             // Different signing key or version: empty the place first.
             manager.removeWatchFace(old.slotId)
             open(apk) { manager.addWatchFace(it, token) }.slotId
@@ -34,6 +36,12 @@ object FacePusher {
             "הותקן ✓ (להפעלה: לחיצה ארוכה על השעון ובחירה)"
         }
     }
+
+    private val REFUSED = listOf(
+        WatchFacePushManager.UpdateWatchFaceException.ERROR_INVALID_VALIDATION_TOKEN,
+        WatchFacePushManager.UpdateWatchFaceException.ERROR_MALFORMED_WATCHFACE_APK,
+        WatchFacePushManager.UpdateWatchFaceException.ERROR_INVALID_PACKAGE_NAME,
+    )
 
     suspend fun list(context: Context): List<String> =
         WatchFacePushManagerFactory.createWatchFacePushManager(context.applicationContext).listWatchFaces().installedWatchFaceDetails.map { it.packageName.substringAfterLast('.') }

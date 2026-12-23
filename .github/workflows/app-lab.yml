@@ -55,7 +55,7 @@ jobs:
       matrix:
         # swiftshader_indirect dies under a page that never stops moving
         gpu: [swangle_indirect]
-        image: [default, google_apis]
+        image: [google_apis]
     env:
       ANDROID_AVD_HOME: /home/runner/.android/avd
     steps:

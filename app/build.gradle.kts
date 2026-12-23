@@ -89,6 +89,9 @@ kotlin {
 
 tasks.named("preBuild") { dependsOn(prepareTemplate) }
 
+// Tests run on a computer: they take the computer's build of the same library (it comes with Robolectric).
+configurations.matching { it.name.endsWith("UnitTestRuntimeClasspath") }.configureEach { exclude(group = "org.conscrypt", module = "conscrypt-android") }
+
 dependencies {
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.14.1")
@@ -99,5 +102,6 @@ dependencies {
     implementation("com.google.android.gms:play-services-wearable:19.0.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2")
     implementation("com.android.tools.build:apksig:8.13.2")
+    implementation("org.conscrypt:conscrypt-android:2.5.3")
     implementation("com.google.android.wearable.watchface.validator:validator-push-android:1.0.0-alpha09")
 }
