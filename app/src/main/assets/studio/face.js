@@ -65,7 +65,7 @@ const UNDER={dunes:C=>C.a,horizon:C=>C.a,jump:C=>C.a,orb:C=>C.b,sweep:C=>mix(C.a
 const partPal=(f,p,C)=>{const a=BY[f.d],sk=p.skin||'meridian';let P;
  if(a.sk&&sk===a.sk)P={...C};
  else{const under=a.id==='horizon'&&p.y<225?C.bg:a.id==='dunes'&&p.y<235?C.bg:(UNDER[a.id]||(c=>c.ms?c.ms[2]:c.bg))(C),far=x=>Math.abs(lumOf(x)-lumOf(under)),lit=lumOf(under)>140?'#141414':'#ffffff';
-  const c=[C.ink,C.b,C.c,C.a].filter(isHex),ink=c.find(x=>far(x)>105)||lit,A=[C.a,C.b,C.c].filter(isHex).find(x=>far(x)>70)||ink;P=adaptPal(under,ink,A)}
+  const c=[C.ink,C.b,C.c,C.a].filter(isHex),ink=c.find(x=>far(x)>105)||lit,A=[C.a,C.b,C.c].filter(isHex).find(x=>far(x)>70)||ink;P=adaptPal(under,ink,a.id==='sweep'?ink:A)}
  if(p.col&&p.col!=='auto')P={...P,a:p.col,b:p.col,one:1,on:lumOf(p.col)>140?'#141414':'#ffffff',lume:p.col};
  return P};
 const partSVG=(f,p,C,off=[0,0])=>{const K=kit(p.skin||'meridian',partPal(f,p,C)),s=p.f==='arc'?K.arc(p.k,p):K[p.f](p.k);if(RIM(p.f))return g(CANVAS.w/2,CANVAS.h/2,s);return `<g transform="translate(${F2(p.x+off[0])} ${F2(p.y+off[1])}) scale(${F2(p.s)})">${s}</g>`};

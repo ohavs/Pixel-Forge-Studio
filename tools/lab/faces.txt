@@ -1,10 +1,10 @@
 hop reverse,wake=hop,tap=twirl 160,140;290,310
 paper papercut 225,225
-over overprint 225,225
 hebrew hebrew,aod=black 225,225
-dusk f-dusk 120,170;330,170
 crop crop,wake=sig 225,225
-sweep sweep,add=battery.gauge 225,120
 neon neon,aod=red 160,140
-jump jump 225,225
 reserve f-r-serve,aod=black 225,120
+balloon balloon 160,140
+parts reverse,add=any.round+event.card+battery.arc 225,225
+echo echo 225,225
+petals f-petals 170,170;330,280

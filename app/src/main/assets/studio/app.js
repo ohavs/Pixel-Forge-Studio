@@ -8,7 +8,7 @@ const accent=C=>{const c=[C.bg,...(C.ms||[]),...(C.g||[]),C.a,C.b,C.c,C.ink].fil
 const APP={tab:'watch',cur:null,
  items(){const w=this.tab==='watch',out=[],mine=w?S.mine:S.wid;
   mine.forEach(m=>out.push({key:m.key,sec:'mine',mine:m,name:m.name,sub:'העיצוב שלי',shape:m.shape||'round',canvas:SHAPES3[m.shape||'round'],get face(){return m.face},poster:()=>m.th}));
-  const add=(a,shape,sec)=>out.push({key:a.id+shape,id:a.id,sec,name:a.n,shape,canvas:SHAPES3[shape],a,get face(){const f=newFace(a.id);f.pal=S.pal[a.id]??(a.dp||0);if(shape!=='round')f.parts=[];return f},get pal(){return S.pal[a.id]??(a.dp||0)},poster(){return posterOf(a.id,this.pal,shape)}});
+  const add=(a,shape,sec)=>out.push({key:a.id+shape,id:a.id,sec,name:a.n,shape,canvas:SHAPES3[shape],a,get face(){const f=newFace(a.id);f.pal=S.pal[a.id]??(a.dp||0);if(shape!=='round')f.parts=[];else if(!w)forPhone(f);return f},get pal(){return S.pal[a.id]??(a.dp||0)},poster(){return posterOf(a.id,this.pal,!w&&shape==='round'&&(a.g==='info'||a.g==='hand')?'phone':shape)}});
   if(w)for(const g1 of ['art','quiet','word','hand','info'])ALL.filter(a=>a.g===g1).forEach(a=>add(a,'round',g1));
   else{ARTS.filter(a=>a.g!=='hand').forEach(a=>add(a,'wide','wide'));ARTS.forEach(a=>add(a,'square','square'));ALL.forEach(a=>add(a,'round','round'))}
   return out},
@@ -26,7 +26,7 @@ const APP={tab:'watch',cur:null,
   const s=mix(isHex(C.bg)&&lumOf(C.bg)>150?mix(C.bg,'#000000',.12):c,'#000000',lumOf(c)>150?.2:.34);document.querySelectorAll('#case .strap').forEach(e=>e.setAttribute('fill',s))},
  setTab(t){if(t===this.tab)return;this.tab=t;NATIVE.tick();document.body.dataset.tab=t;document.querySelectorAll('#dock button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===t));sendLabel();const h=$('hold');h.animate([{opacity:1},{opacity:0,transform:getComputedStyle(h).transform+` translateX(${t==='widget'?30:-30}px)`}],{duration:150}).onfinish=()=>{this.reload(S.at[t]);h.animate([{opacity:0},{opacity:1}],{duration:320})}},
  // save an edited design under "mine"
- async keep(item,f){const L=S[this.tab==='watch'?'mine':'wid'];let m=item.mine;if(m)m.face=f;else{m={key:'m'+Date.now().toString(36),name:item.name,shape:item.shape,face:f};L.unshift(m)}m.th=await thumb(f,item.canvas);save();NATIVE.on.saved&&0;this.reload(m.key);toast('נשמר ב״שלי״');if(this.tab==='widget'&&m.wid)WIDGET.refresh(m)}
+ async keep(item,f){const L=S[this.tab==='watch'?'mine':'wid'];let m=item.mine;if(m)m.face=f;else{m={key:'m'+Date.now().toString(36),name:item.name,shape:item.shape,face:f};L.unshift(m)}m.th=await thumb(f,item.canvas);save();this.reload(m.key);toast('נשמר ב״שלי״');if(this.tab==='widget')WIDGET.refresh(m)}
 };
 const swatch=(a,C)=>{const l=C.ms?`linear-gradient(150deg,${C.ms.slice(0,3).join(',')})`:null;if(l)return l;const x=[C.a,C.b,C.c,C.ink].filter(isHex).find(c=>Math.abs(lumOf(c)-lumOf(C.bg))>40)||C.ink;const second=a.id==='chrome'?C.ink:x;return `linear-gradient(135deg,${C.bg} 50%,${second} 50.5%)`};
 const thumb=async(f,cv)=>{const s=faceSVG(f,{canvas:cv}),k=360/cv.w,c=await RASTER.canvas(s,360,Math.round(cv.h*k));setCanvas(DECK.live.cv||WATCH);return c.toDataURL('image/webp',.86)};
@@ -49,10 +49,10 @@ $('dots').onclick=e=>{const b=e.target.closest('button');if(!b)return;const it=D
 const SETS={
  grid(){const G1=[...new Set(DECK.items.map(i=>i.sec))];SHEET.open(`<h1>${APP.tab==='watch'?'כל השעונים':'כל הווידג׳טים'}</h1>`+G1.map(s=>`<div><h2>${GN[s]}</h2><div class="gridp ${s==='square'?'sq':''}" ${s==='wide'?'style="grid-template-columns:repeat(2,1fr)"':''}>${DECK.items.map((it,i)=>it.sec===s?`<button data-i="${i}"><img loading="lazy" decoding="async" src="${it.poster()}" alt="" ${it.shape==='wide'?'style="aspect-ratio:900/440;border-radius:22px"':''}>${esc(it.name)}</button>`:'').join('')}</div></div>`).join(''),true)},
  async open(){const it=DECK.items[DECK.near];SHEET.open(`<h1>הגדרות</h1><div class="card setw"><img src="${it&&it.shape==='round'?it.poster():posterOf('papercut',0)}" alt=""><div class="line" style="flex:1"><div><b id="s-w">בודק חיבור…</b><small id="s-ws">השעון שלך</small></div></div></div>
-  <button class="tog" id="s-24" ${press(S.h24)}><span>שעון 24 שעות<small>בעיצובים ובשעון</small></span><i></i></button>
+  <button class="tog" id="s-24" ${press(S.h24)}><span>שעון 24 שעות<small>בשעונים שיישלחו מעכשיו</small></span><i></i></button>
   <div class="card"><div class="line">${ic('down')}<div><b id="s-u">בדיקת עדכונים</b><small id="s-us">גרסה ${esc(ENV.version)}</small></div><button class="cta sm" id="s-ub">בדיקה</button></div><div class="bar" id="s-ubar" hidden><i></i></div></div>
-  <div class="card"><div class="line">${ic('info')}<div><b>${esc(ENV.name||'Studio')}</b><small>הפונטים והאייקונים ברישיון פתוח: OFL, Apache 2.0, MIT</small></div></div></div>`);
-  $('s-24').onclick=()=>{S.h24=!S.h24;save();$('s-24').setAttribute('aria-pressed',S.h24);NATIVE.tick();NATIVE.call('prefs',{h24:S.h24})};
+  <div class="card"><div class="line">${MARK.icon(52)}<div><b class="wm">rega</b><small>הפונטים והאייקונים ברישיון פתוח: OFL, Apache 2.0, MIT</small></div></div></div>`);
+  $('s-24').onclick=()=>{S.h24=!S.h24;H24=S.h24;setClock(10,8,36);save();$('s-24').setAttribute('aria-pressed',S.h24);NATIVE.tick()};
   $('s-ub').onclick=UPD.check;UPD.draw();
   try{const w=await NATIVE.call('watch');$('s-w').textContent=w.name||'לא נמצא שעון';$('s-ws').textContent=WST[w.state]||w.msg||''}catch(e){$('s-w').textContent='לא נמצא שעון';$('s-ws').textContent='כדאי לבדוק שה־Bluetooth פעיל'}}
 };
@@ -64,8 +64,8 @@ $('b-grid').onclick=()=>{NATIVE.tick();SETS.grid()};$('b-set').onclick=()=>{NATI
 $('sheetc').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b){SHEET.close();DECK.fly(+b.dataset.i)}});
 
 /* ---------- send ---------- */
-const SEND={busy:false,p(v,c){const e=$('prog');e.style.setProperty('--p',Math.round(v*100));e.style.setProperty('--pc',c||'#fff')},
- async go(btn,item,f){if(this.busy)return;if(APP.tab==='widget'){if(ED.on)item=item||ED.item;return WIDGET.pin(item,f)}this.busy=true;const lab=btn.querySelector('span'),old=lab.textContent;$('hold').classList.add('sending');this.p(.02);btn.disabled=true;NATIVE.tick('pop');
+const SEND={busy:false,p(v,c){const e=$('prog');if(!e.firstChild)e.innerHTML=`<g class="tk">${MARK.ticks(47.6,50.4,1.2)}</g>`;[...e.firstChild.children].forEach((t,i)=>t.classList.toggle('on',i<v*60));e.style.setProperty('--pc',c||'var(--ac)')},
+ async go(btn,item,f){if(this.busy)return;if(APP.tab==='widget'){if(ED.on)item=item||ED.item;return WIDGET.pin(btn,item,f)}this.busy=true;const lab=btn.querySelector('span'),old=lab.textContent;$('hold').classList.add('sending');this.p(.02);btn.disabled=true;NATIVE.tick('pop');
   try{lab.textContent='מכין';await pushFace(f,item,v=>{this.p(v*.8);lab.textContent=Math.round(v*80)+'%'});this.p(1,'#30d158');lab.textContent='על השעון';NATIVE.tick('ok');if(!DECK.live.asleep)DECK.live.run('wake');toast('השעון החדש על היד שלך')}
   catch(e){this.p(1,'#ff453a');NATIVE.tick('err');toast(e.message||'השליחה לא הצליחה',4200)}
   setTimeout(()=>{$('hold').classList.remove('sending');lab.textContent=old;btn.disabled=false;this.busy=false;this.p(0)},1500)}};
@@ -73,10 +73,16 @@ $('b-send').onclick=()=>{const it=DECK.items[DECK.near];SEND.go($('b-send'),it,c
 $('e-send').onclick=()=>SEND.go($('e-send'),ED.item,clone(ED.face));
 
 /* ---------- start ---------- */
-const ENV={version:'1.0.0',name:'Pixel Forge Studio'};
+const ENV={version:'1.0.0',name:'Rega'};
+// The dial of the logo opens until it becomes the rim of the first watch.
+const INTRO=()=>{const e=$('intro'),r=APP.D*1.13,y=parseFloat($('hold').style.getPropertyValue('--sy'))||innerHeight/2;if(matchMedia('(prefers-reduced-motion:reduce)').matches){e.remove();return}
+ e.innerHTML=MARK.svg();const s=e.firstChild;s.style.cssText=`width:${r}px;height:${r}px`;const k=Math.min(1,200/r),d=innerHeight/2-y;s.style.top=y-r/2+'px';
+ document.body.classList.add('intro');s.animate([{transform:`translateY(${d}px) scale(${k})`},{transform:`translateY(${d*.96}px) scale(${k*1.04})`,offset:.22},{transform:'none'}],{duration:980,easing:'cubic-bezier(.3,.9,.25,1)',fill:'both'});
+ s.querySelector('.hd').animate([{transform:'rotate(42deg)',opacity:1},{transform:'rotate(402deg)',opacity:1,offset:.8},{transform:'rotate(420deg)',opacity:0}],{duration:900,easing:'cubic-bezier(.5,0,.15,1)',fill:'both'});
+ setTimeout(()=>document.body.classList.remove('intro'),330);e.animate([{opacity:1},{opacity:1,offset:.7},{opacity:0}],{duration:1250,fill:'both'}).onfinish=()=>e.remove()};
 window.goBack=()=>{if(SHEET.on){SHEET.close();return true}if(ED.on){if(ED.sel){ED.sel=null;ED.over();ED.pane()}else ED.close();return true}if(APP.tab==='widget'){APP.setTab('watch');return true}return false};
-(async()=>{setClock(10,8,36);try{Object.assign(ENV,await NATIVE.call('init'))}catch(e){}if(ENV.st!==undefined){document.documentElement.style.setProperty('--st',ENV.st+'px');document.documentElement.style.setProperty('--sb',ENV.sb+'px')}
- APP.layout();APP.reload(S.at.watch||'papercutround');document.body.classList.add('ready');document.title='ready';
+(async()=>{setClock(10,8,36);try{Object.assign(ENV,await NATIVE.call('init'))}catch(e){}if(S.h24===null)S.h24=ENV.h24!==false;H24=S.h24;setClock(10,8,36);if(location.hash==='#widget'){APP.tab='widget';document.body.dataset.tab='widget';DK[0].setAttribute('aria-pressed',false);DK[1].setAttribute('aria-pressed',true);sendLabel()}if(ENV.st!==undefined){document.documentElement.style.setProperty('--st',ENV.st+'px');document.documentElement.style.setProperty('--sb',ENV.sb+'px')}
+ APP.layout();INTRO();APP.reload(S.at[APP.tab]||(APP.tab==='watch'?'papercutround':'papercutwide'));document.body.classList.add('ready');document.title='ready';NATIVE.call('ready');
  addEventListener('resize',()=>{APP.layout();DECK.load(DECK.items,DECK.near);if(ED.on)ED.apply()});
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!ED.on&&DECK.live.el.isConnected)DECK.live.run('wake')});
  document.fonts.ready.then(()=>[...document.fonts].forEach(f=>f.load()))})();

@@ -1,6 +1,6 @@
 // Writes the node tree of export.js as Watch Face Format 4.
 const WFF=(()=>{
-const HX='([IS_24_HOUR_MODE] ? [HOUR_0_23] : [HOUR_1_12])',esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'),n1=v=>+(+v).toFixed(2);
+let HX='[HOUR_0_23]';const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'),n1=v=>+(+v).toFixed(2);
 const ANGLE={H:'([HOUR_0_11] * 30 + [MINUTE] * 0.5)',M:'([MINUTE] * 6 + [SECOND] * 0.1)',S:'([SECOND_MILLISECOND] * 6)',R:'([MINUTE] * -6)'};
 const angle=k=>k[0]==='-'?`0 - ${ANGLE[k[1]]}`:ANGLE[k];
 const PCT={battery:'[BATTERY_PERCENT] / 100',steps:'[STEP_COUNT] / ([STEP_GOAL] > 0 ? [STEP_GOAL] : 10000)',heart:'[HEART_RATE] / 180',rain:'[WEATHER.CHANCE_OF_PRECIPITATION] / 100',uv:'[WEATHER.UV_INDEX] / 11',weather:'[WEATHER.TEMPERATURE] / 40',moon:'[MOON_PHASE_POSITION] / 28',bell:'[UNREAD_NOTIFICATION_COUNT] / 10',sec:'[SECOND] / 60',
@@ -61,6 +61,6 @@ const slot=n=>{const kids=JSON.stringify(n.kids),two=kids.includes('"title:'),me
  const body=t=>n.kids.filter(q=>t==='RANGED_VALUE'||!(q.k==='sw'&&q.key.startsWith('pct:slot'))||t==='EMPTY').map(q=>node(t==='EMPTY'&&q.k==='sw'?{k:'x'}:t!=='RANGED_VALUE'&&q.k==='sw'?{k:'x'}:q,{type:t,two:two&&t!=='EMPTY',dots:t==='EMPTY',icon:n.form!=='text'})).join('');
  const blank='<Group name="none" x="0" y="0" width="1" height="1"/>',w=Math.round(n.w),h=Math.round(n.h);
  return `<ComplicationSlot ${box(n)} slotId="${n.id}" name="slot${n.id}" displayName="slot${n.id}" supportedTypes="${types.join(' ')} EMPTY" isCustomizable="TRUE"><DefaultProviderPolicy defaultSystemProvider="${pv}" defaultSystemProviderType="${pt}"/>${n.round?`<BoundingOval x="0" y="0" width="${w}" height="${h}"/>`:`<BoundingRoundBox x="0" y="0" width="${w}" height="${h}" cornerRadius="${Math.min(24,h/2)}"/>`}${types.map(t=>`<Complication type="${t}">${body(t)||blank}</Complication>`).join('')}<Complication type="EMPTY">${body('EMPTY')||blank}</Complication>${n.hide?'<Variant mode="AMBIENT" target="alpha" value="0"/>':''}</ComplicationSlot>`};
-const xml=e=>{ID=0;return `<?xml version="1.0" encoding="utf-8"?>\n<WatchFace width="450" height="450" clipShape="CIRCLE"><Metadata key="CLOCK_TYPE" value="${e.digital?'DIGITAL':'ANALOG'}"/><Metadata key="PREVIEW_TIME" value="10:08:36"/><Scene backgroundColor="${hexA(e.back)}">${e.amb!==e.back?`<Variant mode="AMBIENT" target="backgroundColor" value="${hexA(e.amb)}"/>`:''}${e.nodes.map(n=>node(n)).join('\n')}</Scene></WatchFace>`};
+const xml=(e,o={})=>{ID=0;HX=o.h24===false?'[HOUR_1_12]':'[HOUR_0_23]';return `<?xml version="1.0" encoding="utf-8"?>\n<WatchFace width="450" height="450" clipShape="CIRCLE"><Metadata key="CLOCK_TYPE" value="${e.digital?'DIGITAL':'ANALOG'}"/><Metadata key="PREVIEW_TIME" value="10:08:36"/><Scene backgroundColor="${hexA(e.back)}">${e.amb!==e.back?`<Variant mode="AMBIENT" target="backgroundColor" value="${hexA(e.amb)}"/>`:''}${e.nodes.map(n=>node(n)).join('\n')}</Scene></WatchFace>`};
 return {xml};
 })();

@@ -1,0 +1,171 @@
+package com.ohav.pixelforge.widget
+
+import android.app.AlarmManager
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.BroadcastReceiver
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.os.Bundle
+import android.provider.AlarmClock
+import android.provider.CalendarContract
+import android.util.TypedValue
+import android.view.View
+import android.widget.RemoteViews
+import com.ohav.pixelforge.MainActivity
+import com.ohav.pixelforge.R
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import org.json.JSONObject
+import java.io.File
+import kotlin.math.min
+
+/** One provider per shape, so the launcher gives each its natural size. */
+abstract class StudioWidget : AppWidgetProvider() {
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = Widgets.updateAsync(this, context)
+    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) = Widgets.updateAsync(this, context)
+    override fun onDeleted(context: Context, ids: IntArray) = Widgets.forget(context, ids)
+}
+
+class WideWidget : StudioWidget()
+class SquareWidget : StudioWidget()
+class RoundWidget : StudioWidget()
+
+/** Every minute, after a restart, an update or a clock change: draw all widgets again. */
+class WidgetTick : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0)
+        val key = intent.getStringExtra("key")
+        if (id != 0 && key != null) Widgets.bind(context, id, key)
+        Widgets.updateAsync(this, context)
+    }
+}
+
+/** Designs on the home screen: files/widgets/<key>/ holds a design, preferences say which widget shows which. */
+object Widgets {
+    private val KINDS = mapOf("wide" to WideWidget::class.java, "square" to SquareWidget::class.java, "round" to RoundWidget::class.java)
+    private val AREAS = intArrayOf(R.id.tap1, R.id.tap2, R.id.tap3, R.id.tap4, R.id.tap5, R.id.tap6)
+    private fun prefs(c: Context) = c.getSharedPreferences("widgets", Context.MODE_PRIVATE)
+    private fun home(c: Context, key: String) = File(c.filesDir, "widgets/" + key.filter { it.isLetterOrDigit() || it == '-' })
+
+    private fun ids(c: Context, kind: String) = AppWidgetManager.getInstance(c).getAppWidgetIds(ComponentName(c, KINDS.getValue(kind))).toList()
+    private fun all(c: Context) = KINDS.keys.flatMap { k -> ids(c, k).map { it to k } }
+
+    /** Design shown by a widget: its own, or the last one sent in that shape (a widget added from the launcher's list). */
+    private fun keyOf(c: Context, id: Int, kind: String) = prefs(c).getString("w$id", null) ?: prefs(c).getString("last-$kind", null)?.also { bind(c, id, it) }
+
+    fun bind(c: Context, id: Int, key: String) = prefs(c).edit().putString("w$id", key).apply()
+    fun placedKeys(c: Context): List<String> = all(c).mapNotNull { (id, k) -> keyOf(c, id, k) }.distinct()
+
+    fun forget(c: Context, ids: IntArray) {
+        prefs(c).edit().apply { ids.forEach { remove("w$it") } }.apply()
+        tidy(c)
+    }
+
+    private fun tidy(c: Context) {
+        val used = placedKeys(c) + KINDS.keys.mapNotNull { prefs(c).getString("last-$it", null) }
+        File(c.filesDir, "widgets").listFiles()?.filter { it.name !in used.map { k -> home(c, k).name } }?.forEach { it.deleteRecursively() }
+    }
+
+    fun save(c: Context, key: String, tree: JSONObject, files: File) {
+        val d = home(c, key)
+        val next = File(d.path + ".new").apply { deleteRecursively(); mkdirs() }
+        files.listFiles()?.forEach { it.copyTo(File(next, it.name), overwrite = true) }
+        File(next, "tree.json").writeText(tree.toString())
+        d.deleteRecursively()
+        check(next.renameTo(d)) { "לא הצלחתי לשמור את הווידג׳ט" }
+    }
+
+    /** Asks the launcher to place a widget with this design. False when the launcher cannot. */
+    fun pin(c: Context, key: String, shape: String): Boolean {
+        val m = AppWidgetManager.getInstance(c)
+        prefs(c).edit().putString("last-$shape", key).apply()
+        tidy(c)
+        if (!m.isRequestPinAppWidgetSupported) return false
+        val done = PendingIntent.getBroadcast(c, key.hashCode(), Intent(c, WidgetTick::class.java).putExtra("key", key), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
+        return m.requestPinAppWidget(ComponentName(c, KINDS.getValue(shape)), null, done)
+    }
+
+    fun updateAsync(r: BroadcastReceiver, context: Context) {
+        val pending = r.goAsync()
+        CoroutineScope(Dispatchers.Default).launch {
+            try {
+                updateAll(context)
+                if (Weather.refresh(context)) updateAll(context)
+            } finally { pending.finish() }
+        }
+    }
+
+    @Synchronized
+    fun updateAll(c: Context) {
+        val list = all(c)
+        schedule(c, list.isNotEmpty())
+        val h24 = android.text.format.DateFormat.is24HourFormat(c)
+        val m = AppWidgetManager.getInstance(c)
+        val now = Now(c, h24)
+        val done = HashMap<String, Pair<Scene, android.graphics.Bitmap>>()
+        for ((id, kind) in list) {
+            val key = keyOf(c, id, kind)
+            val dir = key?.let { home(c, it) }
+            val views = RemoteViews(c.packageName, R.layout.widget)
+            val open = PendingIntent.getActivity(c, 1, Intent(c, MainActivity::class.java).putExtra("open", "widget").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            views.setOnClickPendingIntent(R.id.face, open)
+            if (dir == null || !File(dir, "tree.json").exists()) { m.updateAppWidget(id, views); continue }
+            val (scene, picture) = done.getOrPut(dir.name) {
+                val tree = JSONObject(File(dir, "tree.json").readText())
+                Scene(c, dir, tree, now).let { it to it.draw(tree.optDouble("k", 1.0).toFloat()) }
+            }
+            views.setImageViewBitmap(R.id.face, picture)
+            areas(c, views, m.getAppWidgetOptions(id), scene, picture)
+            m.updateAppWidget(id, views)
+        }
+    }
+
+    /** Lays invisible buttons over the parts that open other apps. */
+    private fun areas(c: Context, v: RemoteViews, o: Bundle, scene: Scene, p: android.graphics.Bitmap) {
+        val w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH).toFloat()
+        val h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT).toFloat()
+        val list = if (Build.VERSION.SDK_INT >= 31 && w > 0 && h > 0) scene.taps.mapNotNull { (r, a) -> target(c, a)?.let { r to it } } else emptyList()
+        for ((i, area) in AREAS.withIndex()) {
+            val t = list.getOrNull(i)
+            v.setViewVisibility(area, if (t == null) View.GONE else View.VISIBLE)
+            if (t == null || Build.VERSION.SDK_INT < 31) continue
+            val (r, intent) = t
+            val k = min(w / p.width, h / p.height) * (p.width / scene.width)
+            val x = (w - scene.width * k) / 2 + r.left * k
+            val y = (h - scene.height * k) / 2 + r.top * k
+            v.setViewLayoutMargin(area, RemoteViews.MARGIN_LEFT, x, TypedValue.COMPLEX_UNIT_DIP)
+            v.setViewLayoutMargin(area, RemoteViews.MARGIN_TOP, y, TypedValue.COMPLEX_UNIT_DIP)
+            v.setViewLayoutWidth(area, r.width() * k, TypedValue.COMPLEX_UNIT_DIP)
+            v.setViewLayoutHeight(area, r.height() * k, TypedValue.COMPLEX_UNIT_DIP)
+            v.setOnClickPendingIntent(area, PendingIntent.getActivity(c, 100 + i + intent.toString().hashCode(), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+        }
+    }
+
+    private fun target(c: Context, a: String): Intent? {
+        fun app(category: String) = Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, category)
+        val i = when (a) {
+            "MUSIC_PLAYER" -> app(Intent.CATEGORY_APP_MUSIC)
+            "MESSAGE" -> app(Intent.CATEGORY_APP_MESSAGING)
+            "PHONE" -> Intent(Intent.ACTION_DIAL)
+            "ALARM" -> Intent(AlarmClock.ACTION_SHOW_ALARMS)
+            "CALENDAR" -> Intent(Intent.ACTION_VIEW, CalendarContract.CONTENT_URI.buildUpon().appendPath("time").appendPath("${System.currentTimeMillis()}").build())
+            "BATTERY_STATUS" -> Intent(Intent.ACTION_POWER_USAGE_SUMMARY)
+            else -> return null
+        }
+        return i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+
+    /** The next redraw at the turn of the minute. It never wakes a sleeping phone; it runs when the screen comes on. */
+    private fun schedule(c: Context, on: Boolean) {
+        val m = c.getSystemService(AlarmManager::class.java)
+        val p = PendingIntent.getBroadcast(c, 0, Intent(c, WidgetTick::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        if (!on) { m.cancel(p); return }
+        val at = (System.currentTimeMillis() / 60_000 + 1) * 60_000
+        if (Build.VERSION.SDK_INT < 31 || m.canScheduleExactAlarms()) m.setExact(AlarmManager.RTC, at, p) else m.setWindow(AlarmManager.RTC, at, 1000, p)
+    }
+}

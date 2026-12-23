@@ -1,5 +1,7 @@
 <resources>
-    <string name="app_name">Orbit Studio</string>
-    <string name="widget_label">Orbit</string>
-    <string name="widget_description">ווידג׳ט שעיצבת ב-Widget Studio</string>
+    <string name="app_name">Rega</string>
+    <string name="widget_wide">Rega רחב</string>
+    <string name="widget_square">Rega ריבוע</string>
+    <string name="widget_round">Rega עגול</string>
+    <string name="widget_description">העיצוב האחרון ששלחת מהאפליקציה בצורה הזו</string>
 </resources>

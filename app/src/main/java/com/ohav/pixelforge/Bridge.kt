@@ -1,0 +1,110 @@
+package com.ohav.pixelforge
+
+import android.Manifest
+import android.text.format.DateFormat
+import android.util.Base64
+import android.view.HapticFeedbackConstants
+import android.webkit.JavascriptInterface
+import androidx.lifecycle.lifecycleScope
+import com.ohav.pixelforge.update.Release
+import com.ohav.pixelforge.update.UpdateManager
+import com.ohav.pixelforge.watch.FaceBuilder
+import com.ohav.pixelforge.watch.WatchLink
+import com.ohav.pixelforge.widget.Weather
+import com.ohav.pixelforge.widget.Widgets
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+
+/**
+ * What the page may ask of the phone. Every call answers through window.__native(id, result);
+ * a result with "error" rejects the call in the page.
+ */
+class Bridge(private val a: MainActivity) {
+    private var release: Release? = null
+
+    @JavascriptInterface
+    fun haptic(kind: String) {
+        val c = when (kind) {
+            "ok" -> HapticFeedbackConstants.CONFIRM
+            "err" -> HapticFeedbackConstants.REJECT
+            "pop" -> HapticFeedbackConstants.CONTEXT_CLICK
+            else -> HapticFeedbackConstants.CLOCK_TICK
+        }
+        a.runOnUiThread { a.web.performHapticFeedback(c) }
+    }
+
+    @JavascriptInterface
+    fun post(id: Int, op: String, json: String) {
+        a.lifecycleScope.launch {
+            val out = try {
+                run(op, JSONObject(json))
+            } catch (e: TimeoutCancellationException) {
+                JSONObject().put("error", "השעון לא ענה בזמן. כדאי לקרב אותו לטלפון ולנסות שוב")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                JSONObject().put("error", e.message ?: e.javaClass.simpleName)
+            }
+            a.web.evaluateJavascript("__native($id,$out)", null)
+        }
+    }
+
+    private fun event(name: String, value: Any) = a.runOnUiThread { a.web.evaluateJavascript("__native('$name',$value)", null) }
+
+    /** Files the page sends (pictures of a face or a widget) wait here until the call that uses them. */
+    private fun inbox() = File(a.cacheDir, "inbox")
+
+    private suspend fun run(op: String, q: JSONObject): JSONObject = when (op) {
+        "init" -> {
+            val i = withTimeoutOrNull(1200) { a.insets.await() }
+            val d = a.resources.displayMetrics.density
+            JSONObject().put("version", BuildConfig.VERSION_NAME).put("name", a.getString(R.string.app_name)).put("h24", DateFormat.is24HourFormat(a))
+                .put("st", ((i?.top ?: 0) / d).toInt()).put("sb", ((i?.bottom ?: 0) / d).toInt())
+        }
+        "ready" -> { a.pageReady(); JSONObject() }
+        "watch" -> WatchLink.state(a).let { (state, name) -> JSONObject().put("state", state).put("name", name ?: "") }
+        "update" -> UpdateManager.latest().let { release = it; JSONObject().put("latest", UpdateManager.isNewer(it)).put("version", it.versionName) }
+        "install" -> {
+            if (!UpdateManager.canInstall(a)) {
+                UpdateManager.requestInstallPermission(a)
+                error("צריך לאשר התקנה מהאפליקציה הזו, ואז לחזור וללחוץ שוב")
+            }
+            val file = UpdateManager.download(a, release ?: UpdateManager.latest()) { event("dl", it / 100f) }
+            withContext(Dispatchers.IO) { UpdateManager.install(a, file) }
+            JSONObject()
+        }
+        "begin" -> withContext(Dispatchers.IO) { inbox().deleteRecursively(); inbox().mkdirs(); JSONObject() }
+        "files" -> withContext(Dispatchers.IO) {
+            val l: JSONArray = q.getJSONArray("l")
+            for (i in 0 until l.length()) l.getJSONArray(i).let {
+                val name = it.getString(0).also { n -> require(n.matches(Regex("[a-z0-9]+"))) }
+                File(inbox(), name).writeBytes(Base64.decode(it.getString(1), Base64.NO_WRAP))
+            }
+            JSONObject()
+        }
+        "push" -> {
+            if (WatchLink.state(a).first == "none") error("השעון לא מחובר לטלפון")
+            val face = withContext(Dispatchers.Default) { FaceBuilder.build(a, q.getString("xml"), inbox()) }
+            event("stage", .25)
+            JSONObject().put("msg", WatchLink.push(a, face))
+        }
+        "weather" -> JSONObject().put("ok", Weather.locate(a) || a.request(Manifest.permission.ACCESS_COARSE_LOCATION) && Weather.locate(a))
+        "pin" -> {
+            withContext(Dispatchers.IO) { Widgets.save(a, q.getString("key"), q.getJSONObject("tree"), inbox()) }
+            JSONObject().put("ok", Widgets.pin(a, q.getString("key"), q.getString("shape")))
+        }
+        "widget" -> { // an edited design that is already on the home screen
+            withContext(Dispatchers.IO) { Widgets.save(a, q.getString("key"), q.getJSONObject("tree"), inbox()) }
+            Widgets.updateAll(a); JSONObject()
+        }
+        "widgets" -> JSONObject().put("list", JSONArray(Widgets.placedKeys(a)))
+        else -> error("unknown: $op")
+    }
+}

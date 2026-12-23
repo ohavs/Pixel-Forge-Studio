@@ -24,7 +24,7 @@ const ED={on:false,tab:'color',sel:null,mo:'wake',cp:null,
   else{f[this.mo].P[id]=v;clearTimeout(this.rt);this.rt=setTimeout(()=>this.live.replay(this.mo),260);return SLD[id][4](v)}},
  swatches(){const C=palOf(this.face);$('pane').querySelectorAll('[data-role]').forEach(e=>e.style.background=roleVal(C,e.dataset.role));if(this.cp)$('pane').querySelectorAll('.sl.pick').forEach(e=>pickBg(e,this.cp.v))},
  part(){return this.face.parts.find(p=>p.id===this.sel)},
- add(k,form){const p=addIds(this.a,[{k,f:form||FORMS[k][0],s:1,x:225,y:225}])[0];if(!this.a.sk){const q=this.face.parts.find(x=>x.skin);p.skin=q?q.skin:SKINFOR[this.a.id]||'meridian'}if(k==='date'&&p.f==='date0'&&!this.a.sk&&this.face.parts.some(q=>q.f==='date0'))p.f='date1';[p.x,p.y]=autoPlace(this.face,p);this.face.parts.push(p);tidy(this.face);NATIVE.tick('pop');this.sel=p.id;this.live.dirty=true;this.live.stop();this.pop(p.id);this.over();this.commit();this.pane()},
+ add(k,form){if(DATA[k].src==='slot'&&this.face.parts.filter(p=>DATA[p.k].src==='slot').length>=8){toast('בשעון אחד יש מקום לשמונה חלקים מאפליקציות');return}const p=addIds(this.a,[{k,f:form||FORMS[k][0],s:1,x:225,y:225}])[0];if(!this.a.sk){const q=this.face.parts.find(x=>x.skin);p.skin=q?q.skin:SKINFOR[this.a.id]||'meridian'}if(k==='date'&&p.f==='date0'&&!this.a.sk&&this.face.parts.some(q=>q.f==='date0'))p.f='date1';[p.x,p.y]=autoPlace(this.face,p);this.face.parts.push(p);tidy(this.face);NATIVE.tick('pop');this.sel=p.id;this.live.dirty=true;this.live.stop();this.pop(p.id);this.over();this.commit();this.pane()},
  pop(id){const e=this.live.cg.querySelector(`[data-p="${id}"]>g`);if(!e)return;const t=e.getAttribute('transform')||'';e.animate([{opacity:0,scale:.3},{opacity:1,scale:1.12,offset:.6},{opacity:1,scale:1}],{duration:460,easing:'cubic-bezier(.2,.9,.3,1)'});e.style.transformBox='fill-box';e.style.transformOrigin='center'},
  del(id=this.sel){this.face.parts=this.face.parts.filter(p=>p.id!==id);this.sel=null;tidy(this.face);NATIVE.tick('pop');this.live.dirty=true;this.live.stop();this.over();this.commit();this.pane()},
  pick(id){if(this.sel===id)return;this.sel=id;NATIVE.tick();this.over();this.pane()},
@@ -39,6 +39,8 @@ const SKINFOR={papercut:'bloom',balloon:'bloom',chrome:'velocity',echo:'bloom',h
 /* ---------- pictures inside the tiles ---------- */
 const partPic=(f,p,C)=>{const a=BY[f.d],q={...p,x:0,y:0,s:1};let vb;if(p.f==='arc'){q.x=371;q.y=79;vb='215 -8 240 192'}else if(RIM(p.f))vb='-15 -15 480 480';else{const [w,h]=partBox(q),W=Math.max(w+8,h*1.3,54),H=Math.max(W/1.25,h+6);vb=`${-W} ${-H} ${2*W} ${2*H}`}setCanvas(WATCH);return `<svg viewBox="${vb}" direction="ltr" aria-hidden="true"><defs>${SOFT}</defs>${partSVG(f,q,C)}</svg>`};
 const underOf=(f,C)=>{const a=BY[f.d],c=a.id==='dunes'?C.bg:(UNDER[a.id]||(x=>x.ms?x.ms[2]:x.bg))(C);return isHex(c)?c:'#111113'};
+// A widget offers what the phone knows by itself.
+const partList=()=>APP.tab==='watch'?PARTS:PARTS.map(([n,l])=>[n,l.filter(k=>PHONE.includes(k))]).filter(x=>x[1].length);
 const PANES={
  color(f,a){const C=palOf(f),rot=a.id!=='chrome',cp=ED.cp;
   return `<div class="g4 ${ED.item.shape&&ED.item.shape!=='round'?'sq':''}">${a.p.map((q,i)=>`<button class="tile look" data-pal="${i}" ${press(f.pal===i&&!f.hue&&!Object.keys(f.cc).length)} style="padding:8px" aria-label="${q[0]}"><img src="${posterOf(a.id,i)}" alt=""></button>`).join('')}</div>
@@ -53,7 +55,7 @@ const PANES={
    <h2>צבע</h2><div class="sws"><button class="sw" data-col="auto" ${press(!p.col||p.col==='auto')} style="background:conic-gradient(${[C.a,C.b,C.ink,C.a].filter(isHex).join(',')})" aria-label="לפי השעון"></button>${[...new Set([C.a,C.b,C.c,C.ink].filter(isHex).concat(CURATED))].slice(0,14).map(c=>`<button class="sw" data-col="${c}" ${press(p.col===c)} style="background:${c}" aria-label="צבע ${c}"></button>`).join('')}</div>
    ${RIM(p.f)?'':`<h2>גודל</h2>${slider('size',['גודל',.6,1.4,.02,v=>Math.round(v*100)+'%'],p.s)}`}`}
   const sk=f.parts.find(q=>q.skin)?.skin||a.sk||SKINFOR[a.id]||'meridian';
-  return (f.parts.length?`<p class="hint">לחיצה על חלק בשעון פותחת את העיצוב שלו. גרירה מזיזה, והוא נצמד למקום. גרירה החוצה מסירה.</p>`:'')+PARTS.map(([n,l],i)=>`<h2${i||f.parts.length?'':' style="margin-top:0"'}>${n}</h2><div class="g3">${l.map(k=>tile({k,f:FORMS[k][0]==='date0'?'date1':FORMS[k][0],skin:sk,col:'auto',s:1},`data-add="${k}"`,false,DATA[k].he)).join('')}</div>`).join('')},
+  return (f.parts.length?`<p class="hint">לחיצה על חלק בשעון פותחת את העיצוב שלו. גרירה מזיזה, והוא נצמד למקום. גרירה החוצה מסירה.</p>`:'')+partList().map(([n,l],i)=>`<h2${i||f.parts.length?'':' style="margin-top:0"'}>${n}</h2><div class="g3">${l.map(k=>tile({k,f:FORMS[k][0]==='date0'?'date1':FORMS[k][0],skin:sk,col:'auto',s:1},`data-add="${k}"`,false,DATA[k].he)).join('')}</div>`).join('')},
  motion(f,a){const m=ED.mo,seg=`<div class="seg">${[['wake','התעוררות'],['tap','נגיעה'],['tilt','הטיה']].map(([k,n])=>`<button data-mo="${k}" ${press(m===k)}>${n}</button>`).join('')}</div>`;
   if(m==='tilt')return seg+`${slider('tilt',['עומק בהטיית היד',0,1,.05,v=>Math.round(v*100)+'%'],f.tilt)}<p class="hint">הספרות זזות מעט עם תנועת היד, וכל שכבה בעומק אחר.</p>`;
   const M=f[m],L=MOTION.list(m==='wake'?MOTION.WAKE:MOTION.TAP,a),e=L.find(x=>x.id===M.id)||L[0];

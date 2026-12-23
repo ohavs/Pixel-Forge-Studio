@@ -3,7 +3,6 @@ import java.util.Properties
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
-    id("org.jetbrains.kotlin.plugin.compose")
 }
 
 // Signing: CI passes env vars; local builds read keystore.properties (gitignored).
@@ -60,10 +59,8 @@ android {
         }
     }
 
-    testOptions.unitTests.all {
-        it.systemProperty("robolectric.graphicsMode", "NATIVE")
-        it.systemProperty("artOut", layout.buildDirectory.dir("art").get().asFile.path)
-    }
+    // Pages and fonts of the studio are read straight from the package; dev pages stay out of it.
+    androidResources { noCompress += listOf("ttf", "woff2"); ignoreAssetsPatterns += listOf("dev.html") }
 
     lint {
         checkReleaseBuilds = false
@@ -71,7 +68,6 @@ android {
     }
 
     buildFeatures {
-        compose = true
         buildConfig = true
     }
     compileOptions {
@@ -81,30 +77,17 @@ android {
 }
 
 kotlin {
-    jvmToolchain(17)
+    compilerOptions { jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17 }
 }
 
 tasks.named("preBuild") { dependsOn(prepareTemplate) }
 
 dependencies {
-    val composeBom = platform("androidx.compose:compose-bom:2025.12.01")
-    implementation(composeBom)
-    testImplementation("junit:junit:4.13.2")
-    testImplementation("org.robolectric:robolectric:4.14.1")
-    implementation("androidx.compose.foundation:foundation")
-    implementation("androidx.compose.ui:ui")
-    implementation("androidx.compose.ui:ui-graphics")
-    implementation("androidx.compose.animation:animation")
-    implementation("androidx.compose.material3:material3")
-    implementation("androidx.compose.material:material-icons-core")
-    implementation("androidx.compose.material:material-icons-extended:1.7.8")
-    implementation("androidx.activity:activity-compose:1.11.0")
+    implementation("androidx.activity:activity-ktx:1.11.0")
     implementation("androidx.core:core-ktx:1.17.0")
-    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.4")
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.9.4")
+    implementation("androidx.webkit:webkit:1.14.0")
     implementation("com.google.android.gms:play-services-wearable:19.0.0")
-    // Phone widgets (Widget Studio) and Iconify SVG rendering.
-    implementation("androidx.glance:glance-appwidget:1.2.0")
-    implementation("com.caverock:androidsvg-aar:1.4")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2")
     implementation("com.android.tools.build:apksig:8.13.2")
     implementation("com.google.android.wearable.watchface.validator:validator-push-android:1.0.0-alpha09")

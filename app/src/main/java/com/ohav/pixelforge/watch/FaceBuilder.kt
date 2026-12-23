@@ -33,12 +33,12 @@ object FaceBuilder {
         return BuiltFace(apk, context.assets.open("${TEMPLATE}_token.txt").bufferedReader().readText().trim())
     }
 
-    /** [images] fill the template's image slots in order (slot_0, slot_1, …). */
-    fun build(context: Context, faceXml: String, images: List<ByteArray> = emptyList()): BuiltFace {
+    /** [files]: folder with the face's pictures by slot name (s000, s001, …) and "preview". */
+    fun build(context: Context, faceXml: String, files: File): BuiltFace {
         val template = template(context).apk
         val unsigned = File(context.cacheDir, "face-unsigned.apk")
         val signed = File(context.cacheDir, "face.apk")
-        replaceFaceXml(template, unsigned, faceXml.toByteArray(), images)
+        fill(template, unsigned, faceXml.toByteArray(), files)
         sign(unsigned, signed)
         val result = DwfValidatorFactory.create().validate(signed, context.packageName)
         check(result.failures().isEmpty()) { result.failures().joinToString("\n") { it.failureMessage() } }
@@ -46,20 +46,20 @@ object FaceBuilder {
     }
 
     /**
-     * Copies the template, dropping old signatures and replacing the raw resource that holds the
-     * face XML and the slot PNGs (found by content: AGP shortens resource paths).
+     * Copies the template, dropping old signatures and replacing the raw resource that holds the face XML
+     * and the picture slots. Both are found by content, because the build shortens resource paths.
      */
-    private fun replaceFaceXml(template: File, out: File, xml: ByteArray, images: List<ByteArray>) {
+    private fun fill(template: File, out: File, xml: ByteArray, files: File) {
         ZipFile(template).use { zip ->
-            ZipOutputStream(out.outputStream()).use { zos ->
+            ZipOutputStream(out.outputStream().buffered(1 shl 16)).use { zos ->
                 var replaced = false
                 for (entry in zip.entries()) {
                     if (entry.name.startsWith("META-INF/")) continue
                     var bytes = zip.getInputStream(entry).use { it.readBytes() }
-                    if (entry.name.startsWith("res/") && String(bytes.copyOf(minOf(bytes.size, 300))).contains("<WatchFace")) {
-                        bytes = xml; replaced = true
-                    } else if (entry.name.startsWith("res/")) {
-                        slotOf(bytes)?.let { images.getOrNull(it) }?.let { bytes = it }
+                    if (entry.name.startsWith("res/")) {
+                        if (String(bytes, 0, minOf(bytes.size, 300)).contains("<WatchFace ")) {
+                            bytes = xml; replaced = true
+                        } else slotOf(bytes)?.let { File(files, it) }?.takeIf { it.exists() }?.let { bytes = it.readBytes() }
                     }
                     val e = ZipEntry(entry.name).apply { method = entry.method }
                     if (entry.method == ZipEntry.STORED) {
@@ -73,12 +73,12 @@ object FaceBuilder {
         }
     }
 
-    /** Slot number from the template PNG's "pfslot" tEXt chunk, or null for any other file. */
-    private fun slotOf(bytes: ByteArray): Int? {
+    /** Name of the slot an empty template picture stands for: it is written after its "pfsl" mark. */
+    private fun slotOf(bytes: ByteArray): String? {
         if (bytes.size > 400) return null
         val s = String(bytes, Charsets.ISO_8859_1)
-        val i = s.indexOf("pfslot\u0000").takeIf { it >= 0 } ?: return null
-        return s.substring(i + 7, i + 9).toIntOrNull()
+        val i = s.indexOf("pfsl:").takeIf { it >= 0 } ?: return null
+        return s.substring(i + 5).takeWhile { it.isLetterOrDigit() }
     }
 
     /** Signs (v2) with a stable per-device key, so later builds can update the same slot. */

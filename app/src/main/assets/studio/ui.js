@@ -11,12 +11,12 @@ const press=on=>`aria-pressed="${!!on}"`;
 
 /* ---------- phone bridge ---------- */
 const NATIVE=(()=>{const w=new Map();let n=0;const on={};window.__native=(id,o)=>{if(typeof id==='string'){on[id]&&on[id](o);return}const f=w.get(id);if(f){w.delete(id);o&&o.error?f[1](new Error(o.error)):f[0](o)}};
- const real=()=>window.Phone,mock={init:()=>({version:'1.0.0',h24:true}),watch:()=>({state:'ok',name:'Galaxy Watch Ultra'}),update:()=>({latest:false}),push:()=>({ok:true}),file:()=>({}),widget:()=>({ok:true}),pin:()=>({ok:true}),widgets:()=>({list:[]}),prefs:()=>({})};
+ const real=()=>window.Phone,mock={init:()=>({version:'1.0.0',h24:true}),watch:()=>({state:'ok',name:'Galaxy Watch Ultra'}),update:()=>({latest:false}),push:()=>({ok:true}),file:()=>({}),widget:()=>({ok:true}),pin:()=>({ok:true}),widgets:()=>({list:[]}),weather:()=>({ok:true}),begin:()=>({}),files:()=>({}),ready:()=>({})};
  return {on,real:()=>!!real(),call(op,a={}){if(!real())return new Promise(r=>setTimeout(()=>r((mock[op]||(()=>({})))(a)),op==='push'?1200:60));const id=++n;return new Promise((a1,b)=>{w.set(id,[a1,b]);real().post(id,op,JSON.stringify(a))})},
  tick(k='tick'){try{real()?real().haptic(k):navigator.vibrate&&navigator.userActivation?.hasBeenActive&&navigator.vibrate(k==='tick'?6:14)}catch(e){}}}})();
 
 /* ---------- storage ---------- */
-const S=(()=>{let s={pal:{},mine:[],wid:[],h24:true,at:{}};try{s={...s,...JSON.parse(localStorage.getItem('studio')||'{}')}}catch(e){}return s})();
+const S=(()=>{let s={pal:{},mine:[],wid:[],h24:null,at:{}};try{s={...s,...JSON.parse(localStorage.getItem('studio')||'{}')}}catch(e){}return s})();
 let saveT=0;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem('studio',JSON.stringify(S))}catch(e){toast('אין מקום לשמור עוד עיצובים. כדאי למחוק כמה ישנים.')}},150)};
 const clone=o=>structuredClone(o);
 

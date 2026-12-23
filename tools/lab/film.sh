@@ -13,7 +13,7 @@ adb shell settings put secure doze_always_on 1; adb shell settings put global am
 sleep 25; adb shell input keyevent KEYCODE_WAKEUP; adb exec-out screencap -p > shots/boot.png; ffmpeg -loglevel error -y -i shots/boot.png -vf scale=300:-1 shots/boot.webp; emit shots/boot.webp boot.webp
 film(){ n=$1; pkg=$2
  for i in 1 2 3 4 5; do R=$(adb shell am broadcast -a com.google.android.wearable.app.DEBUG_SURFACE --es operation set-watchface --es watchFaceId $pkg | tail -1); echo "$R"; [[ "$R" == *result=1* ]] && break; sleep 4; done; sleep 7
- adb shell input keyevent KEYCODE_HOME; sleep 2; adb exec-out screencap -p > shots/a.png
+ [ -z "$HOMED" ] && adb shell input keyevent KEYCODE_HOME; HOMED=1; sleep 2; adb exec-out screencap -p > shots/a.png
  adb shell input keyevent KEYCODE_SLEEP; sleep 6; adb exec-out screencap -p > shots/b.png; adb shell dumpsys power | grep -m1 mWakefulness=
  adb shell screenrecord --time-limit 5 /sdcard/w.mp4 & sleep 1.2; adb shell input keyevent KEYCODE_WAKEUP; wait $!; adb pull -q /sdcard/w.mp4 shots/w.mp4 >/dev/null
  T=(${3//;/ }); N=${#T[@]}; adb shell screenrecord --time-limit $((N*3+2)) /sdcard/t.mp4 & sleep 1.2; for p in "${T[@]}"; do adb shell input tap ${p/,/ }; sleep 2.7; done; wait $!; adb pull -q /sdcard/t.mp4 shots/t.mp4 >/dev/null

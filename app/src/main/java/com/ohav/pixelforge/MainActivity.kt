@@ -1,41 +1,83 @@
 package com.ohav.pixelforge
 
+import android.annotation.SuppressLint
+import android.graphics.Color
 import android.os.Bundle
+import android.view.ViewTreeObserver
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.BackHandler
-import androidx.activity.compose.setContent
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.animation.*
-import androidx.compose.animation.core.tween
-import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
-import com.ohav.pixelforge.ui.HomeScreen
-import com.ohav.pixelforge.ui.SettingsScreen
-import com.ohav.pixelforge.ui.StudioTheme
-import com.ohav.pixelforge.ui.EditorScreen
-import com.ohav.pixelforge.editor.Studio
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.webkit.WebViewAssetLoader
+import kotlinx.coroutines.CompletableDeferred
 
+/** One full-screen page: the studio in assets/studio. Everything the page cannot do itself goes through [Bridge]. */
 class MainActivity : ComponentActivity() {
+    lateinit var web: WebView
+        private set
+    val insets = CompletableDeferred<Insets>()
+    private var ready = false
+    private var permission: CompletableDeferred<Boolean>? = null
+    private val askPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { permission?.complete(it) }
+
+    suspend fun request(name: String): Boolean = CompletableDeferred<Boolean>().also { permission = it; askPermission.launch(name) }.await()
+
+    /** The page has drawn its first watch: let the splash screen go. */
+    fun pageReady() = runOnUiThread { ready = true; web.invalidate() }
+
+    @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
-        setContent {
-            StudioTheme {
-                var screen by rememberSaveable { mutableStateOf("home") }
-                BackHandler(screen != "home") { screen = "home" }
-                AnimatedContent(screen, transitionSpec = {
-                    val dir = if (targetState == "home") -1 else 1
-                    (slideInHorizontally(tween(380)) { -dir * it / 4 } + fadeIn(tween(300))) togetherWith
-                        (slideOutHorizontally(tween(380)) { dir * it / 4 } + fadeOut(tween(200)))
-                }, label = "screen") { s ->
-                    when (s) {
-                        "settings" -> SettingsScreen(onBack = { screen = "home" })
-                        "watch" -> EditorScreen(Studio.FACE, onBack = { screen = "home" })
-                        "widgets" -> EditorScreen(Studio.WIDGET, onBack = { screen = "home" })
-                        else -> HomeScreen(onSettings = { screen = "settings" }, onWatchFaces = { screen = "watch" }, onWidgets = { screen = "widgets" })
-                    }
-                }
+        enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
+        WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
+        val files = WebViewAssetLoader.Builder().addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this)).build()
+        web = WebView(this).apply {
+            setBackgroundColor(Color.BLACK)
+            isVerticalScrollBarEnabled = false
+            overScrollMode = WebView.OVER_SCROLL_NEVER
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.textZoom = 100
+            settings.allowFileAccess = false
+            webViewClient = object : WebViewClient() {
+                override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
+                    files.shouldInterceptRequest(request.url)
+
+                // The page never leaves the app's own files.
+                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = true
             }
         }
+        web.addJavascriptInterface(Bridge(this), "Phone")
+        ViewCompat.setOnApplyWindowInsetsListener(web) { _, i ->
+            insets.complete(i.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()))
+            i
+        }
+        setContentView(web)
+        web.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
+            val start = System.currentTimeMillis()
+            override fun onPreDraw(): Boolean {
+                if (!ready && System.currentTimeMillis() - start < 2500) { web.postInvalidateDelayed(32); return false }
+                web.viewTreeObserver.removeOnPreDrawListener(this)
+                return true
+            }
+        })
+        web.loadUrl("https://${WebViewAssetLoader.DEFAULT_DOMAIN}/assets/studio/index.html" + (intent.getStringExtra("open")?.let { "#$it" } ?: ""))
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                web.evaluateJavascript("window.goBack?goBack():false") { if (it != "true") moveTaskToBack(true) }
+            }
+        })
     }
+
+    override fun onResume() { super.onResume(); web.onResume() }
+    override fun onPause() { web.onPause(); super.onPause() }
+    override fun onDestroy() { web.destroy(); super.onDestroy() }
 }

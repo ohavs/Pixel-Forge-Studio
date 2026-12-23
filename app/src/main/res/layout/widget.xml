@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@android:id/background" android:layout_width="match_parent" android:layout_height="match_parent" android:layoutDirection="ltr">
+    <ImageView android:id="@+id/face" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/ic_fg" android:contentDescription="@string/app_name" />
+    <ImageView android:id="@+id/tap1" style="@style/WidgetArea" />
+    <ImageView android:id="@+id/tap2" style="@style/WidgetArea" />
+    <ImageView android:id="@+id/tap3" style="@style/WidgetArea" />
+    <ImageView android:id="@+id/tap4" style="@style/WidgetArea" />
+    <ImageView android:id="@+id/tap5" style="@style/WidgetArea" />
+    <ImageView android:id="@+id/tap6" style="@style/WidgetArea" />
+</FrameLayout>
