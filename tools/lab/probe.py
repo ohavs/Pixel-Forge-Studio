@@ -21,19 +21,29 @@ still = '<PartImage x="0" y="0" width="90" height="90"><Image resource="still"/>
 seq = '<SequenceImages frameRate="10" loopCount="1">' + ''.join(f'<Image resource="s{i}"/>' for i in range(20)) + '</SequenceImages>'
 grp = lambda n, x, y, s: f'<Group name="{n}" x="{x}" y="{y}" width="90" height="90">{s}</Group>'
 lab = lambda x, y, t: f'<PartText x="{x}" y="{y}" width="110" height="20"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="14" color="#FFFFFFFF">{t}</Font></Text></PartText>'
+K = Image.new('RGBA', (4, 4), (255, 255, 255, 255)); K2 = K.copy(); K2.putpixel((0, 0), (255, 255, 255, 254)); K.save(f'{out}/drawable/mask.webp', save_all=True, append_images=[K2], duration=[1000, 1000], loop=1, lossless=True)
+def pa(x, y, w, h, play, img, at='', b='FIRST_FRAME', a='FIRST_FRAME'):
+    return f'<PartAnimatedImage x="{x}" y="{y}" width="{w}" height="{h}" {at}><AnimationController play="{play}" beforePlaying="{b}" afterPlaying="{a}"/>{img}</PartAnimatedImage>'
+rest = lambda: pa(0, 0, 90, 90, 'ON_VISIBLE', W('wake'))
+swap = lambda: rest() + pa(0, 0, 90, 90, 'TAP', W('mask'), 'blendMode="DST_OUT"', 'HIDE', 'HIDE') + pa(0, 0, 90, 90, 'TAP', W('tap'), '', 'HIDE', 'HIDE')
 s = ''
-# row 1: wake by webp / wake by sequence / tap on its own area
-s += pai(70, 60, 'ON_VISIBLE', W('wake'), b='HIDE', a='THUMBNAIL', thumb='<Thumbnail resource="still"/>') + lab(60, 150, 'A wake webp')
-s += pai(180, 60, 'ON_VISIBLE', seq, b='FIRST_FRAME', a='DO_NOTHING') + lab(170, 150, 'B wake seq')
-s += pai(290, 60, 'TAP', W('tap'), b='FIRST_FRAME', a='FIRST_FRAME') + lab(280, 150, 'C tap')
-# row 2: still digit replaced while an animation runs, using SRC and DST_OUT
-s += grp('d', 25, 175, still + pai(0, 0, 'ON_VISIBLE', W('wake'), at='blendMode="SRC"') + pai(0, 0, 'TAP', W('tap'), at='blendMode="SRC"')) + lab(15, 265, 'D SRC')
-s += grp('e', 130, 175, still + '<PartImage x="0" y="0" width="45" height="90" blendMode="DST_OUT"><Image resource="full"/></PartImage>') + lab(120, 265, 'E DST_OUT')
-s += grp('m', 235, 175, still + '<PartImage x="0" y="0" width="45" height="90" renderMode="MASK"><Image resource="full"/></PartImage>') + lab(225, 265, 'F MASK')
-s += grp('sw', 340, 175, f'{pai(0,0,"ON_VISIBLE TAP",W("wake"),b="FIRST_FRAME",a="FIRST_FRAME")}') + lab(330, 265, 'G both')
-# row 3: ambient moves
-s += '<Group name="h" x="70" y="295" width="90" height="90" pivotX="0.5" pivotY="0.5"><Variant mode="AMBIENT" target="angle" value="-180" duration="1.0" interpolation="OVERSHOOT"/>' + still + '</Group>' + lab(60, 385, 'H angle')
-s += '<Group name="i" x="180" y="295" width="90" height="90"><Variant mode="AMBIENT" target="alpha" value="60" duration="0.5" startOffset="0.5"/>' + still + '</Group>' + lab(170, 385, 'I alpha')
-cyc = f'<AnimatedImages change="TAP">{W("wake")}{W("tap")}</AnimatedImages>'
-s += pai(290, 295, 'ON_VISIBLE TAP', cyc, b='FIRST_FRAME', a='FIRST_FRAME') + lab(280, 385, 'J cycle')
+# A: rest picture knocked out by a small mask while the tap picture plays
+s += grp('a', 70, 60, swap()) + lab(60, 150, 'A swap')
+# B: two pictures side by side whose tap areas cover each other: do both play?
+s += grp('b1', 170, 60, pa(0, 0, 90, 90, 'TAP', W('tap'))) + grp('b2', 215, 60, pa(0, 0, 90, 90, 'TAP', W('wake'))) + lab(180, 150, 'B overlap')
+# C: a group with a launch-free transparent tap plate on top of a tap picture
+s += pa(320, 60, 90, 90, 'TAP', W('tap')) + '<PartImage x="320" y="60" width="90" height="90" alpha="1"><Image resource="full"/></PartImage>' + lab(310, 150, 'C covered')
+# D: cycle that goes wake, tap
+s += pa(25, 175, 90, 90, 'ON_VISIBLE TAP', f'<AnimatedImages change="TAP">{W("wake")}{W("tap")}</AnimatedImages>') + lab(15, 265, 'D cycle')
+# E: tap picture inside a condition on the hour digit, inside a rotated and scaled group
+s += '<Group name="e" x="130" y="175" width="90" height="90" pivotX="0.5" pivotY="0.5" angle="20" scaleX="0.8" scaleY="0.8"><Condition><Expressions><Expression name="z"><![CDATA[floor([MINUTE]/10) >= 0]]></Expression></Expressions><Compare expression="z">' + swap() + '</Compare></Condition></Group>' + lab(120, 265, 'E cond')
+# F: animated picture with multiply blending over the dial
+s += pa(235, 175, 90, 90, 'ON_VISIBLE TAP', W('wake'), 'blendMode="SCREEN"') + lab(225, 265, 'F screen')
+# G: tap areas much larger than the picture, through a big almost empty frame
+big = [Image.new('RGBA', (180, 180)) for _ in range(20)]
+for i, im in enumerate(big): im.paste(frame(i, (255, 120, 220, 255)), (90, 0))
+big[0].save(f'{out}/drawable/big.webp', save_all=True, append_images=big[1:], duration=100, loop=1, lossless=True)
+s += pa(250, 175, 180, 180, 'TAP', W('big')) + lab(330, 265, 'G big')
+s += '<Group name="h" x="70" y="295" width="90" height="90" pivotX="0.5" pivotY="0.5"><Variant mode="AMBIENT" target="angle" value="-360" duration="1.0" interpolation="OVERSHOOT"/>' + still + '</Group>' + lab(60, 385, 'H -360')
+s += '<Group name="i" x="180" y="295" width="90" height="90"><Variant mode="AMBIENT" target="x" value="180"/><Transform target="x" value="180 + 20 * sin([SECOND_MILLISECOND] * 6.28)"/>' + still + '</Group>' + lab(170, 385, 'I x expr')
 open(out + '/watchface.xml', 'w').write(f'<?xml version="1.0" encoding="utf-8"?>\n<WatchFace width="450" height="450" clipShape="CIRCLE"><Metadata key="CLOCK_TYPE" value="DIGITAL"/><Metadata key="PREVIEW_TIME" value="10:08:36"/><Scene backgroundColor="#FF000000"><PartImage x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="0"/><Image resource="bg"/></PartImage>{s}</Scene></WatchFace>')
