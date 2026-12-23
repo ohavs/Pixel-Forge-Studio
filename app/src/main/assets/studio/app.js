@@ -67,7 +67,7 @@ const LINK={at:{},on:false,busy:false,
  open(w){this.at={};this.on=true;this.busy=false;this.old=w.state==='old';
   SHEET.open(`<h1>${this.old?'עדכון Rega בשעון':'Rega בשעון'}</h1><p class="lead">התקנה אחת, בלי מחשב. אחריה כל עיצוב נשלח בלחיצה, ואפשר לכבות את מצב המפתחים.</p><div class="find" id="l-find"><svg viewBox="0 0 100 100" aria-hidden="true">${MARK.ticks(39,48,5)}</svg><div><b></b><small></small></div></div>`+
    this.step(1,'מצב מפתחים','בשעון: הגדרות, אודות השעון, פרטי תוכנה. לוחצים 5 פעמים על גרסת התוכנה',this.mini(['About watch','Software version','×5'],1))+
-   this.step(2,'חיבור אלחוטי','הגדרות, אפשרויות למפתחים. מפעילים Wireless debugging, כשהשעון והטלפון באותה רשת Wi-Fi',this.mini(['ADB debugging','Wireless debugging','On'],1))+
+   this.step(2,'חיבור אלחוטי','הגדרות, אפשרויות למפתחים. מפעילים Wireless debugging ומאשרים. השעון והטלפון באותה רשת Wi-Fi',this.mini(['ADB debugging','Wireless debugging','On'],1))+
    this.step(3,'קוד מהשעון','באותו מסך בוחרים Pair new device ומקלידים כאן את שש הספרות',this.mini(['Wireless debugging','Pair new device','123 456'],1),'')+
    `<div class="code" id="l-code"><input id="l-in" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="קוד הצימוד"><div>${'<span></span>'.repeat(6)}</div></div><p class="err" id="l-err" role="alert" hidden></p>
    <button class="cta" id="l-go" hidden>${this.old?'עדכון בשעון':'התקנה בשעון'}</button>
