@@ -6,6 +6,9 @@ SDK=${ANDROID_HOME:-/opt/android-sdk}; BT=$(ls -d $SDK/build-tools/* | sort -V |
 D=$1; W=$(mktemp -d); mkdir -p $W/res/raw $W/res/values
 cp $D/watchface.xml $W/res/raw/; for k in drawable font xml; do [ -d $D/$k ] && { mkdir -p $W/res/$k; cp $D/$k/* $W/res/$k/; }; done
 echo "<resources><string name=\"app_name\">${2##*.}</string></resources>" > $W/res/values/s.xml
+mkdir -p $W/res/xml $W/res/drawable
+[ -f $W/res/xml/watch_face_info.xml ] || echo '<WatchFaceInfo><Preview value="@drawable/lab_preview"/><Category value="CATEGORY_EMPTY"/><AvailableInRetail value="true"/><MultipleInstancesAllowed value="false"/><Editable value="true"/></WatchFaceInfo>' > $W/res/xml/watch_face_info.xml
+python3 -c "from PIL import Image;Image.new('RGB',(450,450)).save('$W/res/drawable/lab_preview.png')"
 cat > $W/AndroidManifest.xml <<M
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="$2" android:versionCode="1" android:versionName="1">
 <uses-sdk android:minSdkVersion="36" android:targetSdkVersion="36"/><uses-feature android:name="android.hardware.type.watch"/>
