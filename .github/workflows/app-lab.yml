@@ -27,6 +27,9 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - uses: gradle/actions/setup-gradle@v4
         with:
           cache-read-only: false
@@ -34,7 +37,7 @@ jobs:
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-          (sudo apt-get -qq install -y ffmpeg > /dev/null; mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i --silent playwright-core) &
+          (sudo apt-get -qq install -y ffmpeg > /dev/null) &
           mkdir -p $ANDROID_AVD_HOME
           IMG="system-images;android-35;google_apis;x86_64"; SM=$ANDROID_HOME/cmdline-tools/latest/bin
           yes | $SM/sdkmanager "emulator" "platform-tools" "$IMG" > /dev/null

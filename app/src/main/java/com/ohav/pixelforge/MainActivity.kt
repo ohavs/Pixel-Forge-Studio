@@ -64,7 +64,7 @@ class MainActivity : ComponentActivity() {
         web.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
             val start = System.currentTimeMillis()
             override fun onPreDraw(): Boolean {
-                if (!ready && System.currentTimeMillis() - start < 2500) { web.postInvalidateDelayed(32); return false }
+                if (!ready && System.currentTimeMillis() - start < 6000) { web.postInvalidateDelayed(32); return false }
                 web.viewTreeObserver.removeOnPreDrawListener(this)
                 return true
             }
