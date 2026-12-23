@@ -39,6 +39,8 @@ const SHEET={open(html,full){const c=$('sheetc');c.className=full?'full':'';c.in
  row(){const f=document.activeElement;return f&&f.matches('input,textarea')&&$('sheetc').contains(f)?f.closest('label,.code')||f:null},
  keyboard(h){if(h===this.kb)return;this.kb=h;this.flow(()=>{document.documentElement.style.setProperty('--kb',h+'px');$('sheetc').classList.toggle('typing',h>0);this.aim(this.row())})}};
 NATIVE.on.kb=h=>SHEET.keyboard(Math.round(h));
+// a tap that just misses the field leaves the keyboard where it is
+$('sheetc').addEventListener('mousedown',e=>{if(!e.target.closest('input,textarea,button,label'))e.preventDefault()});
 // A pull down anywhere on the sheet: the list first comes back to its top, then the sheet itself follows the finger, in one movement.
 (()=>{const s=$('sheet'),c=$('sheetc');let id=null,mode,x0,y0,sc,dy,H,hist,run=0;const mine=l=>[...l].find(t=>t.identifier===id);
  const place=t=>{const max=c.scrollHeight-c.clientHeight,over=t-max;c.scrollTop=Math.max(0,Math.min(max,t));dy=t<0?-t:over>0?-18*(1-Math.exp(-over/70)):0;s.style.transform=`translate3d(0,${dy.toFixed(1)}px,0)`;$('scrim').style.opacity=(1-Math.max(0,dy)/H).toFixed(3)};
