@@ -12,6 +12,11 @@ adb shell settings put global hide_error_dialogs 1; adb shell input keyevent KEY
 timeout 20 adb shell screenrecord --time-limit 7 /sdcard/open.mp4 & SR=$!; sleep 1; timeout 30 adb shell am start -W -n $P/.MainActivity | grep -E "Time|Status"; wait $SR
 adb pull -q /sdcard/open.mp4 shots/ > /dev/null; ffmpeg -loglevel error -y -i shots/open.mp4 -vf "fps=5,scale=180:-1,tile=10x3" -frames:v 1 -q:v 70 shots/open.webp && emit shots/open.webp open.webp
 timeout 560 node tools/lab/phone.cjs; R=$?; date
+if [ $R = 9 ]; then # the page did not answer at all: the system's view of it, and whether a second opening does the same
+  adb exec-out screencap -p > shots/s-stuck.png; adb shell top -b -n1 -m 14 | cut -c1-150; adb root; sleep 3
+  for p in $(adb shell ps -A | grep -E "sandboxed_process|$P" | awk '{print $2}'); do echo "== $p $(adb shell cat /proc/$p/cmdline | tr '\0' ' ' | cut -c1-90)"; adb shell cat /proc/$p/oom_score_adj; timeout 20 adb shell debuggerd -b $p | grep -A14 -E "CrRendererMain|CrGpuMain|RenderThread|\"$P|name: .*pixelforge" | cut -c1-160 | head -70; done
+  adb shell am force-stop $P; sleep 2; adb shell am start -W -n $P/.MainActivity | grep Status; sleep 6; timeout 560 node tools/lab/phone.cjs; R=$?; echo "== second opening: $R"
+fi
 for f in shots/s-*.png; do n=$(basename $f .png); ffmpeg -loglevel error -y -i $f -vf scale=540:-1 -q:v 75 shots/$n.webp && emit shots/$n.webp $n.webp; done
 ls -la shots/face-*
 adb devices; free -m | head -2; tail -25 emu.log; sudo dmesg | tail -5; pgrep -a qemu | cut -c1-80; kill $LC

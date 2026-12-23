@@ -20,9 +20,13 @@ for n in re.findall(r'<node [^>]*>',open('ui.xml').read()):
         if 40<(b+d)//2<415: print((a+c)//2,(b+d)//2); break" "$1"; }
 # find a line on the screen (scrolling down for it) and press it
 press(){ for i in $(seq 1 ${2:-14}); do ui; P=$(spot "$1"); [ -n "$P" ] && { echo "press $1 at $P"; adb shell input tap $P; sleep 2.5; return 0; }; adb shell input swipe 227 330 227 170 350; sleep 1; done; echo "not found: $1"; texts; snap "lost-$(echo "$1" | tr -dc a-z)"; return 1; }
-adb shell input keyevent KEYCODE_WAKEUP; adb shell settings put system screen_off_timeout 600000; adb shell settings put global development_settings_enabled 1
-adb shell cmd wifi status | head -5
-adb shell am start -W -a android.settings.APPLICATION_DEVELOPMENT_SETTINGS | grep -E "Status|Activity|Error"; sleep 3; ui; texts; snap dev
+top(){ adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity|ResumedActivity" | tr -d '\r'; }
+# the watch keeps coming back to its face for a while after booting: open the page until it stays
+open(){ for i in 1 2 3 4 5 6 7 8; do adb shell input keyevent KEYCODE_WAKEUP; adb shell am start -W "$@" | grep -E "Error|Activity:"; sleep 3; T=$(top); echo "   top: $T"; [[ "$T" == *settings* ]] && { sleep 2; [[ "$(top)" == *settings* ]] && return 0; }; done; return 1; }
+adb shell settings put system screen_off_timeout 1800000; adb shell svc power stayon true; adb shell settings put global development_settings_enabled 1; adb shell settings put global ambient_enabled 0
+adb shell svc wifi enable; adb shell cmd wifi connect-network AndroidWifi open; sleep 6; adb shell cmd wifi status | grep -iE "is enabled|connected" | cut -c1-200; adb shell ip -4 addr show | grep inet
+echo "== pages of the settings"; adb shell dumpsys package com.google.android.apps.wearable.settings | grep -oiE "com\.[a-z.]*settings/[A-Za-z0-9_.]*(debug|adb|develop)[A-Za-z0-9_.]*|android\.settings\.[A-Z_]*(DEBUG|ADB|DEVEL)[A-Z_]*" | sort -u | head -30
+open -a android.settings.APPLICATION_DEVELOPMENT_SETTINGS; ui; texts; snap dev
 press '^wireless debugging|^debug over wi' 25; ui; texts; snap wireless
 grep -qi 'pair new\|pair device' ui.xml || { press '^wireless debugging|^debug over wi|^use wireless|^off$' 3; ui; texts; snap wireless-on; }
 press '^(always allow|allow|ok)' 2 && { ui; texts; snap allowed; }

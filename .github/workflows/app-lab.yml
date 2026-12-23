@@ -104,6 +104,10 @@ jobs:
         with:
           path: pair
           merge-multiple: true
+      - uses: actions/cache@v4 # the download takes anything between one minute and twenty
+        with:
+          path: /usr/local/lib/android/sdk/system-images/android-36.1
+          key: wear-36.1-signed
       - name: Boot
         run: |
           ls -la pair; ls pair/face-*.apk > /dev/null || { echo "the phone made no faces"; exit 1; }
