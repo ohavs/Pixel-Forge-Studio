@@ -9,6 +9,7 @@ class Live{
  paint(q,k=1){const f=this.f,a=BY[f.d],P=this.pal(k),rest=!q,tl=this.tl;if(this.cv!==CANVAS)setCanvas(this.cv);
   Q=q||{};Q.m=Q.m||(()=>null);if(tl.x||tl.y){Q.tx=tl.x*f.tilt*20;Q.ty=tl.y*f.tilt*20;Q.v={...Q.v,tl:tl.x*f.tilt*80}}
   if(rest){this.CE={};Q.at=(i,x,y,h)=>{if(i<4&&!this.CE[i])this.CE[i]={x,y,h}}}
+  if(rest&&k<1){const E=MOTION.get(MOTION.WAKE,a,f.wake.id);if(E&&E.pose)Q.vp=x=>E.pose(f.wake.P,x)}
   AS=216+(performance.now()-this.t0)*.006;if(k<.5)this.el.classList.add('aod');else this.el.classList.remove('aod');
   const ring=q&&q.over?`<g transform="translate(${this.cv.w/2} ${this.cv.h/2})">${MOTION.overlay(q.over,P,f.tap.P.st)}</g>`:'';
   this.fg.innerHTML=bodySVG(f,P)+ring;Q=null;

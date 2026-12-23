@@ -18,14 +18,18 @@ const leap=(t,H,P,s=1)=>{const a=.13,c=.075;if(t<=0)return {};if(t<a){const q=Ma
  for(;n<4;n++){if(t<T){const u=t/T,v=Math.abs(1-2*u),e=.13*v*(h/H)*s*(1-Math.min(1,Math.min(u,1-u)/.12)*0);return {p:.5,y:-h*4*u*(1-u),sy:1+e,sx:1-e*.6}}t-=T;const amp=.22*s*Math.sqrt(h/H);if(t<c){const q=Math.sin(Math.PI*t/c);return {p:.5,sy:lerp(1+.13*(h/H)*s,1-amp,q),sx:lerp(1-.08*(h/H)*s,1+amp*.75,q)}}t-=c;h*=k;T*=Math.sqrt(k);if(h<3)break}
  const j=imp(t,3.4,.32)*.07*s;return {p:.5,sy:1+j,sx:1-j}};
 const leapDur=P=>.13+.5+.42*(Math.sqrt(P.bo*.62+.04)*2.2)+.5;
+// Moves the watch plays by itself while it leaves always-on: from a resting pose to the place, on one springy curve.
+const TW=.55,curve=P=>[.24,1+1.5*P.bo,.36,1],bez=([a,b,c,d])=>x=>{if(x<=0)return 0;if(x>=1)return 1;let lo=0,hi=1,t=x;for(let i=0;i<22;i++){t=(lo+hi)/2;const X=3*(1-t)*(1-t)*t*a+3*(1-t)*t*t*c+t*t*t;X<x?lo=t:hi=t}return 3*(1-t)*(1-t)*t*b+3*(1-t)*t*t*d+t*t*t};
+const vw=(n,u,pose,o={})=>({n,u,v:1,g:o.g,pose,off:o.off||(()=>0),span:o.span||(()=>1),d:()=>TW+.05,b(t,P){const c=bez(curve(P)),w=this.span(P);const x=o.b?o.b(t,P):{};return {...x,vp:k=>{const p=pose(P,k);if(!p)return null;const e=1-c((t/TW-this.off(P,k))/w);return {x:(p.x||0)*e,y:(p.y||0)*e,r:(p.r||0)*e,s:1+((p.s??1)-1)*e}}}}});
+const laps=q=>(P,k)=>q[k]?{r:q[k]}:null,num=(k,c)=>k[0]===c?+k.slice(1):-1;
 const base={sp:1,st:1,bo:.55,sg:.07,or:'seq',lg:.04};
 
 /* ---------- reactions that belong to one design ---------- */
 const SIG={
-papercut:{n:'השכבות נסגרות ונפתחות',d:P=>rDur(P)+.3,b:(t,P)=>({v:{open:n=>reb(t-(n-1)*(.05+P.sg*.5),1-.9*P.st,P)},m:i=>{const q=imp(t-.1,2.4,Z(P))*.05*P.st;return {sx:1+q,sy:1+q}}})},
+papercut:vw('השכבות נפתחות זו אחרי זו','st bo sg',(P,k)=>{const n=num(k,'c');return n<0?null:{s:1-.016*P.st*(4-n)}},{off:(P,k)=>(3-num(k,'c'))*P.sg,span:P=>1-3*P.sg}),
 balloon:{n:'מתרוקן ומתנפח',d:P=>rDur(P,{a:.24,f:1.7})+P.sg*3,b:(t,P)=>({v:{air:reb(t,1-.95*Math.min(1,P.st),P,{a:.24,f:1.7})},m:i=>{const q=reb(t-dl(P,i),0,P,{a:.24,f:1.7})-1;return {sx:1+q*.07*P.st,sy:1+q*.17*P.st,r:q*(i%2?5:-5)*P.st,p:.3}}})},
 chrome:{n:'אור מקיף את המתכת',d:()=>1.75,b:(t,P)=>({v:{sun:360*io(t/1.7)},m:i=>{const q=bell((t-dl(P,i))/1.1)*.045*P.st;return {sx:1+q,sy:1+q}}})},
-echo:{n:'אדווה יוצאת מהספרות',d:P=>1.1+settle(1.5,.3),b:(t,P)=>({v:{ring:i=>i?34*P.st*imp(t-i*(.035+P.lg*.6),1.5,lerp(.6,.2,P.bo)):0},m:(i,L)=>{if(L)return null;const q=imp(t,2.2,Z(P))*.12*P.st;return {sx:1+q,sy:1+q}}})},
+echo:vw('אדווה יוצאת מהספרות','st bo sg',(P,k)=>{const n=num(k,'e');return n<0?null:{s:1-.014*P.st*n}},{off:(P,k)=>(num(k,'e')-1)*P.sg*.35,span:P=>1-2.8*P.sg}),
 overprint:{n:'שתי הדיות מחליקות זו מעל זו',d:P=>rDur(P,{a:.26,f:1.5}),b:(t,P)=>({m:i=>{const q=1-reb(t,0,P,{a:.26,f:1.5});return {x:(i<2?-1:1)*92*q*P.st,y:(i<2?-1:1)*16*q*P.st}}})},
 halftone:{n:'גל עובר ברשת הנקודות',d:()=>1.5,b:(t,P)=>({v:{dot:y=>{const f=290-560*t,g1=Math.exp(-(((y-f)/52)**2)),g2=Math.exp(-(((y-f-105)/60)**2));return Math.max(.03,1-.95*Math.min(1,P.st)*g1+.45*P.st*g2)}}})},
 sunset:{n:'תריס נסגר ונפתח',d:P=>rDur(P)+26*.03,b:(t,P)=>({v:{blind:i=>reb(t-i*(.008+P.sg*.25),1-P.st,P,{f:1.9})}})},
@@ -36,7 +40,7 @@ horizon:{n:'קו המים מתנדנד',d:()=>2.6,b:(t,P)=>{const k=Math.exp(-1.
 dunes:{n:'השמש זורחת מחדש',d:()=>2.1,b:(t,P)=>({v:{sun:t<.4?1-io(t/.4):io((t-.4)/1.5),wind:1.5*P.st*bell(t/2.1)*Math.sin(t*2)},m:i=>({y:-8*P.st*bell((t-.5-dl(P,i))/.9)})})},
 orb:{n:'האור מקיף את הכדור',d:()=>1.9,b:(t,P)=>({v:{lamp:360*io(t/1.85)},m:i=>{const q=bell((t-dl(P,i))/1.3)*.05*P.st;return {sx:1+q,sy:1+q}}})},
 needle:{n:'המגדלים נמתחים',d:P=>rDur(P)+P.sg*3,b:(t,P)=>({m:i=>{const q=reb(t-dl(P,i),1-.72*Math.min(1.25,P.st),P);return {sy:q,sx:1+(1-q)*.14}}})},
-hairline:{n:'הנקודה משלימה הקפה',d:()=>1.75,b:(t,P)=>({v:{lap:360*io(t/1.7)},m:(i,L,x)=>({x:Math.sign(x||1)*20*P.st*bell((t-.1-dl(P,i)*.5)/1.3)})})},
+hairline:{n:'הנקודה משלימה הקפה',d:()=>1.5,b:(t,P)=>({...vw('','',laps({S:-360})).b(t,P),m:(i,L,x)=>({x:Math.sign(x||1)*20*P.st*bell((t-.1-dl(P,i)*.5)/1.3)})}),pose:laps({S:-360}),mix:1,off:()=>0,span:()=>1},
 deco:{n:'הפאנלים מסתובבים',d:P=>1.1+P.sg*3,b:(t,P)=>({m:i=>{const q=io((t-dl(P,i))/1);return {sx:Math.max(.02,Math.abs(Math.cos(q*Math.PI))),o:.45+.55*Math.abs(Math.cos(q*Math.PI))}}})},
 crop:{n:'העיגול מתגלגל החוצה וחוזר',d:P=>rDur(P,{a:.34,h:.04,f:1.4}),b:(t,P)=>{const q=1-reb(t,0,P,{a:.34,h:.04,f:1.4});return {v:{bx:170*q*P.st},m:i=>i<2?{x:-46*q*P.st}:null}}},
 reverse:{n:'השורות מתחלפות בגובה',d:P=>settle(1.35,Z(P))+.1,b:(t,P)=>{const q=.42*P.st*imp(t,1.35,Z(P));return {m:i=>i<2?{sy:1+q,p:-.5}:{sy:1-q,p:.5}}}},
@@ -46,52 +50,57 @@ wide:{n:'הספרות עולות מהקו',d:P=>rDur(P,{a:.26,h:.05,f:1.5}),b:(t
 fold:{n:'הסרט מתקפל ונפרש',d:P=>rDur(P,{a:.22,h:.03,f:1.8})+P.sg*3,b:(t,P)=>({m:i=>{const q=reb(t-dl(P,i),1-Math.min(1,P.st),{...P,bo:P.bo*.7},{a:.22,h:.03,f:1.8});return {sy:Math.max(.02,q),k:(1-q)*(i%2?-34:34)*P.st,p:i<2?-.5:.5}}})},
 bits:{n:'הפיקסלים רצים לפני הצבע',d:P=>1+P.sg*3,b:(t,P)=>({m:(i,L)=>({y:-34*P.st*bell((t-dl(P,i)-L*(.03+P.lg*2))/.62)})})},
 neon:{n:'הצינור מהבהב ונדלק',d:P=>1.05+P.sg*3,b:(t,P)=>{const F=[[0,1],[.05,.04],[.24,.04],[.26,.95],[.31,.1],[.4,.08],[.42,.7],[.48,.55],[.5,.12],[.58,.12],[.6,1],[.68,.72],[.78,1],[9,1]],fl=x=>{if(x<=0)return 1;let i=1;while(F[i][0]<x)i++;const [a,A]=F[i-1],[b,B]=F[i];return lerp(1,lerp(A,B,(x-a)/(b-a)),Math.min(1,P.st))};let s=0;for(let i=0;i<4;i++)s+=fl(t-dl(P,i)*1.6)/4;return {v:{tube:1,glow:s},m:i=>Q.off?null:{o:fl(t-dl(P,i)*1.6)}}}},
-words:{n:'השורות מחליקות זו מול זו',d:P=>rDur(P,{a:.25,f:1.6})+P.sg*4,b:(t,P)=>({m:i=>{const q=1-reb(t-i*P.sg,0,P,{a:.25,f:1.6});return {x:(i%2?1:-1)*84*q*P.st}}})},
-wander:{n:'העיגול משלים הקפה',d:P=>settle(.85,ZR(P)),b:(t,P)=>({ang:{m:360*spr(t,.85,ZR(P))}})},
-satellite:{n:'הלוויינים מקיפים',d:P=>settle(.8,ZR(P)),b:(t,P)=>({ang:{h:-360*spr(t,.8,ZR(P)),m:360*spr(t,.95,ZR(P))}})},
-jump:{n:'טבעת הדקות מסתובבת',d:P=>rDur(P,{a:.4,f:1.2}),b:(t,P)=>({v:{jm:-13*P.st*(1-reb(t,0,P,{a:.4,f:1.2})),hr:26*P.st*imp(t,1.7,Z(P))}})},
-porcelain:{n:'המחוגים נפתחים',d:P=>settle(.8,ZR(P)),b:(t,P)=>({ang:{h:-360*spr(t,.8,ZR(P)),m:360*spr(t,.95,ZR(P))}})},
-sweep:{n:'המניפה נסגרת ונפתחת',d:P=>rDur(P,{a:.36,h:.04,f:1.4}),b:(t,P)=>({v:{fan:Math.max(.01,reb(t,1-Math.min(1,P.st),P,{a:.36,h:.04,f:1.4}))}})},
-thread:{n:'הקפה מלאה של כל המחוגים',d:P=>settle(.8,ZR(P)),b:(t,P)=>({ang:{h:360*spr(t,.7,ZR(P)),m:360*spr(t-.05,.85,ZR(P)),s:360*spr(t-.1,1,ZR(P))}})}
+words:vw('השורות מחליקות זו מול זו','st bo',(P,k)=>k==='h'?{x:-22*P.st}:k==='m'?{x:22*P.st}:null),
+wander:vw('העיגול משלים הקפה','bo',laps({M:-360})),
+satellite:vw('הלוויינים מקיפים','bo',laps({H:360,M:-360})),
+jump:vw('טבעת הדקות מסתובבת','bo',laps({R:360,M:-360})),
+porcelain:vw('המחוגים נפתחים','bo',laps({H:360,M:-360})),
+sweep:vw('המניפה נפרשת','st bo',(P,k)=>k==='fan'?{s:1-.14*P.st}:null),
+thread:vw('הקפה מלאה של כל המחוגים','bo',laps({H:-360,M:-360,S:-360})),
 };
 SIG.hebrew=SIG.hebserif=SIG.english=SIG.words;
-const SIGUSE={papercut:'st bo sg',balloon:'st bo sg or',chrome:'st',echo:'st bo lg',overprint:'st bo',halftone:'st',sunset:'st bo sg',tangram:'st bo sg or',slice:'st bo sg',stack3d:'st bo',horizon:'st',dunes:'st sg',orb:'st',needle:'st bo sg or',hairline:'st',deco:'sg or',crop:'st bo',reverse:'st bo',climate:'st bo',instrument:'st sg',wide:'st bo',fold:'st bo sg or',bits:'st sg or lg',neon:'st sg or',hebrew:'st bo sg',hebserif:'st bo sg',english:'st bo sg',wander:'bo',satellite:'bo',jump:'st bo',porcelain:'bo',sweep:'st bo',thread:'bo'};
-const LAYERED={papercut:1,echo:1,stack3d:1,bits:1};
+const SIGUSE={papercut:'st bo sg',balloon:'st bo sg or',chrome:'st',echo:'st bo sg',overprint:'st bo',halftone:'st',sunset:'st bo sg',tangram:'st bo sg or',slice:'st bo sg',stack3d:'st bo',horizon:'st',dunes:'st sg',orb:'st',needle:'st bo sg or',hairline:'st',deco:'sg or',crop:'st bo',reverse:'st bo',climate:'st bo',instrument:'st sg',wide:'st bo',fold:'st bo sg or',bits:'st sg or lg',neon:'st sg or',hebrew:'st bo',hebserif:'st bo',english:'st bo',wander:'bo',satellite:'bo',jump:'bo',porcelain:'bo',sweep:'st bo',thread:'bo'};
+const LAYERED={stack3d:1,bits:1};
 
 /* ---------- wake: works on any design ---------- */
 const lt=(t,P,L)=>t-(L||0)*P.lg;
 const WAKE={
-hop:{n:'קפיצה',g:'dw',u:'st bo sg or lg',d:P=>leapDur(P)+P.sg*4,b:(t,P)=>({m:(i,L,x,y,h)=>leap(lt(t,P,L)-dl(P,i),Math.min(62,h*.42)*P.st,P,P.st)})},
-jelly:{n:'ג׳לי',g:'dw',u:'st bo sg or lg',d:P=>settle(2.3,Z(P)*.8)+P.sg*4,b:(t,P)=>({m:(i,L)=>{const q=lt(t,P,L)-dl(P,i)*.5,z=Z(P)*.8,a=imp(q,2.3,z),b=imp(q-.06,3.1,z);return {k:-17*a*P.st,sy:1+.11*b*P.st,sx:1-.09*b*P.st,p:.5}}})},
-wave:{n:'גל',g:'dw',u:'st sg or lg',d:P=>1+P.sg*4.5,b:(t,P)=>({m:(i,L)=>{const q=(lt(t,P,L)-dl(P,i)*1.4)/.95;return {y:-30*P.st*bell(q),r:q>0&&q<1?-5*P.st*Math.sin(TAU*q)*Math.sin(Math.PI*q):0}}})},
+hop:{n:'קפיצה',g:'d',u:'st bo sg or lg',d:P=>leapDur(P)+P.sg*4,b:(t,P)=>({m:(i,L,x,y,h)=>leap(lt(t,P,L)-dl(P,i),Math.min(62,h*.42)*P.st,P,P.st)})},
+jelly:{n:'ג׳לי',g:'d',u:'st bo sg or lg',d:P=>settle(2.3,Z(P)*.8)+P.sg*4,b:(t,P)=>({m:(i,L)=>{const q=lt(t,P,L)-dl(P,i)*.5,z=Z(P)*.8,a=imp(q,2.3,z),b=imp(q-.06,3.1,z);return {k:-17*a*P.st,sy:1+.11*b*P.st,sx:1-.09*b*P.st,p:.5}}})},
+wave:{n:'גל',g:'d',u:'st sg or lg',d:P=>1+P.sg*4.5,b:(t,P)=>({m:(i,L)=>{const q=(lt(t,P,L)-dl(P,i)*1.4)/.95;return {y:-30*P.st*bell(q),r:q>0&&q<1?-5*P.st*Math.sin(TAU*q)*Math.sin(Math.PI*q):0}}})},
 roll:{n:'גלגלת',g:'d',u:'bo sg or',d:P=>1.9+P.sg*4,b:(t,P)=>({m:i=>i>3?null:{roll:rollV(t-dl(P,i)*1.3,P)}})},
-flip:{n:'היפוך',g:'dw',u:'bo sg or',d:P=>settle(1,Math.max(.4,Z(P)))+P.sg*4,b:(t,P)=>({m:(i,L)=>{const c=Math.cos(Math.PI*spr(lt(t,P,L*.4)-dl(P,i),1,Math.max(.4,Z(P))));return {sy:Math.max(.02,Math.abs(c)),o:.5+.5*Math.abs(c)}}})},
-magnet:{n:'מגנט',g:'dw',u:'st bo sg or lg',d:P=>rDur(P,{a:.2,h:.05,f:2})+P.sg*4,b:(t,P)=>({m:(i,L,x,y)=>{const q=1-reb(lt(t,P,L)-dl(P,i)*.4,0,P,{a:.2,h:.05,f:2}),n=Math.hypot(x,y)||1;return {x:x/n*48*q*P.st,y:y/n*48*q*P.st,r:[-13,11,9,-12,0][i]*q*P.st}}})},
-swing:{n:'נדנדה',g:'dw',u:'st bo sg or lg',d:P=>settle(1.5,Z(P)*.75)+P.sg*4,b:(t,P)=>({m:(i,L)=>({r:19*P.st*imp(lt(t,P,L)-dl(P,i),1.5,Z(P)*.75),p:-.5})})},
-breath:{n:'נשימה',g:'dw',u:'st sg or',d:P=>1.5+P.sg*3,b:(t,P)=>({m:(i,L)=>{const q=bell((t-dl(P,i))/1.4)*.075*P.st*(1-.5*Math.min(1,L||0));return {sx:1+q,sy:1+q}}})},
-lap:{n:'הקפה מלאה',g:'h',u:'bo',d:P=>settle(.85,ZR(P)),b:(t,P)=>({ang:{h:360*spr(t-.06,.75,ZR(P)),m:360*spr(t,.9,ZR(P))}})},
-quake:{n:"רעידה",g:"h",u:"st bo",d:P=>settle(2.4,Z(P)*.7),b:(t,P)=>({ang:{h:15*P.st*imp(t,2.1,Z(P)*.7),m:-24*P.st*imp(t,2.7,Z(P)*.7)},v:{jm:4*P.st*imp(t,2.1,Z(P)*.7)}})},
-meet:{n:'מפגש ב־12',g:'h',u:'bo',d:P=>rDur(P,{a:.38,h:.1,f:1.3}),b:(t,P)=>{const q=1-reb(t,0,P,{a:.38,h:.1,f:1.3}),w=a=>((a+540)%360)-180;return {ang:{h:-w(AH)*q,m:-w(AM)*q}}}}
+flip:{n:'היפוך',g:'d',u:'bo sg or',d:P=>settle(1,Math.max(.4,Z(P)))+P.sg*4,b:(t,P)=>({m:(i,L)=>{const c=Math.cos(Math.PI*spr(lt(t,P,L*.4)-dl(P,i),1,Math.max(.4,Z(P))));return {sy:Math.max(.02,Math.abs(c)),o:.5+.5*Math.abs(c)}}})},
+magnet:{n:'מגנט',g:'d',u:'st bo sg or lg',d:P=>rDur(P,{a:.2,h:.05,f:2})+P.sg*4,b:(t,P)=>({m:(i,L,x,y)=>{const q=1-reb(lt(t,P,L)-dl(P,i)*.4,0,P,{a:.2,h:.05,f:2}),n=Math.hypot(x,y)||1;return {x:x/n*48*q*P.st,y:y/n*48*q*P.st,r:[-13,11,9,-12,0][i]*q*P.st}}})},
+swing:{n:'נדנדה',g:'d',u:'st bo sg or lg',d:P=>settle(1.5,Z(P)*.75)+P.sg*4,b:(t,P)=>({m:(i,L)=>({r:19*P.st*imp(lt(t,P,L)-dl(P,i),1.5,Z(P)*.75),p:-.5})})},
+breath:{n:'נשימה',g:'d',u:'st sg or',d:P=>1.5+P.sg*3,b:(t,P)=>({m:(i,L)=>{const q=bell((t-dl(P,i))/1.4)*.075*P.st*(1-.5*Math.min(1,L||0));return {sx:1+q,sy:1+q}}})},
+lap:vw('הקפה מלאה','bo',laps({H:-360,M:-360,R:360}),{g:'h'}),
+counter:vw('הקפה הפוכה','bo',laps({H:360,M:-360,R:360}),{g:'h'}),
+grow:vw('צמיחה','st bo',(P,k)=>k==='fan'||k==='v'||'HM'.includes(k)?{s:1-.1*P.st}:null,{g:'h'}),
+zoom:vw('התקרבות','st bo',(P,k)=>'hm'.includes(k)?{s:1-.08*P.st}:null,{g:'w'}),
+rise:vw('עלייה','st bo sg',(P,k)=>'hm'.includes(k)?{y:16*P.st}:null,{g:'w',off:(P,k)=>k==='m'?P.sg*1.5:0,span:P=>1-P.sg*1.5}),
+lean:vw('הטיה','st bo',(P,k)=>'hm'.includes(k)?{r:-5*P.st}:null,{g:'w'}),
 };
 /* ---------- touch: H is the touched digit, its centre and the finger ---------- */
 // The watch wakes only the piece under the finger, so these move the touched digit alone.
 const own=f=>(t,P,H)=>({m:(i,L,x,y,h)=>i===H.i?f(t,P,L,h):null});
 const TAP={
-poke:{n:'לחיצה רכה',g:'dw',u:'st bo lg',d:P=>rDur(P,{a:.09,f:2.6})+.15,b:own((t,P,L)=>{const k=1-reb(lt(t,P,L*.6),0,P,{a:.09,f:2.6});return {sx:1-.2*k*P.st,sy:1-.27*k*P.st}})},
-toss:{n:'הקפצה',g:'dw',u:'st bo lg',d:P=>leapDur(P)+.2,b:own((t,P,L,h)=>leap(lt(t,P,L),Math.min(86,h*.6)*P.st,P,P.st))},
+poke:{n:'לחיצה רכה',g:'d',u:'st bo lg',d:P=>rDur(P,{a:.09,f:2.6})+.15,b:own((t,P,L)=>{const k=1-reb(lt(t,P,L*.6),0,P,{a:.09,f:2.6});return {sx:1-.2*k*P.st,sy:1-.27*k*P.st}})},
+toss:{n:'הקפצה',g:'d',u:'st bo lg',d:P=>leapDur(P)+.2,b:own((t,P,L,h)=>leap(lt(t,P,L),Math.min(86,h*.6)*P.st,P,P.st))},
 spin:{n:'גלגול ספרה',g:'d',u:'bo',d:()=>1.9,b:own((t,P)=>({roll:rollV(t,P)}))},
 twirl:{n:'סביבון',g:'d',u:'bo lg',d:P=>settle(1.05,Math.max(.25,Z(P)))+.2,b:own((t,P,L)=>{const s=spr(lt(t,P,L),1.05,Math.max(.25,Z(P))),d=bell(cl(s))*.2;return {r:360*s,sx:1-d,sy:1-d}})},
-jelly:{n:'ג׳לי',g:'dw',u:'st bo lg',d:P=>settle(2.3,Z(P)*.8),b:own((t,P,L)=>{const q=lt(t,P,L),z=Z(P)*.8,a=imp(q,2.3,z),b=imp(q-.06,3.1,z);return {k:-17*a*P.st,sy:1+.11*b*P.st,sx:1-.09*b*P.st,p:.5}})},
-shake:{n:'רעד',g:'dw',u:'st bo lg',d:P=>settle(3.2,Z(P)*.6),b:own((t,P,L)=>({r:13*P.st*imp(lt(t,P,L),3.2,Z(P)*.6)}))},
-turn:{n:'היפוך',g:'dw',u:'bo',d:P=>settle(1,Math.max(.4,Z(P))),b:own((t,P)=>{const c=Math.cos(Math.PI*spr(t,1,Math.max(.4,Z(P))));return {sy:Math.max(.02,Math.abs(c)),o:.5+.5*Math.abs(c)}})},
-ripple:{n:'אדווה',g:'h',u:'st',d:()=>1.15,over:1,b:t=>({over:{k:'ripple',t:t/1.1}})},
-glint:{n:'ניצוץ אור',g:'h',u:'st',d:()=>1.05,over:1,b:t=>({over:{k:'glint',t:t/1}})}
+jelly:{n:'ג׳לי',g:'d',u:'st bo lg',d:P=>settle(2.3,Z(P)*.8),b:own((t,P,L)=>{const q=lt(t,P,L),z=Z(P)*.8,a=imp(q,2.3,z),b=imp(q-.06,3.1,z);return {k:-17*a*P.st,sy:1+.11*b*P.st,sx:1-.09*b*P.st,p:.5}})},
+shake:{n:'רעד',g:'d',u:'st bo lg',d:P=>settle(3.2,Z(P)*.6),b:own((t,P,L)=>({r:13*P.st*imp(lt(t,P,L),3.2,Z(P)*.6)}))},
+turn:{n:'היפוך',g:'d',u:'bo',d:P=>settle(1,Math.max(.4,Z(P))),b:own((t,P)=>{const c=Math.cos(Math.PI*spr(t,1,Math.max(.4,Z(P))));return {sy:Math.max(.02,Math.abs(c)),o:.5+.5*Math.abs(c)}})},
+ripple:{n:'אדווה',g:'hw',u:'st',d:()=>1.15,over:1,b:t=>({over:{k:'ripple',t:t/1.1}})},
+glint:{n:'ניצוץ אור',g:'hw',u:'st',d:()=>1.05,over:1,b:t=>({over:{k:'glint',t:t/1}})}
 };
 // Light that passes over a dial. C: colours of the face, st: strength, u: 0 to 1
 const overlay=(o,C,st)=>{const u=cl(o.t),f=Math.sin(Math.PI*Math.min(1,u*1.02));if(o.k==='ripple')return [0,.16,.32].map(d=>{const v=cl((u-d)/.68);return v<=0||v>=1?'':`<circle r="${F2(18+205*out(v))}" fill="none" stroke="${C.ink}" stroke-width="${F2(9*(1-v)*st+.5)}" opacity="${F2(.55*(1-v)*Math.min(1,st))}"/>`}).join('');
  const x=-330+660*io(u);return `<defs><linearGradient id="gl"><stop stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity="${F2(.5*Math.min(1.6,st)*f)}"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><rect x="${F2(x-55)}" y="-340" width="110" height="680" fill="url(#gl)" transform="rotate(28)"/>`};
 const kind=a=>kindOf(a);
-const list=(set,a)=>[...(SIG[a.id]&&set===WAKE?[['sig',{n:SIG[a.id].n,u:SIGUSE[a.id],sig:1}]]:[]),...Object.entries(set).filter(([,e])=>e.g.includes(kind(a)))].map(([id,e])=>({id,n:e.n,sig:e.sig,u:(e.u+' sp').split(' ').filter(k=>k!=='lg'||LAYERED[a.id])}));
-const get=(set,a,id)=>id==='sig'?SIG[a.id]:set[id];
-return {SIG,WAKE,TAP,list,get,base,io,kind,LAYERED,overlay};
+const PAPER={papercut:1};
+const list=(set,a)=>[...(SIG[a.id]&&set===WAKE?[['sig',{...SIG[a.id],u:SIGUSE[a.id],sig:1}]]:[]),...Object.entries(set).filter(([,e])=>PAPER[a.id]?set===TAP&&e.over:e.g.includes(kind(a)))].map(([id,e])=>({id,n:e.n,sig:e.sig,u:(e.u+(e.v?'':' sp')).split(' ').filter(k=>k!=='lg'||LAYERED[a.id])}));
+// rings of the echo design stay with the dial while its digits move
+const get=(set,a,id)=>{const e=id==='sig'?SIG[a.id]:set[id];if(!e||a.id!=='echo'||e.v)return e;return {...e,b:(...q)=>{const r=e.b(...q);return r.m?{...r,m:(i,L,...z)=>L?null:r.m(i,L,...z)}:r}}};
+return {SIG,WAKE,TAP,list,get,base,io,kind,LAYERED,overlay,curve,TW};
 })();

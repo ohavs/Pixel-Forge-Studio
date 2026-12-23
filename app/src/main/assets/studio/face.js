@@ -6,9 +6,9 @@ let PID=0;
 const addIds=(a,l)=>l.map(p=>({skin:a.sk||null,col:'auto',...p,id:p.id||'p'+(++PID)}));
 // How each info set likes to move when its digits have no reaction of their own.
 const INFO_MO={ridge:['roll','spin'],segment:['wave','poke'],matrix:['wave','shake'],bloom:['jelly','toss'],stack:['hop','toss'],blocks:['magnet','poke'],glass:['breath','poke'],velocity:['roll','spin'],atelier:['lap','glint'],meridian:['lap','ripple']};
-const TAPS={balloon:'jelly',chrome:'twirl',tangram:'twirl',needle:'jelly',hairline:'turn',deco:'turn',crop:'poke',instrument:'poke',wide:'spin',orb:'poke',bits:'shake',neon:'shake',overprint:'twirl',slice:'shake',fold:'turn',horizon:'jelly',english:'toss',hebrew:'poke',hebserif:'turn'};
+const TAPS={balloon:'jelly',chrome:'twirl',tangram:'twirl',needle:'jelly',hairline:'turn',deco:'turn',crop:'poke',instrument:'poke',wide:'spin',orb:'poke',bits:'shake',neon:'shake',overprint:'twirl',slice:'shake',fold:'turn',horizon:'jelly',echo:'poke'};
 const newFace=id=>{const a=BY[id],m=a.sk&&INFO_MO[a.sk],h=kindOf(a)==='h',B=()=>({...MOTION.base});return {d:id,pal:a.dp||0,cc:{},parts:addIds(a,a.pt||[]),T:null,
- wake:{id:m?(h?'lap':m[0]==='lap'?'breath':m[0]):'sig',P:B()},tap:{id:h?'ripple':TAPS[id]||(m?m[1]:'toss'),P:B()},tilt:.5,aod:{look:'same',dim:.3,parts:true}}};
+ wake:{id:m?(h?'lap':m[0]==='lap'?'breath':m[0]):'sig',P:B()},tap:{id:h||kindOf(a)==='w'||id==='papercut'?'ripple':TAPS[id]||(m?m[1]:'toss'),P:B()},tilt:.5,aod:{look:'same',dim:.3,parts:true}}};
 const h2=c=>{const [r,g1,b]=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255),M=Math.max(r,g1,b),m=Math.min(r,g1,b),d=M-m,l=(M+m)/2;let h=0;if(d)h=M===r?((g1-b)/d+6)%6:M===g1?(b-r)/d+2:(r-g1)/d+4;return [h*60,d?d/(1-Math.abs(2*l-1)):0,l]};
 const h3=(h,s,l)=>{h=(h%360+360)%360;const c=(1-Math.abs(2*l-1))*s,x=c*(1-Math.abs(h/60%2-1)),m=l-c/2,k=[[c,x,0],[x,c,0],[0,c,x],[0,x,c],[x,0,c],[c,0,x]][h/60|0];return '#'+k.map(v=>Math.round((v+m)*255).toString(16).padStart(2,'0')).join('')};
 const turnHue=(c,d)=>{if(!isHex(c))return c;const [h,s,l]=h2(c);return s<.04?c:h3(h+d,s,l)};
