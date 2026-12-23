@@ -41,7 +41,7 @@ object WatchLink {
                 }
             }
         } finally { listener?.let { messages.removeListener(it) } }
-        check(answer.startsWith("הותקן")) { answer.removePrefix("שגיאה: ") }
+        if (!answer.startsWith("הותקן")) throw IllegalStateException(answer.removePrefix("שגיאה: "))
         return answer
     }
 }

@@ -5,12 +5,12 @@ gear:'<circle cx="12" cy="12" r="3.200"/><path d="M12 3.500v2.300M12 18.200v2.30
 watch:'<rect x="6" y="6" width="12" height="12" rx="4"/><path d="M8.500 6l.6-3h5.800l.6 3M8.500 18l.6 3h5.800l.6-3M12 9.500V12l1.700 1"/>',widget:'<rect x="4" y="4" width="16" height="7.500" rx="2.500"/><rect x="4" y="14.500" width="6.500" height="5.500" rx="2"/><rect x="13.500" y="14.500" width="6.500" height="5.500" rx="2"/>',
 back:'<path d="M9.500 5.500L16 12l-6.500 6.500"/>',undo:'<path d="M9 7L5 11l4 4M5 11h9a5 5 0 0 1 0 10h-2"/>',redo:'<path d="M15 7l4 4-4 4M19 11h-9a5 5 0 0 0 0 10h2"/>',
 color:'<path d="M12 3.500a8.500 8.500 0 1 0 0 17c1.500 0 2-1 1.700-2.200-.4-1.500.4-2.800 2-2.800h2.200c1.700 0 2.600-1.300 2.600-3 0-5-3.800-9-8.500-9z"/><circle cx="8" cy="10" r=".8"/><circle cx="12" cy="7.500" r=".8"/><circle cx="16" cy="10" r=".8"/>',parts:'<circle cx="8" cy="8" r="4"/><rect x="14" y="4.500" width="6.500" height="7" rx="2.200"/><path d="M4.500 17.500h15"/><path d="M4.500 17.500h9" stroke-width="4"/>',
-motion:'<path d="M4 15c2-8 5-8 6.500-3s4 5 5 0 2.500-5 4.500-4"/><path d="M4 20h16"/>',moon:'<path d="M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10z"/>',trash:'<path d="M5 7h14M10 7V4.500h4V7M7 7l.8 12.500h8.400L17 7"/>',check:'<path d="M5 12.500l4.500 4.500L19 7.500"/>',plus:'<path d="M12 5v14M5 12h14"/>',down:'<path d="M12 4v11M7.500 11L12 15.500 16.500 11M5 20h14"/>',play:'<path d="M8 5.500v13l10.500-6.500z"/>',home:'<path d="M4.500 11L12 4.500l7.500 6.500M7 9.500V19h10V9.500"/>',info:'<circle cx="12" cy="12" r="8.500"/><path d="M12 11v5M12 8v.1"/>',reset:'<path d="M5 12a7 7 0 1 0 2.200-5.100L5 9M5 4.500V9h4.500"/>',clock:'<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.200 2"/>'};
+motion:'<path d="M4 15c2-8 5-8 6.500-3s4 5 5 0 2.500-5 4.500-4"/><path d="M4 20h16"/>',moon:'<path d="M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10z"/>',trash:'<path d="M5 7h14M10 7V4.500h4V7M7 7l.8 12.500h8.400L17 7"/>',check:'<path d="M5 12.500l4.500 4.500L19 7.500"/>',plus:'<path d="M12 5v14M5 12h14"/>',copy:'<rect x="8.500" y="8.500" width="11.500" height="11.500" rx="3"/><path d="M15.500 5.500A2.500 2.500 0 0 0 13 4H7a3 3 0 0 0-3 3v6a2.500 2.500 0 0 0 1.500 2.500"/>',down:'<path d="M12 4v11M7.500 11L12 15.500 16.500 11M5 20h14"/>',play:'<path d="M8 5.500v13l10.500-6.500z"/>',home:'<path d="M4.500 11L12 4.500l7.500 6.500M7 9.500V19h10V9.500"/>',info:'<circle cx="12" cy="12" r="8.500"/><path d="M12 11v5M12 8v.1"/>',reset:'<path d="M5 12a7 7 0 1 0 2.200-5.100L5 9M5 4.500V9h4.500"/>',clock:'<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.200 2"/>'};
 const ic=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
 const press=on=>`aria-pressed="${!!on}"`;
 
 /* ---------- phone bridge ---------- */
-const NATIVE=(()=>{const w=new Map();let n=0;const on={};window.__native=(id,o)=>{if(typeof id==='string'){on[id]&&on[id](o);return}const f=w.get(id);if(f){w.delete(id);o&&o.error?f[1](Object.assign(new Error(o.error),{why:o.why})):f[0](o)}};
+const NATIVE=(()=>{const w=new Map();let n=0;const on={};window.__native=(id,o)=>{if(typeof id==='string'){on[id]&&on[id](o);return}const f=w.get(id);if(f){w.delete(id);o&&o.error?f[1](Object.assign(new Error(o.error),{why:o.why,log:!!o.log,said:true})):f[0](o)}};
  const real=()=>window.Phone,mock={init:()=>({version:'1.0.0',h24:true}),watch:()=>({state:'ok',name:'Galaxy Watch Ultra'}),update:()=>({latest:false}),push:()=>({ok:true}),file:()=>({}),widget:()=>({ok:true}),pin:()=>({ok:true}),widgets:()=>({list:[]}),weather:()=>({ok:true}),begin:()=>({}),files:()=>({}),ready:()=>({})};
  return {on,real:()=>!!real(),call(op,a={}){if(!real())return new Promise(r=>setTimeout(()=>r((mock[op]||(()=>({})))(a)),op==='push'?1200:60));const id=++n;return new Promise((a1,b)=>{w.set(id,[a1,b]);real().post(id,op,JSON.stringify(a))})},
  tick(k='tick'){try{real()?real().haptic(k):navigator.vibrate&&navigator.userActivation?.hasBeenActive&&navigator.vibrate(k==='tick'?6:14)}catch(e){}}}})();
@@ -20,10 +20,39 @@ const S=(()=>{let s={pal:{},mine:[],wid:[],h24:null,at:{}};try{s={...s,...JSON.p
 let saveT=0;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem('studio',JSON.stringify(S))}catch(e){toast('אין מקום לשמור עוד עיצובים. כדאי למחוק כמה ישנים.')}},150)};
 const clone=o=>structuredClone(o);
 
+/* ---------- when something goes wrong ---------- */
+// A plain sentence for the person. What really happened goes to the log on the phone, one press away.
+const fault=(where,e)=>{NATIVE.call('log',{where:'page · '+where,what:String(e&&(e.stack||e.message)||e)}).catch(()=>{})};
+const oops=(e,plain)=>{if(e&&e.said){toast(e.message,e.log?9000:4200,e.log);return}fault(plain,e);toast(plain,9000,true)};
+addEventListener('error',e=>fault((e.filename||'').split('/').pop()+':'+e.lineno,e.error||e.message));addEventListener('unhandledrejection',e=>fault('promise',e.reason));
+
 /* ---------- toast and sheet ---------- */
-let toastT=0;const toast=(m,ms=2600)=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),ms)};
-const SHEET={open(html,full){const c=$('sheetc');c.className=full?'full':'';c.innerHTML=html;[...c.children].forEach((e,i)=>e.style.setProperty('--i',Math.min(i,8)));c.scrollTop=0;$('sheet').style.setProperty('--dy','0px');document.body.classList.add('sheet-on');this.on=true},close(){this.on=false;document.body.classList.remove('sheet-on');this.done&&this.done();this.done=null}};
-(()=>{const s=$('sheet'),g=s.querySelector('.grab');let y0,t0,dy=0;g.onpointerdown=e=>{y0=e.clientY;t0=e.timeStamp;dy=0;g.setPointerCapture(e.pointerId);s.classList.add('drag')};g.onpointermove=e=>{if(y0===undefined)return;dy=Math.max(-20,e.clientY-y0);s.style.setProperty('--dy',dy+'px')};g.onpointerup=g.onpointercancel=e=>{if(y0===undefined)return;const v=dy/(e.timeStamp-t0+1);y0=undefined;s.classList.remove('drag');if(dy>120||v>.5&&dy>20)SHEET.close();else s.style.setProperty('--dy','0px')};$('scrim').onclick=()=>SHEET.close()})();
+const copyLog=async()=>{NATIVE.tick('ok');try{await NATIVE.call('copylog');toast('הלוג הועתק. אפשר להדביק אותו בשיחה')}catch(e){toast('ההעתקה לא הצליחה')}};
+let toastT=0;const toast=(m,ms=2600,log)=>{const t=$('toast');t.textContent=m;t.classList.toggle('act',!!log);if(log){const b=document.createElement('button');b.textContent='העתקת לוג';b.onclick=copyLog;t.append(b)}t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),ms)};
+const SHEET={open(html,full){const c=$('sheetc');c.className=full?'full':'';c.innerHTML=html;[...c.children].forEach((e,i)=>e.style.setProperty('--i',Math.min(i,8)));c.scrollTop=0;this.free();document.body.classList.add('sheet-on');this.on=true},
+ close(t){const f=document.activeElement;f&&$('sheet').contains(f)&&f.blur();this.free(t);this.on=false;document.body.classList.remove('sheet-on');this.done&&this.done();this.done=null},
+ free(t){const s=$('sheet');s.classList.remove('drag');$('scrim').style.cssText='';s.style.cssText=t?`transition-duration:${t.toFixed(2)}s,0s;transition-delay:0s,${t.toFixed(2)}s`:''},
+ // whatever changes inside, every row glides from where it was to where it is now
+ flow(fn){const k=[...$('sheetc').children],y=k.map(e=>e.offsetHeight?e.getBoundingClientRect().top:null);fn();k.forEach((e,i)=>{if(!e.offsetHeight)return;if(y[i]===null){e.animate([{opacity:0},{opacity:1}],{duration:260});return}const d=y[i]-e.getBoundingClientRect().top;if(Math.abs(d)>1)e.animate([{transform:`translateY(${d}px)`},{transform:'none'}],{duration:300,easing:'cubic-bezier(.2,.8,.2,1)'})})},
+ // brings a row into sight together with as much as possible of what stands above it
+ aim(e){const c=$('sheetc');if(!e)return;let y=e.offsetHeight+14;for(let n=e;n&&n!==c;n=n.offsetParent)y+=n.offsetTop;c.scrollTop=Math.max(0,y-c.clientHeight)},
+ row(){const f=document.activeElement;return f&&f.matches('input,textarea')&&$('sheetc').contains(f)?f.closest('label,.code')||f:null},
+ keyboard(h){if(h===this.kb)return;this.kb=h;this.flow(()=>{document.documentElement.style.setProperty('--kb',h+'px');$('sheetc').classList.toggle('typing',h>0);this.aim(this.row())})}};
+NATIVE.on.kb=h=>SHEET.keyboard(Math.round(h));
+// A pull down anywhere on the sheet: the list first comes back to its top, then the sheet itself follows the finger, in one movement.
+(()=>{const s=$('sheet'),c=$('sheetc');let id=null,mode,x0,y0,sc,dy,H,hist,run=0;const mine=l=>[...l].find(t=>t.identifier===id);
+ const place=t=>{const max=c.scrollHeight-c.clientHeight,over=t-max;c.scrollTop=Math.max(0,Math.min(max,t));dy=t<0?-t:over>0?-18*(1-Math.exp(-over/70)):0;s.style.transform=`translate3d(0,${dy.toFixed(1)}px,0)`;$('scrim').style.opacity=(1-Math.max(0,dy)/H).toFixed(3)};
+ const coast=v=>{let t=performance.now(),p=c.scrollTop;const f=n=>{const d=Math.min(40,n-t);t=n;p+=v*d;v*=Math.exp(-d/325);c.scrollTop=p;run=Math.abs(v)>.03&&p>0&&p<c.scrollHeight-c.clientHeight?requestAnimationFrame(f):0};run=requestAnimationFrame(f)};
+ s.addEventListener('touchstart',e=>{cancelAnimationFrame(run);if(id!==null&&mine(e.touches))return;const t=e.changedTouches[0];id=t.identifier;x0=t.clientX;y0=t.clientY;mode='';dy=0},{passive:true});
+ s.addEventListener('touchmove',e=>{const t=mine(e.changedTouches);if(!t||!SHEET.on)return;const X=t.clientX-x0,Y=t.clientY-y0;
+  if(!mode){if(Math.hypot(X,Y)<3)return;const long=c.scrollHeight-c.clientHeight>1,grab=!c.contains(e.target);
+   // deep inside a long list, and on the way up, the system's own scrolling is the better one
+   mode=Math.abs(X)>Math.abs(Y)||!e.cancelable?'no':grab||!long||Y>0&&c.scrollTop<=c.clientHeight?'pull':'no';if(mode==='pull'){sc=c.scrollTop;y0=t.clientY;H=s.offsetHeight;hist=[];s.classList.add('drag');$('scrim').style.transition='none'}}
+  if(mode!=='pull')return;if(e.cancelable)e.preventDefault();hist.push([e.timeStamp,t.clientY]);if(hist.length>6)hist.shift();place(sc-(t.clientY-y0))},{passive:false});
+ const end=e=>{if(!mine(e.changedTouches))return;id=null;if(mode!=='pull')return;mode='';const a=hist[0],b=hist[hist.length-1],v=e.type==='touchcancel'||e.timeStamp-b[0]>90||b[0]===a[0]?0:(b[1]-a[1])/(b[0]-a[0]);
+  if(!SHEET.on)return;
+  if(dy>8&&dy+v*200>Math.min(H*.25,120)){NATIVE.tick();SHEET.close(Math.max(.22,Math.min(.42,(H-dy)/Math.max(v,.9)/760)))}else{SHEET.free();if(!dy&&Math.abs(v)>.12)coast(-v)}};
+ s.addEventListener('touchend',end);s.addEventListener('touchcancel',end);$('scrim').onclick=()=>SHEET.close()})();
 
 /* ---------- slider: the whole bar is the handle ---------- */
 const slider=(id,[n,a,b,st,f],v,cls='')=>`<div class="sl ${cls}" role="slider" tabindex="0" aria-label="${n}" aria-valuemin="${a}" aria-valuemax="${b}" aria-valuenow="${v}" data-sl="${id}" data-a="${a}" data-b="${b}" data-s="${st}" style="--v:${(v-a)/(b-a)}"><i></i><b>${n}</b><span>${f(v)}</span></div>`;

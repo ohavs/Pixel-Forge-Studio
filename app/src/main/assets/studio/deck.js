@@ -12,10 +12,11 @@ class Deck{
    n.style.transform=`translate3d(${x.toFixed(2)}px,${(10*a*a).toFixed(2)}px,0) rotate(${(-d*3.5).toFixed(2)}deg) scale(${s.toFixed(4)})`;n.style.opacity=this.lock?(a<.5?1:0):(1-.45*m-.3*Math.max(0,a-1)).toFixed(3);n.style.zIndex=10-Math.round(a*2)}
   const off=Math.abs(this.pos-c);$('case').style.opacity=Math.max(0,1-off*3.4).toFixed(3);$('case').style.transform=`scale(${(1-off*.16).toFixed(4)})`;
   const k=Math.max(0,Math.min(this.items.length-1,c));if(k!==this.near){const dir=k-this.near;const first=this.near<0;this.near=k;if(!first)NATIVE.tick();this.onNear(this.items[k],k,first?0:dir)}}
- tick(now){this.raf=0;const dt=Math.min(.032,(now-this.ft)/1000||.016);this.ft=now;
-  if(!this.held){const K=150,C=2*Math.sqrt(K)*.82;for(let j=0;j<2;j++){const f=-K*(this.pos-this.to)-C*this.v;this.v+=f*dt/2;this.pos+=this.v*dt/2}
-   if(Math.abs(this.v)<.012&&Math.abs(this.pos-this.to)<.0012){this.pos=this.to;this.v=0;this.draw();this.settle();return}}
-  this.draw();if(!this.held)this.go()}
+ // one loop for the finger and for the spring: whoever asked for the frame, a deck that was let go always runs home
+ tick(now){this.raf=0;if(this.held){this.draw();return}const dt=Math.min(.032,(now-this.ft)/1000||.016);this.ft=now;
+  const K=150,C=2*Math.sqrt(K)*.82;for(let j=0;j<2;j++){const f=-K*(this.pos-this.to)-C*this.v;this.v+=f*dt/2;this.pos+=this.v*dt/2}
+   if(Math.abs(this.v)<.012&&Math.abs(this.pos-this.to)<.0012){this.pos=this.to;this.v=0;this.draw();this.settle();return}
+  this.draw();this.go()}
  go(){if(!this.raf){this.raf=requestAnimationFrame(this.tick)}}
  // a button pressed while the deck is still moving means the design it is moving to
  land(){const i=this.fl??this.to;this.fl=undefined;this.to=this.pos=i;this.v=0;this.draw();return this.items[i]}
@@ -26,12 +27,12 @@ class Deck{
  settle(){const it=this.items[this.to];if(!it||it.isNew){this.onSettle(it,this.to);return}this.show();this.onSettle(it,this.to)}
  show(quiet){const it=this.items[this.to],n=this.node(this.to);this.live.off=false;this.live.asleep=false;n.append(this.live.el);this.live.set(it.face,it.canvas||WATCH);if(!quiet)this.live.run('wake')}
  wire(){const e=this.el;let x0,y0,p0,id=null,moved,hist;
-  e.onpointerdown=ev=>{if(this.locked)return;id=ev.pointerId;x0=ev.clientX;y0=ev.clientY;p0=this.pos;moved=false;hist=[[ev.timeStamp,x0]];this.wasMoving=Math.abs(this.v)>.4;this.held=this.wasMoving;if(this.held)this.v=0};
+  e.onpointerdown=ev=>{if(this.locked||id!==null&&!ev.isPrimary)return;id=ev.pointerId;x0=ev.clientX;y0=ev.clientY;p0=this.pos;moved=false;hist=[[ev.timeStamp,x0]];this.wasMoving=this.held||Math.abs(this.v)>.4||Math.abs(this.pos-this.to)>.04;this.held=this.wasMoving;if(this.held)this.v=0};
   e.onpointermove=ev=>{if(ev.pointerId!==id)return;const dx=ev.clientX-x0;if(!moved){if(Math.abs(dx)<7)return;moved=true;this.held=true;x0=ev.clientX;p0=this.pos;e.setPointerCapture(id);this.unlive();return}
-   let p=p0+(ev.clientX-x0)/this.gap;const m=this.items.length-1;if(p<0)p*=.3;if(p>m)p=m+(p-m)*.3;this.pos=p;hist.push([ev.timeStamp,ev.clientX]);if(hist.length>6)hist.shift();if(!this.raf)this.raf=requestAnimationFrame(t=>{this.raf=0;this.draw()})};
+   let p=p0+(ev.clientX-x0)/this.gap;const m=this.items.length-1;if(p<0)p*=.3;if(p>m)p=m+(p-m)*.3;this.pos=p;hist.push([ev.timeStamp,ev.clientX]);if(hist.length>6)hist.shift();this.go()};
   const end=ev=>{if(ev.pointerId!==id)return;id=null;this.held=false;if(!moved){if(this.wasMoving){this.aim(Math.round(this.pos),0);return}this.onTap&&this.onTap(ev);return}
    const h=hist[0],l=hist[hist.length-1],dt=(ev.timeStamp-h[0])/1000||.016,v=ev.timeStamp-l[0]>90?0:(l[1]-h[1])/dt/this.gap,from=Math.round(p0);let t=Math.round(this.pos+v*.16);if(Math.abs(v)>.7&&t===from)t+=Math.sign(v);t=Math.max(from-4,Math.min(from+4,t));this.aim(t,Math.max(-14,Math.min(14,v)))};
-  e.onpointerup=end;e.onpointercancel=end}
+  e.onpointerup=end;e.onpointercancel=end;e.addEventListener('lostpointercapture',ev=>{if(ev.target===e)end(ev)})}
 }
 const WATCH={w:450,h:450,round:true};
 const CASE=()=>`<svg viewBox="-67.500 -130 585 710"><defs><linearGradient id="cs" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8b8e94"/><stop offset=".3" stop-color="#4c4e53"/><stop offset=".62" stop-color="#232427"/><stop offset="1" stop-color="#5a5c62"/></linearGradient><linearGradient id="fd" x1="0" x2="0" y1="-130" y2="580" gradientUnits="userSpaceOnUse"><stop stop-color="#000"/><stop offset=".16" stop-color="#fff"/><stop offset=".84" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient><mask id="fdm" maskUnits="userSpaceOnUse" x="-20" y="-130" width="500" height="710"><rect x="-20" y="-130" width="500" height="710" fill="url(#fd)"/></mask></defs>

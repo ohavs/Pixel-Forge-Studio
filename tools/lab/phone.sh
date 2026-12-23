@@ -6,14 +6,14 @@ import sys,base64
 b=base64.b64encode(open(sys.argv[1],'rb').read()).decode()
 print('@@FILE '+sys.argv[2]); [print('@@ '+b[i:i+3000]) for i in range(0,len(b),3000)]; print('@@END')" "$1" "$2"; }
 adb shell settings put global window_animation_scale 1; adb shell settings put secure doze_always_on 0; adb shell svc power stayon true; adb shell input keyevent 82
-adb install -r -g apks/app-debug.apk || exit 1
+adb root; sleep 3; adb wait-for-device; adb install -r -g apks/app-debug.apk || exit 1 # built like the release, so its files take root to read
 adb shell pm revoke $P android.permission.ACCESS_COARSE_LOCATION
 adb shell settings put global hide_error_dialogs 1; adb shell input keyevent KEYCODE_HOME; sleep 15; adb logcat -c; timeout 700 adb logcat -v time > logcat.txt & LC=$!
 timeout 20 adb shell screenrecord --time-limit 7 /sdcard/open.mp4 & SR=$!; sleep 1; timeout 30 adb shell am start -W -n $P/.MainActivity | grep -E "Time|Status"; wait $SR
 adb pull -q /sdcard/open.mp4 shots/ > /dev/null; ffmpeg -loglevel error -y -i shots/open.mp4 -vf "fps=5,scale=180:-1,tile=10x3" -frames:v 1 -q:v 70 shots/open.webp && emit shots/open.webp open.webp
 timeout 560 node tools/lab/phone.cjs; R=$?; date
 if [ $R = 9 ]; then # the page did not answer at all: the system's view of it, and whether a second opening does the same
-  adb exec-out screencap -p > shots/s-stuck.png; adb shell top -b -n1 -m 14 | cut -c1-150; adb root; sleep 3
+  adb exec-out screencap -p > shots/s-stuck.png; adb shell top -b -n1 -m 14 | cut -c1-150
   for p in $(adb shell ps -A | grep -E "sandboxed_process|$P" | awk '{print $2}'); do echo "== $p $(adb shell cat /proc/$p/cmdline | tr '\0' ' ' | cut -c1-90)"; adb shell cat /proc/$p/oom_score_adj; timeout 20 adb shell debuggerd -b $p | grep -A14 -E "CrRendererMain|CrGpuMain|RenderThread|\"$P|name: .*pixelforge" | cut -c1-160 | head -70; done
   adb shell am force-stop $P; sleep 2; adb shell am start -W -n $P/.MainActivity | grep Status; sleep 6; timeout 560 node tools/lab/phone.cjs; R=$?; echo "== second opening: $R"
 fi

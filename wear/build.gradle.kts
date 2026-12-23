@@ -64,6 +64,11 @@ android {
         }
         debug {
             signingConfig = signingConfigs.getByName("release")
+            if (project.hasProperty("shrunk")) { // the labs: what R8 makes of the release
+                isDebuggable = false
+                isMinifyEnabled = true
+                proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            }
         }
     }
 

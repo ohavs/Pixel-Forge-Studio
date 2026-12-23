@@ -1,6 +1,17 @@
 # R8 rules
-# Watch Face Push validator + APK signer: reflection/resources inside, keep whole.
+# The watch face check (Watch Face Push validator) finds its parts by name while it runs: its XML parser, XPath, schema types,
+# resource tables. R8 cannot see that, and what it removes is only missed when a face is sent. So all of it stays whole.
 -keep class com.google.android.wearable.watchface.validator.** { *; }
+-keep class org.apache.xerces.** { *; }
+-keep class org.apache.xml.** { *; }
+-keep class org.apache.html.** { *; }
+-keep class org.apache.wml.** { *; }
+-keep class org.eclipse.wst.** { *; }
+-keep class java_cup.** { *; }
+-keep class com.ibm.icu.** { *; }
+-keep class com.google.protobuf.** { *; }
+-keep class com.android.aapt.** { *; }
+-keep class android.aapt.pb.** { *; }
 -keep class com.android.apksig.** { *; }
 -dontwarn **
 -keepclassmembers class com.ohav.pixelforge.Bridge { @android.webkit.JavascriptInterface <methods>; }

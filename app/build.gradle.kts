@@ -54,12 +54,15 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.getByName("release")
             ndk { abiFilters += "arm64-v8a" } // phones; the emulators of the lab run the debug build
+            buildConfigField("boolean", "LAB", "false")
         }
         debug {
-            isDebuggable = true
             signingConfig = signingConfigs.getByName("release")
-            if (project.hasProperty("shrunk")) { // Link lab: the release's shrinking, with a page the lab can still drive
+            buildConfigField("boolean", "LAB", "true")
+            if (project.hasProperty("shrunk")) { // the labs: exactly what R8 makes of the release, with a page they can still drive
+                isDebuggable = false
                 isMinifyEnabled = true
+                isShrinkResources = true
                 proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             }
         }

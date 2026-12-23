@@ -30,8 +30,8 @@ const WIDGET={busy:false,
  async pin(btn,item,f){if(this.busy)return;this.busy=true;const lab=btn.querySelector('span'),old=lab.textContent;btn.disabled=true;$('hold').classList.add('sending');SEND.p(.04);NATIVE.tick('pop');
   try{lab.textContent='מכין';if(this.sky(f)&&!(await NATIVE.call('weather')).ok)toast('בלי מיקום משוער אין מזג אוויר. אפשר לאשר בפעם הבאה.',4200);
    const key=item.mine?item.mine.key:'d'+Date.now().toString(36);const r=await this.place('pin',key,f,item.shape,v=>SEND.p(v*.95));SEND.p(1,'#30d158');NATIVE.tick('ok');if(!r.ok)toast('אפשר להוסיף אותו מרשימת הווידג׳טים של מסך הבית, תחת '+ENV.name,5200)}
-  catch(e){SEND.p(1,'#ff453a');NATIVE.tick('err');toast(e.message||'ההכנה לא הצליחה',4200)}
+  catch(e){SEND.p(1,'#ff453a');NATIVE.tick('err');oops(e,'הווידג׳ט לא נוצר. אפשר לנסות שוב')}
   setTimeout(()=>{$('hold').classList.remove('sending');lab.textContent=old;btn.disabled=false;this.busy=false;SEND.p(0)},900)},
  // an edited design that already sits on the home screen changes there too
- async refresh(m){try{const {list}=await NATIVE.call('widgets');if(!list.includes(m.key))return;await this.place('widget',m.key,clone(m.face),m.shape);toast('גם הווידג׳ט במסך הבית התעדכן')}catch(e){toast(e.message,4200)}}
+ async refresh(m){try{const {list}=await NATIVE.call('widgets');if(!list.includes(m.key))return;await this.place('widget',m.key,clone(m.face),m.shape);toast('גם הווידג׳ט במסך הבית התעדכן')}catch(e){oops(e,'הווידג׳ט במסך הבית לא התעדכן. אפשר לנסות שוב')}}
 };

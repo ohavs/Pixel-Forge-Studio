@@ -25,6 +25,7 @@ class MainActivity : ComponentActivity() {
         private set
     val insets = CompletableDeferred<Insets>()
     private var ready = false
+    private var keyboard = 0
     private var permission: CompletableDeferred<Boolean>? = null
     private val askPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { permission?.complete(it) }
 
@@ -36,8 +37,9 @@ class MainActivity : ComponentActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Journal.watch(applicationContext)
         enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
-        WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
+        WebView.setWebContentsDebuggingEnabled(BuildConfig.LAB)
         val files = WebViewAssetLoader.Builder().addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this)).build()
         web = WebView(this).apply {
             setBackgroundColor(Color.BLACK)
@@ -58,6 +60,12 @@ class MainActivity : ComponentActivity() {
         web.addJavascriptInterface(Bridge(this), "Phone")
         ViewCompat.setOnApplyWindowInsetsListener(web) { _, i ->
             insets.complete(i.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()))
+            // Edge to edge, nothing makes room for the keyboard by itself: the page is told how much of its bottom is covered.
+            val covered = i.getInsets(WindowInsetsCompat.Type.ime()).bottom
+            if (covered != keyboard) {
+                keyboard = covered
+                web.evaluateJavascript("window.__native&&__native('kb',${covered / resources.displayMetrics.density})", null)
+            }
             i
         }
         setContentView(web)

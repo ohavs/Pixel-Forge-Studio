@@ -1,6 +1,8 @@
 package com.ohav.pixelforge
 
 import android.Manifest
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.os.Build
 import android.text.format.DateFormat
 import android.util.Base64
@@ -56,13 +58,18 @@ class Bridge(private val a: MainActivity) {
             val out = try {
                 run(op, JSONObject(json))
             } catch (e: TimeoutCancellationException) {
+                Journal.add(a, op, e)
                 JSONObject().put("error", "השעון לא ענה בזמן. כדאי לקרב אותו לטלפון ולנסות שוב")
             } catch (e: CancellationException) {
                 throw e
             } catch (e: LinkException) {
-                JSONObject().put("why", e.why).put("error", explain(e))
+                Journal.add(a, "$op ${e.why}", e)
+                JSONObject().put("why", e.why).put("error", explain(e)).put("log", e.why == "install" || e.why == "lost")
             } catch (e: Throwable) {
-                JSONObject().put("error", e.message ?: e.javaClass.simpleName)
+                // The app's own explanations are in Hebrew. Anything else is a fault inside: it goes to the journal, and the person gets a plain sentence.
+                val plain = e.message?.takeIf { m -> m.any { it in 'א'..'ת' } }
+                Journal.add(a, op, e)
+                JSONObject().put("error", plain ?: sorry(op)).put("log", plain == null)
             }
             a.web.evaluateJavascript("__native($id,$out)", null)
         }
@@ -95,6 +102,14 @@ class Bridge(private val a: MainActivity) {
         false
     }
 
+    private fun sorry(op: String) = when (op) {
+        "push", "build", "begin", "files" -> "העיצוב לא הגיע לשעון. אפשר לנסות שוב"
+        "pin", "widget", "widgets" -> "הווידג׳ט לא נוצר. אפשר לנסות שוב"
+        "update", "install" -> "העדכון לא הצליח. אפשר לנסות שוב"
+        "linkfind", "linkinstall" -> "ההתקנה בשעון לא הצליחה. אפשר לנסות שוב"
+        else -> "משהו לא עבד. אפשר לנסות שוב"
+    }
+
     private fun explain(e: LinkException) = when (e.why) {
         "code" -> "הקוד לא התאים. בודקים את הספרות בשעון ומקלידים שוב"
         "unpaired" -> "השעון עוד לא מכיר את הטלפון. צריך להקליד קוד צימוד"
@@ -102,7 +117,7 @@ class Bridge(private val a: MainActivity) {
         "notwatch" -> "המכשיר שנמצא ברשת הוא לא שעון"
         "old" -> "צריך בשעון Wear OS 6 ומעלה"
         "lost" -> "החיבור לשעון נקטע באמצע. מקרבים אותו לטלפון, משאירים את המסך דולק ומנסים שוב"
-        "install" -> "השעון לא קיבל את ההתקנה: ${e.message?.removePrefix("install ")}"
+        "install" -> "השעון לא קיבל את ההתקנה. אפשר לנסות שוב"
         else -> "לא הצלחתי להגיע לשעון. הטלפון והשעון צריכים להיות באותה רשת Wi-Fi"
     }
 
@@ -151,10 +166,16 @@ class Bridge(private val a: MainActivity) {
             JSONObject().put("msg", WatchLink.push(a, face))
         }
         "build" -> { // lab only: everything "push" does except the trip to the watch
-            check(BuildConfig.DEBUG)
+            check(BuildConfig.LAB)
             val face = withContext(Dispatchers.Default) { FaceBuilder.build(a, q.getString("xml"), inbox()) }
             java.io.File(a.cacheDir, "face.token").writeText(face.token)
             JSONObject().put("bytes", face.apk.length()).put("token", face.token.length)
+        }
+        "log" -> { Journal.add(a, q.optString("where"), q.optString("what")); JSONObject() } // faults of the page itself
+        "copylog" -> {
+            val text = withContext(Dispatchers.IO) { Journal.text(a) }
+            a.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Rega log", text))
+            JSONObject().put("size", text.length)
         }
         "weather" -> JSONObject().put("ok", Weather.locate(a) || a.request(Manifest.permission.ACCESS_COARSE_LOCATION) && Weather.locate(a))
         "pin" -> {
