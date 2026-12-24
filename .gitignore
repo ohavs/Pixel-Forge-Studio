@@ -19,3 +19,9 @@ keystore.properties
 
 # Device dumps (contain device identifiers)
 backup/
+
+# Luxury library: makers' names and logos stay out of the repo as long as it is public
+tools/lux/__pycache__/
+tools/lux/marks/
+tools/lux/fonts/
+app/src/main/assets/studio/lux/

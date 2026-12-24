@@ -59,7 +59,7 @@ const hand=(w,s,o={})=>({t:'hand',w,s,...o});             // drawn pointing at 1
 const val=(key,s,o={})=>({t:'val',key,s,...o});           // one picture per value. orbit {w,r} rides on a hand
 const cut=o=>({t:'cut',...o});                            // paper sheet with digit-shaped holes
 const ANG={H:()=>AH,M:()=>AM,S:()=>AS,R:()=>-6*(+MM+V('jm',0))};
-const VAL={h12:()=>String(+HH%12||12),hh:()=>HH,mm:()=>MM};
+const VAL={h12:()=>String(+HH%12||12),hh:()=>HH,mm:()=>MM,dom:()=>TODAY.d,dow:()=>TODAY.w,mon:()=>TODAY.m,moon:()=>TODAY.moon,leap:()=>TODAY.leap,night:()=>TODAY.night};
 // A resting pose while the watch sleeps. Pieces have names: hands H M S R, word halves h m, paper sheets c0.., rings e1.., fan, or the nm of a pass.
 const posed=(k,s)=>{const p=Q&&Q.vp&&Q.vp(k);return p?`<g transform="translate(${F2(p.x||0)} ${F2(p.y||0)}) rotate(${F2(p.r||0)}) scale(${(p.s??1).toFixed(4)})">${s}</g>`:s};
 const spin=k=>{const p=Q&&Q.vp&&Q.vp(k);return p?p.r||0:0},only=(k,f)=>{const v=Q&&Q.vp;if(!v)return f();const p=v(k);return p&&(p.x||p.y||(p.s??1)!==1)?`<g transform="translate(${F2(p.x||0)} ${F2(p.y||0)}) scale(${(p.s??1).toFixed(4)})">${f()}</g>`:f()};
@@ -70,6 +70,7 @@ const drawOne=p=>{
  if(p.t==='hand')return only(p.w,()=>{const s=rot(ANG[p.w]()+spin(p.w),p.s());return p.w==='S'?`<g class="sec">${s}</g>`:p.dy?g(0,p.dy,s):s});
  if(p.t==='val')return only('v',()=>{const s=p.s(VAL[p.key]());return p.orbit?g(...pt(p.orbit.r,ANG[p.orbit.w]()+spin(p.orbit.w)),s):g(p.x||0,p.y||0,s)});
  if(p.t==='cut'){const m=uid(),i=uid(),R=DR+13;if(Q){Q.L=p.n;Q.nr=true}const h=posed('c'+p.n,p.holes(p.w()));if(Q){Q.L=0;Q.nr=false}return DROP(i,p.dy,p.b,p.o)+`<mask id="${m}" maskUnits="userSpaceOnUse" x="${F2(-R)}" y="${F2(-R)}" width="${F2(2*R)}" height="${F2(2*R)}"><rect x="${F2(-R)}" y="${F2(-R)}" width="${F2(2*R)}" height="${F2(2*R)}" fill="#fff"/>${h}</mask><g filter="url(#${i})"><g mask="url(#${m})">${circ(F2(DR+9),p.c)}</g></g>`}
+ if(p.t==='lh'){const a=luxTurn(p.w)+spin(p.w),t=s=>s&&`<g transform="rotate(${F2(a)})">${s}</g>`;return only(p.w,()=>{const s=g(p.x+1.4,p.y+3,t(p.sh()))+g(p.x,p.y,t(p.s(a)));return p.w==='S'&&!p.x&&!p.y?`<g class="sec">${s}</g>`:s})}
  if(p.t==='fan')return posed('fan',p.s());
  return p.s()};
 const drawArt=(a,C)=>`<g style="isolation:isolate">${a.x(C).map(drawPass).join('')}</g>`;

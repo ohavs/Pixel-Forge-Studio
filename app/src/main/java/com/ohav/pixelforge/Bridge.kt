@@ -16,6 +16,7 @@ import com.ohav.pixelforge.link.Pairing
 import com.ohav.pixelforge.link.Place
 import com.ohav.pixelforge.link.WatchFinder
 import com.ohav.pixelforge.link.WatchInstaller
+import com.ohav.pixelforge.update.KeyException
 import com.ohav.pixelforge.update.Release
 import com.ohav.pixelforge.update.UpdateManager
 import com.ohav.pixelforge.watch.FaceBuilder
@@ -65,6 +66,9 @@ class Bridge(private val a: MainActivity) {
             } catch (e: LinkException) {
                 Journal.add(a, "$op ${e.why}", e)
                 JSONObject().put("why", e.why).put("error", explain(e)).put("log", e.why == "install" || e.why == "lost")
+            } catch (e: KeyException) {
+                Journal.add(a, op, e)
+                JSONObject().put("why", "key").put("error", e.message)
             } catch (e: Throwable) {
                 // The app's own explanations are in Hebrew. Anything else is a fault inside: it goes to the journal, and the person gets a plain sentence.
                 val plain = e.message?.takeIf { m -> m.any { it in 'א'..'ת' } }
@@ -128,7 +132,7 @@ class Bridge(private val a: MainActivity) {
         "init" -> {
             val i = withTimeoutOrNull(1200) { a.insets.await() }
             val d = a.resources.displayMetrics.density
-            JSONObject().put("version", BuildConfig.VERSION_NAME).put("name", a.getString(R.string.app_name)).put("h24", DateFormat.is24HourFormat(a))
+            JSONObject().put("version", BuildConfig.VERSION_NAME).put("name", a.getString(R.string.app_name)).put("ukey", UpdateManager.key(a).isNotEmpty()).put("h24", DateFormat.is24HourFormat(a))
                 .put("st", ((i?.top ?: 0) / d).toInt()).put("sb", ((i?.bottom ?: 0) / d).toInt())
         }
         "ready" -> { a.pageReady(); JSONObject() }
@@ -140,16 +144,17 @@ class Bridge(private val a: MainActivity) {
         }
         "linkstop" -> { finder?.stop(); finder = null; JSONObject() }
         "linkinstall" -> JSONObject().put("ready", linkInstall(q))
-        "update" -> UpdateManager.latest().let { release = it; JSONObject().put("latest", UpdateManager.isNewer(it)).put("version", it.versionName) }
+        "update" -> UpdateManager.latest(a).let { release = it; JSONObject().put("latest", UpdateManager.isNewer(it)).put("version", it.versionName) }
         "install" -> {
             if (!UpdateManager.canInstall(a)) {
                 UpdateManager.requestInstallPermission(a)
                 error("צריך לאשר התקנה מהאפליקציה הזו, ואז לחזור וללחוץ שוב")
             }
-            val file = UpdateManager.download(a, release ?: UpdateManager.latest()) { event("dl", it / 100f) }
+            val file = UpdateManager.download(a, release ?: UpdateManager.latest(a)) { event("dl", it / 100f) }
             withContext(Dispatchers.IO) { UpdateManager.install(a, file) }
             JSONObject()
         }
+        "updkey" -> withContext(Dispatchers.IO) { UpdateManager.setKey(a, q.getString("key")); release = null; JSONObject() }
         "begin" -> withContext(Dispatchers.IO) { inbox().deleteRecursively(); inbox().mkdirs(); JSONObject() }
         "files" -> withContext(Dispatchers.IO) {
             val l: JSONArray = q.getJSONArray("l")

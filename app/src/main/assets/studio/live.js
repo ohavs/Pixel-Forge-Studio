@@ -5,7 +5,7 @@ class Live{
   this.t0=performance.now();this.CE={};this.tl={x:0,y:0,gx:0,gy:0,demo:0};this.raf=0;this.asleep=false;this.loop=this.loop.bind(this);this.hide=null}
  set(f,canvas=CANVAS){this.f=f;this.cv=canvas;setCanvas(canvas);this.el.setAttribute('viewBox',`0 0 ${canvas.w} ${canvas.h}`);this.clip.innerHTML=frameClip();this.stop(false);this.dirty=true;this.paint(null,this.asleep?0:1);this.kick();return this}
  stop(p=true){clearTimeout(this.timer);this.anim=null;if(p&&this.f)this.paint(null,this.asleep?0:1)}
- pal(k){const C=palOf(this.f);return k>=1?C:mixPal(aodOf(this.f,C),C,k)}
+ pal(k){const C=palOf(this.f);return k>=1?C:C.lx?{...C,nt:this.f.aod.look==='same'?0:1-k}:mixPal(aodOf(this.f,C),C,k)}
  paint(q,k=1){const f=this.f,a=BY[f.d],P=this.pal(k),rest=!q,tl=this.tl;if(this.cv!==CANVAS)setCanvas(this.cv);
   Q=q||{};Q.m=Q.m||(()=>null);if(tl.x||tl.y){Q.tx=tl.x*f.tilt*20;Q.ty=tl.y*f.tilt*20;Q.v={...Q.v,tl:tl.x*f.tilt*80}}
   if(rest){this.CE={};Q.at=(i,x,y,h)=>{if(i<4&&!this.CE[i])this.CE[i]={x,y,h}}}

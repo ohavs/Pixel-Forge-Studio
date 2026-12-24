@@ -24,5 +24,5 @@ adb shell pidof $P > /dev/null && echo "release: running" || { echo "release: DI
 for f in shots/s-*.png; do n=$(basename $f .png); ffmpeg -loglevel error -y -i $f -vf scale=540:-1 -q:v 75 shots/$n.webp && emit shots/$n.webp $n.webp; done
 ls -la shots/face-*
 adb devices; free -m | head -2; tail -25 emu.log; sudo dmesg | tail -5; pgrep -a qemu | cut -c1-80; kill $LC
-echo "== the app and the system"; grep -E "AndroidRuntime|FATAL|chromium|crash_dump|DEBUG  |lowmemorykiller|$P.*(Exception|Error)|SwiftShader|SurfaceFlinger.*(E/|died)" logcat.txt | tail -60 | cut -c1-260; echo "== last lines"; tail -12 logcat.txt | cut -c1-220
+echo "== who closed what"; grep -E "ActivityManager.*(Killing|has died|Force stopping|ANR in)|ANR in|Fatal signal|installPackage|PackageManager.*webview|am_kill|am_proc_died" logcat.txt | grep -E "$P|webview|ANR|Fatal" | tail -30 | cut -c1-260; echo "== the app and the system"; grep -E "AndroidRuntime|FATAL|chromium|crash_dump|DEBUG  |lowmemorykiller|$P.*(Exception|Error)|SwiftShader|SurfaceFlinger.*(E/|died)" logcat.txt | tail -60 | cut -c1-260; echo "== last lines"; tail -12 logcat.txt | cut -c1-220
 exit $R

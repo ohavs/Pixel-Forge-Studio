@@ -1,5 +1,1 @@
-x1 needle,wake=jelly,tap=twirl 160,200
-x2 reverse,wake=hop,tap=twirl 160,140
-x3 balloon 160,140
-x4 papercut,wake=spin,add=battery+event 200,140
-x5 f-basecamp 225,225
+x1 x-diver 225,225;335,225

@@ -42,7 +42,7 @@ const underOf=(f,C)=>{const a=BY[f.d],c=a.id==='dunes'?C.bg:(UNDER[a.id]||(x=>x.
 // A widget offers what the phone knows by itself.
 const partList=()=>APP.tab==='watch'?PARTS:PARTS.map(([n,l])=>[n,l.filter(k=>PHONE.includes(k))]).filter(x=>x[1].length);
 const PANES={
- color(f,a){const C=palOf(f),rot=a.id!=='chrome',cp=ED.cp;
+ color(f,a){if(a.g==='lux')return `<div class="g2">${a.p.map((q,i)=>`<button class="tile look big" data-pal="${i}" ${press(f.pal===i)}><img src="${posterOf(a.id,i)}" alt="">${q[0]}</button>`).join('')}</div>`;const C=palOf(f),rot=a.id!=='chrome',cp=ED.cp;
   return `<div class="g4 ${ED.item.shape&&ED.item.shape!=='round'?'sq':''}">${a.p.map((q,i)=>`<button class="tile look" data-pal="${i}" ${press(f.pal===i&&!f.hue&&!Object.keys(f.cc).length)} style="padding:8px" aria-label="${q[0]}"><img src="${posterOf(a.id,i,ED.item.shape&&ED.item.shape!=='round'?'square':'round')}" alt=""></button>`).join('')}</div>
   ${rot?`<h2>כל הצבעים יחד</h2>${slider('hue',['גוון',-180,180,2,v=>''],f.hue||0,'hue pick')}`:''}
   <h2>צבעים בודדים<span class="grow"></span>${f.hue||Object.keys(f.cc).length?'<button data-reset="color">איפוס</button>':''}</h2><div class="sws">${rolesOf(a).map(([k,n])=>`<label><button class="sw" data-role="${k}" ${press(cp&&cp.k===k)} style="background:${roleVal(C,k)}" aria-label="${n}"></button>${n}</label>`).join('')}</div>
@@ -57,12 +57,12 @@ const PANES={
   const sk=f.parts.find(q=>q.skin)?.skin||a.sk||SKINFOR[a.id]||'meridian';
   return (f.parts.length?`<p class="hint">לחיצה על חלק בשעון פותחת את העיצוב שלו. גרירה מזיזה, והוא נצמד למקום. גרירה החוצה מסירה.</p>`:'')+partList().map(([n,l],i)=>`<h2${i||f.parts.length?'':' style="margin-top:0"'}>${n}</h2><div class="g3">${l.map(k=>tile({k,f:FORMS[k][0]==='date0'?'date1':FORMS[k][0],skin:sk,col:'auto',s:1},`data-add="${k}"`,false,DATA[k].he)).join('')}</div>`).join('')},
  motion(f,a){const m=ED.mo,seg=`<div class="seg">${[['wake','התעוררות'],['tap','נגיעה'],['tilt','הטיה']].map(([k,n])=>`<button data-mo="${k}" ${press(m===k)}>${n}</button>`).join('')}</div>`;
-  if(m==='tilt')return seg+`${slider('tilt',['עומק בהטיית היד',0,1,.05,v=>Math.round(v*100)+'%'],f.tilt)}<p class="hint">הספרות זזות מעט עם תנועת היד, וכל שכבה בעומק אחר.</p>`;
+  if(m==='tilt')return seg+`${slider('tilt',['עומק בהטיית היד',0,1,.05,v=>Math.round(v*100)+'%'],f.tilt)}<p class="hint">${a.g==='lux'?'האור על הלוח ועל המתכת זז עם תנועת היד, כמו בשעון אמיתי.':'הספרות זזות מעט עם תנועת היד, וכל שכבה בעומק אחר.'}</p>`;
   const M=f[m],L=MOTION.list(m==='wake'?MOTION.WAKE:MOTION.TAP,a),e=L.find(x=>x.id===M.id)||L[0];
   return seg+`<div class="g3">${L.map(x=>`<button class="tile fx" data-fx="${x.id}" ${press(M.id===x.id)}><div class="pv"></div>${x.sig?'ייחודי':x.n}</button>`).join('')}</div>
   <h2>${e.sig?e.n:e.n}<span class="grow"></span><button data-play="1">הפעלה</button></h2>${['sp','st','bo','sg','lg'].filter(k=>e.u.includes(k)).map(k=>slider(k,SLD[k],M.P[k])).join('')}
-  ${e.u.includes('or')?`<div class="seg">${ORDN.map(([k,n])=>`<button data-or="${k}" ${press(M.P.or===k)}>${n}</button>`).join('')}</div>`:''}`},
- aod(f){const L=[['same','כרגיל'],['black','רקע שחור'],['red','אדום לילה']],C=palOf(f);return `<div class="g3">${L.map(([k,n])=>`<button class="tile" data-look="${k}" ${press(f.aod.look===k)}>${faceSVG(f,{C:aodOf({...f,aod:{...f.aod,look:k}},C),parts:f.aod.parts,canvas:WATCH})}${n}</button>`).join('')}</div><div style="height:16px"></div>
+  ${e.u.includes('or')?`<div class="seg">${ORDN.map(([k,n])=>`<button data-or="${k}" ${press(M.P.or===k)}>${n}</button>`).join('')}</div>`:''}${m==='tap'&&a.g==='lux'&&luxKeys(palOf(f).lx).some(k=>k[0]==='CALENDAR')?'<p class="hint">בשעון, נגיעה בתאריך פותחת את היומן. בכל מקום אחר האור עובר על השעון.</p>':''}`},
+ aod(f){const L=[['same','כרגיל'],['black','רקע שחור'],['red','אדום לילה']].filter(x=>BY[f.d].g!=='lux'||x[0]!=='red').map(x=>BY[f.d].g==='lux'&&x[0]==='black'?['black','זוהר בחושך']:x),C=palOf(f);return `<div class="g3">${L.map(([k,n])=>`<button class="tile" data-look="${k}" ${press(f.aod.look===k)}>${faceSVG(f,{C:aodOf({...f,aod:{...f.aod,look:k}},C),parts:f.aod.parts,canvas:WATCH})}${n}</button>`).join('')}</div><div style="height:16px"></div>
   ${slider('dim',['עמעום',0,.7,.05,v=>Math.round(v*100)+'%'],f.aod.dim)}
   <button class="tog" data-aodp="1" ${press(f.aod.parts)}><span>חלקים גם ב־AOD<small>תאריך, סוללה וכל מה שהוספת</small></span><i></i></button><p class="hint">רקע שחור חוסך הכי הרבה סוללה. לחיצה על השעון מעירה אותו.</p>`}
 };
@@ -87,11 +87,11 @@ $('pane').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.
 $('etabs').onclick=e=>{const b=e.target.closest('button');b&&ED.tool(b.dataset.tool)};
 
 /* ---------- small looping previews of the motions ---------- */
-const MINI={list:[],start(root,w){const f=ED.face,a=BY[f.d],h=kindOf(a);this.w=w;this.list=[...root.querySelectorAll('.fx')].map((b,i)=>{const id=b.dataset.fx,pv=b.querySelector('.pv');pv.innerHTML='<svg viewBox="0 0 450 450" direction="ltr"><g></g></svg>';return {id,pv,g:pv.querySelector('g'),E:MOTION.get(w==='wake'?MOTION.WAKE:MOTION.TAP,a,id),t0:performance.now()+i*170,on:true,sig:id==='sig'||w==='wake'&&(MOTION.WAKE[id]||{}).g==='p'}});this.h=h;
+const MINI={list:[],start(root,w){const f=ED.face,a=BY[f.d],h=kindOf(a);this.w=w;this.list=[...root.querySelectorAll('.fx')].map((b,i)=>{const id=b.dataset.fx,pv=b.querySelector('.pv');pv.innerHTML='<svg viewBox="0 0 450 450" direction="ltr"><g></g></svg>';return {id,pv,g:pv.querySelector('g'),E:MOTION.get(w==='wake'?MOTION.WAKE:MOTION.TAP,a,id),t0:performance.now()+i*170,on:true,sig:id==='sig'||a.g==='lux'||w==='wake'&&(MOTION.WAKE[id]||{}).g==='p'}});this.h=h;
   this.io=new IntersectionObserver(es=>es.forEach(e=>{const m=this.list.find(x=>x.pv===e.target);if(m)m.on=e.isIntersecting}),{root});this.list.forEach(m=>{this.io.observe(m.pv);this.draw(m,null)});this.f=f;this.last=0;this.run()},
  stop(){cancelAnimationFrame(this.raf);this.io&&this.io.disconnect();this.list=[]},
  draw(m,t){const f=this.f||ED.face,P=f[this.w]?f[this.w].P:MOTION.base,q=t===null?{}:m.E.b(t,P,m.H||{i:1,cx:60,cy:-60,x:60,y:-60});let k=null;if(t===null){m.CE={};q.at=(i,x,y)=>{m.CE[i]=m.CE[i]||[x,y]}}q.m=q.m||(()=>null);
-  const old=[AH,AM,AS],st=document.body;Q=q;let s;setCanvas(WATCH);if(m.sig){const C=palOf(f);s=`<defs>${SOFT}<clipPath id="mc"><circle cx="225" cy="225" r="222"/></clipPath></defs><g clip-path="url(#mc)">${bodySVG(f,C)}</g>`}
+  const old=[AH,AM,AS],st=document.body;Q=q;let s;setCanvas(WATCH);if(m.sig){const C=palOf(f);s=`<defs>${SOFT}<clipPath id="mc"><circle cx="225" cy="225" r="222"/></clipPath></defs><g clip-path="url(#mc)">${bodySVG(f,C)}${q.over?`<g transform="translate(225 225)">${MOTION.overlay(q.over,C,1)}</g>`:''}</g>`}
   else if(this.h==='h'){const ov=q.over?MOTION.overlay(q.over,{ink:'#fff'},1):'';if(q.ang){AH+=q.ang.h||0;AM+=q.ang.m||0}s=`<g transform="translate(225 225)">${circ(205,'none','stroke="#ffffff30" stroke-width="7"')}${rot(AH,line(0,0,0,-105,24,'#fff','stroke-linecap="round"'))}${rot(AM,line(0,0,0,-165,15,'#fff','stroke-linecap="round"'))}${ov?clipT('<circle r="205"/>',ov):''}</g>`}
   else if(this.h==='w')s=`<g transform="translate(225 225)">${[0,1,2].map(i=>dgw(i,0,(i-1)*120,90,()=>rrect([300,220,270][i],84,30,i%2?'#8e8e93':'#fff').replace('<rect','<rect transform="translate(0 '+(i-1)*120+')"'))).join('')}</g>`;
   else s=`<g transform="translate(225 225)">${both(fn('Outfit',800),150,26,'#fff')}</g>`;

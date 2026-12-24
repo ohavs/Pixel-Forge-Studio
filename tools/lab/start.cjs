@@ -1,0 +1,7 @@
+// Opens the app again and again and watches whether it stays. When it does not: what the system wrote about it.
+const {execFileSync}=require('child_process'),P='com.ohav.pixelforge';
+const adb=(...a)=>execFileSync('adb',a,{maxBuffer:3e8,timeout:40000}),sh=c=>{try{return adb('shell',c).toString().trim()}catch(e){return ''}},wait=ms=>new Promise(r=>setTimeout(r,ms));
+const said=()=>adb('logcat','-d','-v','time').toString().split('\n').filter(l=>/(ActivityManager|PackageManager|WebViewUpdate|libc|DEBUG|AndroidRuntime|lowmemorykiller|WindowManager|ActivityTaskManager)/.test(l)&&/(pixelforge|webview|WebView|ANR|Fatal signal|FATAL)/.test(l));
+(async()=>{console.log('up',sh('uptime'));console.log(sh('dumpsys package com.google.android.webview | grep -E "versionName|codePath|lastUpdateTime|firstInstallTime|installerPackage"'));let lost=0;
+ for(let k=0;k<9;k++){if(k){sh('am force-stop '+P);await wait(500);sh('logcat -c');sh(`am start -W -n ${P}/.MainActivity`)}const id=sh('pidof '+P);let end=0;for(let i=0;i<(k?14:40);i++){await wait(1000);if(sh('pidof '+P)!==id){end=i+1;break}}console.log(`START ${k}: pid ${id} ${end?'LOST after '+end+' s':'stays'}`);if(end||!id||!k){if(k||end)lost++;console.log(said().slice(-45).map(l=>'   '+l.slice(0,230)).join('\n'))}}
+ console.log('STARTS lost',lost);console.log(sh('dumpsys package com.google.android.webview | grep -E "codePath|lastUpdateTime"'));process.exit(0)})().catch(e=>{console.error(e);process.exit(1)});
