@@ -13,8 +13,12 @@ told(){ flinger -dump > $T; awk -v n="$1" '
  END{ out(); if(!c) print "RATE " n " | nothing" }' $T 2>&1 | cut -c1-420 | head -6; }
 # the home button opens the list of apps when the face is already there, so the face is asked for by name; only our own face is tapped, others may have a button there
 face(){ am start -a android.intent.action.MAIN -c android.intent.category.HOME > /dev/null 2>&1; }
-moment(){ input keyevent KEYCODE_WAKEUP; sleep 1; face; sleep 1.5; input keyevent KEYCODE_SLEEP; sleep 2.5
- flinger -clear -enable > /dev/null; input keyevent KEYCODE_WAKEUP; sleep 2.2; told "$1 wake"
+state(){ dumpsys power | grep -m1 -oE 'mWakefulness=[A-Za-z]+'; }
+# nothing was drawn: was the watch asleep at all, and what stood on its screen?
+why(){ echo "WHY slept $Z | now $(state) | $(dumpsys power | grep -oE 'mStayOn=[a-z]+|mIsPowered=[a-z]+|mPlugType=[0-9]' | tr '\n' ' ')| $(dumpsys activity activities 2>/dev/null | grep -m1 -oE 'ResumedActivity.*' | cut -c1-120) | $(dumpsys window 2>/dev/null | grep -m1 -oE 'mCurrentFocus=.*' | cut -c1-120)"
+ dumpsys SurfaceFlinger --list 2>/dev/null | grep -iE 'watchface|wallpaper' | head -3 | cut -c1-140; }
+moment(){ input keyevent KEYCODE_WAKEUP; sleep 1; face; sleep 1.5; input keyevent KEYCODE_SLEEP; sleep 2.5; Z=$(state)
+ flinger -clear -enable > /dev/null; input keyevent KEYCODE_WAKEUP; sleep 2.2; M=$(told "$1 wake"); echo "$M"; case "$M" in *nothing) why;; esac
  flinger -clear > /dev/null; if [ -n "$2" ]; then input tap $X $Y; sleep 2.2; told "$1 tap"; else sleep 2.2; told "$1 still"; fi; flinger -disable > /dev/null; }
 engine(){ am start --activity-clear-task -n $P/.wear.MainActivity --ez engine $1 > /dev/null 2>&1; sleep 2; }
 S=$(wm size | grep -oE '[0-9]+x[0-9]+' | tail -1); X=$((${S%x*}/2)); Y=$((${S#*x}*2/5)); B=$(date '+%m-%d %H:%M:%S.000')
