@@ -54,5 +54,16 @@
                 <data android:scheme="wear" android:host="*" android:pathPrefix="/wf/push" />
             </intent-filter>
         </service>
+
+        <!-- A face with an engine of its own: does the watch let it run? -->
+        <service android:name=".NativeFace" android:exported="true" android:label="Rega 60" android:permission="android.permission.BIND_WALLPAPER">
+            <intent-filter>
+                <action android:name="android.service.wallpaper.WallpaperService" />
+                <category android:name="com.google.android.wearable.watchface.category.WATCH_FACE" />
+            </intent-filter>
+            <meta-data android:name="com.google.android.wearable.watchface.preview" android:resource="@mipmap/rega" />
+            <meta-data android:name="com.google.android.wearable.watchface.preview_circular" android:resource="@mipmap/rega" />
+            <meta-data android:name="android.service.wallpaper" android:resource="@xml/watch_face" />
+        </service>
     </application>
 </manifest>

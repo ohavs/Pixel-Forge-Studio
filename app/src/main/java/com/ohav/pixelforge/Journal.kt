@@ -27,9 +27,19 @@ object Journal {
     @Synchronized
     fun text(c: Context): String {
         val f = file(c)
-        return "Rega ${BuildConfig.VERSION_NAME} · ${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE} (${Build.VERSION.SDK_INT})\n" +
+        return "Rega ${BuildConfig.VERSION_NAME} · ${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE} (${Build.VERSION.SDK_INT})\n${icon(c)}\n" +
             if (f.exists()) f.readText().takeLast(KEEP) else "\nאין תקלות\n"
     }
+
+    /** The icon as packed in the app beside the one the phone shows for it. Two different colours mean the phone puts a picture of its own. */
+    private fun icon(c: Context) = runCatching {
+        fun tone(d: android.graphics.drawable.Drawable): String {
+            val b = android.graphics.Bitmap.createBitmap(48, 48, android.graphics.Bitmap.Config.ARGB_8888); d.setBounds(0, 0, 48, 48); d.draw(android.graphics.Canvas(b))
+            return "%08X".format(android.graphics.Bitmap.createScaledBitmap(b, 1, 1, true).getPixel(0, 0)) + " %08X".format(b.getPixel(31, 14))
+        }
+        val home = c.packageManager.resolveActivity(android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME), 0)?.activityInfo?.packageName
+        "icon packed ${tone(c.getDrawable(R.mipmap.rega)!!)} · shown ${tone(c.packageManager.getApplicationIcon(c.packageName))} · home $home"
+    }.getOrDefault("icon ?")
 
     /** A crash is written down too, and then goes on as usual. */
     fun watch(c: Context) {
