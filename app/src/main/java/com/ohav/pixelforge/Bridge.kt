@@ -201,6 +201,11 @@ class Bridge(private val a: MainActivity) {
         "hello" -> { trip?.end(); trip = null; trip = WatchLink.hello(a) { p, on -> event("trip", "[$p,$on]") }; JSONObject() }
         "known" -> JSONObject().put("known", withContext(Dispatchers.IO) { FaceBuilder.kept(a, q.getString("key")) } != null)
         "stop" -> { trip?.run { courier.stop(); end() }; trip = null; sending?.cancel(); JSONObject() }
+        "ahead" -> { // the design on the screen, built before anyone asked for it
+            val t0 = System.nanoTime(); val key = q.getString("key")
+            val face = withContext(Dispatchers.Default) { FaceBuilder.kept(a, key) ?: FaceBuilder.keep(a, key, FaceBuilder.build(a, q.getString("xml"), inbox())) }
+            Journal.add(a, "ahead", "drawn in ${q.optInt("drawn")} ms, built in ${(System.nanoTime() - t0) / 1_000_000} ms, ${face.apk.length() / 1024} KB"); JSONObject()
+        }
         "build" -> { // lab only: everything "push" does except the trip to the watch
             check(BuildConfig.LAB)
             val face = withContext(Dispatchers.Default) { FaceBuilder.build(a, q.getString("xml"), inbox()) }

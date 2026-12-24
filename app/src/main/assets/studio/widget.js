@@ -3,7 +3,7 @@
 const BAKER=(()=>{let fr=null,idle=0;
  const page=()=>new Promise((r,j)=>{if(fr){r(fr.contentWindow);return}fr=document.createElement('iframe');fr.src='bake.html';fr.title='';fr.setAttribute('aria-hidden','true');fr.style.cssText='position:fixed;left:-600px;top:0;width:450px;height:450px;border:0;opacity:0;pointer-events:none';document.body.append(fr);
   const t=Date.now(),look=()=>{const w=fr&&fr.contentWindow;if(w&&w.READY)r(w);else if(Date.now()-t>15000)j(new Error('הטעינה נתקעה. כדאי לנסות שוב'));else setTimeout(look,40)};look()});
- const run=async(f,o)=>{clearTimeout(idle);const w=await page();try{return await w.BAKE(JSON.stringify(f),{h24:S.h24,...o})}catch(e){fr&&fr.remove();fr=null;throw e}finally{idle=setTimeout(()=>{fr&&fr.remove();fr=null},60000)}};
+ const run=async(f,o)=>{clearTimeout(idle);const {cut,...q}=o,w=await page();try{return await Promise.race([w.BAKE(JSON.stringify(f),{h24:S.h24,...q}),...cut?[cut]:[]])}catch(e){fr&&fr.remove();fr=null;throw e}finally{idle=setTimeout(()=>{fr&&fr.remove();fr=null},60000)}};
  const b64=b=>{let s='';for(let i=0;i<b.length;i+=32768)s+=String.fromCharCode.apply(null,b.subarray(i,i+32768));return btoa(s)};
  // pictures cross to the phone in handfuls of about a megabyte
  const give=async(images,p)=>{await NATIVE.call('begin');let l=[],n=0,done=0;const all=images.reduce((t,x)=>t+x.b.length,0)||1,flush=async()=>{if(l.length)await NATIVE.call('files',{l});l=[];n=0;p&&p(done/all)};for(const x of images){l.push([x.n,b64(x.b)]);n+=x.b.length;done+=x.b.length;if(n>8e5)await flush()}await flush()};
@@ -15,13 +15,23 @@ const BAKER=(()=>{let fr=null,idle=0;
 // A design is known by its content, so sending the same one again skips the drawing and the building.
 const nameOfFace=f=>{const s=JSON.stringify(f)+S.h24+ENV.version,h=seed=>{let a=0xdeadbeef^seed,b=0x41c6ce57^seed;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^a>>>16,2246822507)^Math.imul(b^b>>>13,3266489909);b=Math.imul(b^b>>>16,2246822507)^Math.imul(a^a>>>13,3266489909);return (4294967296*(2097151&b)+(a>>>0)).toString(36)};return 'f'+h(1)+h(2)};
 // halt.on turns true when the person called it off
-const pushFace=(f,item,on,halt={})=>BAKER.turn(async free=>{let v=0,creep=0;const go=()=>{if(halt.on)throw {why:'stop'}},up=x=>{go();v=Math.max(v,x);on(v)},key=nameOfFace(f),t0=performance.now();go();
+// The design a person rests on is drawn and built ahead of time, while nothing touches the screen, so that sending it is only the trip itself.
+// The first touch puts the work away; a tap on "send" for the same design joins it instead.
+const AHEAD={job:null,key:'',done:'',seen:0,last:performance.now(),ok:0,asked:-1e9,
+ touch(e){this.last=performance.now();if(this.job&&!(e&&e.target.closest&&e.target.closest('#b-send,#e-send')))this.cut()},
+ cut(){this.stop&&this.stop({why:'stop'})},
+ async look(f){const now=performance.now();if(this.job||SEND.busy||document.hidden||!f||now-this.last<3000)return;const key=nameOfFace(f);if(key===this.done)return;
+  if(now-this.asked>45000){this.asked=now;this.ok=(await NATIVE.call('watch').catch(()=>({}))).state==='ok'}if(!this.ok||this.job||SEND.busy||performance.now()-this.last<3000)return;this.make(clone(f),key)},
+ make(f,key){this.key=key;this.on=null;const cut=new Promise((_,j)=>{this.stop=j});cut.catch(()=>{});
+  return this.job=BAKER.turn(async()=>{if((await NATIVE.call('known',{key})).known)return;const t0=performance.now(),e=await BAKER.run(f,{cut,progress:p=>this.on&&this.on(p)});await BAKER.give(e.images);await NATIVE.call('ahead',{key,xml:e.xml,drawn:Math.round(performance.now()-t0)})})
+   .then(()=>{this.done=key},e=>{if(!e||e.why!=='stop')this.done=key}).finally(()=>{this.job=this.stop=this.on=null})}};
+const pushFace=(f,item,on,halt={})=>{if(AHEAD.job){if(AHEAD.key===nameOfFace(f))AHEAD.on=p=>halt.on||on(p*.5);else AHEAD.cut()}return BAKER.turn(async free=>{let v=0,creep=0;const go=()=>{if(halt.on)throw {why:'stop'}},up=x=>{go();v=Math.max(v,x);on(v)},key=nameOfFace(f),t0=performance.now();go();
  // hello goes out first: the watch needs a moment to open its Wi-Fi, and gets it while the design is still being drawn
  const hello=NATIVE.call('hello').catch(()=>{});let xml='';const {known}=await NATIVE.call('known',{key}).catch(()=>({}));
  if(!known){const e=await BAKER.run(f,{progress:p=>up(p*.5)});xml=e.xml;await BAKER.give(e.images,p=>up(.5+p*.04))}
  const drawn=Math.round(performance.now()-t0);await hello;go();const slow=(to,k)=>{clearInterval(creep);creep=setInterval(()=>{if(!halt.on){v=Math.max(v,v+(to-v)*k);on(v)}},200)};let from=v;slow(.62,.05);
  NATIVE.on.stage=()=>{free();from=Math.max(v,known?.1:.6);slow(.97,.006)};NATIVE.on.trip=([p,put])=>{if(halt.on)return;clearInterval(creep);v=Math.max(v,from+(.94-from)*p);on(v);if(put)slow(.99,.06)};
- try{return await NATIVE.call('push',{key,xml,drawn,name:item&&item.name||''})}finally{clearInterval(creep);NATIVE.on.stage=NATIVE.on.trip=null}});
+ try{return await NATIVE.call('push',{key,xml,drawn,name:item&&item.name||''})}finally{clearInterval(creep);NATIVE.on.stage=NATIVE.on.trip=null}})};
 
 // What a phone can show on its own. Watch-only values change to the nearest thing the phone knows.
 const PHONE=['date','battery','weather','rain','uv','moon','music','phone','message','clock','calendar'];

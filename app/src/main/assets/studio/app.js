@@ -117,6 +117,8 @@ const SEND={busy:false,p(v,c){const e=$('prog');if(!e.firstChild)e.innerHTML=`<g
   catch(e){this.halt=null;if(e.why==='stop'){rest=800;this.p(0);this.say('נעצר');NATIVE.tick()}else{this.p(1,'#ff453a');NATIVE.tick('err');this.say('לא הצליח');if(w.state==='old')HELP(w);else oops(e,'העיצוב לא הגיע לשעון. אפשר לנסות שוב')}}
   setTimeout(()=>{$('hold').classList.remove('sending');this.busy=false;this.say(null);this.p(0)},rest)}};
 sendLabel();
+for(const t of ['pointerdown','touchstart','keydown'])addEventListener(t,e=>AHEAD.touch(e),{capture:true,passive:true});document.addEventListener('visibilitychange',()=>{document.hidden&&AHEAD.touch()});
+setInterval(()=>{if(APP.tab!=='watch')return;if(ED.on){AHEAD.look(ED.face);return}const it=DECK.items&&DECK.items[DECK.to];if(it&&!it.isNew&&it.face)AHEAD.look(it.face)},700);
 $('b-send').onclick=()=>{const it=DECK.land();if(!DECK.live.el.isConnected)DECK.go();SEND.go($('b-send'),it,clone(it.face))};
 $('e-send').onclick=()=>SEND.go($('e-send'),ED.item,clone(ED.face));
 
