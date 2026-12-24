@@ -27,7 +27,9 @@ if [ $R = 9 ]; then # the page did not answer at all: the system's view of it, a
   adb shell am force-stop $P; sleep 2; adb shell am start -W -n $P/.MainActivity | grep Status; sleep 6; timeout 560 node tools/lab/phone.cjs; R=$?; echo "== second opening: $R"
 fi
 # the release itself, as a phone gets it: shrunk, arm code only
-adb uninstall $P > /dev/null; adb install --abi arm64-v8a apks/app-release.apk || R=1; adb logcat -c; adb shell am start -W -n $P/.MainActivity | grep -E "Status|TotalTime"; sleep 9; adb exec-out screencap -p > shots/s-release.png
+adb uninstall $P > /dev/null; adb install --abi arm64-v8a apks/app-release.apk || R=1; adb logcat -c
+adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER $P | tail -1; adb shell am start -W -n $P/.Rega | grep -E "Status|TotalTime" || R=1; sleep 9; # the way the home screen opens it
+adb shell input keyevent KEYCODE_HOME; sleep 2; adb shell input swipe 540 1700 540 500 200; sleep 3; adb exec-out screencap -p > shots/s-apps.png; adb shell am start -n $P/.Rega; sleep 3; adb exec-out screencap -p > shots/s-release.png
 adb shell pidof $P > /dev/null && echo "release: running" || { echo "release: DIED"; R=1; }; adb logcat -d | grep -E "FATAL|AndroidRuntime|UnsatisfiedLink" | head
 for f in shots/s-*.png; do n=$(basename $f .png); ffmpeg -loglevel error -y -i $f -vf scale=540:-1 -q:v 75 shots/$n.webp && emit shots/$n.webp $n.webp; done
 ls -la shots/face-*
