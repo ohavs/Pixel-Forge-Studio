@@ -12,6 +12,10 @@ class LabActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         fun copy(x: String) = File("/data/local/tmp/face.$x").copyTo(File(filesDir, "face.$x"), overwrite = true)
+        intent.getStringExtra("hello")?.let { h -> // the whole way in over Wi-Fi, against tools/lab/courier.py
+            thread { Log.i("RegaLab", "trip: " + runCatching { Arrival.take(applicationContext, org.json.JSONObject(String(android.util.Base64.decode(h, 0))), null) }); finish() }
+            return
+        }
         thread {
             val said = runCatching { runBlocking { FacePusher.install(this@LabActivity, copy("apk"), copy("token").readText().trim()) } }
             Log.i("RegaLab", "push: ${said.getOrElse { "FAILED $it ${it.cause ?: ""}" }}")

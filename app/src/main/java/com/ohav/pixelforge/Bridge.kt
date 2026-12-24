@@ -21,13 +21,20 @@ import com.ohav.pixelforge.update.KeyException
 import com.ohav.pixelforge.update.Release
 import com.ohav.pixelforge.update.UpdateManager
 import com.ohav.pixelforge.watch.FaceBuilder
+import com.ohav.pixelforge.watch.Trip
 import com.ohav.pixelforge.watch.WatchLink
 import com.ohav.pixelforge.widget.Weather
 import com.ohav.pixelforge.widget.Widgets
+import com.ohav.pixelforge.wire.RoadLost
+import com.ohav.pixelforge.wire.Stopped
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -42,6 +49,8 @@ import java.io.File
 class Bridge(private val a: MainActivity) {
     private var release: Release? = null
     private var finder: WatchFinder? = null
+    private var trip: Trip? = null
+    private var sending: Job? = null
 
     @JavascriptInterface
     fun haptic(kind: String) {
@@ -64,6 +73,8 @@ class Bridge(private val a: MainActivity) {
                 JSONObject().put("error", "השעון לא ענה בזמן. כדאי לקרב אותו לטלפון ולנסות שוב")
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: Stopped) {
+                JSONObject().put("why", "stop").put("error", "השליחה נעצרה")
             } catch (e: LinkException) {
                 Journal.add(a, "$op ${e.why}", e)
                 JSONObject().put("why", e.why).put("error", explain(e)).put("log", e.why == "install" || e.why == "lost")
@@ -105,6 +116,24 @@ class Bridge(private val a: MainActivity) {
         }
         for (i in 0 until 20) { if (WatchLink.state(a).first == "ok") return@withContext true; delay(700) }
         false
+    }
+
+    /** Builds the face, unless this very one was built before, and takes it to the watch. */
+    private suspend fun send(q: JSONObject): String {
+        val key = q.getString("key"); val t0 = System.nanoTime(); fun ms() = (System.nanoTime() - t0) / 1_000_000
+        val face = withContext(Dispatchers.Default) { FaceBuilder.kept(a, key) ?: FaceBuilder.keep(a, key, FaceBuilder.build(a, q.getString("xml"), inbox())) }
+        val built = ms(); event("stage", 1)
+        val t = trip
+        try {
+            if (t != null) try {
+                return withContext(Dispatchers.IO) { WatchLink.checked(t.courier.give(face.apk.readBytes(), face.token)) }
+            } catch (e: RoadLost) { Journal.add(a, "trip", "no road, going the slow way") }
+            if (WatchLink.state(a).first == "none") error("השעון לא מחובר לטלפון")
+            return WatchLink.push(a, face)
+        } finally {
+            Journal.add(a, "trip", "drawn in ${q.optInt("drawn")} ms, built in $built ms, ${face.apk.length() / 1024} KB, ${ms()} ms in all${t?.courier?.log ?: " | the slow way"}")
+            t?.end(); if (trip === t) trip = null
+        }
     }
 
     private fun sorry(op: String) = when (op) {
@@ -166,11 +195,12 @@ class Bridge(private val a: MainActivity) {
             JSONObject()
         }
         "push" -> {
-            if (WatchLink.state(a).first == "none") error("השעון לא מחובר לטלפון")
-            val face = withContext(Dispatchers.Default) { FaceBuilder.build(a, q.getString("xml"), inbox()) }
-            event("stage", .25)
-            JSONObject().put("msg", WatchLink.push(a, face))
+            val job = a.lifecycleScope.async { send(q) }.also { sending = it }
+            try { JSONObject().put("msg", job.await()) } catch (e: CancellationException) { if (job.isCancelled && currentCoroutineContext().isActive) throw Stopped() else throw e }
         }
+        "hello" -> { trip?.end(); trip = null; trip = WatchLink.hello(a) { p, on -> event("trip", "[$p,$on]") }; JSONObject() }
+        "known" -> JSONObject().put("known", withContext(Dispatchers.IO) { FaceBuilder.kept(a, q.getString("key")) } != null)
+        "stop" -> { trip?.run { courier.stop(); end() }; trip = null; sending?.cancel(); JSONObject() }
         "build" -> { // lab only: everything "push" does except the trip to the watch
             check(BuildConfig.LAB)
             val face = withContext(Dispatchers.Default) { FaceBuilder.build(a, q.getString("xml"), inbox()) }

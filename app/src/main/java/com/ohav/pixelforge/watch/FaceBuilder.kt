@@ -33,6 +33,21 @@ object FaceBuilder {
         return BuiltFace(apk, context.assets.open("${TEMPLATE}_token.txt").bufferedReader().readText().trim())
     }
 
+    private fun shelf(context: Context) = File(context.cacheDir, "faces").apply { mkdirs() }
+
+    /** A face that was built before, by the name of its design. */
+    fun kept(context: Context, key: String): BuiltFace? {
+        val apk = File(shelf(context), "$key.apk"); val token = File(shelf(context), "$key.token")
+        return if (key.matches(Regex("[a-z0-9]{6,40}")) && apk.exists() && token.exists()) { apk.setLastModified(System.currentTimeMillis()); BuiltFace(apk, token.readText()) } else null
+    }
+
+    fun keep(context: Context, key: String, face: BuiltFace): BuiltFace {
+        val dir = shelf(context); val apk = File(dir, "$key.apk")
+        face.apk.copyTo(apk, overwrite = true); File(dir, "$key.token").writeText(face.token)
+        dir.listFiles { f -> f.name.endsWith(".apk") }?.sortedByDescending { it.lastModified() }?.drop(12)?.forEach { it.delete(); File(dir, it.name.removeSuffix(".apk") + ".token").delete() }
+        return BuiltFace(apk, face.token)
+    }
+
     /** [files]: folder with the face's pictures by slot name (s000, s001, …) and "preview". */
     fun build(context: Context, faceXml: String, files: File): BuiltFace {
         val template = template(context).apk
@@ -48,19 +63,26 @@ object FaceBuilder {
     /**
      * Copies the template, dropping old signatures and replacing the raw resource that holds the face XML
      * and the picture slots. Both are found by content, because the build shortens resource paths.
+     * What is the same in every face comes first and in one order, so the watch already has that part of the file.
      */
     private fun fill(template: File, out: File, xml: ByteArray, files: File) {
         ZipFile(template).use { zip ->
             ZipOutputStream(out.outputStream().buffered(1 shl 16)).use { zos ->
                 var replaced = false
-                for (entry in zip.entries()) {
-                    if (entry.name.startsWith("META-INF/")) continue
-                    var bytes = zip.getInputStream(entry).use { it.readBytes() }
-                    if (entry.name.startsWith("res/")) {
-                        if (String(bytes, 0, minOf(bytes.size, 300)).contains("<WatchFace ")) {
-                            bytes = xml; replaced = true
-                        } else slotOf(bytes)?.let { File(files, it) }?.takeIf { it.exists() }?.let { bytes = it.readBytes() }
+                class Item(val entry: ZipEntry, val bytes: ByteArray, val place: Int, val slot: String)
+                val items = zip.entries().asSequence().filter { !it.name.startsWith("META-INF/") }.map { entry ->
+                    val bytes = zip.getInputStream(entry).use { it.readBytes() }
+                    val slot = if (entry.name.startsWith("res/")) slotOf(bytes) else null
+                    val mine = slot?.let { File(files, it) }?.takeIf { it.exists() }
+                    when {
+                        entry.name.startsWith("res/") && String(bytes, 0, minOf(bytes.size, 300)).contains("<WatchFace ") -> { replaced = true; Item(entry, xml, 3, "") }
+                        mine != null -> Item(entry, mine.readBytes(), 2, slot)
+                        slot != null -> Item(entry, bytes, 1, slot) // left empty: the last ones first, because faces fill them from the start
+                        else -> Item(entry, bytes, 0, "")
                     }
+                }.toList()
+                for (item in items.sortedWith(compareBy<Item> { it.place }.thenComparator { x, y -> if (x.place == 1) y.slot.compareTo(x.slot) else x.slot.compareTo(y.slot) })) {
+                    val entry = item.entry; val bytes = item.bytes
                     val e = ZipEntry(entry.name).apply { method = entry.method }
                     if (entry.method == ZipEntry.STORED) {
                         e.size = bytes.size.toLong(); e.compressedSize = e.size

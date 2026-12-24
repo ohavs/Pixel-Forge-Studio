@@ -40,6 +40,14 @@ object FacePusher {
         }
     }
 
+    /** The same face was sent once more: it only has to be on. Null when it is no longer on the watch. */
+    suspend fun again(caller: Context): String? = runCatching {
+        val manager = WatchFacePushManagerFactory.createWatchFacePushManager(caller.applicationContext)
+        val face = manager.listWatchFaces().installedWatchFaceDetails.firstOrNull() ?: return null
+        if (!manager.isWatchFaceActive(face.packageName)) manager.setWatchFaceAsActive(face.slotId)
+        "הותקן והופעל ✓"
+    }.getOrNull()
+
     private val REFUSED = listOf(
         WatchFacePushManager.UpdateWatchFaceException.ERROR_INVALID_VALIDATION_TOKEN,
         WatchFacePushManager.UpdateWatchFaceException.ERROR_MALFORMED_WATCHFACE_APK,

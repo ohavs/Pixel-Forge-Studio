@@ -11,7 +11,7 @@ const press=on=>`aria-pressed="${!!on}"`;
 
 /* ---------- phone bridge ---------- */
 const NATIVE=(()=>{const w=new Map();let n=0;const on={};window.__native=(id,o)=>{if(typeof id==='string'){on[id]&&on[id](o);return}const f=w.get(id);if(f){w.delete(id);o&&o.error?f[1](Object.assign(new Error(o.error),{why:o.why,log:!!o.log,said:true})):f[0](o)}};
- const real=()=>window.Phone,mock={init:()=>({version:'1.0.0',h24:true}),watch:()=>({state:'ok',name:'Galaxy Watch Ultra'}),update:()=>({latest:false}),push:()=>({ok:true}),file:()=>({}),widget:()=>({ok:true}),pin:()=>({ok:true}),widgets:()=>({list:[]}),weather:()=>({ok:true}),begin:()=>({}),files:()=>({}),ready:()=>({})};
+ const real=()=>window.Phone,mock={init:()=>({version:'1.0.0',h24:true}),watch:()=>({state:'ok',name:'Galaxy Watch Ultra'}),update:()=>({latest:false}),push:()=>({ok:true}),file:()=>({}),widget:()=>({ok:true}),pin:()=>({ok:true}),widgets:()=>({list:[]}),weather:()=>({ok:true}),begin:()=>({}),files:()=>({}),ready:()=>({}),known:()=>({known:false}),hello:()=>({}),stop:()=>({})};
  return {on,real:()=>!!real(),call(op,a={}){if(!real())return new Promise(r=>setTimeout(()=>r((mock[op]||(()=>({})))(a)),op==='push'?1200:60));const id=++n;return new Promise((a1,b)=>{w.set(id,[a1,b]);real().post(id,op,JSON.stringify(a))})},
  tick(k='tick'){try{real()?real().haptic(k):navigator.vibrate&&navigator.userActivation?.hasBeenActive&&navigator.vibrate(k==='tick'?6:14)}catch(e){}}}})();
 

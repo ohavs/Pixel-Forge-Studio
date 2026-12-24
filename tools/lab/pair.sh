@@ -16,4 +16,8 @@ bad=0; for f in $(find . -name 'face-*.apk'); do n=$(basename $f .apk); n=${n#fa
  timeout 30 adb shell am start -W -n $P/.wear.LabActivity | grep Status; for i in $(seq 1 20); do R=$(timeout 10 adb logcat -d -s RegaLab | grep push:); [ -n "$R" ] && break; sleep 1.5; done; echo "== $n: $R"; [[ "$R" == *הותקן\ והופעל* ]] || { bad=1; timeout 10 adb logcat -d | grep -iE "watchface|dwf|$P" | tail -25; }
  sleep 7; for i in 1 2; do adb shell input keyevent KEYCODE_HOME; sleep 3; timeout 25 adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb shell cat /sdcard/ui.xml | grep -q 'text="Apps"' || break; done # home, pressed on a face, opens the apps
  adb shell rm -f /sdcard/ui.xml; snap pushed-$n; done
+# the way a phone really does it: a face over the watch's Wi-Fi, the same one again, then another one
+adb shell svc wifi enable; adb shell cmd wifi connect-network AndroidWifi open > /dev/null; sleep 5; k=0
+for f in $(find . -name 'face-*.apk' | sort | head -2 | awk '{print; if (NR==1) print}'); do k=$((k+1)); adb logcat -c; timeout 100 python3 tools/lab/courier.py $f ${f%.apk}.token | tee trip.txt; grep -q 'TRIP הותקן והופעל' trip.txt || { bad=1; adb logcat -d | grep -E "RegaLab|Rega |AndroidRuntime" | tail; }
+ [ $k = 2 ] && { grep -q 'asks for 0 of' trip.txt && ! grep -q 'putting on' trip.txt || { echo 'the same face travelled twice'; bad=1; }; }; sleep 4; snap trip-$k; done
 [ -n "$n" ] || { echo 'no faces to install'; bad=1; }; exit $bad

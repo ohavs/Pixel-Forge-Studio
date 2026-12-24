@@ -34,6 +34,7 @@ android {
     }
 
     sourceSets["main"].assets.srcDir(wfAssets)
+    sourceSets["main"].java.srcDir("../shared") // what both ends of the road must agree on
 
     signingConfigs {
         create("release") {

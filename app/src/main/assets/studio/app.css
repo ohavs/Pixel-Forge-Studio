@@ -53,6 +53,7 @@ svg{display:block}.ic{width:24px;height:24px;fill:none;stroke:currentColor;strok
 #prog{width:calc(var(--D)*1.16);height:calc(var(--D)*1.16);left:calc(var(--D)*-.58);top:calc(var(--D)*-.58);opacity:0;transition:opacity .3s;pointer-events:none;overflow:visible}
 #prog path{stroke:rgba(255,255,255,.2);stroke-width:.8;stroke-linecap:round;transition:stroke .3s}#prog .b{stroke-width:1.1}#prog .on{stroke:var(--pc,var(--ac))}
 .sending #prog{opacity:1}
+.halt{width:14px;height:14px;border-radius:4px;background:currentColor;flex:none}.going span{min-width:2.6em;font-variant-numeric:tabular-nums}
 #info{position:fixed;inset-inline:20px;bottom:calc(var(--sb) + 98px);z-index:3;text-align:center}
 #name{height:62px;position:relative}
 #name div{position:absolute;inset:0;transition:opacity .25s,transform .5s var(--sp)}#name b{display:block;font-size:28px;line-height:36px;font-weight:700}#name span{color:var(--t2);font-size:16px}
