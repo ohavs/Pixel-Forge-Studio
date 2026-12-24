@@ -1,7 +1,7 @@
 """Faces that move in one way each, to learn at what rate a watch draws every kind. usage: rate.py <outdir> <kind>"""
 import os, sys
 from PIL import Image, ImageDraw
-out, kind = sys.argv[1], sys.argv[2]; D = out + '/drawable'; os.makedirs(D, exist_ok=True)
+out, kind = sys.argv[1], sys.argv[2]; gyro = kind.endswith('+gyro'); kind = kind.replace('+gyro', ''); kind, _, hand = kind.partition('+'); D = out + '/drawable'; os.makedirs(D, exist_ok=True)
 Image.new('RGBA', (30, 30), (255, 180, 60, 255)).save(D + '/dot.png')
 def film(n, w, h, count, ms, seq):
     fs = []
@@ -34,4 +34,9 @@ for k, (w, h, c, ms, seq, n) in {'web60': (60, 300, 90, 16, 0, 1), 'web30': (60,
         'big4web': (110, 190, 30, 33, 0, 4), 'big4seq': (110, 190, 30, 30, 1, 4), 'big1web60': (110, 190, 60, 16, 0, 1)}.items():
     if kind == k:
         film('f', w, h, c, ms, seq); ps = ''.join(part('f', 225 - n * w // 2 + i * w, 225 - h // 2, w, h, c, ms, seq) for i in range(n)); s = ps
+# "+hand": a second hand in step with the screen, seen or unseen. Does it make the watch draw everything at that pace?
+if hand:
+    Image.new('RGBA', (4, 200), (255, 90, 42, 255)).save(D + '/hand.png'); how, a = hand.split('-') if '-' in hand else (hand, '255')
+    s += f'<AnalogClock x="0" y="0" width="450" height="450" alpha="{a}"><SecondHand resource="hand" x="223" y="25" width="4" height="200" pivotX="0.5" pivotY="1.0"><Sweep frequency="{how}"/></SecondHand></AnalogClock>'
+if gyro: s = f'<Group name="gy" x="0" y="0" width="450" height="450"><Gyro x="10 * clamp([ACCELEROMETER_ANGLE_X], -40, 40) / 40"/>{s}</Group>'
 open(out + '/watchface.xml', 'w').write(f'<?xml version="1.0" encoding="utf-8"?>\n<WatchFace width="450" height="450" clipShape="CIRCLE"><Metadata key="CLOCK_TYPE" value="DIGITAL"/><Metadata key="PREVIEW_TIME" value="10:08:36"/><Scene backgroundColor="#FF101018">{s}</Scene></WatchFace>')
