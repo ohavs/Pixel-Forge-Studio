@@ -28,7 +28,9 @@ const SY=[-150,-75,0,75,150],feel=(v)=>{const o=[];for(const k in v){const x=v[k
 const poseN=(m,h)=>m?[m.x||0,m.y||0,(m.r||0)*h*.008,(m.k||0)*h*.008,((m.sx??1)-1)*h*.5,((m.sy??1)-1)*h*.5,(m.o??1)*40,(m.roll||0)*h*.6]:[0,0,0,0,0,0,40,0];
 const plan=(at,D,sp,max)=>{const n=beats(D,sp),P=[];for(let j=0;j<=n;j++)P.push(at(Math.min(D,j*BEAT*sp)));const R=P[n],off=p=>p.some((x,i)=>x!==x||Math.abs(x-R[i])>.35);let end=n;while(end>1&&!off(P[end-1]))end--;
  // too heavy for the watch's memory: smaller pictures first, then every second beat
- let step=1;if(max/(end+1)<.3)step=2;const T=[];for(let j=0;j<=end;j+=step)T.push({t:Math.min(D,j*BEAT*sp),ms:step>1&&j?133:beatMs(j)});T.fit=Math.max(.5,Math.min(1,Math.sqrt(max/T.length)));return T};
+ let step=1;if(max/(end+1)<.3)step=2;const T=[];let was=null;
+ for(let j=0;j<=end;j+=step){const ms=step>1&&j?133:beatMs(j),p=P[j];if(j>1&&was&&p.every((x,i)=>Math.abs(x-was[i])<.6)){T[T.length-1].ms+=ms;continue}T.push({t:Math.min(D,j*BEAT*sp),ms});was=j?p:null} // where hardly anything moves one picture stays longer
+ T.fit=Math.max(.5,Math.min(1,Math.sqrt(max/T.length)));return T};
 
 /* ---------- nodes ---------- */
 const img=(r,b,o={})=>({k:'img',r,x:b[0],y:b[1],w:b[2]-b[0],h:b[3]-b[1],...o});
@@ -109,7 +111,7 @@ const build=async(f,opt={})=>{setCanvas(opt.canvas||WATCH);const a=BY[f.d],st=ne
    const seal=async(cs,rest,T,box,size,lo)=>{const kk=rest.width/(box[2]-box[0]),all=cv(rest.width,rest.height),ax=all.getContext('2d');for(const c of cs)ax.drawImage(c,0,0);ax.drawImage(rest,0,0);const I=inked(all);if(!I)return null;
     const B=clampBox(grow([box[0]+I[0]/kk,box[1]+I[1]/kk,box[0]+I[2]/kk,box[1]+I[3]/kk],0)),kz=kk*lo,w1=Math.round((B[2]-B[0])*kz),h1=Math.round((B[3]-B[1])*kz),hold=T.hold?1:0,cost=w1*h1*4*(cs.length+1+hold);if(size)return w1*h1*4;
     const trim=c=>{const x=cv(w1,h1),g=x.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(c,(box[0]-B[0])*kz,(box[1]-B[1])*kz,c.width*lo,c.height*lo);return x};cs=cs.map(trim);rest=trim(rest);box=B;
-    const R=await WEBP.still(rest,.9),e=await Promise.all(cs.map((c,j)=>j?WEBP.still(c,.58):R)),fr=e.map((bytes,j)=>({bytes,ms:T[j].ms}));if(hold)fr.push({bytes:R,ms:HOLD});fr.push({bytes:R,ms:200});const w=rest.width,h=rest.height,b=WEBP.anim(fr,w,h),had=st.l.length,r=st.put(b,w,h,fr.length);if(st.l.length>had)FILMS.left-=cost;return {r,b:box,T:T.map(t=>t.ms)}};
+    const R=await WEBP.still(rest,.9),e=await Promise.all(cs.map((c,j)=>j?WEBP.light(c,.62):R)),fr=e.map((bytes,j)=>({bytes,ms:T[j].ms}));if(hold)fr.push({bytes:R,ms:HOLD});fr.push({bytes:R,ms:200});const w=rest.width,h=rest.height,b=WEBP.anim(fr,w,h),had=st.l.length,r=st.put(b,w,h,fr.length);if(st.l.length>had)FILMS.left-=cost;return {r,b:box,T:T.map(t=>t.ms)}};
    const H0={i,cx:(cx-F.x)/F.z,cy:(cy-F.y)/F.z,x:(cx-F.x)/F.z,y:(cy-F.y)/F.z};
    if(i===present[0]&&(E1||E2)){ // frames per film: digits that move alike share their films
     setD(i,vals[0]);let need=0;FILMS.cap=99;FILMS.lo=FILMS.lt=1;const at=l=>{const g=new Map();for(const i of present){const k=l(i);g.set(k,new Set([...g.get(k)||[],...i===4?[':']:DIG[KEY[i]]]))}return [...g.values()].reduce((t,s)=>t+s.size,0)};
