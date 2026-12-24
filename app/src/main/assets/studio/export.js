@@ -179,8 +179,8 @@ const build=async(f,opt={})=>{setCanvas(opt.canvas||WATCH);U=opt.still?1:1/PIX;c
  /* ---- photographed watches ---- */
  const PICS={},photo=u=>PICS[u]||(PICS[u]=fetch(u).then(async r=>{const b=await r.blob();if(!r.ok||!b.size)throw Error('missing picture '+u);return createImageBitmap(b).catch(e=>{throw Error('broken picture '+u+' '+b.size+' '+b.type+': '+e.message)})}));
  const LK=still?K0:480/450; // the watch's own pixels
- const luxDialNodes=async(p,p2)=>{const D=`${p.L.dir}/`,B=[rd(F.x-225*F.z),rd(F.y-225*F.z),rd(F.x+225*F.z),rd(F.y+225*F.z)],W=Math.round((B[2]-B[0])*LK);
-  const at=(im,c=cv(W,W),a=1)=>{const x=c.getContext('2d');x.imageSmoothingQuality='high';x.globalAlpha=a;x.drawImage(im,0,0,c.width,c.width);return c},put=async(c,q)=>st.draw(c,q),day=[];
+ const luxDialNodes=async(p,p2)=>{const D=`${p.L.dir}/`,E=[rd(F.x-225*F.z),rd(F.y-225*F.z),rd(F.x+225*F.z),rd(F.y+225*F.z)],B=[Math.max(0,E[0]),Math.max(0,E[1]),Math.min(CANVAS.w,E[2]),Math.min(CANVAS.h,E[3])],W=Math.round((B[2]-B[0])*LK); // E: the whole watch, B: what the screen shows of it
+  const at=(im,c=cv(W,W),a=1)=>{const x=c.getContext('2d');x.imageSmoothingQuality='high';x.globalAlpha=a;const k=c.width/(B[2]-B[0]);x.drawImage(im,(E[0]-B[0])*k,(E[1]-B[1])*k,(E[2]-E[0])*k,(E[3]-E[1])*k);return c},put=async(c,q)=>st.draw(c,q),day=[];
   const need=still||!f.tilt&&!WK?.glint&&!TK?.beam?[2]:[0,1,2,3,4];for(const i of need)day[i]=await photo(D+`d${i}.webp`);tick();
   const kids=[];for(const i of still||!f.tilt?[2]:[0,1,2,3,4])kids.push(img(await put(at(day[i]),.97),[0,0,B[2]-B[0],B[3]-B[1]],i&&!still&&f.tilt?{gy:{alpha:[LTILT[i-1],LTILT[i],+(f.tilt*2).toFixed(2)]},a0:i>2?0:255}:{}));
   const out=[grp(B,kids,p2?{vis:'act',fade:.5}:{})],lin=[0,0,1,1],whole=[0,0,B[2]-B[0],B[3]-B[1]];

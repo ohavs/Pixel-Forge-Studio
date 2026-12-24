@@ -25,4 +25,10 @@ const luxPasses=C=>{const L=C.lx,nt=C.nt||0,o=[{t:'lux',L,nt,s:()=>luxDial(L,V('
 const luxKeys=L=>{const o=[],D=L.date;if(D)o.push(['CALENDAR',D.x-D.w/2-9,-D.y-D.h/2-9,D.x+D.w/2+9,-D.y+D.h/2+9]);
  for(const q of [L.day,...(L.spr||[]).filter(q=>q.key!=='night')])if(q)o.push(['CALENDAR',q.box[0]-6,-q.box[3]-6,q.box[2]+6,-q.box[1]+6]);
  for(const h of L.hands)if((h.x||h.y)&&'QBP'.includes(h.turn)){const r=36;o.push([h.turn!=='Q'?'BATTERY_STATUS':'ALARM',h.x-r,-h.y-r,h.x+r,-h.y+r])}return o};
+// Taking the surround off: how far from the middle the picture is cut. First without the outer metal, then the dial alone; both in dial units.
+// A watch whose second cut would look like the first has only the dial.
+const LUXR={'r-sub':[217.5,150],'r-gmt':[217.5,150],'r-sea':[217.5,150],'r-ym':[218,150],'r-dayt':[220.5,152.5],'r-exp2':[178,157],'r-dj':[174],'r-dd':[174],'r-sky':[174],'r-land':[174],'r-op':[186.5],'r-exp':[186.5],'r-air':[186.5],'r-mil':[186.5],
+ 'o-smp':[210.5,158.5],'o-speed':[221.5,174.5],'o-aqua':[188.5],'p-naut':[182,161],'p-aqn':[182,161],'p-perp':[188.5],'a-ro':[174],'v-ov':[184.5,164.5],'l-one':[190.5],'c-bal':[187],'i-por':[208,189.5],'i-pil':[200.5],'b-nav':[208.5,186.5],'t-lum':[187],'x-diver':[217.5,152.5]};
+const luxCuts=id=>[[0,'שעון מלא'],...(LUXR[id]||[]).map((r,i,l)=>[r,i<l.length-1?'בלי המתכת':'רק הלוח'])];
+const luxZoom=f=>f.cut?225/f.cut:1;
 const LUX=LUXD.map(d=>({id:d.id,n:d.n,g:'lux',mk:d.mk,x:luxPasses,p:d.p.map(p=>[p.n,{...p.c,lx:p}])}));

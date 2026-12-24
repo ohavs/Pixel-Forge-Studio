@@ -35,7 +35,7 @@ let CANVAS={w:450,h:450,round:true};
 // The page a face is drawn on: the round watch, or a widget. Wide widgets put the minutes beside the hours.
 const setCanvas=c=>{CANVAS=c;WIDE=c.w>c.h*1.4};
 const SCENE={dunes:1,orb:1,horizon:1,crop:1};
-const flow=f=>{const a=BY[f.d],W=CANVAS.w,H=CANVAS.h,mx=W/2,my=H/2;if(f.T)return {...f.T};
+const flow=f=>{const a=BY[f.d],W=CANVAS.w,H=CANVAS.h,mx=W/2,my=H/2;if(f.T)return {...f.T};if(a.g==='lux'&&f.cut)return {x:mx,y:my,z:luxZoom(f)};
  const base=CANVAS.round||a.g==='info'||kindOf(a)==='h'?1:(e=>Math.min(W*.86/(2*e.w),H*(a.g==='word'?.86:.8)/(2*e.h),1.5))(ext(a));
  if(WIDE&&(a.id==='crop'||a.id==='horizon')&&f.parts.length)return {x:W-ext(a).w-64,y:my,z:1};
  if(a.g==='info'||kindOf(a)==='h'||SCENE[a.id])return {x:mx,y:my,z:1};
