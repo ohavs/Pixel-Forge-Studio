@@ -22,8 +22,18 @@ const BUF=[],blend=(n,w,h,draw)=>{const c=cv(w,h);if(n===1){const x=c.getContext
 const calm=f=>{const k=UID;UID=5e5;try{return f()}finally{UID=k}};
 
 /* ---------- the picture store ---------- */
+// A picture gets its name the moment it is drawn, by what is in it. Packing it goes on beside the drawing, and done() waits for the last one.
 class Store{
- constructor(){this.l=[];this.seen=new Map();this.mem=0;this.bytes=0}
+ constructor(){this.l=[];this.seen=new Map();this.mem=0;this.bytes=0;this.work=[];this.load=0;this.bad=null;this.wake=[]}
+ take(k,job,w,h,frames=1){if(this.seen.has(k))return this.seen.get(k);const e={n:'s'+String(this.l.length).padStart(3,'0'),b:null},z=w*h*4*frames;this.l.push(e);this.seen.set(k,e.n);this.mem+=z;this.load+=z;
+  this.work.push(job().then(b=>{e.b=b;this.bytes+=b.length},x=>{this.bad=this.bad||x}).then(()=>{this.load-=z;this.wake.splice(0).forEach(f=>f())}));return e.n}
+ draw(c,q){return this.take('p'+q+WEBP.print(c),()=>WEBP.still(c,q),c.width,c.height)}
+ // frames: [{c, ms}]
+ reel(fr,q){const w=fr[0].c.width,h=fr[0].c.height,m=new Map(),ks=fr.map(({c})=>{const k=WEBP.print(c);if(!m.has(k))m.set(k,c);return k});
+  return this.take('r'+q+ks.map((k,i)=>k+'/'+Math.round(fr[i].ms)).join(),async()=>{const b=new Map(await Promise.all([...m].map(async([k,c])=>[k,await WEBP.still(c,q)])));return WEBP.anim(fr.map((x,i)=>({bytes:b.get(ks[i]),ms:x.ms})),w,h)},w,h,fr.length)}
+ // the drawing may run ahead of the packing, but not by more than the phone has room for
+ async room(){while(this.load>9e7)await new Promise(r=>this.wake.push(r));if(this.bad)throw this.bad}
+ async done(){await Promise.all(this.work);if(this.bad)throw this.bad;return this}
  put(b,w,h,frames=1){let x=2166136261;for(let i=0;i<b.length;i++)x=Math.imul(x^b[i],16777619);const k=b.length+':'+(x>>>0);if(this.seen.has(k))return this.seen.get(k);const n='s'+String(this.l.length).padStart(3,'0');this.l.push({n,b});this.seen.set(k,n);this.mem+=w*h*4*frames;this.bytes+=b.length;return n}
 }
 /* ---------- timing ---------- */
@@ -55,7 +65,7 @@ const build=async(f,opt={})=>{setCanvas(opt.canvas||WATCH);const a=BY[f.d],st=ne
  const picture=async(s,box=FULL(),k=K0,o={})=>{const c=await raster(box,s,k),b=inked(c);if(!b)return null;const x=cv(b[2]-b[0],b[3]-b[1]);x.getContext('2d').drawImage(c,-b[0],-b[1]);const B=[box[0]+b[0]/k,box[1]+b[1]/k,box[0]+b[2]/k,box[1]+b[3]/k];
   // watch parts sit on whole pixels: widen to whole and redraw in place
   const W=grow(B,0),y=cv((W[2]-W[0])*k,(W[3]-W[1])*k);y.getContext('2d').drawImage(x,(B[0]-W[0])*k,(B[1]-W[1])*k);return {c:y,b:W,raw:c}};
- const keep=async(p,q=.9)=>p&&{r:st.put(await WEBP.still(p.c,q),p.c.width,p.c.height),b:p.b};
+ const keep=async(p,q=.9)=>p&&(await st.room(),{r:st.draw(p.c,q),b:p.b});
  // the same drawing in day colours and in always-on colours; equal ones are stored once
  const pair=async(draw,o={})=>{const s1=calm(()=>draw(C,0)),s2=C2&&!o.day?calm(()=>draw(C2,1)):null,box=o.box||FULL(),A=await keep(await picture(s1,box,o.k||K0),o.q);if(s2===null||s2===s1){tick();return A?[img(A.r,A.b,o.day?{vis:'act',...o.at}:o.at)]:[]}
   const B=await keep(await picture(s2,box,o.k||K0),o.q);tick();return [A&&img(A.r,A.b,{vis:'act',...o.at}),B&&img(B.r,B.b,{vis:'amb',...o.at})].filter(Boolean)};
@@ -125,7 +135,8 @@ const build=async(f,opt={})=>{setCanvas(opt.canvas||WATCH);const a=BY[f.d],st=ne
    const seal=async(cs,rest,T,box,size,lo,total)=>{const kk=rest.width/(box[2]-box[0]),all=cv(rest.width,rest.height),ax=all.getContext('2d');for(const c of cs)ax.drawImage(c,0,0);ax.drawImage(rest,0,0);const I=inked(all);if(!I)return null;
     const B=clampBox(grow([box[0]+I[0]/kk,box[1]+I[1]/kk,box[0]+I[2]/kk,box[1]+I[3]/kk],0)),kz=kk*lo,w1=Math.round((B[2]-B[0])*kz),h1=Math.round((B[3]-B[1])*kz),hold=T.hold?1:0,cost=w1*h1*4*(total+1+hold);if(size)return w1*h1*4;
     const trim=c=>{const x=cv(w1,h1),g=x.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(c,(box[0]-B[0])*kz,(box[1]-B[1])*kz,c.width*lo,c.height*lo);return x};cs=cs.map(trim);rest=trim(rest);box=B;
-    const R=await WEBP.still(rest,.9),e=await Promise.all(cs.map((c,j)=>j?WEBP.light(c,.62):R)),fr=e.map((bytes,j)=>({bytes,ms:T[j].ms}));if(hold)fr.push({bytes:R,ms:HOLD});fr.push({bytes:R,ms:200});const w=rest.width,h=rest.height,b=WEBP.anim(fr,w,h),had=st.l.length,r=st.put(b,w,h,fr.length);if(st.l.length>had)FILMS.left-=cost;return {r,b:box,T:T.map(t=>t.ms)}};
+    await st.room();const w=rest.width,h=rest.height,ms=T.map(t=>t.ms),jobs=cs.slice(1).map(c=>WEBP.light(c,.62)),had=st.l.length,
+     r=st.take('f'+WEBP.print(rest)+hold+jobs.map(x=>x.no).join()+ms.join(),async()=>{const [R,...e]=await Promise.all([WEBP.still(rest,.9),...jobs]);return WEBP.anim([R,...e,...hold?[R]:[],R].map((bytes,j)=>({bytes,ms:ms[j]??(hold&&j===ms.length?HOLD:200)})),w,h)},w,h,ms.length+1+hold);if(st.l.length>had)FILMS.left-=cost;return {r,b:box,T:T.map(t=>t.ms)}};
    const H0={i,cx:(cx-F.x)/F.z,cy:(cy-F.y)/F.z,x:(cx-F.x)/F.z,y:(cy-F.y)/F.z};
    if(i===present[0]&&(E1||E2)){ // frames per film: digits that move alike share their films
     setD(i,vals[0]);let need=0;FILMS.cap=99;FILMS.lo=FILMS.lt=1;const tall=i=>{const q=rows.find(q=>q.i===i);return q.h*q.k/H},at=l=>{const g=new Map();for(const i of present){const z=tall(i),k=z.toFixed(2)+(looks[i]<0?'i'+i:looks[i])+l(i),o=g.get(k)||{z:z*z,s:new Set()};for(const d of i===4?[':']:DIG[KEY[i]])o.s.add(d);g.set(k,o)}return [...g.values()].reduce((t,o)=>t+o.s.size*o.z,0)};
@@ -155,7 +166,7 @@ const build=async(f,opt={})=>{setCanvas(opt.canvas||WATCH);const a=BY[f.d],st=ne
  /* ---- paper sheets: a coloured disc and a shadow, both with digit holes knocked out ---- */
  const sheet=async(p,p2)=>{const rows=(setD(0,0),locate(()=>F.wrap(p,p.holes(p.w())))),holes=[],soft=[];const draw=(i)=>calm(()=>paint({t:'x',s:()=>p.holes(p.w())},{m:()=>null,only:i,L:p.n,nr:true}));
   for(const i of [0,1,2,3]){const c1=[],c2=[],dx=slide(rows,i);for(const v of DIG[KEY[i]]){setD(i,v);const pic=await picture(draw(i));if(!pic)continue;const A=await keep(pic,.9);c1.push([v,[img(A.r,A.b,{blend:'DST_OUT'})]]);
-    if(p.o){const bl=p.b*F.z*2.2,B=grow(pic.b,Math.ceil(bl)),kk=.34,c=cv((B[2]-B[0])*kk,(B[3]-B[1])*kk),x=c.getContext('2d');x.filter=`blur(${F2(p.b*F.z*kk)}px)`;x.drawImage(pic.c,(pic.b[0]-B[0])*kk,(pic.b[1]-B[1])*kk,(pic.b[2]-pic.b[0])*kk,(pic.b[3]-pic.b[1])*kk);const r=st.put(await WEBP.still(c,.8),c.width,c.height),dy=Math.round(p.dy*F.z);c2.push([v,[img(r,[B[0],B[1]+dy,B[2],B[3]+dy],{blend:'DST_OUT'})]])}tick()}
+    if(p.o){const bl=p.b*F.z*2.2,B=grow(pic.b,Math.ceil(bl)),kk=.34,c=cv((B[2]-B[0])*kk,(B[3]-B[1])*kk),x=c.getContext('2d');x.filter=`blur(${F2(p.b*F.z*kk)}px)`;x.drawImage(pic.c,(pic.b[0]-B[0])*kk,(pic.b[1]-B[1])*kk,(pic.b[2]-pic.b[0])*kk,(pic.b[3]-pic.b[1])*kk);const r=st.draw(c,.8),dy=Math.round(p.dy*F.z);c2.push([v,[img(r,[B[0],B[1]+dy,B[2],B[3]+dy],{blend:'DST_OUT'})]])}tick()}
    for(const [c,l] of [[c1,holes],[c2,soft]])if(c.length)l.push({k:'sw',key:KEY[i],cases:c.map(([v,ns])=>[v,ns.map(n=>({...n,dx}))])})}
   const R=(DR0())*F.z,disc=(c,vis)=>({k:'disc',x:F.x,y:F.y,r:R,c,vis}),base=SQ(),kids=l=>l.map(n=>n.k==='sw'?{...n,cases:n.cases.map(([v,ns])=>[v,ns.map(q=>shift(q,base[0],base[1]))])}:{...n,x:n.x-base[0],y:n.y-base[1]});
   const col=p2&&p2.c!==p.c?[disc(p.c,'act'),disc(p2.c,'amb')]:[disc(p.c)],sh=soft.length?[grp(base,kids([disc('#000000'+Math.round(p.o*255).toString(16).padStart(2,'0')),...soft]))]:[];
@@ -166,33 +177,32 @@ const build=async(f,opt={})=>{setCanvas(opt.canvas||WATCH);const a=BY[f.d],st=ne
  const PICS={},photo=u=>PICS[u]||(PICS[u]=fetch(u).then(async r=>{const b=await r.blob();if(!r.ok||!b.size)throw Error('missing picture '+u);return createImageBitmap(b).catch(e=>{throw Error('broken picture '+u+' '+b.size+' '+b.type+': '+e.message)})}));
  const LK=still?K0:480/450; // the watch's own pixels
  const luxDialNodes=async(p,p2)=>{const D=`${p.L.dir}/`,B=[Math.round(F.x-225*F.z),Math.round(F.y-225*F.z),Math.round(F.x+225*F.z),Math.round(F.y+225*F.z)],W=Math.round((B[2]-B[0])*LK);
-  const at=(im,c=cv(W,W),a=1)=>{const x=c.getContext('2d');x.imageSmoothingQuality='high';x.globalAlpha=a;x.drawImage(im,0,0,c.width,c.width);return c},put=async(c,q)=>st.put(await WEBP.still(c,q),c.width,c.height),day=[];
+  const at=(im,c=cv(W,W),a=1)=>{const x=c.getContext('2d');x.imageSmoothingQuality='high';x.globalAlpha=a;x.drawImage(im,0,0,c.width,c.width);return c},put=async(c,q)=>st.draw(c,q),day=[];
   const need=still||!f.tilt&&!WK?.beam&&!TK?.beam?[2]:[0,1,2,3,4];for(const i of need)day[i]=await photo(D+`d${i}.webp`);tick();
   const kids=[];for(const i of still||!f.tilt?[2]:[0,1,2,3,4])kids.push(img(await put(at(day[i]),.92),[0,0,B[2]-B[0],B[3]-B[1]],i&&!still&&f.tilt?{gy:{alpha:[LTILT[i-1],LTILT[i],+(f.tilt*2).toFixed(2)]},a0:i>2?0:255}:{}));
   const out=[grp(B,kids,p2?{vis:'act',fade:.5}:{})];
   // the light's films get what the rest of the watch leaves of its memory: the hands come later and hold a picture for every direction
   const lit=[WK&&WK.beam&&[WK,WP],TK&&TK.beam&&[TK,TP]].filter(Boolean);let room=86*1048576-st.mem;if(lit.length)for(const h of p.L.hands){const im=await photo(h.src+'.webp');room-=im.width*im.height*4*1.1}
   const frames=lit.reduce((n,[E,P])=>n+beats(E.d(P),P.sp)+1,0);
-  const film=async(E,P,play)=>{const T=E.d(P),N=beats(T,P.sp),w=Math.round(Math.max(W*.55,Math.min(W*.8,Math.sqrt(Math.max(0,room)/4/frames)))),fr=[];for(let j=0;j<=N;j++){const x=j===N?0:(E.b(T*j/N,P).v||{}).beam||0,c=cv(w,w);let lo=0;while(lo<4&&x>=LTILT[lo+1])lo++;at(day[lo],c);if(lo<4&&x>LTILT[lo])at(day[lo+1],c,lerpA(x,lo+1));fr.push({bytes:WEBP.still(c,.82),ms:j===N?60:beatMs(j)})}for(const q of fr)q.bytes=await q.bytes;tick();return an(st.put(WEBP.anim(fr,w,w),w,w,N+1),B,play,'hide',p2?{vis:'act'}:{})};
+  const film=async(E,P,play)=>{const T=E.d(P),N=beats(T,P.sp),w=Math.round(Math.max(W*.55,Math.min(W*.8,Math.sqrt(Math.max(0,room)/4/frames)))),fr=[];for(let j=0;j<=N;j++){const x=j===N?0:(E.b(T*j/N,P).v||{}).beam||0,c=cv(w,w);let lo=0;while(lo<4&&x>=LTILT[lo+1])lo++;at(day[lo],c);if(lo<4&&x>LTILT[lo])at(day[lo+1],c,lerpA(x,lo+1));fr.push({c,ms:j===N?60:beatMs(j)})}await st.room();tick();return an(st.reel(fr,.82),B,play,'hide',p2?{vis:'act'}:{})};
   if(WK&&WK.beam)out.push(await film(WK,WP,'wake'));if(TK&&TK.beam)out.push(await film(TK,TP,'tap'));
   if(p2)out.push(img(await put(at(await photo(D+'n.webp')),.9),B,{vis:'amb',fade:.5}));return out};
  const luxHandNodes=async(p,p2)=>{const h=p.h,cx=Math.round(F.x+p.x*F.z),cy=Math.round(F.y+p.y*F.z),b=[cx-R0,cy-R0,cx+R0,cy+R0],v=move(p.w),z=F.z,box=q=>[R0+q[0]*z,R0-q[3]*z,R0+q[2]*z,R0-q[1]*z].map((k,i)=>i<2?Math.floor(k):Math.ceil(k));
-  // drawn and packed side by side, put away in order
-  const shot=async(src,q,n,i)=>{const im=await photo(src),w=im.width/n,B=box(q),k=still?K0*1.2:im.height/((q[3]-q[1])*z),c=cv((B[2]-B[0])*k,(B[3]-B[1])*k),x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,i*w,0,w,im.height,(R0+q[0]*z-B[0])*k,(R0-q[3]*z-B[1])*k,(q[2]-q[0])*z*k,(q[3]-q[1])*z*k);return {c,B,bytes:await WEBP.still(c,.94)}},file=({c,B,bytes})=>img(st.put(bytes,c.width,c.height),B),cell=async(...a)=>file(await shot(...a));
+  const cell=async(src,q,n,i)=>{const im=await photo(src),w=im.width/n,B=box(q),k=still?K0*1.2:im.height/((q[3]-q[1])*z),c=cv((B[2]-B[0])*k,(B[3]-B[1])*k),x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,i*w,0,w,im.height,(R0+q[0]*z-B[0])*k,(R0-q[3]*z-B[1])*k,(q[2]-q[0])*z*k,(q[3]-q[1])*z*k);await st.room();return img(st.draw(c,.94),B)};
   const n=h.dirs+1,S=`${h.src}.webp`,kids=[],act=p2?{vis:'act',fade:.5}:{},turned=(l,o={},dx=0,dy=0)=>{const B=[b[0]+dx,b[1]+dy,b[2]+dx,b[3]+dy];let g1=grp(B,l,{rot:p.w,...o});if(v)g1=grp(B,[{...g1,x:0,y:0}],{vr:v});return g1};
-  if(h.dirs<2)kids.push(await cell(S,h.box,n,0));else{const cs=(await Promise.all(Array.from({length:still?1:h.dirs},(_,i)=>shot(S,h.box,n,i)))).map((q,i)=>[i,[file(q)]]);kids.push(still?cs[0][1][0]:{k:'sw',key:`ang:${p.w}:${h.dirs}`,cases:cs})}
+  if(h.dirs<2)kids.push(await cell(S,h.box,n,0));else{const cs=[];for(let i=0;i<(still?1:h.dirs);i++)cs.push([i,[await cell(S,h.box,n,i)]]);kids.push(still?cs[0][1][0]:{k:'sw',key:`ang:${p.w}:${h.dirs}`,cases:cs})}
   const sec=p.w==='S',out=[];if(h.dirs>1)out.push(turned([await cell(`${h.src}-s.webp`,h.sbox,1,0)],sec?{vis:'act'}:act,1,3));out.push(turned(kids,sec?{vis:'act'}:act));if(p2&&!sec)out.push(turned([await cell(S,h.box,n,h.dirs)],{vis:'amb',fade:.5}));tick();return out};
 
  /* ---- widgets born for the phone: pictures are stored, everything live stays a node ---- */
  const homeNodes=async l=>{const out=[];for(const n of l){
   if(n.k==='pic'){const A=await keep(await picture(calm(()=>g(n.x||0,n.y||0,n.s())),[0,0,CANVAS.w,CANVAS.h]),.92);if(A)out.push(img(A.r,A.b))}
   else if(n.k==='img'){const B=[n.x,n.y,n.x+n.w,n.y+n.h],o={...n.a<1?{a:n.a}:{},...n.tint==='sky'?{tint:'sky'}:{},...n.blend?{blend:n.blend}:{}},own=n.tint&&n.tint!=='sky',im=await photo(n.src),c=cv(im.width,im.height),x=c.getContext('2d');if(n.flip){x.translate(im.width,0);x.scale(-1,1)}x.drawImage(im,0,0);if(own){x.globalCompositeOperation='multiply';x.fillStyle=n.tint;x.fillRect(0,0,im.width,im.height);x.globalCompositeOperation='destination-in';x.drawImage(im,0,0)}
-   out.push({...img(n.flip||own?st.put(await WEBP.still(c,.84),im.width,im.height):st.put(new Uint8Array(await (await fetch(n.src)).arrayBuffer()),im.width,im.height),B),...o})}
+   out.push({...img(n.flip||own?st.draw(c,.84):st.put(new Uint8Array(await (await fetch(n.src)).arrayBuffer()),im.width,im.height),B),...o})}
   else if(n.k==='sw'){const cases=[];for(const [v,k] of n.cases)cases.push([v,await homeNodes(k)]);out.push({...n,cases})}
   else if(n.k==='if')out.push({...n,kids:await homeNodes(n.kids),other:await homeNodes(n.other||[])});
   else if(n.k==='g')out.push({...n,kids:await homeNodes(n.kids)});
   else if(n.k==='flap')out.push({...n,src:st.put(new Uint8Array(await (await fetch(n.src)).arrayBuffer()),CANVAS.w,CANVAS.h),ink:FLAPINK});
-  else if(n.k==='hand'){const h=n.h,R=225,b=q=>[R+q[0],R-q[3],R+q[2],R-q[1]],one=async(src,q,m,i)=>{const im=await photo(src),w=Math.round(im.width/m),c=cv(w,im.height);c.getContext('2d').drawImage(im,-i*w,0);return img(st.put(await WEBP.still(c,.92),w,im.height),b(q))},turned=(l,dx,dy)=>grp([n.x-R+dx,n.y-R+dy,n.x+R+dx,n.y+R+dy],l,{rot:n.turn}),cases=[];
+  else if(n.k==='hand'){const h=n.h,R=225,b=q=>[R+q[0],R-q[3],R+q[2],R-q[1]],one=async(src,q,m,i)=>{const im=await photo(src),w=Math.round(im.width/m),c=cv(w,im.height);c.getContext('2d').drawImage(im,-i*w,0);await st.room();return img(st.draw(c,.92),b(q))},turned=(l,dx,dy)=>grp([n.x-R+dx,n.y-R+dy,n.x+R+dx,n.y+R+dy],l,{rot:n.turn}),cases=[];
    for(let i=0;i<h.dirs;i++)cases.push([i,[await one(h.src+'.webp',h.box,h.dirs+1,i)]]);out.push(turned([await one(h.src+'-s.webp',h.sbox,1,0)],3,6),turned([{k:'sw',key:`ang:${n.turn}:${h.dirs}`,cases}],0,0))}
   else if(n.k==='globe'){const file=async u=>st.put(new Uint8Array(await (await fetch(u)).arrayBuffer()),1,1);out.push({...n,day:await file(n.day),night:await file(n.night)})}
   else out.push(n.k==='sky'?{...n,stars:STARS}:n.k==='week'?{...n,heat:HEAT}:n);tick()}return out};
@@ -247,7 +257,7 @@ const build=async(f,opt={})=>{setCanvas(opt.canvas||WATCH);const a=BY[f.d],st=ne
  // digit groups still to come, and room kept for a touch effect and a moving backdrop
  const runs=P1.filter((p,i)=>p.t==='dg'&&!(i&&P1[i-1].t==='dg'&&!own1(P1[i-1])&&!own1(p))).length;if(TK&&TK.over)FILMS.left-=8*MB;if(films&&P1.some(p=>p.t!=='dg'&&!p.nm))FILMS.left-=11*MB;
  let run=0;const later=()=>{run++;FILMS.later=runs-run};
- const ov=async()=>{if(!TK||!TK.over)return [];const D=TK.d(TP),N=beats(D,TP.sp),k=.6,w=CANVAS.w,h=CANVAS.h,fr=[];const blank=await WEBP.still(cv(w*k,h*k),.8);fr.push({bytes:blank,ms:33});for(let j=1;j<N;j++){const o=TK.b(D*j/N,TP);fr.push({bytes:WEBP.still(await RASTER.canvas(doc([0,0,w,h],`<g transform="translate(${w/2} ${h/2})">${MOTION.overlay(o.over,C,TP.st)}</g>`),w*k,h*k),.8),ms:beatMs(j)})}fr.push({bytes:blank,ms:40});for(const q of fr)q.bytes=await q.bytes;tick();return [an(st.put(WEBP.anim(fr,w*k,h*k),w*k,h*k,fr.length),[0,0,w,h],'tap','first')]};
+ const ov=async()=>{if(!TK||!TK.over)return [];const D=TK.d(TP),N=beats(D,TP.sp),k=.6,w=CANVAS.w,h=CANVAS.h,fr=[];const blank=cv(w*k,h*k);fr.push({c:blank,ms:33});for(let j=1;j<N;j++){const o=TK.b(D*j/N,TP);fr.push({c:await RASTER.canvas(doc([0,0,w,h],`<g transform="translate(${w/2} ${h/2})">${MOTION.overlay(o.over,C,TP.st)}</g>`),w*k,h*k,{read:true}),ms:beatMs(j)})}fr.push({c:blank,ms:40});tick();return [an(st.reel(fr,.8),[0,0,w,h],'tap','first')]};
  const layer=async(lo,hi)=>{let i=lo;while(i<hi){const p=P1[i];
    if(p.t==='dg'){let j=i+1;while(j<hi&&P1[j].t==='dg'&&!own1(p)&&!own1(P1[j]))j++;const ps=P1.slice(i,j);if(P2)ps[0].s2=P2.slice(i,j);const ring=p.L>=1&&p.nr;ps[0].nr0=ring&&own1(p);later();nodes.push(...piece(ring?'e'+p.L:p.nm,await digits(ps,touch.get(i)||new Set())));i=j;continue}
    if(p.t==='cut'){nodes.push(...await sheet(p,P2&&P2[i]));i++;continue}
@@ -263,13 +273,13 @@ const build=async(f,opt={})=>{setCanvas(opt.canvas||WATCH);const a=BY[f.d],st=ne
    nodes.push(...piece(p.nm,p.nm==='orb'&&f.tilt&&!still?[centred(l,{gy:{angle:f.tilt*80}})]:l));
    if(films&&!p.nm)nodes.push(...await scenery(P1.slice(i,j)));i=j}};
  // a backdrop that moves with the wake (the water): a full film over the still one
- const scenery=async ps=>{const D=WK.d(WP),q=t=>({m:()=>null,...WK.b(t,WP,null)}),s=t=>calm(()=>ps.map(p=>paint(p,t===null?null:{v:q(t).v})).join('')),rest=s(null);if(s(D*.3)===rest&&s(D*.11)===rest)return [];const N=beats(D,WP.sp),k=.6,w=CANVAS.w,h=CANVAS.h,fr=[];for(let j=0;j<=N;j++)fr.push({bytes:WEBP.still(await raster([0,0,w,h],j===N?rest:s(D*j/N),k),.85),ms:j===N?60:beatMs(j)});for(const q of fr)q.bytes=await q.bytes;return [an(st.put(WEBP.anim(fr,Math.round(w*k),Math.round(h*k)),w*k,h*k,fr.length),[0,0,w,h],'wake','hide')]};
+ const scenery=async ps=>{const D=WK.d(WP),q=t=>({m:()=>null,...WK.b(t,WP,null)}),s=t=>calm(()=>ps.map(p=>paint(p,t===null?null:{v:q(t).v})).join('')),rest=s(null);if(s(D*.3)===rest&&s(D*.11)===rest)return [];const N=beats(D,WP.sp),k=.6,w=CANVAS.w,h=CANVAS.h,fr=[];for(let j=0;j<=N;j++)fr.push({c:await raster([0,0,w,h],j===N?rest:s(D*j/N),k),ms:j===N?60:beatMs(j)});return [an(st.reel(fr,.85),[0,0,w,h],'wake','hide')]};
  try{
   await layer(0,n0);nodes.push(...await ov());const PN=await partsAll();nodes.push(...PN.low);await layer(n0,P1.length);if(P1[0].t==='lux')nodes.push(...luxKeys(P1[0].L).map(([launch,...b])=>grp(b.map((v,i)=>Math.round((i%2?F.y:F.x)+v*F.z)),[],{launch})));nodes.push(...PN.top.filter(n=>n.k!=='slot'));const slots=PN.top.filter(n=>n.k==='slot').slice(0,8);
   if(!still&&f.aod.dim)nodes.push({k:'dim',a:f.aod.dim});nodes.push(...slots);
   const back=isHex(C.bg)&&kind!=='x'?C.bg:'#000000';
   if(!still&&st.mem>95*MB&&FILMS.cap>8&&(opt.tight||1)>.4)return await build(f,{...opt,tight:(opt.tight||1)*.8});
-  return {w:CANVAS.w,h:CANVAS.h,k:K0,nodes,images:st.l,mem:st.mem,bytes:st.bytes,back,amb:C2?'#000000':back,digital:kind!=='h'}
+  await st.done();return {w:CANVAS.w,h:CANVAS.h,k:K0,nodes,images:st.l,mem:st.mem,bytes:st.bytes,back,amb:C2?'#000000':back,digital:kind!=='h'}
  }finally{DG=keepDG;[HH,MM,AH,AM,AS,HR]=keepH}};
 const own1=p=>!!(p.res||p.blend||p.at||p.nm||p.halo||(p.L>=1&&p.nr));
 // designs whose lower row must stay on top (shadows and depth fall downwards)

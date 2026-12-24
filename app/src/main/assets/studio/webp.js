@@ -21,7 +21,9 @@ const work=()=>{const STEP=new Uint8Array(256).map((_,i)=>Math.round(i/17)*17),f
 let team=null,seen=new Map(),no=0;const wait=new Map();
 const hire=()=>{if(team)return team;team=[];try{const u=URL.createObjectURL(new Blob([`const go=(${work})();onmessage=async e=>{const {id,d,w,h,q}=e.data;try{const b=await go(d,w,h,q);postMessage({id,b},[b.buffer])}catch(x){postMessage({id,x:String(x)})}}`],{type:'text/javascript'}));
  const n=Math.max(2,Math.min(5,(navigator.hardwareConcurrency||4)-2));for(let i=0;i<n;i++){const w=new Worker(u);w.load=0;w.onmessage=e=>{const p=wait.get(e.data.id);wait.delete(e.data.id);w.load--;p&&(e.data.b?p[0](e.data.b):p[1](new Error(e.data.x)))};w.onerror=()=>{for(const [k,p] of wait)if(p[2]===w){wait.delete(k);p[1](new Error('helper'))}team=team.filter(x=>x!==w)};team.push(w)}}catch(e){team=[]}return team};
-const light=(c,q)=>{const w=c.width,h=c.height,d=c.getContext('2d').getImageData(0,0,w,h).data,p=new Uint32Array(d.buffer);let a=2166136261,b=5381;for(let i=0;i<p.length;i++){a=Math.imul(a^p[i],16777619);b=Math.imul(b,33)+p[i]|0}const k=`${w}:${h}:${q}:${a}:${b}`;if(seen.has(k))return seen.get(k);if(seen.size>4000)seen.clear();
- const t=hire().slice().sort((x,y)=>x.load-y.load)[0],r=t?new Promise((ok,bad)=>{const id=++no;wait.set(id,[ok,bad,t]);t.load++;t.postMessage({id,d,w,h,q},[d.buffer])}).catch(()=>still(c,q)):still(c,q);seen.set(k,r);return r};
-return {anim,still,light};
+// what a picture is known by: two pictures with the same print look the same
+const mark=(d,w,h)=>{const p=new Uint32Array(d.buffer);let a=2166136261,b=5381;for(let i=0;i<p.length;i++){a=Math.imul(a^p[i],16777619);b=Math.imul(b,33)+p[i]|0}return `${w}:${h}:${a}:${b}`},print=c=>mark(c.getContext('2d').getImageData(0,0,c.width,c.height).data,c.width,c.height);
+const light=(c,q)=>{const w=c.width,h=c.height,d=c.getContext('2d').getImageData(0,0,w,h).data,k=mark(d,w,h)+':'+q;if(seen.has(k))return seen.get(k);if(seen.size>4000)seen.clear();
+ const t=hire().slice().sort((x,y)=>x.load-y.load)[0],r=t?new Promise((ok,bad)=>{const id=++no;wait.set(id,[ok,bad,t]);t.load++;t.postMessage({id,d,w,h,q},[d.buffer])}).catch(()=>still(c,q)):still(c,q);r.no=++no;seen.set(k,r);return r};
+return {anim,still,light,print};
 })();
