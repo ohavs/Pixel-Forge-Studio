@@ -7,7 +7,7 @@ const ED={on:false,tab:'color',sel:null,mo:'wake',cp:null,
  get f(){return this.face},get a(){return BY[this.face.d]},get live(){return DECK.live},
  tools(){return APP.tab==='watch'?TOOLS:this.a.g==='home'?[TOOLS[0],['opts','אפשרויות','parts']]:TOOLS.slice(0,2)},
  open(item){this.item=item;this.face=clone(item.face);this.hist=[JSON.stringify(this.face)];this.hi=0;this.on=true;this.tab='color';this.sel=this.cp=null;DECK.locked=true;DECK.lock=true;DECK.draw();document.body.dataset.mode='edit';APP.layout();this.live.set(this.face,item.canvas||WATCH);this.dock();this.pane()},
- async close(){const changed=this.hi>0||this.hist.length>1&&this.hist[this.hi]!==this.hist[0];MINI.stop();this.sel=null;this.over();if(this.live.asleep)this.live.wake();this.on=false;document.body.dataset.mode='home';DECK.locked=false;DECK.lock=false;APP.layout();if(changed)await APP.keep(this.item,clone(this.face));else DECK.draw()},
+ async close(){const changed=this.hi>0||this.hist.length>1&&this.hist[this.hi]!==this.hist[0];MINI.stop();this.sel=null;this.over();if(this.live.asleep)this.live.wake();this.on=false;document.body.dataset.mode='home';DECK.locked=false;DECK.lock=false;APP.layout();if(changed)await APP.keep(this.item,clone(this.face));else{DECK.draw();if(APP.stale)APP.refresh()}},
  // every finished change is one undo step
  commit(){const j=JSON.stringify(this.face);if(j===this.hist[this.hi])return;this.hist.length=this.hi+1;this.hist.push(j);this.hi++;this.btns()},
  go(d){const n=this.hi+d;if(n<0||n>=this.hist.length)return;this.hi=n;this.face=JSON.parse(this.hist[n]);if(!this.face.parts.some(p=>p.id===this.sel))this.sel=this.sel==='time'?'time':null;NATIVE.tick();this.apply();this.pane(true);this.btns()},

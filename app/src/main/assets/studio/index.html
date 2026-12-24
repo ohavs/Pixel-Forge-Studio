@@ -11,11 +11,11 @@
 <div id="glow"><i></i><i></i></div>
 
 <header id="top" class="home-ui">
- <h1 id="title"><span data-t="watch">שעונים</span><span data-t="widget">ווידג׳טים</span></h1>
- <button class="ib" id="b-grid" aria-label="כל העיצובים"></button>
+ <h1><button id="title" aria-label="כל העיצובים בקטגוריה"></button></h1>
+ <button class="ib" id="b-like" aria-label="אהבתי"></button>
  <button class="ib" id="b-set" aria-label="הגדרות"></button>
 </header>
-<nav id="secs" class="home-ui" aria-label="אוספים"></nav>
+<button id="next" class="home-ui"></button>
 
 <main id="stage"><div id="hold">
  <div id="case"></div>
@@ -29,7 +29,10 @@
  <div id="dots"></div>
  <div id="acts"><button class="cta" id="b-edit"><span>עריכה</span></button><button class="cta alt" id="b-send"><span></span></button></div>
 </section>
-<nav id="dock" class="home-ui glass" aria-label="סטודיו"><i id="dockp"></i><button data-tab="watch" aria-pressed="true"></button><button data-tab="widget" aria-pressed="false"></button></nav>
+<div id="bar" class="home-ui"><nav id="dock" class="glass" aria-label="סטודיו"><i id="dockp"></i><button data-tab="watch" aria-pressed="true"></button><button data-tab="widget" aria-pressed="false"></button></nav><button id="catb" class="glass" aria-label="קטגוריות"><i></i></button></div>
+<div id="rail" class="home-ui" role="slider" aria-label="קטגוריה" aria-valuemin="1"></div>
+<div id="bub" class="glass" aria-hidden="true"></div>
+<div id="wheel" aria-hidden="true"><div id="wname"></div><div id="disc"><div id="knurl"></div><div id="coins"></div></div></div>
 
 <header id="etop" class="edit-ui">
  <button class="ib" id="e-back" aria-label="חזרה"></button>
@@ -47,6 +50,6 @@
 <div id="intro" aria-hidden="true"></div>
 
 <script src="icons.js"></script><script src="shapes.js"></script><script src="kit.js"></script><script src="core.js"></script><script src="arts.js"></script><script src="lux/index.js"></script><script src="house/index.js"></script><script src="lux.js"></script><script src="parts.js"></script><script src="info.js"></script><script src="home.js"></script><script src="motion.js"></script><script src="face.js"></script><script src="raster.js"></script><script src="live.js"></script>
-<script src="ui.js"></script><script src="brand.js"></script><script src="deck.js"></script><script src="edit.js"></script><script src="widget.js"></script><script src="app.js"></script>
+<script src="ui.js"></script><script src="brand.js"></script><script src="deck.js"></script><script src="edit.js"></script><script src="widget.js"></script><script src="book.js"></script><script src="nav.js"></script><script src="app.js"></script>
 </body>
 </html>

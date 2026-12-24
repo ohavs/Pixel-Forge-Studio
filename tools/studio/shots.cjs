@@ -4,7 +4,7 @@ const {chromium}=require('playwright'),fs=require('fs'),serve=require('./serve.c
  const steps={
   home:async p=>{await p.waitForTimeout(2600)},
   swipe:async p=>{await p.waitForTimeout(800);await p.mouse.move(110,400);await p.mouse.down();for(let i=0;i<8;i++)await p.mouse.move(110+i*16,400);},
-  home2:async p=>{await p.click('[data-sec=info]');await p.waitForTimeout(3600)},
+  home2:async p=>{await p.evaluate(()=>NAV.go('info'));await p.waitForTimeout(3600)},
   color:async p=>{await p.waitForTimeout(900);await p.click('#b-edit');await p.waitForTimeout(1300)},
   colorpick:async p=>{await p.waitForTimeout(900);await p.click('#b-edit');await p.waitForTimeout(900);await p.click('[data-role=a]');await p.waitForTimeout(700)},
   parts:async p=>{await p.waitForTimeout(900);await p.click('#b-edit');await p.waitForTimeout(700);await p.click('[data-tool=parts]');await p.waitForTimeout(900)},
@@ -12,7 +12,7 @@ const {chromium}=require('playwright'),fs=require('fs'),serve=require('./serve.c
   motion:async p=>{await p.waitForTimeout(900);await p.click('#b-edit');await p.waitForTimeout(700);await p.click('[data-tool=motion]');await p.waitForTimeout(1500)},
   aod:async p=>{await p.waitForTimeout(900);await p.click('#b-edit');await p.waitForTimeout(700);await p.click('[data-tool=aod]');await p.waitForTimeout(900)},
   set:async p=>{await p.waitForTimeout(900);await p.click('#b-set');await p.waitForTimeout(1000)},
-  grid:async p=>{await p.waitForTimeout(900);await p.click('#b-grid');await p.waitForTimeout(1300)},
+  grid:async p=>{await p.waitForTimeout(900);await p.click('#title');await p.waitForTimeout(1300)},
   widget:async p=>{await p.waitForTimeout(600);await p.click('#dock [data-tab=widget]');await p.waitForTimeout(2600)},
   wedit:async p=>{await p.waitForTimeout(600);await p.click('#dock [data-tab=widget]');await p.waitForTimeout(1600);await p.click('#b-edit');await p.waitForTimeout(1200)}
  };

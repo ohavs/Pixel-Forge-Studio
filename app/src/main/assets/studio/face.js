@@ -7,6 +7,8 @@ const addIds=(a,l)=>l.map(p=>({skin:a.sk||null,col:'auto',...p,id:p.id||'p'+(++P
 // How each info set likes to move when its digits have no reaction of their own.
 const INFO_MO={ridge:['roll','spin'],segment:['wave','poke'],matrix:['wave','shake'],bloom:['jelly','toss'],stack:['hop','toss'],blocks:['magnet','poke'],glass:['breath','poke'],velocity:['roll','spin'],atelier:['lap','glint'],meridian:['lap','ripple']};
 const TAPS={balloon:'jelly',chrome:'twirl',tangram:'twirl',needle:'jelly',hairline:'turn',deco:'turn',crop:'poke',instrument:'poke',wide:'spin',orb:'poke',bits:'shake',neon:'shake',slice:'shake',fold:'turn',horizon:'jelly',echo:'poke'};
+// the same design, whatever running numbers its parts were given
+const sigOf=f=>JSON.stringify(f,(k,v)=>k==='id'&&/^p\d+$/.test(v)?undefined:v);
 const newFace=id=>{const a=BY[id],m=a.sk&&INFO_MO[a.sk],h=kindOf(a)==='h',B=()=>({...MOTION.base});return {d:id,pal:a.dp||0,cc:{},parts:addIds(a,a.pt||[]),T:null,
  wake:{id:a.g==='lux'?'beam':m?(h?'lap':m[0]==='lap'?'breath':m[0]):'sig',P:B()},tap:{id:a.g==='lux'?'beam':h||kindOf(a)==='w'||id==='papercut'||id==='overprint'?'ripple':TAPS[id]||(m?m[1]:'toss'),P:B()},tilt:.5,aod:a.g==='lux'?{look:'black',dim:0,parts:true}:{look:'same',dim:.3,parts:true}}};
 const h2=c=>{const [r,g1,b]=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255),M=Math.max(r,g1,b),m=Math.min(r,g1,b),d=M-m,l=(M+m)/2;let h=0;if(d)h=M===r?((g1-b)/d+6)%6:M===g1?(b-r)/d+2:(r-g1)/d+4;return [h*60,d?d/(1-Math.abs(2*l-1)):0,l]};

@@ -1,60 +1,79 @@
 // Home: two decks (watches, widgets), collections, settings, sending to the watch.
 const SHAPES3={round:{w:450,h:450,round:true},square:{w:450,h:450,r:76},wide:{w:900,h:440,r:76}};
-const GN={art:'אמנות',quiet:'שקט',word:'מילים',hand:'מחוגים',info:'מידע',mine:'שלי',home:'לטלפון',wide:'רחב',square:'ריבוע',round:'עגול'};
 const HOME_T='10:08';
 let BUST='';
 const posterOf=(id,p,shape='round')=>BY[id].g==='lux'?`${BY[id].p[p][1].lx.dir}/p.webp`:`posters/${id}-${p}${shape==='round'?'':'-'+shape[0]}.webp${BUST}`;
 const accent=C=>{const c=[C.bg,...(C.ms||[]),...(C.g||[]),C.a,C.b,C.c,C.ink].filter(isHex).map(x=>[x,h2(x)]).map(([x,[h,s,l]])=>[x,s*(1-Math.abs(2*l-1))]).sort((a,b)=>b[1]-a[1]);return c[0]&&c[0][1]>.12?c[0][0]:C.bg};
 const APP={tab:'watch',cur:null,
- items(){const w=this.tab==='watch',out=[],mine=w?S.mine:S.wid;
-  mine.forEach(m=>out.push({key:m.key,sec:'mine',mine:m,name:m.name,sub:'העיצוב שלי',shape:m.shape||'round',canvas:SHAPES3[m.shape||'round'],get face(){return m.face},poster:()=>m.th}));
-  const add=(a,shape,sec)=>out.push({key:a.id+shape,id:a.id,sec,name:a.n,shape,canvas:SHAPES3[shape],a,get face(){const f=newFace(a.id);f.pal=S.pal[a.id]??(a.dp||0);if(shape!=='round')f.parts=[];else if(!w)forPhone(f);return f},get pal(){return S.pal[a.id]??(a.dp||0)},poster(){return posterOf(a.id,this.pal,!w&&shape==='round'&&(a.g==='info'||a.g==='hand')?'phone':shape)}});
-  if(w)for(const g1 of ['lux','art','quiet','word','hand','info'])ALL.filter(a=>a.g===g1).forEach(a=>add(a,'round',a.mk||g1));
+ // the categories of the open tab, each with its designs. What the person made and liked comes first.
+ rows(){const w=this.tab==='watch',by=new Map(),put=(sec,it)=>{by.has(sec)||by.set(sec,[]);by.get(sec).push(it)};
+  const item=(a,shape,sec)=>({key:a.id+shape,id:a.id,sec,name:a.n,shape,canvas:SHAPES3[shape],a,get face(){const f=newFace(a.id);f.pal=S.pal[a.id]??(a.dp||0);if(shape!=='round')f.parts=[];else if(!w)forPhone(f);return f},get pal(){return S.pal[a.id]??(a.dp||0)},poster(){return posterOf(a.id,this.pal,!w&&shape==='round'&&(a.g==='info'||a.g==='hand')?'phone':shape)}}),add=(a,shape,sec)=>put(sec,item(a,shape,sec));
+  const own=(k,sec,o)=>put(sec,{key:k,sec,shape:'round',canvas:SHAPES3.round,...o});
+  if(w){for(const r of S.recent)if(BY[r.d])put('recent',{key:'rec:'+r.d,sec:'recent',rec:r,name:r.name,shape:'round',canvas:SHAPES3.round,get face(){return BOOK.cur(r).face},get sub(){return BOOK.say(r)},poster:()=>BOOK.poster(BOOK.cur(r))})}
+  else S.wid.forEach(m=>put('mine',{key:m.key,sec:'mine',mine:m,name:m.name,sub:'העיצוב שלי',shape:m.shape,canvas:SHAPES3[m.shape],get face(){return m.face},poster:()=>m.th}));
+  for(const l of S.like[this.tab]){if(l.face){put('liked',{key:l.k,sec:'liked',name:l.name,sub:'העיצוב שלי',shape:'round',canvas:SHAPES3.round,face:l.face,poster:()=>l.th});continue}const m=l.k.match(/^(.+?)(round|square|wide)$/);if(m&&BY[m[1]])add(BY[m[1]],m[2],'liked')}
+  if(w)for(const g1 of ['art','word','quiet','hand','info','lux'])ALL.filter(a=>a.g===g1).forEach(a=>add(a,'round',a.mk||g1));
   else{HOMES.forEach(a=>a.shapes.forEach(sh=>add(a,sh,'home')));ARTS.filter(a=>a.g!=='hand').forEach(a=>add(a,'wide','wide'));ARTS.forEach(a=>add(a,'square','square'));ALL.filter(a=>a.g!=='lux'&&a.g!=='home').forEach(a=>add(a,'round','round'))}
-  return out},
- layout(){const W=innerWidth,H=innerHeight,cs=getComputedStyle(document.documentElement),px=v=>{const e=document.createElement('i');e.style.cssText=`position:fixed;height:${v}`;document.body.append(e);const h=e.offsetHeight;e.remove();return h},st=px('var(--st)'),sb=px('var(--sb)');
-  const top=st+124,bot=sb+98+194+8,room=H-top-bot,D=Math.round(Math.min(W*.72,room*.8,420)),edit=document.body.dataset.mode==='edit';this.D=D;DECK.D=D;DECK.gap=Math.min(W*.715,D*1.02);
-  const eh=Math.min(D*.9,(H-st-sb)*.33),ey=st+58+eh*.56;const r=document.documentElement.style;r.setProperty('--D',D+'px');r.setProperty('--ph',H-(ey+eh*.6)+'px');
-  $('hold').style.setProperty('--sy',(edit?ey:top+room/2)+'px');$('hold').style.setProperty('--ss',edit?(eh/D).toFixed(4):1)},
- reload(key){const l=this.items(),i=Math.max(0,l.findIndex(x=>x.key===key));DECK.load(l,i);this.secs()},
- secs(){const on=[...new Set(DECK.items.map(i=>i.sec))];$('secs').innerHTML=on.map(k=>`<button data-sec="${k}" ${press(this.cur&&this.cur.sec===k)}>${GN[k]||k}</button>`).join('');this.secAt(0)},
- // the row of sections is longer than the screen once there are makers in it: the open one stays in the middle
- secAt(smooth=1){const r=$('secs'),b=r.querySelector('[aria-pressed=true]');if(b)r.scrollTo({left:b.offsetLeft+b.offsetWidth/2-r.clientWidth/2,behavior:smooth?'smooth':'auto'})},
- near(it,i,dir){this.cur=it;S.at[this.tab]=it.key;save();$('secs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sec===it.sec));this.secAt(dir);
-  const n=$('name'),old=n.querySelector('div:not(.out)'),d=document.createElement('div');d.innerHTML=`<b>${esc(it.name)}</b><span>${esc(it.a?it.a.p[it.pal][0]:it.sub||'')}</span>`;n.style.setProperty('--dx',(dir<0?-26:26)+'px');if(old){old.classList.add('out');setTimeout(()=>old.remove(),300)}if(dir){d.className='in';n.append(d);d.offsetWidth;d.className=''}else n.append(d);
-  this.dots(it);this.tint(it.face)},
- dots(it){const a=it.a;$('dots').innerHTML=a?a.p.map((p,i)=>`<button class="dot" data-dot="${i}" ${press(i===it.pal)} aria-label="צבע ${p[0]}"><i style="background:${swatch(a,p[1])}"></i></button>`).join(''):`<button class="ib" data-dup="1" aria-label="שכפול">${ic('plus')}</button><button class="ib danger" data-rm="1" aria-label="מחיקה">${ic('trash')}</button>`},
+  return [...by].map(([k,l])=>catOf(k,l))},
+ layout(){const W=innerWidth,H=innerHeight,px=v=>{const e=document.createElement('i');e.style.cssText=`position:fixed;height:${v}`;document.body.append(e);const h=e.offsetHeight;e.remove();return h},st=px('var(--st)'),sb=px('var(--sb)'),fl=NAV.way==='floors';
+  const top=st+(fl?106:78),bot=sb+98+194+8,room=H-top-bot,D=Math.round(Math.min(W*.72,room*.8,420));this.D=D;DECK.D=D;DECK.gap=Math.min(W*.715,D*1.02);
+  const eh=Math.min(D*.9,(H-st-sb)*.33),ey=st+58+eh*.56;this.at={home:[top+room/2,1],wheel:[top+room/2-H*.045,.84],edit:[ey,(eh/D).toFixed(4)]};const r=document.documentElement.style;r.setProperty('--D',D+'px');r.setProperty('--ph',H-(ey+eh*.6)+'px');
+  const h=Math.min(300,room*.86);r.setProperty('--rh',h+'px');r.setProperty('--ry',top+room/2-h/2+'px');this.place()},
+ place(){const [y,k]=this.at[document.body.dataset.mode==='edit'?'edit':WHEEL.on?'wheel':'home'],s=$('hold').style;s.setProperty('--sy',y+'px');s.setProperty('--ss',k)},
+ // opens a design by its key, in the category it was seen in when it is still there
+ reload(key,k,fresh=true){const R=this.rows(),at=r=>R[r]?R[r].items.findIndex(x=>x.key===key):-1;let r=R.findIndex(c=>c.k===k),i=at(r);if(i<0){r=R.findIndex(c=>c.items.some(x=>x.key===key));i=at(r)}if(i<0){r=Math.max(0,R.findIndex(c=>c.k===k));i=0}DECK.load(R,r,i,fresh);NAV.mark()},
+ // something joined or left a list: the watch in front stays where it is, and nothing changes under a moving finger
+ stale:false,refresh(){if(!DECK.still||ED.on||WHEEL.on){this.stale=true;return}this.stale=false;this.reload(this.cur&&this.cur.key,DECK.rows[DECK.row].k,false)},
+ // goes to the first design that fits
+ find(fn){for(const [r,c] of DECK.rows.entries()){const i=c.items.findIndex(fn);if(i>=0){DECK.fly(i,r);return true}}return false},
+ near(it,dir,dy,turn){const c=DECK.rows[DECK.row];this.cur=it;S.at[this.tab]=it.key;S.row[this.tab]=c.k;save();
+  // sideways the words cross the screen, between categories they rise with the watch
+  const swap=(box,d,x,y)=>{const old=box.querySelector(':scope>:not(.out)'),mv=k=>`translate(${x*k}px,${y*k}px)`;if(old){old.classList.add('out');old.style.transform=mv(-1);setTimeout(()=>old.remove(),300)}if(old&&(x||y)){d.style.cssText=`transform:${mv(1)};opacity:0;transition:none`;box.append(d);d.offsetWidth;d.style.cssText=''}else box.append(d)};
+  if(turn){const t=$('title'),s=document.createElement('span');s.innerHTML=`<b${c.lx?' class="lx"':''}>${esc(c.n)}</b>${ic('chev')}`;swap(t,s,0,dy*36);const b=s.firstChild,w=t.clientWidth-26;if(b.offsetWidth>w)b.style.fontSize=Math.max(17,parseFloat(getComputedStyle(b).fontSize)*w/b.offsetWidth)+'px';NAV.mark()}
+  const d=document.createElement('div');d.innerHTML=`<b>${esc(it.name)}</b><span>${esc(it.a?it.a.p[it.pal][0]:it.sub||'')}</span>`;swap($('name'),d,dy?0:-dir*26,dy*26);this.dots(it);this.heart(it);this.tint(it.face)},
+ heart(it){const b=$('b-like');b.hidden=!!it.mine;b.setAttribute('aria-pressed',!it.mine&&BOOK.liked(it))},
+ dots(it){const a=it.a,e=$('dots'),rm=`<button class="ib danger" data-rm="1" aria-label="מחיקה">${ic('trash')}</button>`;
+  if(it.rec){const l=BOOK.list(it.rec),on=BOOK.cur(it.rec);e.innerHTML=(l.length>1?l.map((v,i)=>`<button class="dot" data-ver="${v.k}" ${press(v===on)} aria-label="${v===it.rec.draft?'הטיוטה':`גרסה ${l.length-i}`}"><i style="background:center/100% 100% url('${BOOK.poster(v)}')"></i></button>`).join(''):'')+rm}
+  else e.innerHTML=a?a.p.map((p,i)=>`<button class="dot" data-dot="${i}" ${press(i===it.pal)} aria-label="צבע ${p[0]}"><i style="background:${swatch(a,p[1])}"></i></button>`).join(''):it.mine?`<button class="ib" data-dup="1" aria-label="שכפול">${ic('plus')}</button>${rm}`:'';
+  e.scrollLeft=0},
+ // the words under the watch and its picture, after a colour or a version was chosen
+ same(it){$('name').querySelector('div:not(.out) span').textContent=it.a?it.a.p[it.pal][0]:it.sub;DECK.repaint();this.heart(it);this.tint(it.face);if(DECK.still)DECK.show()},
  tint(f){const C=palOf(f),c=accent(C),g=$('glow').children,on=g[0].classList.contains('on')?0:1;if(this.tc===c)return;this.tc=c;g[on].style.setProperty('--c1',lumOf(c)>150?mix(c,'#000000',.45):mix(c,'#000000',.12));g[on].classList.add('on');g[1-on].classList.remove('on');
   const s=mix(isHex(C.bg)&&lumOf(C.bg)>150?mix(C.bg,'#000000',.12):c,'#000000',lumOf(c)>150?.2:.34);document.querySelectorAll('#case .strap').forEach(e=>e.setAttribute('fill',s))},
- setTab(t){if(t===this.tab)return;this.tab=t;NATIVE.tick();document.body.dataset.tab=t;document.querySelectorAll('#dock button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===t));sendLabel();const h=$('hold');h.animate([{opacity:1},{opacity:0,transform:getComputedStyle(h).transform+` translateX(${t==='widget'?30:-30}px)`}],{duration:150}).onfinish=()=>{this.reload(S.at[t]);h.animate([{opacity:0},{opacity:1}],{duration:320})}},
- // save an edited design under "mine"
- async keep(item,f){const L=S[this.tab==='watch'?'mine':'wid'];let m=item.mine;if(m)m.face=f;else{m={key:'m'+Date.now().toString(36),name:item.name,shape:item.shape,face:f};L.unshift(m)}m.th=await thumb(f,item.canvas);save();this.reload(m.key);toast('נשמר ב״שלי״');if(this.tab==='widget')WIDGET.refresh(m)}
+ setTab(t){if(t===this.tab)return;WHEEL.close();this.tab=t;NATIVE.tick();document.body.dataset.tab=t;document.querySelectorAll('#dock button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===t));sendLabel();const h=$('hold');h.animate([{opacity:1},{opacity:0,transform:getComputedStyle(h).transform+` translateX(${t==='widget'?30:-30}px)`}],{duration:150}).onfinish=()=>{this.reload(S.at[t],S.row[t]);h.animate([{opacity:0},{opacity:1}],{duration:320})}},
+ // an edit is kept by itself: a watch as the one draft of its design, a widget as a widget of one's own
+ async keep(item,f){if(this.tab==='watch'){const draft=await BOOK.edited(f);this.stale=false;this.reload('rec:'+f.d,'recent');if(draft)toast('נשמר ב״אחרונים״');return}
+  let m=item.mine;if(m)m.face=f;else{m={key:'m'+Date.now().toString(36),name:item.name,shape:item.shape,face:f};S.wid.unshift(m)}m.th=await thumb(f,item.canvas);save();this.stale=false;this.reload(m.key,'mine');toast('נשמר ב״שלי״');WIDGET.refresh(m)}
 };
 const swatch=(a,C)=>{const l=C.ms?`linear-gradient(150deg,${C.ms.slice(0,3).join(',')})`:null;if(l)return l;const x=[C.a,C.b,C.c,C.ink].filter(isHex).find(c=>Math.abs(lumOf(c)-lumOf(C.bg))>40)||C.ink;const second=a.id==='chrome'?C.ink:x;return `linear-gradient(135deg,${C.bg} 50%,${second} 50.5%)`};
 const thumb=async(f,cv)=>{const s=faceSVG(f,{canvas:cv}),k=360/cv.w,c=await RASTER.canvas(s,360,Math.round(cv.h*k));setCanvas(DECK.live.cv||WATCH);return c.toDataURL('image/webp',.86)};
 
 /* ---------- wiring ---------- */
-$('b-grid').innerHTML=ic('grid');$('b-set').innerHTML=ic('gear');$('e-back').innerHTML=ic('back');$('e-undo').innerHTML=ic('undo');$('e-redo').innerHTML=ic('redo');$('case').innerHTML=CASE();
+$('b-like').innerHTML=ic('heart');$('b-set').innerHTML=ic('gear');$('e-back').innerHTML=ic('back');$('e-undo').innerHTML=ic('undo');$('e-redo').innerHTML=ic('redo');$('case').innerHTML=CASE();
 const DK=$('dock').querySelectorAll('button');DK[0].innerHTML=ic('watch')+'שעונים';DK[1].innerHTML=ic('widget')+'ווידג׳טים';
 const sendLabel=()=>{const w=APP.tab==='watch',h=w?ic('watch')+'<span>לשעון</span>':ic('home')+'<span>למסך הבית</span>';const on=w&&SEND.txt;for(const b of [$('b-send'),$('e-send')]){b.innerHTML=on?(on[1]?'<i class="halt"></i>':'')+`<span>${on[0]}</span>`:h;b.classList.toggle('going',!!on);on&&on[1]?b.setAttribute('aria-label','עצירת השליחה'):b.removeAttribute('aria-label')}};
-const DECK=new Deck($('deck'),{D:300,gap:270,onNear:(...a)=>APP.near(...a),onSettle:()=>{}});
+const DECK=new Deck($('deck'),{D:300,gap:270,onNear:(...a)=>APP.near(...a),onSettle:()=>APP.stale&&APP.refresh()});DECK.vert=NAV.way==='floors';document.body.dataset.nav=NAV.way;
 DECK.onTap=ev=>{const r=$('hold').getBoundingClientRect(),dx=ev.clientX-r.left,w=APP.D*.5;if(dx<-w)DECK.aim(DECK.to+1);else if(dx>w)DECK.aim(DECK.to-1);else if(DECK.live.el.isConnected)DECK.live.tapAt(ev)};
 $('b-edit').onclick=()=>{DECK.land();if(!DECK.live.el.isConnected)DECK.show(true);NATIVE.tick('pop');ED.open(DECK.items[DECK.to])};
 $('e-back').onclick=()=>ED.close();$('e-undo').onclick=()=>ED.go(-1);$('e-redo').onclick=()=>ED.go(1);
-$('secs').onclick=e=>{const b=e.target.closest('button');if(b){DECK.fly(DECK.items.findIndex(i=>i.sec===b.dataset.sec))}};
+$('b-like').onclick=()=>{const it=DECK.land(),undo=BOOK.like(it),b=$('b-like');NATIVE.tick('pop');b.animate([{transform:'scale(1)'},{transform:'scale(1.28)'},{transform:'scale(1)'}],{duration:340,easing:'cubic-bezier(.3,1.3,.5,1)'});APP.heart(it);const c=DECK.rows[DECK.row],i=c.items.indexOf(it),next=c.k==='liked'&&undo&&(c.items[i+1]||c.items[i-1]);APP.reload((next||it).key,c.k,false);undo?toast('הוסר מ״אהבתי״',4500,['ביטול',()=>{undo();APP.reload(it.key,c.k,false)}]):toast('נוסף ל״אהבתי״')};
 $('dock').onclick=e=>{const b=e.target.closest('button');b&&APP.setTab(b.dataset.tab)};
-$('dots').onclick=e=>{const b=e.target.closest('button');if(!b)return;const it=DECK.items[DECK.near];
- if(b.dataset.dot!==undefined){S.pal[it.id]=+b.dataset.dot;save();NATIVE.tick();DECK.repaint(DECK.near);$('dots').querySelectorAll('.dot').forEach(x=>x.setAttribute('aria-pressed',x===b));$('name').querySelector('div:not(.out) span').textContent=it.a.p[it.pal][0];APP.tint(it.face);if(DECK.pos===DECK.to)DECK.show();return}
- const L=S[APP.tab==='watch'?'mine':'wid'];if(b.dataset.dup){const m={...clone(it.mine),key:'m'+Date.now().toString(36)};delete m.wid;L.unshift(m);save();APP.reload(m.key);toast('שוכפל')}
- else{const i=L.indexOf(it.mine);L.splice(i,1);save();NATIVE.tick('pop');APP.reload(L[Math.min(i,L.length-1)]?.key)}};
+$('dots').onclick=e=>{const b=e.target.closest('button');if(!b)return;const it=APP.cur,mark=()=>$('dots').querySelectorAll('.dot').forEach(x=>x.setAttribute('aria-pressed',x===b));
+ if(b.dataset.dot!==undefined){S.pal[it.id]=+b.dataset.dot;save();NATIVE.tick();mark();APP.same(it);return}
+ if(b.dataset.ver){it.rec.on=b.dataset.ver;save();NATIVE.tick();mark();APP.same(it);return}
+ NATIVE.tick('pop');
+ if(it.rec){const undo=BOOK.drop(it.rec,BOOK.cur(it.rec)),k=it.key,left=S.recent.some(r=>'rec:'+r.d===k),i=DECK.to;APP.reload(left?k:(S.recent[Math.min(i,S.recent.length-1)]||{d:''}).d.replace(/^(?=.)/,'rec:'),'recent',false);if(left){APP.dots(APP.cur);APP.same(APP.cur)}toast('נמחק',5000,['ביטול',()=>{undo();APP.reload(k,'recent')}]);return}
+ const L=S.wid;if(b.dataset.dup){const m={...clone(it.mine),key:'m'+Date.now().toString(36)};L.unshift(m);save();APP.reload(m.key,'mine');toast('שוכפל')}
+ else{const i=L.indexOf(it.mine);L.splice(i,1);save();APP.reload(L[Math.min(i,L.length-1)]?.key,'mine')}};
 
 const SETS={
- grid(){const G1=[...new Set(DECK.items.map(i=>i.sec))];SHEET.open(`<h1>${APP.tab==='watch'?'כל השעונים':'כל הווידג׳טים'}</h1>`+G1.map(s=>`<div><h2>${GN[s]||s}</h2><div class="gridp ${s==='square'?'sq':''}" ${s==='wide'?'style="grid-template-columns:repeat(2,1fr)"':''}>${DECK.items.map((it,i)=>it.sec===s?`<button data-i="${i}"><img loading="lazy" decoding="async" src="${it.poster()}" alt="" ${it.shape==='wide'?'style="aspect-ratio:900/440;border-radius:22px"':''}>${esc(it.name)}</button>`:'').join('')}</div></div>`).join(''),true)},
- async open(){const it=DECK.items[DECK.near];SHEET.open(`<h1>הגדרות</h1><div class="card setw"><img src="${it&&it.shape==='round'?it.poster():posterOf('papercut',0)}" alt=""><div class="line" style="flex:1"><div><b id="s-w">בודק חיבור…</b><small id="s-ws">השעון שלך</small></div></div></div>
-  <button class="tog" id="s-24" ${press(S.h24)}><span>שעון 24 שעות<small>בשעונים שיישלחו מעכשיו</small></span><i></i></button>
+ // the open category as a whole
+ grid(){const c=DECK.rows[DECK.row],sh=c.items.every(i=>i.shape===c.items[0].shape)?c.items[0].shape:'';SHEET.open(`<h1${c.lx?' class="lx"':''}>${esc(c.n)}</h1><div class="gridp ${sh==='square'?'sq':sh==='wide'?'wd':''}">${c.items.map((it,i)=>`<button data-i="${i}" ${press(it===APP.cur)}><img class="${it.shape}" loading="lazy" decoding="async" src="${it.poster()}" alt="">${esc(it.name)}</button>`).join('')}</div>`,true)},
+ async open(){const it=APP.cur;SHEET.open(`<h1>הגדרות</h1><div class="card setw"><img src="${it&&it.shape==='round'?it.poster():posterOf('papercut',0)}" alt=""><div class="line" style="flex:1"><div><b id="s-w">בודק חיבור…</b><small id="s-ws">השעון שלך</small></div></div></div>
+  ${NAV.choice()}<button class="tog" id="s-24" ${press(S.h24)}><span>שעון 24 שעות<small>בשעונים שיישלחו מעכשיו</small></span><i></i></button>
   <div class="card"><div class="line">${ic('down')}<div><b id="s-u">בדיקת עדכונים</b><small id="s-us">גרסה ${esc(ENV.version)}</small></div><button class="cta sm" id="s-ub">בדיקה</button></div><div class="bar" id="s-ubar" hidden><i></i></div><div class="man" id="s-key" hidden><label>מפתח לעדכונים<input id="s-kin" type="password" dir="ltr" autocomplete="off" spellcheck="false" placeholder="github_pat_"></label></div></div>
   <div class="card"><div class="line">${ic('copy')}<div><b>משהו לא עובד?</b><small>מעתיקים את הלוג ושולחים</small></div><button class="cta sm" id="s-log">העתקה</button></div></div>
-  <div class="card"><div class="line">${MARK.icon(52)}<div><b class="wm">rega</b><small>הפונטים והאייקונים ברישיון פתוח: OFL, Apache 2.0, MIT</small></div></div></div>`);
+  <div class="card"><div class="line">${MARK.icon(52)}<div><b class="wm">rega</b><small>הפונטים והאייקונים ברישיון פתוח: <bdi dir="ltr">OFL, Apache 2.0, MIT</bdi></small></div></div></div>`);
   $('s-24').onclick=()=>{S.h24=!S.h24;H24=S.h24;setClock(10,8,36);save();$('s-24').setAttribute('aria-pressed',S.h24);NATIVE.tick()};
   $('s-log').onclick=copyLog;$('s-ub').onclick=UPD.check;$('s-kin').oninput=()=>UPD.key($('s-kin').value.trim());UPD.draw();
   try{const w=await NATIVE.call('watch');$('s-w').textContent=w.name||'לא נמצא שעון';$('s-ws').textContent=WST[w.state]||w.msg||'';if(w.state!=='ok'){const c=$('s-w').closest('.card');c.classList.add('go');c.onclick=()=>{NATIVE.tick();HELP(w)}}}catch(e){$('s-w').textContent='לא נמצא שעון';$('s-ws').textContent='כדאי לבדוק שה־Bluetooth פעיל'}}
@@ -105,8 +124,8 @@ const LINK={at:{},on:false,busy:false,
 const UPD={st:null,p:0,need:false,async key(k){if(!/^(github_pat_\w{60,}|ghp_\w{30,})$/.test(k))return;$('s-kin').blur();await NATIVE.call('updkey',{key:k});UPD.need=false;UPD.st=null;UPD.check()},async check(){const b=$('s-ub');if(UPD.st==='ready'){UPD.st='load';UPD.draw();try{await NATIVE.call('install')}catch(e){UPD.st='err';UPD.msg=e.message;UPD.draw()}return}b.disabled=true;try{const u=await NATIVE.call('update');UPD.st=u.latest?'ready':'same';UPD.v=u.version;UPD.need=false}catch(e){UPD.st='err';UPD.msg=e.message;UPD.need=e.why==='key'}b.disabled=false;UPD.draw()},
  draw(){if(!$('s-u'))return;const s=UPD.st;$('s-u').textContent=s==='ready'||s==='load'?`גרסה ${UPD.v} מוכנה`:s==='same'?'הכול מעודכן':s==='err'?'הבדיקה לא הצליחה':'בדיקת עדכונים';$('s-us').textContent=s==='load'?'מוריד ומתקין':s==='err'?UPD.msg||'אין חיבור לאינטרנט':`מותקנת גרסה ${ENV.version}`;$('s-ub').textContent=s==='ready'?'התקנה':s==='load'?Math.round(UPD.p*100)+'%':'בדיקה';$('s-ub').disabled=s==='load';$('s-ubar').hidden=s!=='load';$('s-key').hidden=!UPD.need;$('s-ubar').firstChild.style.setProperty('--v',UPD.p)}};
 NATIVE.on.dl=p=>{UPD.p=p;UPD.draw()};
-$('b-grid').onclick=()=>{NATIVE.tick();SETS.grid()};$('b-set').onclick=()=>{NATIVE.tick();SETS.open()};
-$('sheetc').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b){SHEET.close();DECK.fly(+b.dataset.i)}});
+$('b-set').onclick=()=>{NATIVE.tick();SETS.open()};
+$('sheetc').addEventListener('click',e=>{const b=e.target.closest('[data-i],[data-cat],[data-way]');if(!b)return;if(b.dataset.way){$('sheetc').querySelectorAll('[data-way]').forEach(x=>x.setAttribute('aria-pressed',x===b));NAV.set(b.dataset.way);return}NATIVE.tick();SHEET.close();b.dataset.cat?NAV.go(b.dataset.cat):DECK.fly(+b.dataset.i)});
 
 /* ---------- send ---------- */
 const SEND={busy:false,p(v,c){const e=$('prog');if(!e.firstChild)e.innerHTML=`<g class="tk">${MARK.ticks(47.6,50.4,1.2)}</g>`;[...e.firstChild.children].forEach((t,i)=>t.classList.toggle('on',i<v*60));e.style.setProperty('--pc',c||'var(--ac)')},
@@ -117,7 +136,7 @@ const SEND={busy:false,p(v,c){const e=$('prog');if(!e.firstChild)e.innerHTML=`<g
   this.busy=true;this.t0=performance.now();const w=await NATIVE.call('watch').catch(()=>({state:'ok'}));if(w.state==='none'||w.state==='noapp'){this.busy=false;NATIVE.tick('err');HELP(w);return}
   if(w.state==='slow'&&!this.told){this.told=true;this.busy=false;NATIVE.tick();HELP({...w,go:()=>this.go(btn,item,f)});return}
   $('hold').classList.add('sending');this.p(.02);NATIVE.tick('pop');const halt={on:false},stop=new Promise((_,j)=>{this.halt=()=>{halt.on=true;this.halt=null;NATIVE.call('stop').catch(()=>{});j({why:'stop'})}});this.say('0%',true);let rest=1500;
-  try{await Promise.race([pushFace(f,item,v=>{if(halt.on)return;this.p(v);this.say(Math.round(v*100)+'%',true)},halt),stop]);this.halt=null;this.p(1,'#30d158');this.say('על השעון');NATIVE.tick('ok');if(!DECK.live.asleep)DECK.live.run('wake');toast('השעון החדש על היד שלך')}
+  try{await Promise.race([pushFace(f,item,v=>{if(halt.on)return;this.p(v);this.say(Math.round(v*100)+'%',true)},halt),stop]);this.halt=null;this.p(1,'#30d158');this.say('על השעון');NATIVE.tick('ok');if(!DECK.live.asleep)DECK.live.run('wake');toast('השעון החדש על היד');BOOK.sent(f).then(()=>APP.refresh()).catch(x=>fault('sent',x))}
   catch(e){this.halt=null;if(e.why==='stop'){rest=800;this.p(0);this.say('נעצר');NATIVE.tick()}else{this.p(1,'#ff453a');NATIVE.tick('err');this.say('לא הצליח');if(w.state==='old')HELP(w);else oops(e,'העיצוב לא הגיע לשעון. אפשר לנסות שוב')}}
   setTimeout(()=>{$('hold').classList.remove('sending');this.busy=false;this.say(null);this.p(0)},rest)}};
 sendLabel();
@@ -134,9 +153,9 @@ const INTRO=()=>{const e=$('intro'),r=APP.D*1.13,y=parseFloat($('hold').style.ge
  document.body.classList.add('intro');s.animate([{transform:`translateY(${d}px) scale(${k})`},{transform:`translateY(${d*.96}px) scale(${k*1.04})`,offset:.22},{transform:'none'}],{duration:980,easing:'cubic-bezier(.3,.9,.25,1)',fill:'both'});
  s.querySelector('.hd').animate([{transform:'rotate(42deg)',opacity:1},{transform:'rotate(402deg)',opacity:1,offset:.8},{transform:'rotate(420deg)',opacity:0}],{duration:900,easing:'cubic-bezier(.5,0,.15,1)',fill:'both'});
  setTimeout(()=>document.body.classList.remove('intro'),330);e.animate([{opacity:1},{opacity:1,offset:.7},{opacity:0}],{duration:1250,fill:'both'}).onfinish=()=>e.remove()};
-window.goBack=()=>{if(SHEET.on){SHEET.close();return true}if(ED.on){if(ED.sel){ED.sel=null;ED.over();ED.pane()}else ED.close();return true}if(APP.tab==='widget'){APP.setTab('watch');return true}return false};
+window.goBack=()=>{if(WHEEL.on){WHEEL.close();return true}if(SHEET.on){SHEET.close();return true}if(ED.on){if(ED.sel){ED.sel=null;ED.over();ED.pane()}else ED.close();return true}if(APP.tab==='widget'){APP.setTab('watch');return true}return false};
 (async()=>{setClock(10,8,36);try{Object.assign(ENV,await NATIVE.call('init'))}catch(e){}if(S.h24===null)S.h24=ENV.h24!==false;H24=S.h24;setClock(10,8,36);if(location.hash==='#widget'){APP.tab='widget';document.body.dataset.tab='widget';DK[0].setAttribute('aria-pressed',false);DK[1].setAttribute('aria-pressed',true);sendLabel()}if(ENV.st!==undefined){document.documentElement.style.setProperty('--st',ENV.st+'px');document.documentElement.style.setProperty('--sb',ENV.sb+'px')}
- APP.layout();INTRO();APP.reload(S.at[APP.tab]||(APP.tab==='watch'?'papercutround':'papercutwide'));document.body.classList.add('ready');document.title='ready';NATIVE.call('ready');
- addEventListener('resize',()=>{APP.layout();DECK.load(DECK.items,DECK.near);if(ED.on)ED.apply()});
+ APP.layout();INTRO();BOOK.move();APP.reload(S.at[APP.tab]||(APP.tab==='watch'?'papercutround':'papercutwide'),S.row[APP.tab]);document.body.classList.add('ready');document.title='ready';NATIVE.call('ready');
+ addEventListener('resize',()=>{APP.layout();WHEEL.close();DECK.load(DECK.rows,DECK.row,DECK.to);if(ED.on)ED.apply()});
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!ED.on&&DECK.live.el.isConnected)DECK.live.run('wake')});
  document.fonts.ready.then(()=>[...document.fonts].forEach(f=>f.load()))})();

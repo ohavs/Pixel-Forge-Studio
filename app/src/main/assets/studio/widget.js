@@ -13,7 +13,7 @@ const BAKER=(()=>{let fr=null,idle=0;
  return {run,give,turn}})();
 
 // A design is known by its content, so sending the same one again skips the drawing and the building.
-const nameOfFace=f=>{const s=JSON.stringify(f)+S.h24+ENV.version,h=seed=>{let a=0xdeadbeef^seed,b=0x41c6ce57^seed;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^a>>>16,2246822507)^Math.imul(b^b>>>13,3266489909);b=Math.imul(b^b>>>16,2246822507)^Math.imul(a^a>>>13,3266489909);return (4294967296*(2097151&b)+(a>>>0)).toString(36)};return 'f'+h(1)+h(2)};
+const nameOfFace=f=>{const s=sigOf(f)+S.h24+ENV.version,h=seed=>{let a=0xdeadbeef^seed,b=0x41c6ce57^seed;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^a>>>16,2246822507)^Math.imul(b^b>>>13,3266489909);b=Math.imul(b^b>>>16,2246822507)^Math.imul(a^a>>>13,3266489909);return (4294967296*(2097151&b)+(a>>>0)).toString(36)};return 'f'+h(1)+h(2)};
 // halt.on turns true when the person called it off
 // The design a person rests on is drawn and built ahead of time, while nothing touches the screen, so that sending it is only the trip itself.
 // The first touch puts the work away; a tap on "send" for the same design joins it instead.
