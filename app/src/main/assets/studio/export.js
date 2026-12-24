@@ -153,6 +153,16 @@ const build=async(f,opt={})=>{setCanvas(opt.canvas||WATCH);const a=BY[f.d],st=ne
   if(h.dirs<2)kids.push(await cell(S,h.box,n,0));else{const cs=[];for(let i=0;i<h.dirs;i++)cs.push([i,[await cell(S,h.box,n,i)]]);kids.push(still?cs[0][1][0]:{k:'sw',key:`ang:${p.w}:${h.dirs}`,cases:cs})}
   const sec=p.w==='S',out=[];if(h.dirs>1)out.push(turned([await cell(`${h.src}-s.webp`,h.sbox,1,0)],sec?{vis:'act'}:act,1,3));out.push(turned(kids,sec?{vis:'act'}:act));if(p2&&!sec)out.push(turned([await cell(S,h.box,n,h.dirs)],{vis:'amb',fade:.5}));tick();return out};
 
+ /* ---- widgets born for the phone: pictures are stored, everything live stays a node ---- */
+ const homeNodes=async l=>{const out=[];for(const n of l){
+  if(n.k==='pic'){const A=await keep(await picture(calm(()=>g(n.x||0,n.y||0,n.s())),[0,0,CANVAS.w,CANVAS.h]),.92);if(A)out.push(img(A.r,A.b))}
+  else if(n.k==='img'){const B=[n.x,n.y,n.x+n.w,n.y+n.h],o={...n.a<1?{a:n.a}:{},...n.tint==='sky'?{tint:'sky'}:{}},own=n.tint&&n.tint!=='sky',im=await photo(n.src),c=cv(im.width,im.height),x=c.getContext('2d');if(n.flip){x.translate(im.width,0);x.scale(-1,1)}x.drawImage(im,0,0);if(own){x.globalCompositeOperation='multiply';x.fillStyle=n.tint;x.fillRect(0,0,im.width,im.height);x.globalCompositeOperation='destination-in';x.drawImage(im,0,0)}
+   out.push({...img(n.flip||own?st.put(await WEBP.still(c,.84),im.width,im.height):st.put(new Uint8Array(await (await fetch(n.src)).arrayBuffer()),im.width,im.height),B),...o})}
+  else if(n.k==='sw'){const cases=[];for(const [v,k] of n.cases)cases.push([v,await homeNodes(k)]);out.push({...n,cases})}
+  else if(n.k==='if')out.push({...n,kids:await homeNodes(n.kids),other:await homeNodes(n.other||[])});
+  else if(n.k==='g')out.push({...n,kids:await homeNodes(n.kids)});
+  else out.push(n.k==='sky'?{...n,stars:STARS}:n.k==='week'?{...n,heat:HEAT}:n);tick()}return out};
+
  /* ---- hands, values, words ---- */
  const turn=(p,kids)=>{const b=SQ(),v=move(p.w),dy=(p.dy||0)*F.z;let n=grp(b,kids.map(x=>shift(x,b[0],b[1])),{rot:p.w});if(p.w==='S')n.vis='act';const B0=[0,0,b[2]-b[0],b[3]-b[1]];if(v)n=grp(b,[{...n,x:0,y:0}],{vr:v});if(dy){n={...n,y:n.y+Math.round(dy)}}return [n]};
  const handPic=async(p,p2)=>{const flat=(q,c)=>F.wrap(q,q.s());return turn(p,await pair((c,k)=>{const r=DR;DR=F.R;try{return flat(k?p2:p)}finally{DR=r}},{day:p.w==='S',at:{}}))};
@@ -207,6 +217,7 @@ const build=async(f,opt={})=>{setCanvas(opt.canvas||WATCH);const a=BY[f.d],st=ne
  const layer=async(lo,hi)=>{let i=lo;while(i<hi){const p=P1[i];
    if(p.t==='dg'){let j=i+1;while(j<hi&&P1[j].t==='dg'&&!own1(p)&&!own1(P1[j]))j++;const ps=P1.slice(i,j);if(P2)ps[0].s2=P2.slice(i,j);const ring=p.L>=1&&p.nr;ps[0].nr0=ring&&own1(p);later();nodes.push(...piece(ring?'e'+p.L:p.nm,await digits(ps,touch.get(i)||new Set())));i=j;continue}
    if(p.t==='cut'){nodes.push(...await sheet(p,P2&&P2[i]));i++;continue}
+   if(p.t==='home'){nodes.push(...await homeNodes(p.n()));i++;continue}
    if(p.t==='lux'){nodes.push(...await luxDialNodes(p,P2&&P2[i]));i++;continue}
    if(p.t==='lh'){nodes.push(...await luxHandNodes(p,P2&&P2[i]));i++;continue}
    if(p.t==='hand'){nodes.push(...await handPic(p,P2&&P2[i]));i++;continue}

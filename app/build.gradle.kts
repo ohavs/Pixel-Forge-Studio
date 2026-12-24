@@ -74,7 +74,7 @@ android {
     testOptions.unitTests.isIncludeAndroidResources = true
     testOptions.unitTests.all {
         it.systemProperty("robolectric.graphicsMode", "NATIVE")
-        listOf("widgetIn", "widgetOut").forEach { k -> it.systemProperty(k, System.getenv(k) ?: "") }
+        listOf("widgetIn", "widgetOut", "widgetAt").forEach { k -> it.systemProperty(k, System.getenv(k) ?: "") }
     }
 
     lint {

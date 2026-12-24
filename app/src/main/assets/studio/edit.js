@@ -5,7 +5,7 @@ const ORDN=[['seq','ברצף'],['rev','מהסוף'],['rand','מעורב'],['all'
 const CURATED=['#ffffff','#ff5a36','#ff9f0a','#ffd21f','#9be15d','#30d158','#2fd6c4','#4aa8ff','#5b6cff','#a78bfa','#ff5c9e','#141414'];
 const ED={on:false,tab:'color',sel:null,mo:'wake',cp:null,
  get f(){return this.face},get a(){return BY[this.face.d]},get live(){return DECK.live},
- tools(){return APP.tab==='watch'?TOOLS:TOOLS.slice(0,2)},
+ tools(){return APP.tab==='watch'?TOOLS:this.a.g==='home'?[TOOLS[0],['opts','אפשרויות','parts']]:TOOLS.slice(0,2)},
  open(item){this.item=item;this.face=clone(item.face);this.hist=[JSON.stringify(this.face)];this.hi=0;this.on=true;this.tab='color';this.sel=this.cp=null;DECK.locked=true;DECK.lock=true;DECK.draw();document.body.dataset.mode='edit';APP.layout();this.live.set(this.face,item.canvas||WATCH);this.dock();this.pane()},
  async close(){const changed=this.hi>0||this.hist.length>1&&this.hist[this.hi]!==this.hist[0];MINI.stop();this.sel=null;this.over();if(this.live.asleep)this.live.wake();this.on=false;document.body.dataset.mode='home';DECK.locked=false;DECK.lock=false;APP.layout();if(changed)await APP.keep(this.item,clone(this.face));else DECK.draw()},
  // every finished change is one undo step
@@ -42,8 +42,9 @@ const underOf=(f,C)=>{const a=BY[f.d],c=a.id==='dunes'?C.bg:(UNDER[a.id]||(x=>x.
 // A widget offers what the phone knows by itself.
 const partList=()=>APP.tab==='watch'?PARTS:PARTS.map(([n,l])=>[n,l.filter(k=>PHONE.includes(k))]).filter(x=>x[1].length);
 const PANES={
- color(f,a){if(a.g==='lux')return `<div class="g2">${a.p.map((q,i)=>`<button class="tile look big" data-pal="${i}" ${press(f.pal===i)}><img src="${posterOf(a.id,i)}" alt="">${q[0]}</button>`).join('')}</div>`;const C=palOf(f),rot=a.id!=='chrome',cp=ED.cp;
-  return `<div class="g4 ${ED.item.shape&&ED.item.shape!=='round'?'sq':''}">${a.p.map((q,i)=>`<button class="tile look" data-pal="${i}" ${press(f.pal===i&&!f.hue&&!Object.keys(f.cc).length)} style="padding:8px" aria-label="${q[0]}"><img src="${posterOf(a.id,i,ED.item.shape&&ED.item.shape!=='round'?'square':'round')}" alt=""></button>`).join('')}</div>
+ color(f,a){if(a.g==='lux')return `<div class="g2">${a.p.map((q,i)=>`<button class="tile look big" data-pal="${i}" ${press(f.pal===i)}><img src="${posterOf(a.id,i)}" alt="">${q[0]}</button>`).join('')}</div>`;const C=palOf(f),rot=a.id!=='chrome'&&!a.flat,cp=ED.cp;
+  const sh=ED.item.shape&&ED.item.shape!=='round'?a.shapes&&!a.shapes.includes('square')?'wide':'square':'round';
+  return `<div class="${sh==='wide'?'g2 wd':'g4'} ${sh!=='round'?'sq':''}">${a.p.map((q,i)=>`<button class="tile look" data-pal="${i}" ${press(f.pal===i&&!f.hue&&!Object.keys(f.cc).length)} style="padding:8px" aria-label="${q[0]}"><img src="${posterOf(a.id,i,sh)}" alt=""></button>`).join('')}</div>
   ${rot?`<h2>כל הצבעים יחד</h2>${slider('hue',['גוון',-180,180,2,v=>''],f.hue||0,'hue pick')}`:''}
   <h2>צבעים בודדים<span class="grow"></span>${f.hue||Object.keys(f.cc).length?'<button data-reset="color">איפוס</button>':''}</h2><div class="sws">${rolesOf(a).map(([k,n])=>`<label><button class="sw" data-role="${k}" ${press(cp&&cp.k===k)} style="background:${roleVal(C,k)}" aria-label="${n}"></button>${n}</label>`).join('')}</div>
   ${cp?`<div id="cpick" style="margin-top:18px">${slider('c:h',['גוון',0,359,1,()=>''],Math.round(cp.v[0]),'hue pick')}${slider('c:s',['עוצמת צבע',0,1,.01,()=>''],cp.v[1],'sat pick')}${slider('c:l',['בהירות',0,1,.01,()=>''],cp.v[2],'lum pick')}</div>`:''}`},
@@ -56,6 +57,7 @@ const PANES={
    ${RIM(p.f)?'':`<h2>גודל</h2>${slider('size',['גודל',.6,1.4,.02,v=>Math.round(v*100)+'%'],p.s)}`}`}
   const sk=f.parts.find(q=>q.skin)?.skin||a.sk||SKINFOR[a.id]||'meridian';
   return (f.parts.length?`<p class="hint">לחיצה על חלק בשעון פותחת את העיצוב שלו. גרירה מזיזה, והוא נצמד למקום. גרירה החוצה מסירה.</p>`:'')+partList().map(([n,l],i)=>`<h2${i||f.parts.length?'':' style="margin-top:0"'}>${n}</h2><div class="g3">${l.map(k=>tile({k,f:FORMS[k][0]==='date0'?'date1':FORMS[k][0],skin:sk,col:'auto',s:1},`data-add="${k}"`,false,DATA[k].he)).join('')}</div>`).join('')},
+ opts:(f,a)=>a.opt.filter(q=>!q[3]||q[3]===ED.item.shape).map(([k,n,l],i)=>{const on=(f.o||{})[k]||l[0][0],h=`<h2${i?'':' style="margin-top:0"'}>${n}</h2>`;return h+(k==='font'?`<div class="g3">${l.map(([v,t])=>`<button class="tile fnt" data-opt="${k}:${v}" ${press(v===on)}><div class="pv" style="font-family:${HF[v].ff.replace(/'/g,'')};font-weight:${HF[v].w}">${a.id==='w-headline'?'שבת':'24'}</div>${t}</button>`).join('')}</div>`:`<div class="seg">${l.map(([v,t])=>`<button data-opt="${k}:${v}" ${press(v===on)}>${t}</button>`).join('')}</div>`)}).join(''),
  motion(f,a){const m=ED.mo,seg=`<div class="seg">${[['wake','התעוררות'],['tap','נגיעה'],['tilt','הטיה']].map(([k,n])=>`<button data-mo="${k}" ${press(m===k)}>${n}</button>`).join('')}</div>`;
   if(m==='tilt')return seg+`${slider('tilt',['עומק בהטיית היד',0,1,.05,v=>Math.round(v*100)+'%'],f.tilt)}<p class="hint">${a.g==='lux'?'האור על הלוח ועל המתכת זז עם תנועת היד, כמו בשעון אמיתי.':'הספרות זזות מעט עם תנועת היד, וכל שכבה בעומק אחר.'}</p>`;
   const M=f[m],L=MOTION.list(m==='wake'?MOTION.WAKE:MOTION.TAP,a),e=L.find(x=>x.id===M.id)||L[0];
@@ -68,6 +70,7 @@ const PANES={
 };
 $('pane').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,f=ED.face,L=ED.live;
  const redo=()=>{L.dirty=true;L.stop();ED.over();ED.commit();ED.pane(true)};
+ if(d.opt){const [k,v]=d.opt.split(':');f.o={...f.o,[k]:v};NATIVE.tick();ED.apply();ED.commit();ED.pane(true);return}
  if(d.pal!==undefined){f.pal=+d.pal;f.cc={};f.hue=0;ED.cp=null;NATIVE.tick();ED.apply();L.run('wake');ED.commit();ED.pane(true)}
  else if(d.role){if(ED.cp&&ED.cp.k===d.role)ED.cp=null;else ED.cp={k:d.role,v:h2(roleVal(palOf(f),d.role))};NATIVE.tick();ED.pane(true);if(ED.cp){ED.swatches();$('cpick').scrollIntoView({behavior:'smooth',block:'nearest'})}}
  else if(d.reset==='color'){f.cc={};f.hue=0;ED.cp=null;ED.apply();ED.commit();ED.pane(true)}

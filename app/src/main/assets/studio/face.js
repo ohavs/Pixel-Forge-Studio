@@ -1,6 +1,6 @@
 // A face the user owns: a design, its colours, its parts and how it moves. This file lays it out and paints it.
-const ALL=[...ARTS,...LUX,...INFO],BY=Object.fromEntries(ALL.map(a=>[a.id,a]));
-const kindOf=a=>a.g==='hand'||a.g==='lux'?'h':a.g==='word'?'w':a.g==='info'?a.kind:'d';
+const ALL=[...ARTS,...LUX,...INFO,...HOMES],BY=Object.fromEntries(ALL.map(a=>[a.id,a]));
+const kindOf=a=>a.g==='hand'||a.g==='lux'?'h':a.g==='word'?'w':a.g==='info'?a.kind:a.g==='home'?'home':'d';
 const isInfo=a=>a.g==='info';
 let PID=0;
 const addIds=(a,l)=>l.map(p=>({skin:a.sk||null,col:'auto',...p,id:p.id||'p'+(++PID)}));
@@ -13,7 +13,7 @@ const h2=c=>{const [r,g1,b]=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255),M=Ma
 const h3=(h,s,l)=>{h=(h%360+360)%360;const c=(1-Math.abs(2*l-1))*s,x=c*(1-Math.abs(h/60%2-1)),m=l-c/2,k=[[c,x,0],[x,c,0],[0,c,x],[0,x,c],[x,0,c],[c,0,x]][h/60|0];return '#'+k.map(v=>Math.round((v+m)*255).toString(16).padStart(2,'0')).join('')};
 const turnHue=(c,d)=>{if(!isHex(c))return c;const [h,s,l]=h2(c);return s<.04?c:h3(h+d,s,l)};
 // Preset, then one hue turn for the whole face, then single colours the user picked.
-const palOf=f=>{let C={...BY[f.d].p[f.pal][1]};if(C.lx)return C;if(f.hue)C=Object.fromEntries(Object.entries(C).map(([k,v])=>[k,Array.isArray(v)?v.map(x=>turnHue(x,f.hue)):turnHue(v,f.hue)]));
+const palOf=f=>{let C={...BY[f.d].p[f.pal][1]};if(C.lx)return C;if(BY[f.d].g==='home')C.o=f.o||{};if(f.hue)C=Object.fromEntries(Object.entries(C).map(([k,v])=>[k,k==='o'?v:Array.isArray(v)?v.map(x=>turnHue(x,f.hue)):turnHue(v,f.hue)]));
  const cc=f.cc||{};if(!Object.keys(cc).length)return C;for(const [k,v] of Object.entries(cc)){const [q,i]=k.split('.');if(i!==undefined){C[q]=[...C[q]];C[q][i]=v}else C[q]=v}
  if(BY[f.d].sk&&(cc.bg||cc.ink)){C.sf=mix(C.bg,C.ink,.1);C.tr=mix(C.bg,C.ink,.24);C.mut=mix(C.ink,C.bg,.35);if(C.bg2)C.bg2=mix(C.bg,'#000000',.75)}return C};
 // The colours a design really uses, with equal ones tied together.
@@ -115,7 +115,7 @@ const aodOf=(f,C)=>{const a=BY[f.d],l=f.aod.look;if(l==='same')return C;if(C.lx)
 
 /* ---------- painting ---------- */
 // Where the passes of a design sit on the page. Info faces keep their dial still and only move the digits.
-const frameOf=f=>{const a=BY[f.d],L=flow(f),mx=CANVAS.w/2,my=CANVAS.h/2,far=CANVAS.round?227:Math.hypot(mx,my)+8;
+const frameOf=f=>{const a=BY[f.d];if(a.g==='home')return {R:Math.hypot(CANVAS.w,CANVAS.h)/2+8,x:0,y:0,z:1,wrap:(p,s)=>s};const L=flow(f),mx=CANVAS.w/2,my=CANVAS.h/2,far=CANVAS.round?227:Math.hypot(mx,my)+8;
  if(!isInfo(a))return {R:far/L.z+Math.hypot(mx-L.x,my-L.y)/L.z,x:L.x,y:L.y,z:L.z,wrap:(p,s)=>`<g transform="translate(${F2(L.x)} ${F2(L.y)}) scale(${L.z.toFixed(4)})">${s}</g>`};
  const e=ext(a),mv=!!f.T,at=mv?`translate(${F2(L.x-mx)} ${F2(L.y-my)}) scale(${F2(L.z)}) translate(${F2(-e.cx)} ${F2(-e.cy)})`:'';
  return {R:far,x:mx,y:my,z:1,dz:mv?L.z:1,wrap:(p,s)=>`<g transform="translate(${mx} ${my})">${mv&&p.t==='dg'?`<g transform="${at}">${s}</g>`:s}</g>`}};

@@ -15,7 +15,7 @@ import java.time.LocalDateTime
 
 /**
  * Draws baked widgets with the phone's own code. Without folders to draw it only checks the clock rules.
- * tools/studio/widgets.cjs writes the folders: widgetIn=<baked> widgetOut=<pictures> ./gradlew :app:testDebugUnitTest
+ * tools/studio/widgets.cjs writes the folders: widgetIn=<baked> widgetOut=<pictures> [widgetAt=2026-10-10T22:10] ./gradlew :app:testDebugUnitTest
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class)
@@ -36,10 +36,12 @@ class WidgetPictureTest {
     fun pictures() {
         val input = System.getProperty("widgetIn").orEmpty().ifEmpty { return }
         val out = File(System.getProperty("widgetOut")!!).apply { mkdirs() }
+        val at0 = LocalDateTime.parse(System.getProperty("widgetAt").orEmpty().ifEmpty { "2026-10-10T13:47" })
+        File(input).resolveSibling("sky.json").takeIf { it.exists() }?.let { context.getSharedPreferences("weather", Context.MODE_PRIVATE).edit().putString("sky", it.readText()).commit() }
         for (d in File(input).listFiles()!!.sorted()) {
             val tree = JSONObject(File(d, "tree.json").readText())
             val at = System.nanoTime()
-            val b = Scene(context, d, tree, Now(context, true, LocalDateTime.of(2026, 10, 10, 13, 47))).draw(tree.getDouble("k").toFloat())
+            val b = Scene(context, d, tree, Now(context, true, at0)).draw(tree.getDouble("k").toFloat())
             println("${d.name} ${(System.nanoTime() - at) / 1_000_000} ms ${b.width}x${b.height}")
             File(out, d.name + ".png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }

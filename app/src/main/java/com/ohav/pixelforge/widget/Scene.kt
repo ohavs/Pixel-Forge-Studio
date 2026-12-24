@@ -6,11 +6,18 @@ import android.graphics.BitmapFactory
 import android.graphics.BlendMode
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.LinearGradient
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffColorFilter
+import android.graphics.RadialGradient
 import android.graphics.Rect
 import android.graphics.RectF
+import android.graphics.Shader
 import android.graphics.Typeface
+import android.os.Build
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -80,6 +87,11 @@ class Scene(private val context: Context, private val dir: File, private val tre
             "disc" -> { fill(n.getString("c")); c.drawCircle(n.f("x"), n.f("y"), n.f("r"), paint) }
             "fan" -> fan(c, n)
             "tx" -> text(c, n)
+            "sky" -> sky(c, n)
+            "hill" -> hill(c, n)
+            "fit" -> fit(c, n)
+            "month" -> month(c, n)
+            "week" -> week(c, n)
             "curve" -> curve(c, n)
         }
     }
@@ -90,6 +102,8 @@ class Scene(private val context: Context, private val dir: File, private val tre
         val b = bitmap(n.getString("r")) ?: return
         paint.reset(); paint.isAntiAlias = true; paint.isFilterBitmap = true
         paint.blendMode = when (n.optString("blend")) { "DST_OUT" -> BlendMode.DST_OUT; "MULTIPLY" -> BlendMode.MULTIPLY; "SCREEN" -> BlendMode.SCREEN; else -> null }
+        if (n.optString("tint") == "sky") paint.colorFilter = PorterDuffColorFilter(light.cloud, PorterDuff.Mode.MULTIPLY)
+        if (n.has("a")) paint.alpha = (n.getDouble("a") * 255).roundToInt()
         val x = n.f("x") + slide(n)
         c.drawBitmap(b, null, RectF(x, n.f("y"), x + n.f("w"), n.f("y") + n.f("h")), paint)
     }
@@ -147,8 +161,11 @@ class Scene(private val context: Context, private val dir: File, private val tre
         val wide = paint.measureText(s)
         if (wide > n.f("w")) paint.textSize *= n.f("w") / wide
         val b = Rect().also { paint.getTextBounds("8", 0, 1, it) }
-        val x = when (n.getString("al")) { "START" -> n.f("x"); "END" -> n.f("x") + n.f("w"); else -> n.f("x") + n.f("w") / 2 }
+        // older phones leave the spacing of the last letter inside the text, which pushes it off its middle
+        val trail = if (Build.VERSION.SDK_INT < 35) paint.letterSpacing * paint.textSize / 2 else 0f
+        val x = when (n.getString("al")) { "START" -> n.f("x"); "END" -> n.f("x") + n.f("w"); else -> n.f("x") + n.f("w") / 2 + trail }
         paint.textAlign = when (n.getString("al")) { "START" -> Paint.Align.LEFT; "END" -> Paint.Align.RIGHT; else -> Paint.Align.CENTER }
+        if (n.has("sh")) paint.setShadowLayer(9f, 0f, 1.5f, 0x66000000)
         c.drawText(s, x, n.f("y") + n.f("h") / 2 - b.exactCenterY(), paint)
     }
 
@@ -158,6 +175,158 @@ class Scene(private val context: Context, private val dir: File, private val tre
         val r = n.f("r") + b.exactCenterY()
         paint.textAlign = Paint.Align.CENTER
         c.drawTextOnPath(now.text("line", n.optBoolean("he")), Path().apply { addArc(w / 2f - r, h / 2f - r, w / 2f + r, h / 2f + r, -170f, 160f) }, 0f, 0f, paint)
+    }
+
+    /* ---- widgets born for the phone; studio/home.js draws the same for the preview ---- */
+
+    /** The sky at one moment: four colours from the top down, the light on the clouds, stars, the ground. */
+    private class Light(val top: IntArray, val cloud: Int, val stars: Float, val ground: IntArray)
+
+    private val light by lazy {
+        var found: JSONObject? = null
+        each(tree.getJSONArray("nodes")) { if (it.getString("k") == "sky") found = it }
+        val keys = found!!.getJSONArray("keys")
+        val rows = (0 until keys.length()).map { keys.getJSONArray(it) }
+        val p = if (now.day > 1.78) now.day - 2 else now.day
+        val i = rows.indexOfLast { it.getDouble(0) <= p }.coerceAtLeast(0)
+        val a = rows[i]
+        val b = rows.getOrNull(i + 1)
+        val from = a.getDouble(0)
+        val t = if (b == null) 0f else ((p - from) / (b.getDouble(0) - from)).coerceIn(0.0, 1.0).toFloat()
+        val wx = now.value("wx")
+        fun at(j: Int) = color(a.getString(j)).let { x -> if (b == null) x else blend(x, color(b.getString(j)), t) }
+        // bad weather takes the colour out of the sky
+        val g = when (wx) { 2 -> .68f; 3 -> .9f; else -> 0f }
+        fun grey(x: Int) = if (g == 0f) x else {
+            val y = (Color.red(x) * .3f + Color.green(x) * .59f + Color.blue(x) * .11f) * if (wx == 3) .62f else .82f
+            blend(x, Color.rgb((y * .93f).roundToInt(), y.roundToInt(), min(255, (y * 1.08f).roundToInt())), g)
+        }
+        val stars = if (g > 0) 0f else (a.getDouble(6) + ((b ?: a).getDouble(6) - a.getDouble(6)) * t).toFloat()
+        Light(IntArray(4) { grey(at(it + 1)) }, blend(at(5), Color.BLACK, when (wx) { 3 -> .42f; 2 -> .2f; else -> 0f }), stars, intArrayOf(grey(at(7)), grey(at(8))))
+    }
+
+    private fun blend(a: Int, b: Int, t: Float) = Color.rgb(mix(Color.red(a), Color.red(b), t), mix(Color.green(a), Color.green(b), t), mix(Color.blue(a), Color.blue(b), t))
+    private fun fade(c: Int, a: Float) = c and 0xFFFFFF or ((a * 255).roundToInt() shl 24)
+
+    private fun sky(c: Canvas, n: JSONObject) {
+        paint.reset(); paint.isAntiAlias = true; paint.isDither = true
+        paint.shader = LinearGradient(0f, 0f, 0f, h.toFloat(), light.top, floatArrayOf(0f, .36f, .72f, 1f), Shader.TileMode.CLAMP)
+        c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), paint)
+        paint.shader = null
+        if (light.stars > .02f) n.getJSONArray("stars").let { l ->
+            for (i in 0 until l.length()) l.getJSONArray(i).let { s -> paint.color = fade(Color.WHITE, s.getDouble(3).toFloat() * light.stars); c.drawCircle((s.getDouble(0) * w).toFloat(), (s.getDouble(1) * h).toFloat(), s.getDouble(2).toFloat(), paint) }
+        }
+        if (now.day >= 1 || now.value("wx") > 1) return
+        val s = n.getJSONArray("sun")
+        val up = sin(now.day * PI).toFloat()
+        val x = (s.getDouble(0) + (s.getDouble(1) - s.getDouble(0)) * now.day).toFloat()
+        val y = (s.getDouble(2) - up * s.getDouble(3)).toFloat()
+        val r = s.getDouble(4).toFloat()
+        val low = 1 - min(1f, up * 1.6f)
+        val glow = blend(color("#fff7dc"), color("#ffb45a"), low)
+        paint.shader = RadialGradient(x, y, r * 6, intArrayOf(fade(Color.WHITE, .95f), fade(glow, .75f), fade(glow, .22f), fade(glow, 0f)), floatArrayOf(0f, .12f, .36f, 1f), Shader.TileMode.CLAMP)
+        c.drawCircle(x, y, r * 6, paint)
+        paint.shader = null
+        paint.color = blend(color("#fffdf2"), color("#ffd9a0"), low)
+        c.drawCircle(x, y, r, paint)
+    }
+
+    /** The temperature of the coming hours as a line of hills. */
+    private fun hill(c: Canvas, n: JSONObject) {
+        val count = n.getInt("n")
+        val l = (0..count).map { now.sky?.hour(it) }
+        val lo = l.filterNotNull().minOrNull() ?: 0
+        val hi = l.filterNotNull().maxOrNull() ?: 0
+        val y0 = n.f("y0"); val y1 = n.f("y1")
+        val rtl = n.optBoolean("rtl")
+        var p = l.mapIndexed { i, v -> floatArrayOf((if (rtl) 1 - i / count.toFloat() else i / count.toFloat()) * w, if (v != null && hi > lo) y1 + (y0 - y1) * (v - lo) / (hi - lo) else (y0 + y1) / 2) }
+        if (rtl) p = p.reversed()
+        val line = Path().apply {
+            moveTo(p[0][0], p[0][1])
+            for (i in 0 until p.size - 1) {
+                val a = p[max(0, i - 1)]; val b = p[i]; val d = p[i + 1]; val e = p[min(p.size - 1, i + 2)]
+                cubicTo(b[0] + (d[0] - a[0]) / 6, b[1] + (d[1] - a[1]) / 6, d[0] - (e[0] - b[0]) / 6, d[1] - (e[1] - b[1]) / 6, d[0], d[1])
+            }
+        }
+        val a = n.f("a")
+        paint.reset(); paint.isAntiAlias = true; paint.isDither = true
+        paint.shader = LinearGradient(0f, y0, 0f, h.toFloat(), fade(light.ground[0], a), fade(light.ground[1], a), Shader.TileMode.CLAMP)
+        c.drawPath(Path(line).apply { lineTo(w.toFloat(), h.toFloat()); lineTo(0f, h.toFloat()); close() }, paint)
+        paint.shader = null
+        paint.style = Paint.Style.STROKE; paint.strokeWidth = 2.4f; paint.color = fade(Color.WHITE, .5f)
+        c.drawPath(line, paint)
+    }
+
+    /** A word stretched to fill its box. */
+    private fun fit(c: Canvas, n: JSONObject) {
+        val s = now.text(n.getString("key"), n.optBoolean("he"))
+        fill(n.getString("c"))
+        paint.typeface = face(n.getString("fam")); paint.textSize = 400f
+        val p = Path().also { paint.getTextPath(s, 0, s.length, 0f, 0f, it) }
+        val b = RectF().also { p.computeBounds(it, true) }
+        val k = n.f("h") / b.height()
+        val kx = min(n.f("w") / b.width(), k * n.f("max"))
+        p.transform(Matrix().apply { setScale(kx, k); postTranslate(n.f("x") + n.f("w") / 2 - b.centerX() * kx, n.f("y") + n.f("h") - b.bottom * k) })
+        c.drawPath(p, paint)
+    }
+
+    /** One small text on its middle, in the pen's font. */
+    private fun word(c: Canvas, s: String, x: Float, y: Float, z: Float, col: Int) {
+        paint.textSize = z; paint.color = col
+        val b = Rect().also { paint.getTextBounds("8", 0, 1, it) }
+        c.drawText(s, x, y - b.exactCenterY(), paint)
+    }
+
+    private fun words(n: JSONObject) { fill(n.getString("c")); paint.typeface = face(n.getString("fam")); paint.textAlign = Paint.Align.CENTER }
+
+    private fun month(c: Canvas, n: JSONObject) {
+        words(n)
+        val today = now.date.dayOfMonth
+        val first = now.date.withDayOfMonth(1).dayOfWeek.value % 7
+        val len = now.date.lengthOfMonth()
+        val z = n.f("z"); val top = n.f("top"); val cw = n.f("w") / 7
+        val rh = (n.f("h") - top) / max(5, (first + len + 6) / 7)
+        val he = n.optBoolean("he")
+        fun x(col: Int) = n.f("x") + (if (he) 6 - col else col) * cw + cw / 2
+        (if (he) "אבגדהוש" else "SMTWTFS").forEachIndexed { i, l -> word(c, l.toString(), x(i), n.f("y") + top * .36f, z * .82f, color(n.getString("mute"))) }
+        for (d in 1..len) {
+            val i = first + d - 1
+            val y = n.f("y") + top + rh * (i / 7 + .5f)
+            if (d == today) { paint.color = color(n.getString("mark")); c.drawCircle(x(i % 7), y, min(cw, rh) * n.f("r"), paint) }
+            word(c, "$d", x(i % 7), y, z, color(n.getString(when { d == today -> "on"; d < today -> "past"; i % 7 == 6 -> "rest"; else -> "c" })))
+        }
+    }
+
+    /** Seven days, each as long as the way from its night to its noon. */
+    private fun week(c: Canvas, n: JSONObject) {
+        words(n)
+        val days = (0..6).map { now.sky?.day(it) }
+        val lo = days.minOfOrNull { it?.low ?: 99 } ?: 0
+        val hi = days.maxOfOrNull { it?.high ?: -99 } ?: 0
+        val cw = n.f("w") / 7; val bar = n.f("bar"); val z = n.f("z")
+        val he = n.optBoolean("he")
+        val y = { v: Int -> n.f("y") + n.f("h") - (v - lo) / max(1, hi - lo).toFloat() * n.f("h") }
+        val on = color(n.getString("on"))
+        for ((i, d) in days.withIndex()) {
+            val x = n.f("x") + (if (he) 6 - i else i) * cw + cw / 2
+            val name = (now.date.dayOfWeek.value % 7 + i) % 7
+            word(c, if (he) "אבגדהוש"[name] + "׳" else Now.DAYS[name].take(3), x, n.f("dy"), z * .92f, color(n.getString(if (i == 0) "c" else "mute")))
+            if (d == null) continue
+            val a = y(d.high) - bar / 2; val b = y(d.low) + bar / 2
+            paint.shader = LinearGradient(0f, a, 0f, b, heat(n, d.high), heat(n, d.low), Shader.TileMode.CLAMP)
+            c.drawRoundRect(x - bar / 2, a, x + bar / 2, b, bar / 2, bar / 2, paint)
+            paint.shader = null
+            word(c, "${d.high}°", x, a + bar / 2, z, on)
+            if (b - a > bar * 1.7f) word(c, "${d.low}°", x, b - bar / 2, z * .86f, on)
+        }
+    }
+
+    private fun heat(n: JSONObject, t: Int): Int {
+        val l = n.getJSONArray("heat")
+        var i = 0
+        while (i < l.length() - 2 && t > l.getJSONArray(i + 1).getInt(0)) i++
+        val a = l.getJSONArray(i); val b = l.getJSONArray(i + 1)
+        return blend(color(a.getString(1)), color(b.getString(1)), ((t - a.getDouble(0)) / (b.getDouble(0) - a.getDouble(0))).coerceIn(0.0, 1.0).toFloat())
     }
 
     companion object {

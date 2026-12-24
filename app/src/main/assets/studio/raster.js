@@ -6,10 +6,16 @@ const load=async()=>faces||(faces=(await(await fetch('fonts.css')).text()).match
 const css=async svg=>{const all=await load(),he=/[\u0590-\u05ff]/.test(svg),pairs=new Set();
  for(const m of svg.matchAll(/font-family[:=]["']?([^;"]+)/g))for(const n of m[1].split(','))pairs.add(n.replace(/['"&;]|quot/g,'').trim());
  const use=all.filter(f=>pairs.has(f.n)&&(f.n!=='Rubik'||he||/font-family="Rubik|font-family:'Rubik/.test(svg))&&(!f.he||he));
- return (await Promise.all(use.map(async f=>f.t.replace(/url\([^)]+\)/,`url(data:font/woff2;base64,${await b64(f.u)})`)))).join('')};
+ const css=await Promise.all(use.map(async f=>f.t.replace(/url\([^)]+\)/,`url(data:font/woff2;base64,${await b64(f.u)})`)));
+ await Promise.all(use.map((f,i)=>warm(f,css[i])));return css.join('')};
+// A font starts loading only when a picture first draws with it, and that first picture comes out without its words.
+// So each font draws a letter on the side until the ink shows; the picture is kept, and the font with it.
+const hot={};
+const warm=(f,css)=>hot[css.length+f.t]||(hot[css.length+f.t]=(async()=>{const u=URL.createObjectURL(new Blob([`<svg xmlns="http://www.w3.org/2000/svg" width="60" height="40"><style>${css}</style><text x="4" y="32" font-size="30" font-family="'${f.n}'" font-weight="${f.w||400}">${f.he?'אבש':'A8'}</text></svg>`],{type:'image/svg+xml'})),img=new Image();
+ try{img.src=u;await img.decode();const c=document.createElement('canvas');c.width=60;c.height=40;const x=c.getContext('2d',{willReadFrequently:true});for(let i=0;i<60;i++){x.clearRect(0,0,60,40);x.drawImage(img,0,0);if(x.getImageData(0,0,60,40).data.some((v,j)=>j%4===3&&v>60))break;await new Promise(r=>setTimeout(r,16))}return img}finally{URL.revokeObjectURL(u)}})());
 // svg: markup of one <svg>; w,h: pixels
 // photographs travel inside the picture too
-const inl=async s=>{const l=[...new Set([...s.matchAll(/href="((?:lux|house)\/[^"]+)"/g)].map(m=>m[1]))];for(const u of l){const d=await b64(u);s=s.replaceAll(`href="${u}"`,`href="data:image/webp;base64,${d}"`)}return s};
+const inl=async s=>{const l=[...new Set([...s.matchAll(/href="((?:lux|house|home)\/[^"]+)"/g)].map(m=>m[1]))];for(const u of l){const d=await b64(u);s=s.replaceAll(`href="${u}"`,`href="data:image/webp;base64,${d}"`)}return s};
 const canvas=async(svg,w,h,o={})=>{const st=await css(svg);svg=await inl(svg);let s=svg.replace(/^<svg/,`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"`);const i=s.indexOf('>')+1;s=s.slice(0,i)+`<style>${st}</style>`+s.slice(i);
  const img=new Image();const u=URL.createObjectURL(new Blob([s],{type:'image/svg+xml'}));try{img.src=u;await img.decode();const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:!!o.read});x.drawImage(img,0,0,w,h);return c}finally{URL.revokeObjectURL(u)}};
 return {canvas,css};

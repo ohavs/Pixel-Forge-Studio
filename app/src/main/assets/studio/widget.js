@@ -26,7 +26,7 @@ const WIDGET={busy:false,
  // bakes a widget and hands it over: op is 'pin' or 'widget'
  place(op,key,f,shape,p){return BAKER.turn(async()=>NATIVE.call(op,{key,shape,tree:await this.bake(f,shape,p)}))},
  async bake(f,shape,p){const e=await BAKER.run(f,{still:true,canvas:SHAPES3[shape],progress:p});await BAKER.give(e.images);return e.tree},
- sky:f=>f.parts.some(p=>['weather','rain','uv'].includes(p.k)),
+ sky:f=>BY[f.d].sky||f.parts.some(p=>['weather','rain','uv'].includes(p.k)),
  async pin(btn,item,f){if(this.busy)return;this.busy=true;const lab=btn.querySelector('span'),old=lab.textContent;btn.disabled=true;$('hold').classList.add('sending');SEND.p(.04);NATIVE.tick('pop');
   try{lab.textContent='מכין';if(this.sky(f)&&!(await NATIVE.call('weather')).ok)toast('בלי מיקום משוער אין מזג אוויר. אפשר לאשר בפעם הבאה.',4200);
    const key=item.mine?item.mine.key:'d'+Date.now().toString(36);const r=await this.place('pin',key,f,item.shape,v=>SEND.p(v*.95));SEND.p(1,'#30d158');NATIVE.tick('ok');if(!r.ok)toast('אפשר להוסיף אותו מרשימת הווידג׳טים של מסך הבית, תחת '+ENV.name,5200)}

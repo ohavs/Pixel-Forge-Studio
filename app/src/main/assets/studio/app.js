@@ -1,6 +1,6 @@
 // Home: two decks (watches, widgets), collections, settings, sending to the watch.
 const SHAPES3={round:{w:450,h:450,round:true},square:{w:450,h:450,r:76},wide:{w:900,h:440,r:76}};
-const GN={art:'אמנות',quiet:'שקט',word:'מילים',hand:'מחוגים',info:'מידע',mine:'שלי',wide:'רחב',square:'ריבוע',round:'עגול'};
+const GN={art:'אמנות',quiet:'שקט',word:'מילים',hand:'מחוגים',info:'מידע',mine:'שלי',home:'לטלפון',wide:'רחב',square:'ריבוע',round:'עגול'};
 const HOME_T='10:08';
 let BUST='';
 const posterOf=(id,p,shape='round')=>BY[id].g==='lux'?`${BY[id].p[p][1].lx.dir}/p.webp`:`posters/${id}-${p}${shape==='round'?'':'-'+shape[0]}.webp${BUST}`;
@@ -10,7 +10,7 @@ const APP={tab:'watch',cur:null,
   mine.forEach(m=>out.push({key:m.key,sec:'mine',mine:m,name:m.name,sub:'העיצוב שלי',shape:m.shape||'round',canvas:SHAPES3[m.shape||'round'],get face(){return m.face},poster:()=>m.th}));
   const add=(a,shape,sec)=>out.push({key:a.id+shape,id:a.id,sec,name:a.n,shape,canvas:SHAPES3[shape],a,get face(){const f=newFace(a.id);f.pal=S.pal[a.id]??(a.dp||0);if(shape!=='round')f.parts=[];else if(!w)forPhone(f);return f},get pal(){return S.pal[a.id]??(a.dp||0)},poster(){return posterOf(a.id,this.pal,!w&&shape==='round'&&(a.g==='info'||a.g==='hand')?'phone':shape)}});
   if(w)for(const g1 of ['lux','art','quiet','word','hand','info'])ALL.filter(a=>a.g===g1).forEach(a=>add(a,'round',a.mk||g1));
-  else{ARTS.filter(a=>a.g!=='hand').forEach(a=>add(a,'wide','wide'));ARTS.forEach(a=>add(a,'square','square'));ALL.filter(a=>a.g!=='lux').forEach(a=>add(a,'round','round'))}
+  else{HOMES.forEach(a=>a.shapes.forEach(sh=>add(a,sh,'home')));ARTS.filter(a=>a.g!=='hand').forEach(a=>add(a,'wide','wide'));ARTS.forEach(a=>add(a,'square','square'));ALL.filter(a=>a.g!=='lux'&&a.g!=='home').forEach(a=>add(a,'round','round'))}
   return out},
  layout(){const W=innerWidth,H=innerHeight,cs=getComputedStyle(document.documentElement),px=v=>{const e=document.createElement('i');e.style.cssText=`position:fixed;height:${v}`;document.body.append(e);const h=e.offsetHeight;e.remove();return h},st=px('var(--st)'),sb=px('var(--sb)');
   const top=st+124,bot=sb+98+194+8,room=H-top-bot,D=Math.round(Math.min(W*.72,room*.8,420)),edit=document.body.dataset.mode==='edit';this.D=D;DECK.D=D;DECK.gap=Math.min(W*.715,D*1.02);
