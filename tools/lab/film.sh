@@ -10,10 +10,13 @@ sheet(){ ffmpeg -loglevel error -y -i $1 -vf "fps=$3,scale=${5:-225}:-1,tile=${4
 adb shell getprop ro.build.version.release; adb shell dumpsys package com.google.wear.watchface.runtime | grep -m1 versionName
 adb shell settings put global stay_on_while_plugged_in 0; adb shell settings put system screen_off_timeout 60000
 adb shell settings put secure doze_always_on 1; adb shell settings put global ambient_enabled 1
+adb shell wm size 480x480 # as on the watch this is made for
 sleep 25; adb shell input keyevent KEYCODE_WAKEUP; adb exec-out screencap -p > shots/boot.png; ffmpeg -loglevel error -y -i shots/boot.png -vf scale=300:-1 shots/boot.webp; emit shots/boot.webp boot.webp
 film(){ n=$1; pkg=$2
  for i in 1 2 3 4 5; do R=$(adb shell am broadcast -a com.google.android.wearable.app.DEBUG_SURFACE --es operation set-watchface --es watchFaceId $pkg | tail -1); echo "$R"; [[ "$R" == *result=1* ]] && break; sleep 4; done; sleep 7
  [ -z "$HOMED" ] && adb shell input keyevent KEYCODE_HOME; HOMED=1; sleep 2; adb exec-out screencap -p > shots/a.png
+ # sharp: the screen as it is, to lay beside the phone's own picture
+ [[ $n == sharp* ]] && { sleep 4; adb exec-out screencap -p > shots/$n.png; emit shots/$n.png $n.png; return; }
  [[ $n == rate* ]] && { bash $L/rate.sh $n $3; return; }
  adb shell input keyevent KEYCODE_SLEEP; sleep 6; adb exec-out screencap -p > shots/b.png; adb shell dumpsys power | grep -m1 mWakefulness=
  adb shell screenrecord --time-limit 5 /sdcard/w.mp4 & sleep 1.2; adb shell input keyevent KEYCODE_WAKEUP; wait $!; adb pull -q /sdcard/w.mp4 shots/w.mp4 >/dev/null

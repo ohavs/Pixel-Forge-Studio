@@ -10,6 +10,9 @@ const anim=(frames,w,h)=>{const x=new Uint8Array(10);x[0]=0x12;u24(x,4,w-1);u24(
  const fr=frames.map(f=>{const hd=new Uint8Array(16);u24(hd,6,w-1);u24(hd,9,h-1);u24(hd,12,Math.max(10,Math.round(f.ms)));hd[15]=2;return chunk('ANMF',join([hd,body(f.bytes)]))});
  const inner=join([new Uint8Array([87,69,66,80]),chunk('VP8X',x),chunk('ANIM',an),...fr]);const head=new Uint8Array(8);head.set([82,73,70,70]);u32(head,4,inner.length);return join([head,inner])};
 const still=(c,q)=>new Promise((r,j)=>c.toBlob(b=>b?b.arrayBuffer().then(x=>r(new Uint8Array(x))):j(new Error('webp')),'image/webp',q));
+// A still picture. The usual packing keeps colour at half the sharpness, which shows on the edges of coloured digits: the exact one is taken
+// whenever it costs little, and for flat drawings it often weighs less.
+const sharp=async(c,q)=>{const [a,b]=await Promise.all([still(c,q),still(c,1)]);return b.length<=a.length*1.6+3000?b:a};
 // One frame of a film, light: colour and see-through part are encoded apart. The see-through part is stored without loss, so it gets sixteen
 // steps; the colour runs on under it, so there are no edges to spend bytes on. Equal frames are encoded once, and the work is done by a few
 // helpers beside the page, so that a face is ready sooner and the screen stays smooth meanwhile.
@@ -25,5 +28,5 @@ const hire=()=>{if(team)return team;team=[];try{const u=URL.createObjectURL(new 
 const mark=(d,w,h)=>{const p=new Uint32Array(d.buffer);let a=2166136261,b=5381;for(let i=0;i<p.length;i++){a=Math.imul(a^p[i],16777619);b=Math.imul(b,33)+p[i]|0}return `${w}:${h}:${a}:${b}`},print=c=>mark(c.getContext('2d').getImageData(0,0,c.width,c.height).data,c.width,c.height);
 const light=(c,q)=>{const w=c.width,h=c.height,d=c.getContext('2d').getImageData(0,0,w,h).data,k=mark(d,w,h)+':'+q;if(seen.has(k))return seen.get(k);if(seen.size>4000)seen.clear();
  const t=hire().slice().sort((x,y)=>x.load-y.load)[0],r=t?new Promise((ok,bad)=>{const id=++no;wait.set(id,[ok,bad,t]);t.load++;t.postMessage({id,d,w,h,q},[d.buffer])}).catch(()=>still(c,q)):still(c,q);r.no=++no;seen.set(k,r);return r};
-return {anim,still,light,print};
+return {anim,still,sharp,light,print};
 })();

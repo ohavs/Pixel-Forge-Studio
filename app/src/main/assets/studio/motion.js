@@ -21,6 +21,9 @@ const leapDur=P=>.13+.5+.42*(Math.sqrt(P.bo*.62+.04)*2.2)+.5;
 // Moves the watch plays by itself while it leaves always-on: from a resting pose to the place, on one springy curve.
 const TW=.55,curve=P=>[.24,1+1.5*P.bo,.36,1],bez=([a,b,c,d])=>x=>{if(x<=0)return 0;if(x>=1)return 1;let lo=0,hi=1,t=x;for(let i=0;i<22;i++){t=(lo+hi)/2;const X=3*(1-t)*(1-t)*t*a+3*(1-t)*t*t*c+t*t*t;X<x?lo=t:hi=t}return 3*(1-t)*(1-t)*t*b+3*(1-t)*t*t*d+t*t*t};
 // the wrist turns once under the light and comes back
+// The light that greets a photographed watch: it stands at one side, runs across and settles. The watch lays its five dials over each other
+// and lets them appear in turn, so nothing is filmed and nothing is less than sharp. [picture, when it begins to appear, how long it takes]
+const GLINT=[[0,0,0],[1,0,.22],[2,.22,.22],[3,.44,.22],[2,.68,.32]],glint=t=>{let x=-30;for(const [i,a,d] of GLINT)if(d&&t>a)x+=((i-2)*15-x)*Math.min(1,(t-a)/d);return x};
 const beam=u=>u<=0||u>=1?0:-30*Math.sin(TAU*io(u));
 const vw=(n,u,pose,o={})=>({n,u,v:1,g:o.g,pose,off:o.off||(()=>0),span:o.span||(()=>1),d:()=>TW+.05,b(t,P){const c=bez(curve(P)),w=this.span(P);const x=o.b?o.b(t,P):{};return {...x,vp:k=>{const p=pose(P,k);if(!p)return null;const e=1-c((t/TW-this.off(P,k))/w);return {x:(p.x||0)*e,y:(p.y||0)*e,r:(p.r||0)*e,s:1+((p.s??1)-1)*e}}}}});
 const laps=q=>(P,k)=>q[k]?{r:q[k]}:null,num=(k,c)=>k[0]===c?+k.slice(1):-1;
@@ -76,7 +79,7 @@ flip:{n:'היפוך',g:'d',u:'bo sg or',d:P=>settle(1,Math.max(.4,Z(P)))+P.sg*4,
 magnet:{n:'מגנט',g:'d',u:'st bo sg or lg',d:P=>rDur(P,{a:.2,h:.05,f:2})+P.sg*4,b:(t,P)=>({m:(i,L,x,y)=>{const q=1-reb(lt(t,P,L)-dl(P,i)*.4,0,P,{a:.2,h:.05,f:2}),n=Math.hypot(x,y)||1;return {x:x/n*48*q*P.st,y:y/n*48*q*P.st,r:[-13,11,9,-12,0][i]*q*P.st}}})},
 swing:{n:'נדנדה',g:'d',u:'st bo sg or lg',d:P=>settle(1.5,Z(P)*.75)+P.sg*4,b:(t,P)=>({m:(i,L)=>({r:19*P.st*imp(lt(t,P,L)-dl(P,i),1.5,Z(P)*.75),p:-.5})})},
 breath:{n:'נשימה',g:'d',u:'st sg or',d:P=>1.5+P.sg*3,b:(t,P)=>({m:(i,L)=>{const q=bell((t-dl(P,i))/1.4)*.075*P.st*(1-.5*Math.min(1,L||0));return {sx:1+q,sy:1+q}}})},
-beam:{n:'אור עובר על השעון',g:'l',u:'',beam:1,d:()=>1.7,b:t=>({v:{beam:beam(t/1.7)}})},
+beam:{n:'אור עובר על השעון',g:'l',u:'',glint:GLINT,d:()=>1,b:t=>({v:{beam:glint(t)}})},
 lap:vw('הקפה מלאה','bo',laps({H:-360,M:-360,R:360}),{g:'h'}),
 counter:vw('הקפה הפוכה','bo',laps({H:360,M:-360,R:360}),{g:'h'}),
 grow:vw('צמיחה','st bo',(P,k)=>k==='fan'||k==='v'||'HM'.includes(k)?{s:1-.1*P.st}:null,{g:'h'}),

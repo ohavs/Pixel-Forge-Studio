@@ -6,7 +6,7 @@ const SIM=async(e,o)=>{const im={};await Promise.all(e.images.map(async x=>{im[x
  const slide=dx=>(dx||[]).reduce((t,[k,w])=>t+w[val(k)],0);
  const mk=(w,hh)=>{const c=document.createElement('canvas');c.width=Math.max(1,w);c.height=Math.max(1,hh);return c};
  const list=(x,l)=>{for(const n of l)draw(x,n)};
- const draw=(x,n)=>{if(n.vis==='act'&&o.amb||n.vis==='amb'&&!o.amb)return;x.save();x.globalCompositeOperation={DST_OUT:'destination-out',MULTIPLY:'multiply',SCREEN:'screen'}[n.blend]||'source-over';
+ const draw=(x,n)=>{if(n.vis==='act'&&o.amb||n.vis==='amb'&&!o.amb)return;if(!n.gy&&(n.a0===0&&!o.amb||o.amb&&(n.vr||[]).some(v=>v.t==='alpha'&&v.to===0)))return;x.save();x.globalCompositeOperation={DST_OUT:'destination-out',MULTIPLY:'multiply',SCREEN:'screen'}[n.blend]||'source-over';
   if(n.gy&&n.gy.alpha){const [a,b,q]=n.gy.alpha;x.globalAlpha=Math.max(0,Math.min(1,(q*(o.tl||0)-a)/(b-a)))}
   if(n.k==='img'||n.k==='an'&&n.rest==='first')x.drawImage(im[n.r],n.x+slide(n.dx),n.y,n.w,n.h);
   else if(n.k==='sw'){const c=n.cases.find(([v])=>String(v)===String(val(n.key)));c&&list(x,c[1])}

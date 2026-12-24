@@ -1,4 +1,6 @@
-ratewebsixty py:rate:web60 tap
-rateseqsixty py:rate:seq60 tap
-ratewebthirty py:rate:web30 tap
-ratenothing py:rate:none tap
+sharppaper papercut
+sharphebrew hebrew
+sharpdusk f-dusk
+sharpsub r-sub
+xglint r-sub 240,240
+xpaper papercut 240,240
