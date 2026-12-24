@@ -1,5 +1,14 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
         <activity android:name=".LabActivity" android:exported="true" android:theme="@android:style/Theme.DeviceDefault" />
+        <service android:name=".NativeFace" android:exported="true" android:label="Rega" android:permission="android.permission.BIND_WALLPAPER">
+            <intent-filter>
+                <action android:name="android.service.wallpaper.WallpaperService" />
+                <category android:name="com.google.android.wearable.watchface.category.WATCH_FACE" />
+            </intent-filter>
+            <meta-data android:name="com.google.android.wearable.watchface.preview" android:resource="@mipmap/rega" />
+            <meta-data android:name="com.google.android.wearable.watchface.preview_circular" android:resource="@mipmap/rega" />
+            <meta-data android:name="android.service.wallpaper" android:resource="@xml/watch_face" />
+        </service>
     </application>
 </manifest>
