@@ -30,7 +30,9 @@ const HALL={rows:[],row:-1,on:false,one:null,tops:[],
  close(quick){const o=this.one;if(!o)return;const it=APP.cur;this.one=null;DECK.unlive();this.build();this.state(true);$('hall').scrollTop=o.y;this.row=-2;this.head(true);const el=!quick&&it&&[...$('hall').querySelectorAll(`[data-h="${CSS.escape(it.key)}"],[data-id="${it.id||'-'}"]`)].map(e=>[e,e.getBoundingClientRect()]).filter(([,r])=>r.bottom>90&&r.top<innerHeight-90).map(x=>x[0])[0];if(el)this.fly(el,-1)},
  shapes(){const l=DECK.items,e=$('shapes');e.hidden=l.length<2;if(l.length>1)e.innerHTML=l.map((x,i)=>`<button data-shape="${i}" ${press(i===Math.round(DECK.pos))}>${{wide:'רחב',square:'ריבוע',round:'עגול'}[x.shape]}</button>`).join('')},
  /* ---- what is really on the home screen ---- */
- async sync(){const r=await NATIVE.call('widgets').catch(()=>null);if(!r||!r.list)return;let ch=false;const on=new Map(r.list.map(x=>[x.key,x.meta]));
+ // one at a time: two that look at once would both find a new widget and list it twice
+ sync(){return this.last=(this.last||Promise.resolve()).then(()=>this.look()).catch(e=>fault('widgets',e))},
+ async look(){const r=await NATIVE.call('widgets').catch(()=>null);if(!r||!r.list)return;let ch=false;const on=new Map(r.list.map(x=>[x.key,x.meta]));
   for(const [key,meta] of on){let m=S.wid.find(m=>m.key===key);if(!m&&meta&&BY[meta.face.d]){m={key,name:meta.name,shape:meta.shape,face:meta.face,th:await thumb(meta.face,SHAPES3[meta.shape])};S.wid.unshift(m);ch=true}if(m&&!m.on){m.on=1;ch=true}}
   for(const m of [...S.wid])if(m.on&&!on.has(m.key)){S.wid.splice(S.wid.indexOf(m),1);ch=true}
   if(!ch)return;save();if(this.on)this.build();else if(this.one&&!ED.on&&APP.cur&&APP.cur.mine){if(!S.wid.includes(APP.cur.mine))this.close();else APP.dots(APP.cur)}}};
