@@ -44,6 +44,9 @@ class Scene(private val context: Context, private val dir: File, private val tre
 
     /** Areas that open another app, in tree pixels. */
     val taps = mutableListOf<Pair<RectF, String>>()
+    /** What a touch opens wherever no place of its own was marked. */
+    val name: String = tree.optJSONObject("meta")?.optString("name").orEmpty()
+    val open: String = tree.optString("open").ifEmpty { "EDIT" }
 
     fun draw(scale: Float): Bitmap {
         val out = Bitmap.createBitmap((w * scale).roundToInt(), (h * scale).roundToInt(), Bitmap.Config.ARGB_8888)

@@ -39,15 +39,15 @@ const forPhone=f=>{const have=()=>f.parts.map(p=>p.k),parts=[];for(const p of f.
 
 const WIDGET={busy:false,
  // bakes a widget and hands it over: op is 'pin' or 'widget'
- place(op,key,f,shape,p){return BAKER.turn(async()=>NATIVE.call(op,{key,shape,tree:await this.bake(f,shape,p)}))},
+ place(op,key,f,shape,p){return BAKER.turn(async()=>NATIVE.call(op,{key,shape,tree:{...await this.bake(f,shape,p),meta:{name:BY[f.d].n,shape,face:f}}}))},
  async bake(f,shape,p){const e=await BAKER.run(f,{still:true,canvas:SHAPES3[shape],progress:p});await BAKER.give(e.images);return e.tree},
  sky:f=>BY[f.d].sky||f.parts.some(p=>['weather','rain','uv'].includes(p.k)),
  async pin(btn,item,f){if(this.busy)return;this.busy=true;const lab=btn.querySelector('span'),old=lab.textContent;btn.disabled=true;$('hold').classList.add('sending');SEND.p(.04);NATIVE.tick('pop');
   try{lab.textContent='מכין';if(this.sky(f)&&!(await NATIVE.call('weather')).ok)toast('בלי מיקום משוער אין מזג אוויר. אפשר לאשר בפעם הבאה.',4200);
    if(BY[f.d].cal&&!(await NATIVE.call('calendar')).ok)toast('בלי גישה ליומן הווידג׳ט יישאר ריק. אפשר לאשר בפעם הבאה.',4200);
-   const key=item.mine?item.mine.key:'d'+Date.now().toString(36);const r=await this.place('pin',key,f,item.shape,v=>SEND.p(v*.95));SEND.p(1,'#30d158');NATIVE.tick('ok');if(!r.ok)toast('אפשר להוסיף אותו מרשימת הווידג׳טים של מסך הבית, תחת '+ENV.name,5200)}
+   const key=item.mine?item.mine.key:'m'+Date.now().toString(36);const r=await this.place('pin',key,f,item.shape,v=>SEND.p(v*.95));SEND.p(1,'#30d158');NATIVE.tick('ok');for(const t of [1500,4000,9000,20000])setTimeout(()=>HALL.sync(),t);if(!r.ok)toast('אפשר להוסיף אותו מרשימת הווידג׳טים של מסך הבית, תחת '+ENV.name,5200)}
   catch(e){SEND.p(1,'#ff453a');NATIVE.tick('err');oops(e,'הווידג׳ט לא נוצר. אפשר לנסות שוב')}
   setTimeout(()=>{$('hold').classList.remove('sending');lab.textContent=old;btn.disabled=false;this.busy=false;SEND.p(0)},900)},
  // an edited design that already sits on the home screen changes there too
- async refresh(m){try{const {list}=await NATIVE.call('widgets');if(!list.includes(m.key))return;await this.place('widget',m.key,clone(m.face),m.shape);toast('גם הווידג׳ט במסך הבית התעדכן')}catch(e){oops(e,'הווידג׳ט במסך הבית לא התעדכן. אפשר לנסות שוב')}}
+ async refresh(m){try{await this.place('widget',m.key,clone(m.face),m.shape);toast('עודכן במסך הבית')}catch(e){oops(e,'הווידג׳ט במסך הבית לא התעדכן. אפשר לנסות שוב')}}
 };

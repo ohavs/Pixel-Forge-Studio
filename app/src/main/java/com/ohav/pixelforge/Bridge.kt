@@ -26,6 +26,7 @@ import com.ohav.pixelforge.watch.FaceBuilder
 import com.ohav.pixelforge.watch.Trip
 import com.ohav.pixelforge.watch.WatchLink
 import com.ohav.pixelforge.widget.Weather
+import com.ohav.pixelforge.widget.Apps
 import com.ohav.pixelforge.widget.Widgets
 import com.ohav.pixelforge.wire.RoadLost
 import com.ohav.pixelforge.wire.Stopped
@@ -246,7 +247,8 @@ class Bridge(private val a: MainActivity) {
             withContext(Dispatchers.IO) { Widgets.save(a, q.getString("key"), q.getJSONObject("tree"), inbox()) }
             Widgets.updateAll(a); JSONObject()
         }
-        "widgets" -> JSONObject().put("list", JSONArray(Widgets.placedKeys(a)))
+        "widgets" -> withContext(Dispatchers.IO) { JSONObject().put("list", Widgets.placed(a)) }
+        "apps" -> withContext(Dispatchers.IO) { JSONObject().put("list", Apps.list(a)) }
         else -> error("unknown: $op")
     }
 }

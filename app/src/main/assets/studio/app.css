@@ -169,3 +169,25 @@ h2{font-size:17px;font-weight:700;margin:26px 2px 12px;display:flex;align-items:
 .ways [aria-pressed=true] .up{animation:w-up 3s var(--sp) infinite}.ways [aria-pressed=true] .fl{animation:w-fl 3s var(--sp) infinite}.ways [aria-pressed=true] .wh{animation:w-wh 3s var(--sp) infinite;transform-origin:50px 104px}
 @keyframes w-up{0%,12%{transform:translateY(70px)}40%,100%{transform:none}}@keyframes w-fl{0%,12%{transform:none}40%,60%{transform:translateY(-60px)}88%,100%{transform:none}}@keyframes w-wh{0%,12%{transform:none}40%,60%{transform:rotate(-30deg)}88%,100%{transform:none}}
 #toast.act{display:flex;align-items:center;gap:14px}
+/* ---------- the widgets of the phone ---------- */
+#hall{position:fixed;inset:0;z-index:2;overflow:hidden auto;scrollbar-width:none;overscroll-behavior:contain;touch-action:pan-y;padding:calc(var(--st) + 84px) 16px calc(var(--sb) + 116px);will-change:auto}#hall::-webkit-scrollbar{display:none}
+body:not([data-hall="1"]) #hall{visibility:hidden;opacity:0;pointer-events:none;transition:opacity .2s,visibility 0s .2s}
+[data-hall="1"] #stage,[data-hall="1"] #info{visibility:hidden;opacity:0;pointer-events:none}[data-hall="1"] #glow{opacity:0}
+[data-hall="1"] #b-back,[data-tab=watch] #b-back,[data-hall="1"] #b-like,[data-hall="1"] #shapes,[data-tab=watch] #shapes,[data-tab=widget] #next{display:none!important}
+/* what scrolls away goes dark under the title and under the dock */
+[data-hall="1"] #top::before,[data-hall="1"] #bar::before{content:"";position:fixed;inset-inline:-20px;z-index:-1;pointer-events:none}
+[data-hall="1"] #top::before{top:calc(var(--st)*-1 - 14px);height:calc(var(--st) + 84px);position:absolute;background:linear-gradient(#000 88%,transparent)}
+[data-hall="1"] #bar::before{position:absolute;inset-inline:-50vw;bottom:calc(var(--sb)*-1 - 40px);height:calc(var(--sb) + 150px);background:linear-gradient(transparent,#000 74%)}
+#hall section{padding-bottom:30px}#hall h2{height:52px;line-height:44px;font-size:28px;font-weight:700;margin:0 4px}
+.hg{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;align-items:center}
+.ht{grid-column:span var(--n);display:block;position:relative;text-align:center}.ht:active{transform:scale(.97)}
+.ht img{display:block;width:100%;aspect-ratio:1;border-radius:17%;background:#0d0d0f;box-shadow:0 0 0 1px rgba(255,255,255,.1)}.ht.wide img{aspect-ratio:900/440;border-radius:8.4%/17.3%}.ht.round img{border-radius:50%}
+.ht span{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:8px;font-size:15px;color:var(--t2);white-space:nowrap;overflow:hidden}.ht span.on::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--green)}
+.flyer{position:fixed;z-index:6;pointer-events:none;will-change:transform}
+#shapes{position:fixed;top:calc(var(--st) + 74px);left:50%;width:min(280px,72vw);margin:0 0 0 calc(min(280px,72vw)/-2);z-index:3}#shapes[hidden]{display:none}#shapes button{min-height:44px}
+/* what a touch opens */
+.zoner{fill:rgba(255,255,255,.1);stroke:#fff;stroke-width:3.5;filter:drop-shadow(0 0 3px rgba(0,0,0,.75));transition:fill .2s,stroke .2s}.zoner.on{fill:rgba(255,90,42,.34);stroke:var(--ac)}
+.zone{display:flex;align-items:center;gap:14px;width:100%;text-align:start;padding:12px 14px;border-radius:22px;margin-bottom:8px}.zone span:not(.aic){flex:1;min-width:0}.zone b{display:block;font-size:17px}.zone small{color:var(--t2);font-size:15px}.zone .ic{width:20px;height:20px;color:var(--t2);transform:rotate(90deg)}
+.aic{width:44px;height:44px;border-radius:14px;flex:none;display:grid;place-items:center;overflow:hidden;font-size:20px;font-weight:700}.aic.none{background:rgba(255,255,255,.1)}.aic.none svg{width:26px;height:26px;fill:currentColor}.aic.rg svg{width:44px;height:44px}
+.tile.act{padding:14px 4px 12px;font-size:13.5px;line-height:1.2;align-content:start;min-height:100px}.tile.act>span:last-child{max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}.tile.act img.aic{width:44px;border-radius:12px}
+.find2 input{width:100%;height:54px;border-radius:20px;border:0;background:var(--r1);color:var(--t1);font:inherit;font-size:17px;padding:0 18px;margin-bottom:12px;outline:none}.find2 input:focus{box-shadow:inset 0 0 0 2px var(--ac)}

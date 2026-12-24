@@ -7,4 +7,8 @@
     <ImageView android:id="@+id/tap4" style="@style/WidgetArea" />
     <ImageView android:id="@+id/tap5" style="@style/WidgetArea" />
     <ImageView android:id="@+id/tap6" style="@style/WidgetArea" />
+    <ImageView android:id="@+id/tap7" style="@style/WidgetArea" />
+    <ImageView android:id="@+id/tap8" style="@style/WidgetArea" />
+    <ImageView android:id="@+id/tap9" style="@style/WidgetArea" />
+    <ImageView android:id="@+id/tap10" style="@style/WidgetArea" />
 </FrameLayout>

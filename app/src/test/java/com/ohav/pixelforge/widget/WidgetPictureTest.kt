@@ -79,6 +79,17 @@ class WidgetPictureTest {
         assertEquals("10" + "     תבש".takeLast(6), n.text("board:1", true)) // read from the left, a letter to a cell
     }
 
+    /** What a touch opens: a place of its own, and one thing for the rest. A widget from an older version opens the studio. */
+    @Test
+    fun places() {
+        fun scene(tree: String) = Scene(context, File("."), JSONObject(tree), Now(context, true, LocalDateTime.of(2026, 10, 10, 10, 8))).apply { draw(1f) }
+        val s = scene("""{"w":900,"h":440,"r":76,"back":"#000000","open":"app:a.b/a.b.C","meta":{"name":"Terminal"},"nodes":[{"k":"g","x":0,"y":280,"w":900,"h":160,"kids":[],"launch":"CALENDAR"}]}""")
+        assertEquals("app:a.b/a.b.C", s.open)
+        assertEquals("Terminal", s.name)
+        assertEquals(listOf("CALENDAR" to listOf(0f, 280f, 900f, 440f)), s.taps.map { (r, a) -> a to listOf(r.left, r.top, r.right, r.bottom) })
+        assertEquals("EDIT", scene("""{"w":450,"h":450,"back":"#000000","nodes":[]}""").open)
+    }
+
     @Test
     fun pictures() {
         calendar()

@@ -249,7 +249,7 @@ const build=async(f,opt={})=>{setCanvas(opt.canvas||WATCH);U=opt.still?1:1/PIX;c
  const partsAll=async()=>{if(!f.parts.length)return {low:[],top:[]};const hide=!f.aod.parts&&!still,day=[],night=[],live1=[],slots=[],keys=[];
   for(const p of f.parts){const A=await partNodes(p,C,C2&&!hide?'act':hide?'act':'');day.push(A.svg);live1.push(...A.out);let sl=A.slot;if(C2&&!hide){const B=await partNodes(p,C2,'amb');night.push(B.svg);live1.push(...B.out);sl=[...sl,...B.slot]}
    if(DATA[p.k].src==='slot'){const b=A.here;slots.push({k:'slot',id:slots.length+1,data:p.k,form:p.f,x:b[0],y:b[1],w:b[2]-b[0],h:b[3]-b[1],round:p.f==='round'||p.f==='gauge'||p.f==='btn',hide,kids:sl.map(n=>n.k==='sw'?{...n,cases:n.cases.map(([v,l])=>[v,l.map(m=>shift(m,b[0],b[1]))])}:shift(n,b[0],b[1]))})}
-   else if(LAUNCH[p.k]&&!RIM(p.f)){const b=A.here;keys.push(grp(b,[],{launch:LAUNCH[p.k]}))}}
+   else if(!still&&LAUNCH[p.k]&&!RIM(p.f)){const b=A.here;keys.push(grp(b,[],{launch:LAUNCH[p.k]}))}}
   const chrome=async(l,vis)=>{const A=await keep(await picture(l.join(''),FULL()),.92);return A?[img(A.r,A.b,vis?{vis}:{})]:[]};
   return {low:[...await chrome(day,C2||hide?'act':''),...(night.length?await chrome(night,'amb'):[]),...live1],top:[...keys,...slots]}};
 
@@ -282,8 +282,10 @@ const build=async(f,opt={})=>{setCanvas(opt.canvas||WATCH);U=opt.still?1:1/PIX;c
   await layer(0,n0);nodes.push(...await ov());const PN=await partsAll();nodes.push(...PN.low);await layer(n0,P1.length);if(P1[0].t==='lux')nodes.push(...luxKeys(P1[0].L).map(([launch,...b])=>grp(b.map((v,i)=>rd((i%2?F.y:F.x)+v*F.z)),[],{launch})));nodes.push(...PN.top.filter(n=>n.k!=='slot'));const slots=PN.top.filter(n=>n.k==='slot').slice(0,8);
   if(!still&&f.aod.dim)nodes.push({k:'dim',a:f.aod.dim});nodes.push(...slots);
   const back=isHex(C.bg)&&kind!=='x'?C.bg:'#000000';
+  // on the phone every place opens what the person chose
+  const T=still?ZONES.tree(f):null;if(T)nodes.push(...T.nodes);
   if(!still&&st.mem>95*MB&&FILMS.cap>8&&(opt.tight||1)>.4)return await build(f,{...opt,tight:(opt.tight||1)*.8});
-  await st.done();return {w:CANVAS.w,h:CANVAS.h,k:K0,nodes,images:st.l,mem:st.mem,bytes:st.bytes,back,amb:C2?'#000000':back,digital:kind!=='h'}
+  await st.done();return {w:CANVAS.w,h:CANVAS.h,k:K0,nodes,open:T?T.open:'',images:st.l,mem:st.mem,bytes:st.bytes,back,amb:C2?'#000000':back,digital:kind!=='h'}
  }finally{DG=keepDG;[HH,MM,AH,AM,AS,HR]=keepH}};
 const own1=p=>!!(p.res||p.blend||p.at||p.nm||p.halo||(p.L>=1&&p.nr));
 // designs whose lower row must stay on top (shadows and depth fall downwards)

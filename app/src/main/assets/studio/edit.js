@@ -1,13 +1,14 @@
 // The editor: the same watch, moved up, with four big tools under it.
 const TOOLS=[['color','צבע','color'],['parts','חלקים','parts'],['motion','תנועה','motion'],['aod','AOD','moon']];
+const TAPT=['taps','לחיצה','touch'];
 const SLD={sp:['מהירות',.4,2,.05,v=>'×'+v.toFixed(2)],st:['עוצמה',.2,2,.05,v=>Math.round(v*100)+'%'],bo:['קפיציות',0,1,.05,v=>Math.round(v*100)+'%'],sg:['הפרש בין הספרות',0,.25,.01,v=>Math.round(v*1000)+' ms'],lg:['פיגור השכבות',0,.12,.005,v=>Math.round(v*1000)+' ms']};
 const ORDN=[['seq','ברצף'],['rev','מהסוף'],['rand','מעורב'],['all','יחד']];
 const CURATED=['#ffffff','#ff5a36','#ff9f0a','#ffd21f','#9be15d','#30d158','#2fd6c4','#4aa8ff','#5b6cff','#a78bfa','#ff5c9e','#141414'];
 const ED={on:false,tab:'color',sel:null,mo:'wake',cp:null,
  get f(){return this.face},get a(){return BY[this.face.d]},get live(){return DECK.live},
- tools(){return APP.tab==='watch'?TOOLS:this.a.g==='home'?[TOOLS[0],['opts','אפשרויות','parts']]:TOOLS.slice(0,2)},
- open(item){this.item=item;this.face=clone(item.face);this.hist=[JSON.stringify(this.face)];this.hi=0;this.on=true;this.tab='color';this.sel=this.cp=null;DECK.locked=true;DECK.lock=true;DECK.draw();document.body.dataset.mode='edit';APP.layout();this.live.set(this.face,item.canvas||WATCH);this.dock();this.pane()},
- async close(){const changed=this.hi>0||this.hist.length>1&&this.hist[this.hi]!==this.hist[0];MINI.stop();this.sel=null;this.over();if(this.live.asleep)this.live.wake();this.on=false;document.body.dataset.mode='home';DECK.locked=false;DECK.lock=false;APP.layout();if(changed)await APP.keep(this.item,clone(this.face));else{DECK.draw();if(APP.stale)APP.refresh()}},
+ tools(){return APP.tab==='watch'?TOOLS:this.a.g==='home'?[TOOLS[0],['opts','אפשרויות','parts'],TAPT]:[...TOOLS.slice(0,2),TAPT]},
+ open(item){this.item=item;this.face=clone(item.face);this.hist=[JSON.stringify(this.face)];this.hi=0;this.on=true;this.tab='color';this.sel=this.cp=null;DECK.locked=true;DECK.lock=true;DECK.draw();document.body.dataset.mode='edit';APP.layout();this.live.set(this.face,item.canvas||WATCH);this.dock();this.pane();sendLabel()},
+ async close(){const changed=this.hi>0||this.hist.length>1&&this.hist[this.hi]!==this.hist[0];MINI.stop();this.sel=null;this.on=false;this.over();if(this.live.asleep)this.live.wake();document.body.dataset.mode='home';DECK.locked=false;DECK.lock=false;APP.layout();if(changed)await APP.keep(this.item,clone(this.face));else{DECK.draw();if(APP.stale)APP.refresh()}},
  // every finished change is one undo step
  commit(){const j=JSON.stringify(this.face);if(j===this.hist[this.hi])return;this.hist.length=this.hi+1;this.hist.push(j);this.hi++;this.btns()},
  go(d){const n=this.hi+d;if(n<0||n>=this.hist.length)return;this.hi=n;this.face=JSON.parse(this.hist[n]);if(!this.face.parts.some(p=>p.id===this.sel))this.sel=this.sel==='time'?'time':null;NATIVE.tick();this.apply();this.pane(true);this.btns()},
@@ -31,7 +32,8 @@ const ED={on:false,tab:'color',sel:null,mo:'wake',cp:null,
  del(id=this.sel){this.home();this.face.parts=this.face.parts.filter(p=>p.id!==id);this.sel=null;tidy(this.face);NATIVE.tick('pop');this.live.dirty=true;this.live.stop();this.over();this.commit();this.pane()},
  pick(id){if(this.sel===id)return;this.sel=id;NATIVE.tick();this.over();this.pane()},
  over(g=''){const ov=this.live.ov;if(!ov)return;let s=g;if(this.on&&this.tab==='parts'&&this.sel){const p=this.part();if(p){if(p.f==='arc'){const [m]=ARCMID(p),q=pt(206,m);s+=`<circle class="selr" cx="${225+q[0]}" cy="${225+q[1]}" r="17"/>`}else if(RIM(p.f))s+=`<circle class="selr" cx="225" cy="225" r="188"/>`;else{const [w,h]=partBox(p);s+=`<rect class="selr" x="${p.x-w-7}" y="${p.y-h-7}" width="${2*w+14}" height="${2*h+14}" rx="${Math.min(w,h)+7>40?26:h+7}"/>`}}
-  else if(this.sel==='time'){const d=digitBox(this.face);if(d)s+=`<rect class="selr" x="${d[0]-d[2]-8}" y="${d[1]-d[3]-8}" width="${2*d[2]+16}" height="${2*d[3]+16}" rx="26"/>`}}ov.innerHTML=s}
+  else if(this.sel==='time'){const d=digitBox(this.face);if(d)s+=`<rect class="selr" x="${d[0]-d[2]-8}" y="${d[1]-d[3]-8}" width="${2*d[2]+16}" height="${2*d[3]+16}" rx="26"/>`}}
+  if(this.on&&this.tab==='taps'){this.home();const one=this.face.go&&this.face.go.all;s+=(one?[{k:'all',x:0,y:0,w:CANVAS.w,h:CANVAS.h}]:ZONES.list(this.face)).map(z=>`<rect class="zoner${this.sel===z.k?' on':''}" x="${F2(z.x+9)}" y="${F2(z.y+9)}" width="${F2(z.w-18)}" height="${F2(z.h-18)}" rx="${z.part?Math.min(z.w,z.h)/2-9:44}"/>`).join('')}ov.innerHTML=s}
 };
 const roleVal=(C,k)=>{const [q,i]=k.split('.');return i===undefined?C[q]:C[q][i]};
 const pickBg=(e,[h,s,l])=>{const k=e.dataset.sl[2];if(k==='s')e.style.background=`linear-gradient(to left,${h3(h,0,l)},${h3(h,1,l)})`;if(k==='l')e.style.background=`linear-gradient(to left,#000,${h3(h,s,.5)},#fff)`};
@@ -72,6 +74,8 @@ const PANES={
 };
 $('pane').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,f=ED.face,L=ED.live;
  const redo=()=>{L.dirty=true;L.stop();ED.over();ED.commit();ED.pane(true)};
+ if(d.zone){NATIVE.tick();OPENS.pick(d.zone);return}
+ if(d.one){const on=!(f.go&&f.go.all);ED.home();if(on)f.go={...f.go,all:ZONES.list(f)[0].a};else{f.go={...f.go};delete f.go.all}NATIVE.tick();ED.over();ED.commit();ED.pane(true);return}
  if(d.opt){const [k,v]=d.opt.split(':');f.o={...f.o,[k]:v};NATIVE.tick();ED.apply();ED.commit();ED.pane(true);return}
  if(d.cut!==undefined){f.cut=+d.cut;NATIVE.tick();ED.apply();L.run('wake');ED.commit();ED.pane(true);return}
  if(d.pal!==undefined){f.pal=+d.pal;f.cc={};f.hue=0;ED.cp=null;NATIVE.tick();ED.apply();L.run('wake');ED.commit();ED.pane(true)}
@@ -128,6 +132,6 @@ const MAG={t:11,
   else if(d.time){let X1=d.L.x+x-d.x,Y1=d.L.y+y-d.y,g='',k='';const mx=CANVAS.w/2,my=CANVAS.h/2;if(Math.abs(X1-mx)<9){X1=mx;k+='x';g+=`<path class="gd" d="M${mx} 12V${CANVAS.h-12}"/>`}if(Math.abs(Y1-my)<9){Y1=my;k+='y';g+=`<path class="gd" d="M12 ${my}H${CANVAS.w-12}"/>`}if(k&&k!==d.key)NATIVE.tick();d.key=k;f.T={x:X1,y:Y1,z:d.L.z};L.paint(null);ED.over(g)}
   else if(!L.asleep&&f.tilt){L.tl.demo=0;L.tl.gx=Math.max(-1,Math.min(1,(x-d.x)/150));L.tl.gy=Math.max(-1,Math.min(1,(y-d.y)/150));L.kick()}});
  const up=ev=>{if(!d||ev.pointerId!==d.id)return;const q=d;d=null;const L=ED.live;if(q.mv){L.tl.gx=L.tl.gy=0;L.kick();if(q.p&&q.out){ED.del(q.p.id);return}if(q.p||q.time){if(q.p&&MAG.swap(ED.face,q.p,q.ox,q.oy)){NATIVE.tick();L.dirty=true;L.paint(null)}ED.over();ED.commit();if(q.time)ED.pane(true)}return}
-  if(ev.type==='pointercancel')return;if(ED.tab==='parts'){if(q.p)ED.pick(q.p.id);else if(q.time){ED.z0=0;ED.pick('time')}else if(ED.sel){ED.sel=null;ED.over();ED.pane()}else L.tapAt(ev);return}
+  if(ev.type==='pointercancel')return;if(ED.tab==='taps'){ED.home();const z=ED.face.go&&ED.face.go.all?{k:'all'}:ZONES.at(ED.face,q.x,q.y);if(z){NATIVE.tick();OPENS.pick(ZONES.list(ED.face).length===1?'all':z.k)}return}if(ED.tab==='parts'){if(q.p)ED.pick(q.p.id);else if(q.time){ED.z0=0;ED.pick('time')}else if(ED.sel){ED.sel=null;ED.over();ED.pane()}else L.tapAt(ev);return}
   if(L.asleep){L.wake();if(ED.tab==='aod')setTimeout(()=>ED.on&&ED.tab==='aod'&&L.sleep(),2600)}else L.tapAt(ev)};
  e.addEventListener('pointerup',up);e.addEventListener('pointercancel',up)})();

@@ -2,6 +2,7 @@ package com.ohav.pixelforge
 
 import android.annotation.SuppressLint
 import android.graphics.Color
+import android.content.Intent
 import android.os.Bundle
 import android.view.ViewTreeObserver
 import android.webkit.WebResourceRequest
@@ -83,6 +84,13 @@ class MainActivity : ComponentActivity() {
                 web.evaluateJavascript("window.goBack?goBack():false") { if (it != "true") moveTaskToBack(true) }
             }
         })
+    }
+
+    /** A widget was touched while the app was already open. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        val key = intent.getStringExtra("open")?.filter { it.isLetterOrDigit() || it == ':' || it == '-' } ?: return
+        web.evaluateJavascript("window.goOpen&&goOpen('$key')", null)
     }
 
     override fun onResume() { super.onResume(); web.onResume() }

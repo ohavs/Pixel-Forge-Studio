@@ -49,7 +49,7 @@ class WidgetTick : BroadcastReceiver() {
 /** Designs on the home screen: files/widgets/<key>/ holds a design, preferences say which widget shows which. */
 object Widgets {
     private val KINDS = mapOf("wide" to WideWidget::class.java, "square" to SquareWidget::class.java, "round" to RoundWidget::class.java)
-    private val AREAS = intArrayOf(R.id.tap1, R.id.tap2, R.id.tap3, R.id.tap4, R.id.tap5, R.id.tap6)
+    private val AREAS = intArrayOf(R.id.tap1, R.id.tap2, R.id.tap3, R.id.tap4, R.id.tap5, R.id.tap6, R.id.tap7, R.id.tap8, R.id.tap9, R.id.tap10)
     private fun prefs(c: Context) = c.getSharedPreferences("widgets", Context.MODE_PRIVATE)
     private fun home(c: Context, key: String) = File(c.filesDir, "widgets/" + key.filter { it.isLetterOrDigit() || it == '-' })
 
@@ -61,6 +61,11 @@ object Widgets {
 
     fun bind(c: Context, id: Int, key: String) = prefs(c).edit().putString("w$id", key).apply()
     fun placedKeys(c: Context): List<String> = all(c).mapNotNull { (id, k) -> keyOf(c, id, k) }.distinct()
+
+    /** What is on the home screen, with the design each one was made from, so that the studio can open it again. */
+    fun placed(c: Context): org.json.JSONArray = org.json.JSONArray().apply {
+        for (k in placedKeys(c)) put(JSONObject().put("key", k).put("meta", runCatching { JSONObject(File(home(c, k), "tree.json").readText()).optJSONObject("meta") }.getOrNull()))
+    }
 
     fun forget(c: Context, ids: IntArray) {
         prefs(c).edit().apply { ids.forEach { remove("w$it") } }.apply()
@@ -123,29 +128,29 @@ object Widgets {
             val key = keyOf(c, id, kind)
             val dir = key?.let { home(c, it) }
             val views = RemoteViews(c.packageName, R.layout.widget)
-            val open = PendingIntent.getActivity(c, 1, Intent(c, MainActivity::class.java).putExtra("open", "widget").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-            views.setOnClickPendingIntent(R.id.face, open)
-            if (dir == null || !File(dir, "tree.json").exists()) { m.updateAppWidget(id, views); continue }
+            if (dir == null || !File(dir, "tree.json").exists()) { views.setOnClickPendingIntent(R.id.face, press(c, "EDIT", "")); m.updateAppWidget(id, views); continue }
             val (scene, picture) = done.getOrPut(dir.name) {
                 val tree = JSONObject(File(dir, "tree.json").readText())
                 Scene(c, dir, tree, now).let { it to it.draw(tree.optDouble("k", 1.0).toFloat()) }
             }
             views.setImageViewBitmap(R.id.face, picture)
-            areas(c, views, m.getAppWidgetOptions(id), scene, picture)
+            if (scene.name.isNotEmpty()) views.setContentDescription(R.id.face, scene.name)
+            views.setOnClickPendingIntent(R.id.face, press(c, scene.open, key) ?: press(c, "EDIT", key))
+            areas(c, views, m.getAppWidgetOptions(id), scene, picture, key)
             m.updateAppWidget(id, views)
         }
     }
 
     /** Lays invisible buttons over the parts that open other apps. */
-    private fun areas(c: Context, v: RemoteViews, o: Bundle, scene: Scene, p: android.graphics.Bitmap) {
+    private fun areas(c: Context, v: RemoteViews, o: Bundle, scene: Scene, p: android.graphics.Bitmap, key: String) {
         val w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH).toFloat()
         val h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT).toFloat()
-        val list = if (Build.VERSION.SDK_INT >= 31 && w > 0 && h > 0) scene.taps.mapNotNull { (r, a) -> target(c, a)?.let { r to it } } else emptyList()
+        val list = if (Build.VERSION.SDK_INT >= 31 && w > 0 && h > 0) scene.taps.mapNotNull { (r, a) -> press(c, a, key)?.let { r to it } } else emptyList()
         for ((i, area) in AREAS.withIndex()) {
             val t = list.getOrNull(i)
             v.setViewVisibility(area, if (t == null) View.GONE else View.VISIBLE)
             if (t == null || Build.VERSION.SDK_INT < 31) continue
-            val (r, intent) = t
+            val (r, go) = t
             val k = min(w / p.width, h / p.height) * (p.width / scene.width)
             val x = (w - scene.width * k) / 2 + r.left * k
             val y = (h - scene.height * k) / 2 + r.top * k
@@ -153,12 +158,28 @@ object Widgets {
             v.setViewLayoutMargin(area, RemoteViews.MARGIN_TOP, y, TypedValue.COMPLEX_UNIT_DIP)
             v.setViewLayoutWidth(area, r.width() * k, TypedValue.COMPLEX_UNIT_DIP)
             v.setViewLayoutHeight(area, r.height() * k, TypedValue.COMPLEX_UNIT_DIP)
-            v.setOnClickPendingIntent(area, PendingIntent.getActivity(c, 100 + i + intent.toString().hashCode(), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+            v.setOnClickPendingIntent(area, go)
         }
+    }
+
+    /** Null when nothing on this phone answers to the action. */
+    private fun press(c: Context, a: String, key: String): PendingIntent? {
+        val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        // "nothing" still has to take the touch, or the picture under it would
+        if (a == "NONE") return PendingIntent.getBroadcast(c, 0, Intent(c, WidgetTick::class.java), flags)
+        val i = if (a == "EDIT") Intent(c, MainActivity::class.java).putExtra("open", "widget:$key").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) else runCatching { target(c, a) }.getOrNull() ?: return null
+        return PendingIntent.getActivity(c, (a + key).hashCode(), i, flags)
     }
 
     private fun target(c: Context, a: String): Intent? {
         fun app(category: String) = Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, category)
+        if (a.startsWith("app:")) {
+            val part = ComponentName.unflattenFromString(a.substring(4)) ?: return null
+            // an app that changed its first screen is opened by its name; one that was removed opens nothing
+            val there = runCatching { c.packageManager.getActivityInfo(part, 0) }.isSuccess
+            return if (there) Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(part).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+            else c.packageManager.getLaunchIntentForPackage(part.packageName)
+        }
         val i = when (a) {
             "MUSIC_PLAYER" -> app(Intent.CATEGORY_APP_MUSIC)
             "MESSAGE" -> app(Intent.CATEGORY_APP_MESSAGING)
@@ -166,6 +187,7 @@ object Widgets {
             "ALARM" -> Intent(AlarmClock.ACTION_SHOW_ALARMS)
             "CALENDAR" -> Intent(Intent.ACTION_VIEW, CalendarContract.CONTENT_URI.buildUpon().appendPath("time").appendPath("${System.currentTimeMillis()}").build())
             "EVENT" -> Event.next(c, LocalDateTime.now())?.let { Intent(Intent.ACTION_VIEW, it.uri).putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, it.millis) } ?: return target(c, "CALENDAR")
+            "PLACE" -> Event.next(c, LocalDateTime.now())?.place?.takeIf { it.isNotBlank() }?.let { Intent(Intent.ACTION_VIEW, android.net.Uri.parse("geo:0,0?q=" + android.net.Uri.encode(it))) } ?: return target(c, "EVENT")
             "WEATHER" -> app("android.intent.category.APP_WEATHER").takeIf { c.packageManager.resolveActivity(it, 0) != null }
                 ?: c.packageManager.getLaunchIntentForPackage("com.sec.android.daemonapp") // Samsung's own weather, which does not say it is one
                 ?: return null
