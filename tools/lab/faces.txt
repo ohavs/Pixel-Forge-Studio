@@ -1,6 +1,5 @@
-sharppaper papercut
-sharphebrew hebrew
-sharpdusk f-dusk
-sharpsub r-sub
-xglint r-sub 240,240
-xpaper papercut 240,240
+sharptime r-sub,time=tprint
+sharpwin r-dj,time=twin
+sharplange l-one,time=tmetal
+sharplcd porcelain,time=tlcd
+xtime r-sub,time=tprint,cut=1 240,310
