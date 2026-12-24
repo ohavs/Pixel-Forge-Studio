@@ -38,7 +38,11 @@ object Journal {
             return "%08X".format(android.graphics.Bitmap.createScaledBitmap(b, 1, 1, true).getPixel(0, 0)) + " %08X".format(b.getPixel(31, 14))
         }
         val home = c.packageManager.resolveActivity(android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME), 0)?.activityInfo?.packageName
-        "icon packed ${tone(c.getDrawable(R.mipmap.rega)!!)} · shown ${tone(c.packageManager.getApplicationIcon(c.packageName))} · home $home"
+        val pm = c.packageManager; val me = pm.getLaunchIntentForPackage(c.packageName)?.component
+        // Samsung's icon themes put pictures of their own; the settings tell whether one is on
+        val themes = listOf("current_sec_appicon_theme_package", "current_sec_active_themepackage", "current_theme_package", "themed_icons_enabled", "colortheme_app_icon")
+            .mapNotNull { k -> runCatching { android.provider.Settings.System.getString(c.contentResolver, k) }.getOrNull()?.takeIf { it.isNotEmpty() }?.let { "$k=$it" } }
+        "icon packed ${tone(c.getDrawable(R.mipmap.rega)!!)} · shown ${tone(pm.getApplicationIcon(c.packageName))} · launcher ${me?.shortClassName} ${me?.let { tone(pm.getActivityIcon(it)) }} · raw ${tone(pm.getResourcesForApplication(c.packageName).getDrawable(c.applicationInfo.icon, null))} · home $home · ${themes.ifEmpty { listOf("no icon theme seen") }.joinToString()}"
     }.getOrDefault("icon ?")
 
     /** A crash is written down too, and then goes on as usual. */

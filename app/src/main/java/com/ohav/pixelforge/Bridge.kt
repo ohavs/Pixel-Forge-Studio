@@ -3,6 +3,8 @@ package com.ohav.pixelforge
 import android.Manifest
 import android.content.pm.PackageManager
 import android.content.ClipData
+import android.content.Intent
+import android.provider.Settings
 import android.content.ClipboardManager
 import android.os.Build
 import android.text.format.DateFormat
@@ -145,6 +147,7 @@ class Bridge(private val a: MainActivity) {
     }
 
     private fun explain(e: LinkException) = when (e.why) {
+        "apart" -> "השעון נמצא, אבל הרשת הזו לא נותנת למכשירים לדבר ביניהם. ככה זה בהרבה רשתות של משרדים ואורחים"
         "code" -> "הקוד לא התאים. בודקים את הספרות בשעון ומקלידים שוב"
         "unpaired" -> "השעון עוד לא מכיר את הטלפון. צריך להקליד קוד צימוד"
         "where" -> "הצימוד הצליח, אבל כתובת החיבור לא נמצאה. אפשר להקליד אותה ידנית"
@@ -171,6 +174,10 @@ class Bridge(private val a: MainActivity) {
             finder?.stop()
             finder = WatchFinder(a, a.lifecycleScope) { tellPlaces() }.also { it.start() }
             JSONObject()
+        }
+        "hotspot" -> { // the phone's own network has nothing between the phone and the watch
+            val at = listOf(Intent().setClassName("com.android.settings", "com.android.settings.Settings\$TetherSettingsActivity"), Intent("android.settings.TETHER_SETTINGS"), Intent(Settings.ACTION_WIRELESS_SETTINGS))
+            JSONObject().put("open", at.any { runCatching { a.startActivity(it) }.isSuccess })
         }
         "linkstop" -> { finder?.stop(); finder = null; JSONObject() }
         "linkinstall" -> JSONObject().put("ready", linkInstall(q))

@@ -38,7 +38,7 @@ import javax.net.ssl.SSLSocket
 import javax.net.ssl.X509ExtendedKeyManager
 import javax.net.ssl.X509TrustManager
 
-/** What went wrong, in one word the page turns into a sentence: code, reach, unpaired, where, old, notwatch, install, lost. */
+/** What went wrong, in one word the page turns into a sentence: code, reach, apart, unpaired, where, old, notwatch, install, lost. */
 class LinkException(val why: String, detail: String = "", cause: Throwable? = null) : IOException("$why $detail".trim(), cause)
 
 /** This phone's identity towards the watch: made once, kept in the app's private files. The watch remembers it after pairing. */
@@ -109,12 +109,15 @@ class LinkKey private constructor(private val key: PrivateKey, private val cert:
     }
 }
 
+/** "No route" to an address of our own network: the network itself keeps its devices from talking to each other, as offices and guest networks do. */
+private fun apart(e: Throwable): Boolean = generateSequence(e) { it.cause }.any { "EHOSTUNREACH" in it.message.orEmpty() || it is java.net.NoRouteToHostException }
+
 private fun dial(host: String, port: Int): Socket = Socket().apply {
     try {
         tcpNoDelay = true
         connect(InetSocketAddress(host, port), 6000)
         soTimeout = 15_000
-    } catch (e: IOException) { close(); throw LinkException("reach", "$host:$port", e) }
+    } catch (e: IOException) { close(); throw LinkException(if (apart(e)) "apart" else "reach", "$host:$port", e) }
 }
 
 private fun LinkKey.secure(plain: Socket, host: String, port: Int): SSLSocket =

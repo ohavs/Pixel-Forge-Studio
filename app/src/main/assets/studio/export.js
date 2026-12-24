@@ -26,16 +26,17 @@ class Store{
  put(b,w,h,frames=1){let x=2166136261;for(let i=0;i<b.length;i++)x=Math.imul(x^b[i],16777619);const k=b.length+':'+(x>>>0);if(this.seen.has(k))return this.seen.get(k);const n='s'+String(this.l.length).padStart(3,'0');this.l.push({n,b});this.seen.set(k,n);this.mem+=w*h*4*frames;this.bytes+=b.length;return n}
 }
 /* ---------- timing ---------- */
-// A watch draws its faces fifteen times a second and no faster, whatever a film asks for (measured: tools/lab/rate.py). So films
-// are cut to that beat: one picture for every time it draws, none skipped, each with the blur an eye expects between two of them.
-const BEAT=1/15,beatMs=j=>j?Math.round((j+1)*BEAT*1000)-Math.round(j*BEAT*1000):33,beats=(D,sp)=>Math.max(3,Math.round(D/(sp||1)/BEAT));
+// Films are laid on a grid of thirty steps a second. Where something moves fast every step has a picture of its own, where it moves slowly every
+// second one does, and only a picture that truly stands still stays longer. A watch that draws fifteen times a second lands on every second step.
+const PACE={fps:30},step=()=>1/PACE.fps,at30=j=>Math.round(j*1000/PACE.fps),beatMs=j=>at30(j+1)-at30(j),beats=(D,sp)=>Math.max(3,Math.round(D/(sp||1)*PACE.fps));
 const SY=[-150,-75,0,75,150],feel=(v)=>{const o=[];for(const k in v){const x=v[k];if(typeof x==='number')o.push(k==='sun'||k==='ph'?x*4:x*60);else if(k==='tile')o.push(NaN);else if(typeof x==='function')for(const y of k==='dot'?SY:[0,2,5,9,14,20,25])o.push(x(y)*30)}return o};
 const poseN=(m,h)=>m?[m.x||0,m.y||0,(m.r||0)*h*.008,(m.k||0)*h*.008,((m.sx??1)-1)*h*.5,((m.sy??1)-1)*h*.5,(m.o??1)*40,(m.roll||0)*h*.6]:[0,0,0,0,0,0,40,0];
-const plan=(at,D,sp,max)=>{const n=beats(D,sp),P=[];for(let j=0;j<=n;j++)P.push(at(Math.min(D,j*BEAT*sp)));const R=P[n],off=p=>p.some((x,i)=>x!==x||Math.abs(x-R[i])>.35);let end=n;while(end>1&&!off(P[end-1]))end--;
- // too heavy for the watch's memory: smaller pictures first, then every second beat
- let step=1;if(max/(end+1)<.3)step=2;const T=[];let was=null;
- for(let j=0;j<=end;j+=step){const ms=step>1&&j?133:beatMs(j),p=P[j];if(j>1&&was&&p.every((x,i)=>Math.abs(x-was[i])<.6)){T[T.length-1].ms+=ms;continue}T.push({t:Math.min(D,j*BEAT*sp),ms});was=j?p:null} // where hardly anything moves one picture stays longer
- T.fit=Math.max(.5,Math.min(1,Math.sqrt(max/T.length)));return T};
+const plan=(at,D,sp,max)=>{const n=beats(D,sp),P=[];for(let j=0;j<=n;j++)P.push(at(Math.min(D,j*step()*sp)));const R=P[n],off=p=>p.some((x,i)=>x!==x||Math.abs(x-R[i])>.35);let end=n;while(end>1&&!off(P[end-1]))end--;
+ const go=(a,b)=>P[a].reduce((m,x,i)=>{const e=Math.abs(x-P[b][i]);return e!==e?99:Math.max(m,e)},0);
+ const lay=q=>{const T=[0];let j=0;while(j<end){let k=1;if(PACE.fps>15&&j>0&&j+2<=end&&go(j,j+2)<q*2)k=2;while(j>0&&j+k<end&&k<10&&go(j,j+k)<.12)k++;j=Math.min(end,j+k);if(j<end||T.length<2)T.push(j)}return T};
+ // too heavy for the watch's memory: every second step where it is seen least, then smaller pictures
+ let q=1.6,T=lay(q);while(T.length*.5>max&&q<60){q*=1.5;T=lay(q)}
+ const o=T.map((j,i)=>({t:Math.min(D,j*step()*sp),ms:at30(i+1<T.length?T[i+1]:end+1)-at30(j)}));o.fit=Math.max(.5,Math.min(1,Math.sqrt(max/o.length)));return o};
 
 /* ---------- nodes ---------- */
 const img=(r,b,o={})=>({k:'img',r,x:b[0],y:b[1],w:b[2]-b[0],h:b[3]-b[1],...o});
@@ -99,7 +100,7 @@ const build=async(f,opt={})=>{setCanvas(opt.canvas||WATCH);const a=BY[f.d],st=ne
     const mat=(m)=>{const M=new DOMMatrix();if(!m)return M;const h=H,py=cy+(m.p||0)*h;M.translateSelf(cx+(m.x||0)*F.z,py+(m.y||0)*F.z).rotateSelf(m.r||0).skewXSelf(m.k||0).scaleSelf(m.sx??1,m.sy??1).translateSelf(-cx,-py);return M};
     const pose=(t,L)=>q(t).m(i,L,(cx-F.x)/F.z,(cy-F.y)/F.z,H/F.z);
     // The shutter stays open for most of a beat. How far the farthest corner goes meanwhile decides how many moments are laid over each other.
-    const open=.7*BEAT*sp,far=(t,l)=>{let d=0;for(const {b:[x0,y0,x1,y1],L} of l){const A=mat(pose(Math.max(0,t-open/2),L)),B=mat(pose(t+open/2,L));for(const [x,y] of [[x0,y0],[x1,y0],[x0,y1],[x1,y1]]){const p=A.transformPoint({x,y}),q=B.transformPoint({x,y});d=Math.max(d,Math.hypot(p.x-q.x,p.y-q.y))}}return d};
+    const open=.8*step()*sp,far=(t,l)=>{let d=0;for(const {b:[x0,y0,x1,y1],L} of l){const A=mat(pose(Math.max(0,t-open/2),L)),B=mat(pose(t+open/2,L));for(const [x,y] of [[x0,y0],[x1,y0],[x0,y1],[x1,y1]]){const p=A.transformPoint({x,y}),q=B.transformPoint({x,y});d=Math.max(d,Math.hypot(p.x-q.x,p.y-q.y))}}return d};
     const moments=(t,l)=>{const d=far(t,l);return d<3?1:d<7?2:d<14?4:d<40?8:16},when=(t,k,K)=>Math.max(0,t+((k+.5)/K-.5)*open);
     if(affine){ // move the finished picture around: fast and sharp
      const layers=[];for(const p of ps){const pic=await picture(svg([p],i,{}),FULL());if(pic)layers.push({pic,L:p.L||0})}if(!layers.length)return null;
@@ -113,7 +114,7 @@ const build=async(f,opt={})=>{setCanvas(opt.canvas||WATCH);const a=BY[f.d],st=ne
     for(const {t} of T){const m=q(t).m(i,0,(cx-F.x)/F.z,(cy-F.y)/F.z,H/F.z);if(m){const s=Math.max(m.sx??1,m.sy??1),an=(m.r||0)*Math.PI/180,co=Math.abs(Math.cos(an)),si=Math.abs(Math.sin(an)),w0=(pic.b[2]-pic.b[0])/2*s,h0=(pic.b[3]-pic.b[1])/2*s,kx=Math.abs(Math.tan((m.k||0)*Math.PI/180))*h0,w=w0*co+h0*si+kx,h=w0*si+h0*co,X=(pic.b[0]+pic.b[2])/2+(m.x||0)*F.z,Y=(pic.b[1]+pic.b[3])/2+(m.y||0)*F.z;boxes.push([X-w,Y-h,X+w,Y+h])}}
     const box=clampBox(grow(union(boxes),probe.v?14:4)),w=box[2]-box[0],h=box[3]-box[1],KS=(probe.m(i,0,0,0,100)||{}).roll?8:1,cols=Math.max(1,Math.min((T.length+1)*KS,Math.floor(2400/w))),rowsN=Math.ceil((T.length+1)*KS/cols),lb=[(box[0]-F.x)/F.z-8,(box[1]-F.y)/F.z-8,(box[2]-F.x)/F.z+8,(box[3]-F.y)/F.z+8];
     const cell=(j,s)=>`<svg x="${j%cols*w}" y="${(j/cols|0)*h}" width="${w}" height="${h}" viewBox="${box[0]} ${box[1]} ${w} ${h}" overflow="hidden">${s}</svg>`;
-    UID=6e5;let s='';for(let j=0;j<=T.length;j++)for(let u=0;u<KS;u++){const e=j&&j<T.length?q(Math.max(0,T[j].t+((u+.5)/KS-.5)*(KS>1?.7*BEAT*sp:0))):{m:()=>null};s+=cell(j*KS+u,ps.map(p=>paint(p,{...e,only:i,box:lb})).join(''))}
+    UID=6e5;let s='';for(let j=0;j<=T.length;j++)for(let u=0;u<KS;u++){const e=j&&j<T.length?q(Math.max(0,T[j].t+((u+.5)/KS-.5)*(KS>1?.8*step()*sp:0))):{m:()=>null};s+=cell(j*KS+u,ps.map(p=>paint(p,{...e,only:i,box:lb})).join(''))}
     const big=await RASTER.canvas(`<svg viewBox="0 0 ${cols*w} ${rowsN*h}" direction="ltr"><defs>${SOFT}</defs>${s}</svg>`,cols*w*k,rowsN*h*k),cut0=j=>blend(KS,w*k,h*k,(x,n)=>{const u=j*KS+n;x.drawImage(big,u%cols*w*k,(u/cols|0)*h*k,w*k,h*k,0,0,w*k,h*k)}),
      // what moves as a whole gets its blur from the finished frame, carried a little back and forth along its way
      cut1=j=>{const c=cut0(j),t=j&&j<T.length?T[j].t:null,K=t===null||KS>1||fixed?1:moments(t,[{b:pic.b,L:0}]);if(K===1)return c;const I=mat(pose(t,0));if(Math.abs(I.a*I.d-I.b*I.c)<.02)return c;const V=I.inverse();
@@ -161,14 +162,17 @@ const build=async(f,opt={})=>{setCanvas(opt.canvas||WATCH);const a=BY[f.d],st=ne
  const DR0=()=>F.R+9;
 
  /* ---- photographed watches ---- */
- const PICS={},photo=u=>PICS[u]||(PICS[u]=fetch(u).then(r=>r.blob()).then(b=>createImageBitmap(b)));
+ const PICS={},photo=u=>PICS[u]||(PICS[u]=fetch(u).then(async r=>{const b=await r.blob();if(!r.ok||!b.size)throw Error('missing picture '+u);return createImageBitmap(b).catch(e=>{throw Error('broken picture '+u+' '+b.size+' '+b.type+': '+e.message)})}));
  const LK=still?K0:480/450; // the watch's own pixels
  const luxDialNodes=async(p,p2)=>{const D=`${p.L.dir}/`,B=[Math.round(F.x-225*F.z),Math.round(F.y-225*F.z),Math.round(F.x+225*F.z),Math.round(F.y+225*F.z)],W=Math.round((B[2]-B[0])*LK);
   const at=(im,c=cv(W,W),a=1)=>{const x=c.getContext('2d');x.imageSmoothingQuality='high';x.globalAlpha=a;x.drawImage(im,0,0,c.width,c.width);return c},put=async(c,q)=>st.put(await WEBP.still(c,q),c.width,c.height),day=[];
   const need=still||!f.tilt&&!WK?.beam&&!TK?.beam?[2]:[0,1,2,3,4];for(const i of need)day[i]=await photo(D+`d${i}.webp`);tick();
   const kids=[];for(const i of still||!f.tilt?[2]:[0,1,2,3,4])kids.push(img(await put(at(day[i]),.92),[0,0,B[2]-B[0],B[3]-B[1]],i&&!still&&f.tilt?{gy:{alpha:[LTILT[i-1],LTILT[i],+(f.tilt*2).toFixed(2)]},a0:i>2?0:255}:{}));
   const out=[grp(B,kids,p2?{vis:'act',fade:.5}:{})];
-  const film=async(E,P,play)=>{const T=E.d(P),N=beats(T,P.sp),w=Math.round(W*.8),fr=[];for(let j=0;j<=N;j++){const x=j===N?0:(E.b(T*j/N,P).v||{}).beam||0,c=cv(w,w);let lo=0;while(lo<4&&x>=LTILT[lo+1])lo++;at(day[lo],c);if(lo<4&&x>LTILT[lo])at(day[lo+1],c,lerpA(x,lo+1));fr.push({bytes:await WEBP.still(c,.82),ms:j===N?60:beatMs(j)})}tick();return an(st.put(WEBP.anim(fr,w,w),w,w,N+1),B,play,'hide',p2?{vis:'act'}:{})};
+  // the light's films get what the rest of the watch leaves of its memory: the hands come later and hold a picture for every direction
+  const lit=[WK&&WK.beam&&[WK,WP],TK&&TK.beam&&[TK,TP]].filter(Boolean);let room=86*1048576-st.mem;if(lit.length)for(const h of p.L.hands){const im=await photo(h.src+'.webp');room-=im.width*im.height*4*1.1}
+  const frames=lit.reduce((n,[E,P])=>n+beats(E.d(P),P.sp)+1,0);
+  const film=async(E,P,play)=>{const T=E.d(P),N=beats(T,P.sp),w=Math.round(Math.max(W*.55,Math.min(W*.8,Math.sqrt(Math.max(0,room)/4/frames)))),fr=[];for(let j=0;j<=N;j++){const x=j===N?0:(E.b(T*j/N,P).v||{}).beam||0,c=cv(w,w);let lo=0;while(lo<4&&x>=LTILT[lo+1])lo++;at(day[lo],c);if(lo<4&&x>LTILT[lo])at(day[lo+1],c,lerpA(x,lo+1));fr.push({bytes:await WEBP.still(c,.82),ms:j===N?60:beatMs(j)})}tick();return an(st.put(WEBP.anim(fr,w,w),w,w,N+1),B,play,'hide',p2?{vis:'act'}:{})};
   if(WK&&WK.beam)out.push(await film(WK,WP,'wake'));if(TK&&TK.beam)out.push(await film(TK,TP,'tap'));
   if(p2)out.push(img(await put(at(await photo(D+'n.webp')),.9),B,{vis:'amb',fade:.5}));return out};
  const luxHandNodes=async(p,p2)=>{const h=p.h,cx=Math.round(F.x+p.x*F.z),cy=Math.round(F.y+p.y*F.z),b=[cx-R0,cy-R0,cx+R0,cy+R0],v=move(p.w),z=F.z,box=q=>[R0+q[0]*z,R0-q[3]*z,R0+q[2]*z,R0-q[1]*z].map((k,i)=>i<2?Math.floor(k):Math.ceil(k));

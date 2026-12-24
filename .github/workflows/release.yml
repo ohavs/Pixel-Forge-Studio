@@ -48,6 +48,7 @@ jobs:
           ./gradlew --no-daemon :app:assembleRelease :wear:assembleRelease 2>&1 | tee build.log || { grep -E '^e: |error:|What went wrong|invalid:' -A6 build.log | head -40 | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }
           cp app/build/outputs/apk/release/app-release.apk rega.apk
           cp wear/build/outputs/apk/release/wear-release.apk rega-wear.apk
+          python3 tools/studio/packed.py rega.apk || { echo '::error::pictures of a watch are missing'; exit 1; }
 
       - name: Publish release
         env:
