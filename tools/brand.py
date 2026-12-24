@@ -22,4 +22,4 @@ splash = XML + '<animated-vector xmlns:android="http://schemas.android.com/apk/r
 root = os.path.join(os.path.dirname(__file__), '..')
 for m in ('app', 'wear'):
     d = f'{root}/{m}/src/main/res/drawable'; os.makedirs(d, exist_ok=True)
-    for n, s in dict(ic_fg=fg, ic_bg=bg, ic_mono=mono, **({'splash': splash} if m == 'app' else {})).items(): open(f'{d}/{n}.xml', 'w').write(s)
+    for n, s in dict(rega_hand=fg, rega_back=bg, rega_mono=mono, **({'splash': splash} if m == 'app' else {})).items(): open(f'{d}/{n}.xml', 'w').write(s)
