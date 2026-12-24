@@ -4,7 +4,8 @@
 const EXPORT=(()=>{
 const EDGE=62,FULL=()=>[-EDGE,-EDGE,CANVAS.w+EDGE,CANVAS.h+EDGE];
 const REF='0',DIG={h1:[0,1,2],h2:[0,1,2,3,4,5,6,7,8,9],m1:[0,1,2,3,4,5],m2:[0,1,2,3,4,5,6,7,8,9]},KEY=['h1','h2','m1','m2'];
-const cv=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c};
+// every picture made here is read back a moment later, thousands of them for one face: kept out of the graphics chip, where each reading back waits its turn
+const cv=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));c.getContext('2d',{willReadFrequently:true});return c};
 const doc=(box,s,w=box[2]-box[0],h=box[3]-box[1])=>`<svg viewBox="${box[0]} ${box[1]} ${box[2]-box[0]} ${box[3]-box[1]}" direction="ltr"><defs>${SOFT}</defs>${s}</svg>`;
 const raster=(box,s,k)=>RASTER.canvas(doc(box,s),Math.round((box[2]-box[0])*k),Math.round((box[3]-box[1])*k),{read:true});
 // smallest box with something in it, in canvas pixels
@@ -115,7 +116,7 @@ const build=async(f,opt={})=>{setCanvas(opt.canvas||WATCH);const a=BY[f.d],st=ne
     const box=clampBox(grow(union(boxes),probe.v?14:4)),w=box[2]-box[0],h=box[3]-box[1],KS=(probe.m(i,0,0,0,100)||{}).roll?8:1,cols=Math.max(1,Math.min((T.length+1)*KS,Math.floor(2400/w))),rowsN=Math.ceil((T.length+1)*KS/cols),lb=[(box[0]-F.x)/F.z-8,(box[1]-F.y)/F.z-8,(box[2]-F.x)/F.z+8,(box[3]-F.y)/F.z+8];
     const cell=(j,s)=>`<svg x="${j%cols*w}" y="${(j/cols|0)*h}" width="${w}" height="${h}" viewBox="${box[0]} ${box[1]} ${w} ${h}" overflow="hidden">${s}</svg>`;
     UID=6e5;let s='';for(let j=0;j<=T.length;j++)for(let u=0;u<KS;u++){const e=j&&j<T.length?q(Math.max(0,T[j].t+((u+.5)/KS-.5)*(KS>1?.8*step()*sp:0))):{m:()=>null};s+=cell(j*KS+u,ps.map(p=>paint(p,{...e,only:i,box:lb})).join(''))}
-    const big=await RASTER.canvas(`<svg viewBox="0 0 ${cols*w} ${rowsN*h}" direction="ltr"><defs>${SOFT}</defs>${s}</svg>`,cols*w*k,rowsN*h*k),cut0=j=>blend(KS,w*k,h*k,(x,n)=>{const u=j*KS+n;x.drawImage(big,u%cols*w*k,(u/cols|0)*h*k,w*k,h*k,0,0,w*k,h*k)}),
+    const big=await RASTER.canvas(`<svg viewBox="0 0 ${cols*w} ${rowsN*h}" direction="ltr"><defs>${SOFT}</defs>${s}</svg>`,cols*w*k,rowsN*h*k,{read:true}),cut0=j=>blend(KS,w*k,h*k,(x,n)=>{const u=j*KS+n;x.drawImage(big,u%cols*w*k,(u/cols|0)*h*k,w*k,h*k,0,0,w*k,h*k)}),
      // what moves as a whole gets its blur from the finished frame, carried a little back and forth along its way
      cut1=j=>{const c=cut0(j),t=j&&j<T.length?T[j].t:null,K=t===null||KS>1||fixed?1:moments(t,[{b:pic.b,L:0}]);if(K===1)return c;const I=mat(pose(t,0));if(Math.abs(I.a*I.d-I.b*I.c)<.02)return c;const V=I.inverse();
       return blend(K,w*k,h*k,(x,n)=>{const M=new DOMMatrix([k,0,0,k,-box[0]*k,-box[1]*k]).multiply(mat(pose(when(t,n,K),0))).multiply(V).multiply(new DOMMatrix([1/k,0,0,1/k,box[0],box[1]]));x.setTransform(M);x.drawImage(c,0,0)})};
