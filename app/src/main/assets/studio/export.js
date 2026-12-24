@@ -13,6 +13,11 @@ const inked=(c,min=3)=>{const w=c.width,h=c.height,d=new Uint32Array(c.getContex
 const union=l=>{l=l.filter(Boolean);return l.length?[Math.min(...l.map(b=>b[0])),Math.min(...l.map(b=>b[1])),Math.max(...l.map(b=>b[2])),Math.max(...l.map(b=>b[3]))]:null};
 const grow=(b,n)=>[Math.floor(b[0]-n),Math.floor(b[1]-n),Math.ceil(b[2]+n),Math.ceil(b[3]+n)];
 const clampBox=b=>{const f=FULL();return [Math.max(f[0],b[0]),Math.max(f[1],b[1]),Math.min(f[2],b[2]),Math.min(f[3],b[3])]};
+// The average of n drawings (n is a power of two). Halved again and again: adding sixteenths of a dark colour loses the colour.
+const BUF=[],blend=(n,w,h,draw)=>{const c=cv(w,h);if(n===1){const x=c.getContext('2d');draw(x,0);return c}
+ const buf=d=>{let b=BUF[d];if(!b)b=BUF[d]=cv(w,h);if(b.width!==c.width||b.height!==c.height){b.width=c.width;b.height=c.height}const x=b.getContext('2d');x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.globalCompositeOperation='source-over';x.clearRect(0,0,b.width,b.height);return x};
+ const go=(x,d,a,z)=>{if(z-a===1){draw(x,a);x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;return}const m=(a+z)/2;for(const [p,q] of [[a,m],[m,z]]){const y=buf(d);go(y,d+1,p,q);x.globalCompositeOperation='lighter';x.globalAlpha=.5;x.drawImage(y.canvas,0,0);x.globalAlpha=1;x.globalCompositeOperation='source-over'}};
+ go(c.getContext('2d'),0,0,n);return c};
 const calm=f=>{const k=UID;UID=5e5;try{return f()}finally{UID=k}};
 
 /* ---------- the picture store ---------- */
@@ -78,7 +83,7 @@ const build=async(f,opt={})=>{setCanvas(opt.canvas||WATCH);const a=BY[f.d],st=ne
   const E1=films&&!o0.nr0?WK:null,E2=main.size&&taps?TK:null;
   const joined=l=>calm(()=>l.map(p=>paint(p,p.q)).join(''));
   const svg=(l,i,q)=>calm(()=>l.map(p=>paint(p,{m:()=>null,...q,only:i})).join(''));
-  const clips=/clip-path|filter|mask/.test(svg(ps,present[0],{}));
+  const one0=svg(ps,present[0],{}),clips=/clip-path|filter|mask/.test(one0),fixed=/clip-path|mask/.test(one0);
   // A digit that looks and moves the same in two places is one film, shown twice (moved by whole pixels). What it looks like is compared by eye:
   // a small picture of the zero, so a colour that changes across the dial keeps the films apart.
   const kin=[],pool=new Map(),look=async i=>{if(i>3)return -1;setD(i,0);const p=await picture(svg(ps,i,{}),FULL());if(!p)return -1;const c=cv(24,24),x=c.getContext('2d'),w=p.b[2]-p.b[0],h=p.b[3]-p.b[1];x.imageSmoothingQuality='high';x.drawImage(p.c,0,0,24,24);const d=x.getImageData(0,0,24,24).data;
@@ -90,26 +95,29 @@ const build=async(f,opt={})=>{setCanvas(opt.canvas||WATCH);const a=BY[f.d],st=ne
     const D=E.d(P),sp=P.sp||1,q=t=>{const e=E.b(t,P,H0);return {m:e.m||(()=>null),v:e.v,off:0}};
     const probe=q(D*.37);const affine=!clips&&!probe.v&&!(probe.m(i,0,0,0,100)||{}).roll;
     const T=plan(t=>{const e=q(t);return [...poseN(e.m(i,0,(cx-F.x)/F.z,(cy-F.y)/F.z,H/F.z),H),...feel(e.v||{})]},D,sp,FILMS.cap);if(T.length<2)return null;const total=T.length;if(size){for(let j=T.length-1;j>0;j--)if(j%4)T.splice(j,1)}else lo*=T.fit;T.hold=first==='wake'&&E2&&main.has(i);
-    let boxes,draw;
+    let boxes;
+    const mat=(m)=>{const M=new DOMMatrix();if(!m)return M;const h=H,py=cy+(m.p||0)*h;M.translateSelf(cx+(m.x||0)*F.z,py+(m.y||0)*F.z).rotateSelf(m.r||0).skewXSelf(m.k||0).scaleSelf(m.sx??1,m.sy??1).translateSelf(-cx,-py);return M};
+    const pose=(t,L)=>q(t).m(i,L,(cx-F.x)/F.z,(cy-F.y)/F.z,H/F.z);
+    // The shutter stays open for most of a beat. How far the farthest corner goes meanwhile decides how many moments are laid over each other.
+    const open=.7*BEAT*sp,far=(t,l)=>{let d=0;for(const {b:[x0,y0,x1,y1],L} of l){const A=mat(pose(Math.max(0,t-open/2),L)),B=mat(pose(t+open/2,L));for(const [x,y] of [[x0,y0],[x1,y0],[x0,y1],[x1,y1]]){const p=A.transformPoint({x,y}),q=B.transformPoint({x,y});d=Math.max(d,Math.hypot(p.x-q.x,p.y-q.y))}}return d};
+    const moments=(t,l)=>{const d=far(t,l);return d<3?1:d<7?2:d<14?4:d<40?8:16},when=(t,k,K)=>Math.max(0,t+((k+.5)/K-.5)*open);
     if(affine){ // move the finished picture around: fast and sharp
      const layers=[];for(const p of ps){const pic=await picture(svg([p],i,{}),FULL());if(pic)layers.push({pic,L:p.L||0})}if(!layers.length)return null;
-     const mat=(m)=>{const M=new DOMMatrix();if(!m)return M;const h=H,py=cy+(m.p||0)*h;M.translateSelf(cx+(m.x||0)*F.z,py+(m.y||0)*F.z).rotateSelf(m.r||0).skewXSelf(m.k||0).scaleSelf(m.sx??1,m.sy??1).translateSelf(-cx,-py);return M};
-     const pose=(t,L)=>q(t).m(i,L,(cx-F.x)/F.z,(cy-F.y)/F.z,H/F.z);
      boxes=[];for(const {t} of T)for(const l of layers){const M=mat(pose(t,l.L)),[x0,y0,x1,y1]=l.pic.b,c=[[x0,y0],[x1,y0],[x0,y1],[x1,y1]].map(([x,y])=>M.transformPoint({x,y}));boxes.push([Math.min(...c.map(p=>p.x)),Math.min(...c.map(p=>p.y)),Math.max(...c.map(p=>p.x)),Math.max(...c.map(p=>p.y))])}
      const box=clampBox(grow(union(boxes),1));
      const put1=(x,t,a)=>{for(const l of layers){const m=t===null?null:pose(t,l.L),M=mat(m);x.setTransform(M.a,M.b,M.c,M.d,M.e-box[0],M.f-box[1]);x.globalAlpha=a*(m&&m.o!==undefined?Math.max(0,Math.min(1,m.o)):1);x.drawImage(l.pic.c,l.pic.b[0],l.pic.b[1],l.pic.b[2]-l.pic.b[0],l.pic.b[3]-l.pic.b[1])}};
-     // the shutter stays open for most of a beat: how far the farthest corner goes meanwhile decides how many moments are laid over each other
-     const open=.7*BEAT*sp,far=t=>{let d=0;for(const l of layers){const [x0,y0,x1,y1]=l.pic.b,A=mat(pose(Math.max(0,t-open/2),l.L)),B=mat(pose(t+open/2,l.L));for(const [x,y] of [[x0,y0],[x1,y0],[x0,y1],[x1,y1]]){const p=A.transformPoint({x,y}),q=B.transformPoint({x,y});d=Math.max(d,Math.hypot(p.x-q.x,p.y-q.y))}}return d};
-     const one=t=>{const c=cv(box[2]-box[0],box[3]-box[1]),x=c.getContext('2d'),K=t===null?1:Math.max(1,Math.min(16,Math.ceil(far(t)/3)));if(K===1){put1(x,t,1);return c}
-      const y=cv(c.width,c.height),yx=y.getContext('2d');for(let k=0;k<K;k++){yx.setTransform(1,0,0,1,0,0);yx.clearRect(0,0,y.width,y.height);put1(yx,Math.max(0,t+((k+.5)/K-.5)*open),1);x.globalCompositeOperation='lighter';x.globalAlpha=Math.min(1,1.02/K);x.drawImage(y,0,0)}return c};
+     const one=t=>{const w=box[2]-box[0],h=box[3]-box[1],K=t===null?1:moments(t,layers.map(l=>({b:l.pic.b,L:l.L})));return blend(K,w,h,(x,k)=>put1(x,K>1?when(t,k,K):t,1))};
      return seal(T.map(({t},j)=>one(j?t:null)),one(null),T,box,size,lo,total)}
     // the drawing itself changes: lay all frames on one sheet and cut it up
     const pic=await picture(svg(ps,i,{}),FULL());if(!pic)return null;boxes=[pic.b];
-    for(const {t} of T){const m=q(t).m(i,0,(cx-F.x)/F.z,(cy-F.y)/F.z,H/F.z);if(m){const s=Math.max(m.sx??1,m.sy??1),rr=m.r||m.k?1.2:1,w=(pic.b[2]-pic.b[0])/2*s*rr,h=(pic.b[3]-pic.b[1])/2*s*rr,X=(pic.b[0]+pic.b[2])/2+(m.x||0)*F.z,Y=(pic.b[1]+pic.b[3])/2+(m.y||0)*F.z;boxes.push([X-w,Y-h,X+w,Y+h])}}
-    const box=clampBox(grow(union(boxes),probe.v?14:4)),w=box[2]-box[0],h=box[3]-box[1],KS=(probe.m(i,0,0,0,100)||{}).roll?7:1,cols=Math.max(1,Math.min((T.length+1)*KS,Math.floor(2400/w))),rowsN=Math.ceil((T.length+1)*KS/cols),lb=[(box[0]-F.x)/F.z-8,(box[1]-F.y)/F.z-8,(box[2]-F.x)/F.z+8,(box[3]-F.y)/F.z+8];
+    for(const {t} of T){const m=q(t).m(i,0,(cx-F.x)/F.z,(cy-F.y)/F.z,H/F.z);if(m){const s=Math.max(m.sx??1,m.sy??1),an=(m.r||0)*Math.PI/180,co=Math.abs(Math.cos(an)),si=Math.abs(Math.sin(an)),w0=(pic.b[2]-pic.b[0])/2*s,h0=(pic.b[3]-pic.b[1])/2*s,kx=Math.abs(Math.tan((m.k||0)*Math.PI/180))*h0,w=w0*co+h0*si+kx,h=w0*si+h0*co,X=(pic.b[0]+pic.b[2])/2+(m.x||0)*F.z,Y=(pic.b[1]+pic.b[3])/2+(m.y||0)*F.z;boxes.push([X-w,Y-h,X+w,Y+h])}}
+    const box=clampBox(grow(union(boxes),probe.v?14:4)),w=box[2]-box[0],h=box[3]-box[1],KS=(probe.m(i,0,0,0,100)||{}).roll?8:1,cols=Math.max(1,Math.min((T.length+1)*KS,Math.floor(2400/w))),rowsN=Math.ceil((T.length+1)*KS/cols),lb=[(box[0]-F.x)/F.z-8,(box[1]-F.y)/F.z-8,(box[2]-F.x)/F.z+8,(box[3]-F.y)/F.z+8];
     const cell=(j,s)=>`<svg x="${j%cols*w}" y="${(j/cols|0)*h}" width="${w}" height="${h}" viewBox="${box[0]} ${box[1]} ${w} ${h}" overflow="hidden">${s}</svg>`;
     UID=6e5;let s='';for(let j=0;j<=T.length;j++)for(let u=0;u<KS;u++){const e=j&&j<T.length?q(Math.max(0,T[j].t+((u+.5)/KS-.5)*(KS>1?.7*BEAT*sp:0))):{m:()=>null};s+=cell(j*KS+u,ps.map(p=>paint(p,{...e,only:i,box:lb})).join(''))}
-    const big=await RASTER.canvas(`<svg viewBox="0 0 ${cols*w} ${rowsN*h}" direction="ltr"><defs>${SOFT}</defs>${s}</svg>`,cols*w*k,rowsN*h*k),cut1=j=>{const c=cv(w*k,h*k),x=c.getContext('2d');if(KS>1){x.globalCompositeOperation='lighter';x.globalAlpha=1.02/KS}for(let u=j*KS;u<(j+1)*KS;u++)x.drawImage(big,u%cols*w*k,(u/cols|0)*h*k,w*k,h*k,0,0,w*k,h*k);return c};
+    const big=await RASTER.canvas(`<svg viewBox="0 0 ${cols*w} ${rowsN*h}" direction="ltr"><defs>${SOFT}</defs>${s}</svg>`,cols*w*k,rowsN*h*k),cut0=j=>blend(KS,w*k,h*k,(x,n)=>{const u=j*KS+n;x.drawImage(big,u%cols*w*k,(u/cols|0)*h*k,w*k,h*k,0,0,w*k,h*k)}),
+     // what moves as a whole gets its blur from the finished frame, carried a little back and forth along its way
+     cut1=j=>{const c=cut0(j),t=j&&j<T.length?T[j].t:null,K=t===null||KS>1||fixed?1:moments(t,[{b:pic.b,L:0}]);if(K===1)return c;const I=mat(pose(t,0));if(Math.abs(I.a*I.d-I.b*I.c)<.02)return c;const V=I.inverse();
+      return blend(K,w*k,h*k,(x,n)=>{const M=new DOMMatrix([k,0,0,k,-box[0]*k,-box[1]*k]).multiply(mat(pose(when(t,n,K),0))).multiply(V).multiply(new DOMMatrix([1/k,0,0,1/k,box[0],box[1]]));x.setTransform(M);x.drawImage(c,0,0)})};
     return seal(T.map((_,j)=>cut1(j)),cut1(T.length),T,box,size,lo,total)};
    // A watch keeps every frame of every film in memory, so films are cut to what they paint and share one budget.
    const seal=async(cs,rest,T,box,size,lo,total)=>{const kk=rest.width/(box[2]-box[0]),all=cv(rest.width,rest.height),ax=all.getContext('2d');for(const c of cs)ax.drawImage(c,0,0);ax.drawImage(rest,0,0);const I=inked(all);if(!I)return null;
