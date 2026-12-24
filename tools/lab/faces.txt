@@ -1,1 +1,12 @@
-x1 x-diver 225,225;335,225;335,225
+ratevariant py:rate:variant wake
+raterefer py:rate:refer wake
+raterefer30 py:rate:refer30 wake
+ratedirect py:rate:direct wake
+ratesweep py:rate:sweep wake
+rateweb60 py:rate:web60 tap
+rateweb30 py:rate:web30 tap
+rateseq60 py:rate:seq60 tap
+rateseq30 py:rate:seq30 tap
+ratebig4web py:rate:big4web tap
+ratebig4seq py:rate:big4seq tap
+ratebig1web60 py:rate:big1web60 tap

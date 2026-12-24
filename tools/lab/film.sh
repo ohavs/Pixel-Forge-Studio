@@ -14,6 +14,7 @@ sleep 25; adb shell input keyevent KEYCODE_WAKEUP; adb exec-out screencap -p > s
 film(){ n=$1; pkg=$2
  for i in 1 2 3 4 5; do R=$(adb shell am broadcast -a com.google.android.wearable.app.DEBUG_SURFACE --es operation set-watchface --es watchFaceId $pkg | tail -1); echo "$R"; [[ "$R" == *result=1* ]] && break; sleep 4; done; sleep 7
  [ -z "$HOMED" ] && adb shell input keyevent KEYCODE_HOME; HOMED=1; sleep 2; adb exec-out screencap -p > shots/a.png
+ [[ $n == rate* ]] && { bash $L/rate.sh $n $3; return; }
  adb shell input keyevent KEYCODE_SLEEP; sleep 6; adb exec-out screencap -p > shots/b.png; adb shell dumpsys power | grep -m1 mWakefulness=
  adb shell screenrecord --time-limit 5 /sdcard/w.mp4 & sleep 1.2; adb shell input keyevent KEYCODE_WAKEUP; wait $!; adb pull -q /sdcard/w.mp4 shots/w.mp4 >/dev/null
  T=(${3//;/ }); N=${#T[@]}; adb shell screenrecord --time-limit $((N*3+2)) /sdcard/t.mp4 & sleep 1.2; for p in "${T[@]}"; do adb shell input tap ${p/,/ }; sleep 2.7; done; wait $!; adb pull -q /sdcard/t.mp4 shots/t.mp4 >/dev/null
@@ -26,4 +27,4 @@ film(){ n=$1; pkg=$2
  adb logcat -d -t 4000 | grep -iE "watchface.*(error|exception|memory|fail)|WFF.*(error|warn)" | tail -8; adb logcat -d -b all | grep -E "ActivityTaskManager: START|ActivityNotFound|No Activity found|LaunchAction" | tail -6 | cut -c1-300; adb logcat -c; }
 # what a tap on the date can open here
 for c in CALENDAR MUSIC MESSAGING; do echo "app $c: $(adb shell cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.APP_$c | tail -1)"; done
-while read -r n gen taps; do [ -z "$n" ] && continue; mkdir -p out/$n; case $gen in py:*) python3 $L/${gen#py:}.py out/$n || continue;; esac; bash $L/mkface.sh out/$n com.ohav.lab.$n out/$n.apk && adb install -r -g out/$n.apk && film $n com.ohav.lab.$n "${taps:-225,225}" < /dev/null; done < $L/faces.txt
+while read -r n gen taps; do [ -z "$n" ] && continue; mkdir -p out/$n; case $gen in py:*) g=${gen#py:}; python3 $L/${g%%:*}.py out/$n $([[ $g == *:* ]] && echo ${g#*:}) || continue;; esac; bash $L/mkface.sh out/$n com.ohav.lab.$n out/$n.apk && adb install -r -g out/$n.apk && film $n com.ohav.lab.$n "${taps:-225,225}" < /dev/null; done < $L/faces.txt

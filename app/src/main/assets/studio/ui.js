@@ -42,16 +42,17 @@ NATIVE.on.kb=h=>SHEET.keyboard(Math.round(h));
 // a tap that just misses the field leaves the keyboard where it is
 $('sheetc').addEventListener('mousedown',e=>{if(!e.target.closest('input,textarea,button,label'))e.preventDefault()});
 // A pull down anywhere on the sheet: the list first comes back to its top, then the sheet itself follows the finger, in one movement.
-(()=>{const s=$('sheet'),c=$('sheetc');let id=null,mode,x0,y0,sc,dy,H,hist,run=0;const mine=l=>[...l].find(t=>t.identifier===id);
+// A busy page hears of a whole flick as one late move, or only of its end: so everything is counted from the first touch.
+(()=>{const s=$('sheet'),c=$('sheetc');let id=null,mode,x0,y0,t0,sc,dy,H,hist,run=0;const mine=l=>[...l].find(t=>t.identifier===id);
  const place=t=>{const max=c.scrollHeight-c.clientHeight,over=t-max;c.scrollTop=Math.max(0,Math.min(max,t));dy=t<0?-t:over>0?-18*(1-Math.exp(-over/70)):0;s.style.transform=`translate3d(0,${dy.toFixed(1)}px,0)`;$('scrim').style.opacity=(1-Math.max(0,dy)/H).toFixed(3)};
  const coast=v=>{let t=performance.now(),p=c.scrollTop;const f=n=>{const d=Math.min(40,n-t);t=n;p+=v*d;v*=Math.exp(-d/325);c.scrollTop=p;run=Math.abs(v)>.03&&p>0&&p<c.scrollHeight-c.clientHeight?requestAnimationFrame(f):0};run=requestAnimationFrame(f)};
- s.addEventListener('touchstart',e=>{cancelAnimationFrame(run);if(id!==null&&mine(e.touches))return;const t=e.changedTouches[0];id=t.identifier;x0=t.clientX;y0=t.clientY;mode='';dy=0},{passive:true});
+ s.addEventListener('touchstart',e=>{cancelAnimationFrame(run);if(id!==null&&mine(e.touches))return;const t=e.changedTouches[0];id=t.identifier;x0=t.clientX;y0=t.clientY;t0=e.timeStamp;mode='';dy=0},{passive:true});
  s.addEventListener('touchmove',e=>{const t=mine(e.changedTouches);if(!t||!SHEET.on)return;const X=t.clientX-x0,Y=t.clientY-y0;
   if(!mode){if(Math.hypot(X,Y)<3)return;const long=c.scrollHeight-c.clientHeight>1,grab=!c.contains(e.target);
    // deep inside a long list, and on the way up, the system's own scrolling is the better one
-   mode=Math.abs(X)>Math.abs(Y)||!e.cancelable?'no':grab||!long||Y>0&&c.scrollTop<=c.clientHeight?'pull':'no';if(mode==='pull'){sc=c.scrollTop;y0=t.clientY;H=s.offsetHeight;hist=[];s.classList.add('drag');$('scrim').style.transition='none'}}
+   mode=Math.abs(X)>Math.abs(Y)||!e.cancelable?'no':grab||!long||Y>0&&c.scrollTop<=c.clientHeight?'pull':'no';if(mode==='pull'){sc=c.scrollTop;hist=[[t0,y0]];y0+=Math.sign(Y)*Math.min(3,Math.abs(Y));H=s.offsetHeight;s.classList.add('drag');$('scrim').style.transition='none'}}
   if(mode!=='pull')return;if(e.cancelable)e.preventDefault();hist.push([e.timeStamp,t.clientY]);if(hist.length>6)hist.shift();place(sc-(t.clientY-y0))},{passive:false});
- const end=e=>{if(!mine(e.changedTouches))return;id=null;if(mode!=='pull')return;mode='';const a=hist[0],b=hist[hist.length-1],v=e.type==='touchcancel'||e.timeStamp-b[0]>90||b[0]===a[0]?0:(b[1]-a[1])/(b[0]-a[0]);
+ const end=e=>{const last=mine(e.changedTouches);if(!last)return;id=null;if(mode!=='pull')return;mode='';const z=last.clientY,l=hist[hist.length-1];if(e.type==='touchend'&&Math.abs(z-l[1])>1){hist.push([e.timeStamp,z]);if(hist.length>6)hist.shift();if(SHEET.on)place(sc-(z-y0))}const a=hist[0],b=hist[hist.length-1],v=e.type==='touchcancel'||e.timeStamp-b[0]>90||b[0]===a[0]?0:(b[1]-a[1])/(b[0]-a[0]);
   if(!SHEET.on)return;
   if(dy>8&&dy+v*200>Math.min(H*.25,120)){NATIVE.tick();SHEET.close(Math.max(.22,Math.min(.42,(H-dy)/Math.max(v,.9)/760)))}else{SHEET.free();if(!dy&&Math.abs(v)>.12)coast(-v)}};
  s.addEventListener('touchend',end);s.addEventListener('touchcancel',end);$('scrim').onclick=()=>SHEET.close()})();

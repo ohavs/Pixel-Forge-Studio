@@ -30,9 +30,9 @@ class Deck{
   // whatever became of the finger, no watch stays between two places: after a second and a half without a move the nearest one comes home
   const wait=()=>{clearTimeout(rest);rest=setTimeout(()=>{if(id===null||!this.held)return;id=null;this.held=false;this.aim(Math.round(this.pos),0)},1500)};
   e.onpointerdown=ev=>{if(this.locked||id!==null&&!ev.isPrimary)return;id=ev.pointerId;x0=ev.clientX;y0=ev.clientY;p0=this.pos;moved=false;hist=[[ev.timeStamp,x0]];this.wasMoving=this.held||Math.abs(this.v)>.4||Math.abs(this.pos-this.to)>.04;this.held=this.wasMoving;if(this.held)this.v=0;wait()};
-  e.onpointermove=ev=>{if(ev.pointerId!==id)return;wait();const dx=ev.clientX-x0;if(!moved){if(Math.abs(dx)<7)return;moved=true;this.held=true;x0=ev.clientX;p0=this.pos;e.setPointerCapture(id);this.unlive();return}
+  e.onpointermove=ev=>{if(ev.pointerId!==id)return;wait();const dx=ev.clientX-x0;if(!moved){if(Math.abs(dx)<7)return;moved=true;this.held=true;x0+=Math.sign(dx)*7;p0=this.pos;e.setPointerCapture(id);this.unlive()} // a busy page gets a whole flick as one move: none of it may be lost
    let p=p0+(ev.clientX-x0)/this.gap;const m=this.items.length-1;if(p<0)p*=.3;if(p>m)p=m+(p-m)*.3;this.pos=p;hist.push([ev.timeStamp,ev.clientX]);if(hist.length>6)hist.shift();this.go()};
-  const end=ev=>{if(ev.pointerId!==id)return;clearTimeout(rest);id=null;this.held=false;if(!moved){if(this.wasMoving){this.aim(Math.round(this.pos),0);return}this.onTap&&this.onTap(ev);return}
+  const end=ev=>{if(ev.pointerId!==id)return;if(!moved&&ev.type==='pointerup')e.onpointermove(ev);clearTimeout(rest);id=null;this.held=false;if(!moved){if(this.wasMoving){this.aim(Math.round(this.pos),0);return}this.onTap&&this.onTap(ev);return}
    const h=hist[0],l=hist[hist.length-1],dt=(ev.timeStamp-h[0])/1000||.016,v=ev.timeStamp-l[0]>90?0:(l[1]-h[1])/dt/this.gap,from=Math.round(p0);let t=Math.round(this.pos+v*.16);if(Math.abs(v)>.7&&t===from)t+=Math.sign(v);t=Math.max(from-4,Math.min(from+4,t));this.aim(t,Math.max(-14,Math.min(14,v)))};
   e.onpointerup=end;e.onpointercancel=end;e.addEventListener('lostpointercapture',ev=>{if(ev.target===e)end(ev)});
   // the finger left the glass and nobody said so to the pointer: the deck is let go all the same
