@@ -20,8 +20,4 @@ bad=0; for f in $(find . -name 'face-*.apk'); do n=$(basename $f .apk); n=${n#fa
 adb shell svc wifi enable; adb shell cmd wifi connect-network AndroidWifi open > /dev/null; sleep 5; k=0
 for f in $(find . -name 'face-*.apk' | sort | head -2 | awk '{print; if (NR==1) print}'); do k=$((k+1)); adb logcat -c; timeout 100 python3 tools/lab/courier.py $f ${f%.apk}.token | tee trip.txt; grep -q 'TRIP הותקן והופעל' trip.txt || { bad=1; adb logcat -d | grep -E "RegaLab|Rega |AndroidRuntime" | tail; }
  [ $k = 2 ] && { grep -q 'asks for 0 of' trip.txt && ! grep -q 'putting on' trip.txt || { echo 'the same face travelled twice'; bad=1; }; }; sleep 4; snap trip-$k; done
-# may a face with an engine of its own run here, and how often is it drawn?
-C=$P/.wear.NativeFace; adb shell dumpsys package $P | grep -iE "NativeFace|BIND_WALLPAPER" | head -5; adb logcat -c
-for o in "--ecn component $C" "--es watchFaceId $P"; do adb shell am broadcast -a com.google.android.wearable.app.DEBUG_SURFACE --es operation set-watchface $o | tail -1; sleep 6; adb logcat -d -s RegaLab | grep -q native: && break; done
-snap native; adb shell input tap 225 225; sleep .5; snap native-tap; adb shell input keyevent KEYCODE_SLEEP; sleep 5; snap native-night; adb shell input keyevent KEYCODE_WAKEUP; sleep 4; adb logcat -d -s RegaLab | grep native: | tail -12; adb logcat -d | grep -iE "NativeFace|legacy|not allowed|watchface.*(deny|block|reject|unsupported)" | head -12 | cut -c1-260
 [ -n "$n" ] || { echo 'no faces to install'; bad=1; }; exit $bad
