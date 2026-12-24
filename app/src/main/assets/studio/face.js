@@ -15,7 +15,7 @@ const h2=c=>{const [r,g1,b]=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255),M=Ma
 const h3=(h,s,l)=>{h=(h%360+360)%360;const c=(1-Math.abs(2*l-1))*s,x=c*(1-Math.abs(h/60%2-1)),m=l-c/2,k=[[c,x,0],[x,c,0],[0,c,x],[0,x,c],[x,0,c],[c,0,x]][h/60|0];return '#'+k.map(v=>Math.round((v+m)*255).toString(16).padStart(2,'0')).join('')};
 const turnHue=(c,d)=>{if(!isHex(c))return c;const [h,s,l]=h2(c);return s<.04?c:h3(h+d,s,l)};
 // Preset, then one hue turn for the whole face, then single colours the user picked.
-const palOf=f=>{let C={...BY[f.d].p[f.pal][1]};if(C.lx)return C;if(BY[f.d].g==='home')C.o=f.o||{};if(f.hue)C=Object.fromEntries(Object.entries(C).map(([k,v])=>[k,k==='o'?v:Array.isArray(v)?v.map(x=>turnHue(x,f.hue)):turnHue(v,f.hue)]));
+const palOf=f=>{let C={...BY[f.d].p[f.pal][1]};if(C.lx){const qt=quietOf(f,C.lx);return qt?{...C,qt}:C}if(BY[f.d].g==='home')C.o=f.o||{};if(f.hue)C=Object.fromEntries(Object.entries(C).map(([k,v])=>[k,k==='o'?v:Array.isArray(v)?v.map(x=>turnHue(x,f.hue)):turnHue(v,f.hue)]));
  const cc=f.cc||{};if(!Object.keys(cc).length)return C;for(const [k,v] of Object.entries(cc)){const [q,i]=k.split('.');if(i!==undefined){C[q]=[...C[q]];C[q][i]=v}else C[q]=v}
  if(BY[f.d].sk&&(cc.bg||cc.ink)){C.sf=mix(C.bg,C.ink,.1);C.tr=mix(C.bg,C.ink,.24);C.mut=mix(C.ink,C.bg,.35);if(C.bg2)C.bg2=mix(C.bg,'#000000',.75)}return C};
 // The colours a design really uses, with equal ones tied together.
@@ -105,7 +105,7 @@ const partPal=(f,p,C)=>{const a=BY[f.d],sk=p.skin||'meridian';let P;
   const c=[C.ink,C.b,C.c,C.a].filter(isHex),ink=c.find(x=>far(x)>105)||lit,A=[C.a,C.b,C.c].filter(isHex).find(x=>far(x)>70)||ink;P=adaptPal(under,ink,a.id==='sweep'?ink:A)}
  if(p.col&&p.col!=='auto')P={...P,a:p.col,b:p.col,one:1,on:lumOf(p.col)>140?'#141414':'#ffffff',lume:p.col};
  return P};
-const partSVG=(f,p,C,off=[0,0])=>{const K=kit(p.skin||'meridian',partPal(f,p,C)),s=p.f==='arc'?K.arc(p.k,p):K[p.f](p.k);if(RIM(p.f))return g(CANVAS.w/2,CANVAS.h/2,s);return `<g transform="translate(${F2(p.x+off[0])} ${F2(p.y+off[1])}) scale(${F2(p.s)})">${s}</g>`};
+const partSVG=(f,p,C,off=[0,0])=>{if(p.k==='time')return `<g transform="translate(${F2(p.x+off[0])} ${F2(p.y+off[1])}) scale(${p.s.toFixed(4)})">${timeSVG(f,p,C)}</g>`;const K=kit(p.skin||'meridian',partPal(f,p,C)),s=p.f==='arc'?K.arc(p.k,p):K[p.f](p.k);if(RIM(p.f))return g(CANVAS.w/2,CANVAS.h/2,s);return `<g transform="translate(${F2(p.x+off[0])} ${F2(p.y+off[1])}) scale(${F2(p.s)})">${s}</g>`};
 
 /* ---------- always-on colours ---------- */
 const lift=c=>isHex(c)&&lumOf(c)<84?mix(c,'#ffffff',.5):c;
@@ -113,7 +113,8 @@ const aodInfo=C=>{const bright=lumOf(C.bg)>110,d=c=>isHex(c)?mix(c,'#000000',.86
  if(bright){o.ink=mix(C.bg,'#ffffff',.15);o.a=lumOf(C.a)>70?C.a:o.ink;o.b=lumOf(C.b)>70?C.b:lift(C.b);o.mut=mix(o.ink,'#000000',.4);o.on='#000000';if(C.ct)o.ct=mix(C.bg,'#000000',.5)}o.sf=isHex(C.sf)?mix(bright?C.bg:C.sf,'#000000',bright?.88:.45):C.sf;o.tr=isHex(C.tr)?mix(bright?C.bg:C.tr,'#000000',bright?.75:.35):C.tr;
  if(C.c2)o.c2=mix(C.c2,'#000000',.7);if(C.t2)o.t2=bright?o.ink:C.t2;if(C.hand)o.hand=mix(C.bg,'#000000',.3);if(C.m1&&bright){o.m1=C.bg;o.m2=mix(C.bg,'#000000',.35)}return o};
 const redOf=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,isHex(v)?mix('#000000','#ff3b21',Math.min(1,lumOf(v)/215)):Array.isArray(v)?v.map(x=>isHex(x)?mix('#000000','#ff3b21',Math.min(1,lumOf(x)/300)):x):v]));
-const aodOf=(f,C)=>{const a=BY[f.d],l=f.aod.look;if(l==='same')return C;if(C.lx)return {...C,bg:'#000000',ink:lumOf(C.ink)>120?C.ink:'#dfe3e6',a:'#8fc7ff',nt:1};if(a.g!=='info')return aodPal(a,C,l);const o=aodInfo(C);return l==='red'?redOf(o):o};
+const aodOf=(f,C)=>f.aod.look==='same'?C:{...aodLook(f,C),dk:1}; // dk: the dark one
+const aodLook=(f,C)=>{const a=BY[f.d],l=f.aod.look;if(C.lx)return {...C,bg:'#000000',ink:lumOf(C.ink)>120?C.ink:'#dfe3e6',a:'#8fc7ff',nt:1};if(a.g!=='info')return aodPal(a,C,l);const o=aodInfo(C);return l==='red'?redOf(o):o};
 
 /* ---------- painting ---------- */
 // Where the passes of a design sit on the page. Info faces keep their dial still and only move the digits.

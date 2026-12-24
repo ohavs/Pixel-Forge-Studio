@@ -181,7 +181,7 @@ const build=async(f,opt={})=>{setCanvas(opt.canvas||WATCH);U=opt.still?1:1/PIX;c
  const LK=still?K0:480/450; // the watch's own pixels
  const luxDialNodes=async(p,p2)=>{const D=`${p.L.dir}/`,E=[rd(F.x-225*F.z),rd(F.y-225*F.z),rd(F.x+225*F.z),rd(F.y+225*F.z)],B=[Math.max(0,E[0]),Math.max(0,E[1]),Math.min(CANVAS.w,E[2]),Math.min(CANVAS.h,E[3])],W=Math.round((B[2]-B[0])*LK); // E: the whole watch, B: what the screen shows of it
   const at=(im,c=cv(W,W),a=1)=>{const x=c.getContext('2d');x.imageSmoothingQuality='high';x.globalAlpha=a;const k=c.width/(B[2]-B[0]);x.drawImage(im,(E[0]-B[0])*k,(E[1]-B[1])*k,(E[2]-E[0])*k,(E[3]-E[1])*k);return c},put=async(c,q)=>st.draw(c,q),day=[];
-  const need=still||!f.tilt&&!WK?.glint&&!TK?.beam?[2]:[0,1,2,3,4];for(const i of need)day[i]=await photo(D+`d${i}.webp`);tick();
+  const need=still||!f.tilt&&!WK?.glint&&!TK?.beam?[2]:[0,1,2,3,4];const bare=p.qt&&p.qt.src&&await photo(p.qt.src);for(const i of need){day[i]=await photo(D+`d${i}.webp`);if(bare){const c=cv(day[i].width,day[i].height),x=c.getContext('2d'),k=c.width/450,b=p.qt.b,h=bare.height/5;x.drawImage(day[i],0,0);x.drawImage(bare,0,i*h,bare.width,h,(b[0]+225)*k,(b[1]+225)*k,(b[2]-b[0])*k,(b[3]-b[1])*k);day[i]=c}}tick();
   const kids=[];for(const i of still||!f.tilt?[2]:[0,1,2,3,4])kids.push(img(await put(at(day[i]),.97),[0,0,B[2]-B[0],B[3]-B[1]],i&&!still&&f.tilt?{gy:{alpha:[LTILT[i-1],LTILT[i],+(f.tilt*2).toFixed(2)]},a0:i>2?0:255}:{}));
   const out=[grp(B,kids,p2?{vis:'act',fade:.5}:{})],lin=[0,0,1,1],whole=[0,0,B[2]-B[0],B[3]-B[1]];
   if(WK&&WK.glint){const l=[];for(const [i,off,dur] of WK.glint)l.push(img(await put(at(day[i]),.97),whole,dur?{vr:[{t:'alpha',to:0,off,dur,c:lin}]}:{}));out.push(grp(B,l,{a0:0,vr:[{t:'alpha',to:255,off:.94,dur:.06,c:lin}]}))}
@@ -234,8 +234,9 @@ const build=async(f,opt={})=>{setCanvas(opt.canvas||WATCH);U=opt.still?1:1/PIX;c
  /* ---- parts ---- */
  const FAM=new Map();for(const [s,[n,l]] of Object.entries(TTF)){FAM.set(SKINS[s].num,n);FAM.set(SKINS[s].lab,l)}
  const argb=c=>c.length===9?'#'+c.slice(7)+c.slice(1,7):c;
+ const soft=C.lx?{fade:.5}:{}; // on a photographed watch everything goes dark together
  const partNodes=async(p,c,vis)=>{const out=[],s=RIM(p.f)?1:p.s,X=RIM(p.f)?CANVAS.w/2:p.x,Y=RIM(p.f)?CANVAS.h/2:p.y,slotted=DATA[p.k].src==='slot';REC={texts:[],progs:[],icons:[],wx:[],vals:[],curve:null};let R,svg;try{svg=partSVG(f,p,c);R=REC}finally{REC=null}
-  const V=vis?{vis}:{},at=(x,y,d)=>`<g transform="translate(${F2(X+x*s)} ${F2(Y+y*s)}) scale(${F2(s)})">${d}</g>`,here=grow([X-partBox(p)[0],Y-partBox(p)[1],X+partBox(p)[0],Y+partBox(p)[1]],3),slot=[];
+  const V=vis?{vis,...soft}:{},at=(x,y,d)=>`<g transform="translate(${F2(X+x*s)} ${F2(Y+y*s)}) scale(${F2(s)})">${d}</g>`,here=grow([X-partBox(p)[0],Y-partBox(p)[1],X+partBox(p)[0],Y+partBox(p)[1]],3),slot=[];
   const area=RIM(p.f)?FULL():clampBox(grow(here,26));
   const add=n=>(slotted?slot:out).push(n);
   for(const q of R.progs){const n=p.f==='ring'?32:p.f==='card'?28:22,c1=[];for(let i=0;i<=n;i++){const A=await keep(await picture(calm(()=>at(q.x,q.y,q.draw(i/n))),area));if(A)c1.push([i,[img(A.r,A.b,V)]])}tick();add({k:'sw',key:`pct:${slotted?'slot':q.d}:${n}`,cases:c1})}
@@ -250,7 +251,7 @@ const build=async(f,opt={})=>{setCanvas(opt.canvas||WATCH);U=opt.still?1:1/PIX;c
   for(const p of f.parts){const A=await partNodes(p,C,C2&&!hide?'act':hide?'act':'');day.push(A.svg);live1.push(...A.out);let sl=A.slot;if(C2&&!hide){const B=await partNodes(p,C2,'amb');night.push(B.svg);live1.push(...B.out);sl=[...sl,...B.slot]}
    if(DATA[p.k].src==='slot'){const b=A.here;slots.push({k:'slot',id:slots.length+1,data:p.k,form:p.f,x:b[0],y:b[1],w:b[2]-b[0],h:b[3]-b[1],round:p.f==='round'||p.f==='gauge'||p.f==='btn',hide,kids:sl.map(n=>n.k==='sw'?{...n,cases:n.cases.map(([v,l])=>[v,l.map(m=>shift(m,b[0],b[1]))])}:shift(n,b[0],b[1]))})}
    else if(!still&&LAUNCH[p.k]&&!RIM(p.f)){const b=A.here;keys.push(grp(b,[],{launch:LAUNCH[p.k]}))}}
-  const chrome=async(l,vis)=>{const A=await keep(await picture(l.join(''),FULL()),.92);return A?[img(A.r,A.b,vis?{vis}:{})]:[]};
+  const chrome=async(l,vis)=>{const A=await keep(await picture(l.join(''),FULL()),.92);return A?[img(A.r,A.b,vis?{vis,...soft}:{})]:[]};
   return {low:[...await chrome(day,C2||hide?'act':''),...(night.length?await chrome(night,'amb'):[]),...live1],top:[...keys,...slots]}};
 
  /* ---- everything, back to front ---- */
@@ -279,7 +280,7 @@ const build=async(f,opt={})=>{setCanvas(opt.canvas||WATCH);U=opt.still?1:1/PIX;c
  // a backdrop that moves with the wake (the water): a full film over the still one
  const scenery=async ps=>{const D=WK.d(WP),q=t=>({m:()=>null,...WK.b(t,WP,null)}),s=t=>calm(()=>ps.map(p=>paint(p,t===null?null:{v:q(t).v})).join('')),rest=s(null);if(s(D*.3)===rest&&s(D*.11)===rest)return [];const N=beats(D,WP.sp),k=.6,w=CANVAS.w,h=CANVAS.h,fr=[];for(let j=0;j<=N;j++)fr.push({c:await raster([0,0,w,h],j===N?rest:s(D*j/N),k),ms:j===N?60:beatMs(j)});return [an(st.reel(fr,.85),[0,0,w,h],'wake','hide')]};
  try{
-  await layer(0,n0);nodes.push(...await ov());const PN=await partsAll();nodes.push(...PN.low);await layer(n0,P1.length);if(P1[0].t==='lux')nodes.push(...luxKeys(P1[0].L).map(([launch,...b])=>grp(b.map((v,i)=>rd((i%2?F.y:F.x)+v*F.z)),[],{launch})));nodes.push(...PN.top.filter(n=>n.k!=='slot'));const slots=PN.top.filter(n=>n.k==='slot').slice(0,8);
+  await layer(0,n0);nodes.push(...await ov());const PN=await partsAll();nodes.push(...PN.low);await layer(n0,P1.length);if(P1[0].t==='lux')nodes.push(...luxKeys(P1[0].L,P1[0].qt).map(([launch,...b])=>grp(b.map((v,i)=>rd((i%2?F.y:F.x)+v*F.z)),[],{launch})));nodes.push(...PN.top.filter(n=>n.k!=='slot'));const slots=PN.top.filter(n=>n.k==='slot').slice(0,8);
   if(!still&&f.aod.dim)nodes.push({k:'dim',a:f.aod.dim});nodes.push(...slots);
   const back=isHex(C.bg)&&kind!=='x'?C.bg:'#000000';
   // on the phone every place opens what the person chose
