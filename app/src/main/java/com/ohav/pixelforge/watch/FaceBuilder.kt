@@ -110,6 +110,21 @@ object FaceBuilder {
 
     /** Signs (v2) with a stable per-device key, so later builds can update the same slot. */
     private fun sign(input: File, output: File) {
+        val (key, cert) = identity()
+        ApkSigner.Builder(listOf(ApkSigner.SignerConfig.Builder("pixelforge", key, listOf(cert)).build()))
+            .setInputApk(input)
+            .setOutputApk(output)
+            .setMinSdkVersion(33)
+            .setV1SigningEnabled(false)
+            .setV2SigningEnabled(true)
+            .setV3SigningEnabled(false)
+            .build()
+            .sign()
+    }
+
+    /** Makes the key the first time, which takes some phones many seconds: asked for early, so that no design waits for it. */
+    @Synchronized
+    fun identity(): Pair<PrivateKey, X509Certificate> {
         val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
         if (!ks.containsAlias(KEY_ALIAS)) {
             KeyPairGenerator.getInstance(KeyProperties.KEY_ALGORITHM_RSA, "AndroidKeyStore").apply {
@@ -122,16 +137,6 @@ object FaceBuilder {
                 )
             }.generateKeyPair()
         }
-        val key = ks.getKey(KEY_ALIAS, null) as PrivateKey
-        val cert = ks.getCertificate(KEY_ALIAS) as X509Certificate
-        ApkSigner.Builder(listOf(ApkSigner.SignerConfig.Builder("pixelforge", key, listOf(cert)).build()))
-            .setInputApk(input)
-            .setOutputApk(output)
-            .setMinSdkVersion(33)
-            .setV1SigningEnabled(false)
-            .setV2SigningEnabled(true)
-            .setV3SigningEnabled(false)
-            .build()
-            .sign()
+        return ks.getKey(KEY_ALIAS, null) as PrivateKey to ks.getCertificate(KEY_ALIAS) as X509Certificate
     }
 }

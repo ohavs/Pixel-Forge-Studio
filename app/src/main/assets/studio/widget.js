@@ -21,7 +21,7 @@ const AHEAD={job:null,key:'',done:'',seen:0,last:performance.now(),ok:0,asked:-1
  touch(e){this.last=performance.now();if(this.job&&!(e&&e.target.closest&&e.target.closest('#b-send,#e-send')))this.cut()},
  cut(){this.stop&&this.stop({why:'stop'})},
  async look(f){const now=performance.now();if(this.job||SEND.busy||document.hidden||!f||now-this.last<3000)return;const key=nameOfFace(f);if(key===this.done)return;
-  if(now-this.asked>45000){this.asked=now;this.ok=(await NATIVE.call('watch').catch(()=>({}))).state==='ok'}if(!this.ok||this.job||SEND.busy||performance.now()-this.last<3000)return;this.make(clone(f),key)},
+  if(now-this.asked>45000){this.asked=now;this.ok=/^(ok|slow)$/.test((await NATIVE.call('watch').catch(()=>({}))).state)}if(!this.ok||this.job||SEND.busy||performance.now()-this.last<3000)return;this.make(clone(f),key)},
  make(f,key){this.key=key;this.on=null;const cut=new Promise((_,j)=>{this.stop=j});cut.catch(()=>{});
   return this.job=BAKER.turn(async()=>{if((await NATIVE.call('known',{key})).known)return;const t0=performance.now(),e=await BAKER.run(f,{cut,progress:p=>this.on&&this.on(p)});await BAKER.give(e.images);await NATIVE.call('ahead',{key,xml:e.xml,drawn:Math.round(performance.now()-t0)})})
    .then(()=>{this.done=key},e=>{if(!e||e.why!=='stop')this.done=key}).finally(()=>{this.job=this.stop=this.on=null})}};
