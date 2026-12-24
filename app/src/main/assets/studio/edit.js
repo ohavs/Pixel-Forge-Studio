@@ -61,7 +61,7 @@ const PANES={
   const M=f[m],L=MOTION.list(m==='wake'?MOTION.WAKE:MOTION.TAP,a),e=L.find(x=>x.id===M.id)||L[0];
   return seg+`<div class="g3">${L.map(x=>`<button class="tile fx" data-fx="${x.id}" ${press(M.id===x.id)}><div class="pv"></div>${x.sig?'ייחודי':x.n}</button>`).join('')}</div>
   <h2>${e.sig?e.n:e.n}<span class="grow"></span><button data-play="1">הפעלה</button></h2>${['sp','st','bo','sg','lg'].filter(k=>e.u.includes(k)).map(k=>slider(k,SLD[k],M.P[k])).join('')}
-  ${e.u.includes('or')?`<div class="seg">${ORDN.map(([k,n])=>`<button data-or="${k}" ${press(M.P.or===k)}>${n}</button>`).join('')}</div>`:''}`},
+  ${e.u.includes('or')?`<div class="seg">${ORDN.map(([k,n])=>`<button data-or="${k}" ${press(M.P.or===k)}>${n}</button>`).join('')}</div>`:''}${m==='tap'&&a.g==='lux'&&luxKeys(palOf(f).lx).some(k=>k[0]==='CALENDAR')?'<p class="hint">בשעון, נגיעה בתאריך פותחת את היומן. בכל מקום אחר האור עובר על השעון.</p>':''}`},
  aod(f){const L=[['same','כרגיל'],['black','רקע שחור'],['red','אדום לילה']].filter(x=>BY[f.d].g!=='lux'||x[0]!=='red').map(x=>BY[f.d].g==='lux'&&x[0]==='black'?['black','זוהר בחושך']:x),C=palOf(f);return `<div class="g3">${L.map(([k,n])=>`<button class="tile" data-look="${k}" ${press(f.aod.look===k)}>${faceSVG(f,{C:aodOf({...f,aod:{...f.aod,look:k}},C),parts:f.aod.parts,canvas:WATCH})}${n}</button>`).join('')}</div><div style="height:16px"></div>
   ${slider('dim',['עמעום',0,.7,.05,v=>Math.round(v*100)+'%'],f.aod.dim)}
   <button class="tog" data-aodp="1" ${press(f.aod.parts)}><span>חלקים גם ב־AOD<small>תאריך, סוללה וכל מה שהוספת</small></span><i></i></button><p class="hint">רקע שחור חוסך הכי הרבה סוללה. לחיצה על השעון מעירה אותו.</p>`}

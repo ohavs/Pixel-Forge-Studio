@@ -79,8 +79,10 @@ def full(w, key, name, pal):
             json.dump(dict(box=b, sbox=[b[0] - k, b[1] - k, b[2] + k, b[3] + k]), open(jf, 'w'))
         hands.append(dict(src=sig, turn=h['turn'], x=h['x'], y=h['y'], dirs=h['dirs'], **json.load(open(jf))))
     log(key, 'hands'); w.show('dial'); T = {}
-    for i in (2, 0, 1, 3, 4): night(w, 0); w.light(tilt=TILTS[i]); T[i] = round_(w.shot(tmp, samples=64 if i == 2 else 40)); webp(T[i], f'{d}/d{i}.webp', 90 if i == 2 else 84)
-    night(w, 1); N = round_(w.shot(tmp, samples=64)); night(w, 0); webp(N, f'{d}/n.webp', 88); log(key, 'dial')
+    for i in (2, 0, 1, 3, 4):
+        if os.path.exists(f'{d}/d{i}.webp'): T[i] = Image.open(f'{d}/d{i}.webp').convert('RGB'); continue   # taken before a stop
+        night(w, 0); w.light(tilt=TILTS[i]); T[i] = round_(w.shot(tmp, samples=64 if i == 2 else 24)); webp(T[i], f'{d}/d{i}.webp', 90 if i == 2 else 84)
+    night(w, 1); N = round_(w.shot(tmp, samples=32)); night(w, 0); webp(N, f'{d}/n.webp', 88); log(key, 'dial')
     D, Y = M.get('date'), M.get('day'); info = dict(n=name, dir=key, c=pal, hands=hands)
     if D:
         b = (D['x'] - D['w'] / 2, D['y'] - D['h'] / 2, D['x'] + D['w'] / 2, D['y'] + D['h'] / 2); z = (round(D['w'] * K), round(D['h'] * K)); S = Image.new('RGBA', (z[0] * 31, z[1]))

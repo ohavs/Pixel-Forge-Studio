@@ -21,4 +21,8 @@ const luxPasses=C=>{const L=C.lx,nt=C.nt||0,o=[{t:'lux',L,nt,s:()=>luxDial(L,V('
  if(W)o.push(val('dow',v=>nt>=1?'':lcell(`${L.dir}/day.webp`,W.box,7,+v,1-nt)));
  for(const q of L.spr||[])o.push(val(q.key,v=>nt>=1?'':lcell(`${L.dir}/${q.key}.webp`,q.box,q.n,v-q.base,1-nt)));
  for(const h of L.hands)o.push({t:'lh',w:h.turn,h,nt,x:h.x,y:-h.y,s:a=>luxHand(h,a,nt),sh:()=>luxShade(h,nt)});return o};
+// what opens under a finger: the calendar behind every date, the clock app behind the counters, the battery behind its hand
+const luxKeys=L=>{const o=[],D=L.date;if(D)o.push(['CALENDAR',D.x-D.w/2-9,-D.y-D.h/2-9,D.x+D.w/2+9,-D.y+D.h/2+9]);
+ for(const q of [L.day,...(L.spr||[]).filter(q=>q.key!=='night')])if(q)o.push(['CALENDAR',q.box[0]-6,-q.box[3]-6,q.box[2]+6,-q.box[1]+6]);
+ for(const h of L.hands)if((h.x||h.y)&&(h.turn==='Q'||h.turn==='B')){const r=36;o.push([h.turn==='B'?'BATTERY_STATUS':'ALARM',h.x-r,-h.y-r,h.x+r,-h.y+r])}return o};
 const LUX=LUXD.map(d=>({id:d.id,n:d.n,g:'lux',mk:d.mk,x:luxPasses,p:d.p.map(p=>[p.n,{...p.c,lx:p}])}));
