@@ -23,5 +23,7 @@ film(){ n=$1; pkg=$2
   ffmpeg -loglevel error -y -i shots/k0.png -i shots/k1.png -i shots/k2.png -i shots/k3.png -i shots/k4.png -filter_complex "[0]scale=300:-1[a];[1]scale=300:-1[b];[2]scale=300:-1[c];[3]scale=300:-1[d];[4]scale=300:-1[e];[a][b][c][d][e]hstack=5" shots/$n-k.webp; emit shots/$n-k.webp $n-k.webp; }
  [[ $n == x* ]] && { sheet shots/w.mp4 shots/$n-w2.webp 20 10x10 180 && emit shots/$n-w2.webp $n-w2.webp; sheet shots/t.mp4 shots/$n-t2.webp 15 10x6 180 && emit shots/$n-t2.webp $n-t2.webp; }
  sheet shots/w.mp4 shots/$n-w.webp 6 && emit shots/$n-w.webp $n-w.webp; sheet shots/t.mp4 shots/$n-t.webp 4 10x$(((N*3+2)*4/10+1)) 180 && emit shots/$n-t.webp $n-t.webp
- adb logcat -d -t 4000 | grep -iE "watchface.*(error|exception|memory|fail)|WFF.*(error|warn)" | tail -8; adb logcat -c; }
+ adb logcat -d -t 4000 | grep -iE "watchface.*(error|exception|memory|fail)|WFF.*(error|warn)" | tail -8; adb logcat -d -b all | grep -E "ActivityTaskManager: START|ActivityNotFound|No Activity found|LaunchAction" | tail -6 | cut -c1-300; adb logcat -c; }
+# what a tap on the date can open here
+for c in CALENDAR MUSIC MESSAGING; do echo "app $c: $(adb shell cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.APP_$c | tail -1)"; done
 while read -r n gen taps; do [ -z "$n" ] && continue; mkdir -p out/$n; case $gen in py:*) python3 $L/${gen#py:}.py out/$n || continue;; esac; bash $L/mkface.sh out/$n com.ohav.lab.$n out/$n.apk && adb install -r -g out/$n.apk && film $n com.ohav.lab.$n "${taps:-225,225}" < /dev/null; done < $L/faces.txt

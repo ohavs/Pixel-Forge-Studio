@@ -10,7 +10,7 @@ const LTILT=[-30,-15,0,15,30]; // wrist angle at which each of the five pictures
 const lpic=(src,op=1)=>op<=0?'':`<image href="${src}" x="-225" y="-225" width="450" height="450"${op<1?` opacity="${op.toFixed(3)}"`:''}/>`;
 // one cell of a strip of pictures: b the box of a cell in dial units, n cells, i the one to show
 const lcell=(src,b,n,i,op=1)=>op<=0?'':`<svg x="${b[0]}" y="${-b[3]}" width="${F2(b[2]-b[0])}" height="${F2(b[3]-b[1])}" viewBox="${i} 0 1 1" preserveAspectRatio="none"${op<1?` opacity="${op.toFixed(3)}"`:''}><image href="${src}" width="${n}" height="1" preserveAspectRatio="none"/></svg>`;
-const luxAng={D:()=>(HR+(+MM)/60)*15,d:()=>-(HR+(+MM)/60)*15,Q:()=>((+MM)%30+AS/360)*12,N:()=>TODAY.m*30,T:()=>TODAY.d*360/31,W:()=>TODAY.w*360/7,B:()=>DATA.battery.v*1.2-60};
+const luxAng={D:()=>(HR+(+MM)/60)*15,d:()=>-(HR+(+MM)/60)*15,Q:()=>((+MM)%30+AS/360)*12,N:()=>TODAY.m*30,T:()=>TODAY.d*360/31,W:()=>TODAY.w*360/7,B:()=>DATA.battery.v*1.2-60,P:()=>126-DATA.battery.v*.72};
 const luxTurn=w=>(luxAng[w]||ANG[w])();
 // the dial at a wrist angle, C.nt: how dark it is
 const luxDial=(L,x,nt)=>{if(LUXQ.low)return lpic(`${L.dir}/${nt>=1?'t':'s'}.webp`);let s='';if(nt<1){let lo=0;while(lo<4&&x>=LTILT[lo+1])lo++;s=lpic(`${L.dir}/d${lo}.webp`)+(lo<4&&x>LTILT[lo]?lpic(`${L.dir}/d${lo+1}.webp`,lerpA(x,lo+1)):'')}return s+lpic(`${L.dir}/n.webp`,nt)};
@@ -24,5 +24,5 @@ const luxPasses=C=>{const L=C.lx,nt=C.nt||0,o=[{t:'lux',L,nt,s:()=>luxDial(L,V('
 // what opens under a finger: the calendar behind every date, the clock app behind the counters, the battery behind its hand
 const luxKeys=L=>{const o=[],D=L.date;if(D)o.push(['CALENDAR',D.x-D.w/2-9,-D.y-D.h/2-9,D.x+D.w/2+9,-D.y+D.h/2+9]);
  for(const q of [L.day,...(L.spr||[]).filter(q=>q.key!=='night')])if(q)o.push(['CALENDAR',q.box[0]-6,-q.box[3]-6,q.box[2]+6,-q.box[1]+6]);
- for(const h of L.hands)if((h.x||h.y)&&(h.turn==='Q'||h.turn==='B')){const r=36;o.push([h.turn==='B'?'BATTERY_STATUS':'ALARM',h.x-r,-h.y-r,h.x+r,-h.y+r])}return o};
+ for(const h of L.hands)if((h.x||h.y)&&'QBP'.includes(h.turn)){const r=36;o.push([h.turn!=='Q'?'BATTERY_STATUS':'ALARM',h.x-r,-h.y-r,h.x+r,-h.y+r])}return o};
 const LUX=LUXD.map(d=>({id:d.id,n:d.n,g:'lux',mk:d.mk,x:luxPasses,p:d.p.map(p=>[p.n,{...p.c,lx:p}])}));

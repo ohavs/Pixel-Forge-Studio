@@ -198,6 +198,12 @@ class Watch:
     def lume(s, day='#f3f5ee', night=(.16, .55, 1)):
         def make(p, t): p.inputs['Base Color'].default_value = s.lin(day); p.inputs['Roughness'].default_value = .5; p.inputs['Subsurface Weight'].default_value = 0; p.inputs['Emission Color'].default_value = (*night, 1); p.inputs['Emission Strength'].default_value = 0; s.lumes.append(p)
         return s.mat(('lume', day, night), make)
+    def gleam(s, m, night, k=.22):
+        """For watches without lume: the same steel or paint by day, and by night it keeps a little moonlight, so the always-on face can be read."""
+        q = (m.name, 'gleam')
+        if q not in s.mats:
+            c = s.mats[q] = m.copy(); c.name = m.name + 'g' + night; p = next(n for n in c.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'); p.inputs['Emission Color'].default_value = s.lin(night) if len(s.lin(night)) == 4 else (*s.lin(night), 1); p.inputs['Emission Strength'].default_value = 0; s.lumes.append(p); s.faint = {**getattr(s, 'faint', {}), len(s.lumes) - 1: k}
+        return s.mats[q]
     def glass(s, tint=(1, 1, 1), ior=1.5):
         def make(p, t): p.inputs['Base Color'].default_value = (*tint, 1); p.inputs['Roughness'].default_value = 0; p.inputs['IOR'].default_value = ior; p.inputs['Transmission Weight'].default_value = 1
         return s.mat(('glass', tint, ior), make)
@@ -270,7 +276,7 @@ class Watch:
         finally: os.dup2(so, 1); os.close(nul); os.close(so)
         return Image.open(path).convert('RGBA')
     def glow(s, v):
-        for p in s.lumes: p.inputs['Emission Strength'].default_value = v
+        for i, p in enumerate(s.lumes): p.inputs['Emission Strength'].default_value = v * getattr(s, 'faint', {}).get(i, 1)
     def bounds(s, name):
         bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); lo, hi = np.full(2, 1e9), np.full(2, -1e9)
         for o in s.groups[name]:

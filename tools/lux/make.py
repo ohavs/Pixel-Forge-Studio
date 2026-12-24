@@ -3,7 +3,7 @@ make.py full <folder> <design[:version]>...    everything the app needs"""
 import sys, os, json, glob; sys.path[:0] = [os.path.dirname(os.path.abspath(__file__)), os.path.join(os.path.dirname(os.path.abspath(__file__)), 'marks')]
 from forge import *; from PIL import ImageDraw, ImageChops; import importlib
 MK = importlib.import_module(os.environ.get('LUX_MAKER', 'house')); mode, out = sys.argv[1:3]; os.makedirs(out, exist_ok=True); T0 = time.time()
-ANG = dict(H=304, M=54, S=192, D=152, d=-152, Q=108, N=0, T=28 * 360 / 31, W=3 * 360 / 7, B=33.6); NOW = dict(dow=3, mon=12, moon=11, leap=2, night=0); TILTS = (-18, -9, 0, 9, 18); NUMF = lambda: font('Archivo', wght=440, wdth=106)
+ANG = dict(H=304, M=54, S=192, D=152, d=-152, Q=108, N=0, T=28 * 360 / 31, W=3 * 360 / 7, B=33.6, P=70); NOW = dict(dom=28, dow=3, mon=12, moon=11, leap=2, night=0); TILTS = (-18, -9, 0, 9, 18); NUMF = lambda: font('Archivo', wght=440, wdth=106)
 log = lambda *a: print(*a, round(time.time() - T0), flush=True)
 def ink(shape, size, box_, col):
     """Draws a flat shape into a picture; box_ is its frame in screen units."""
