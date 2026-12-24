@@ -25,13 +25,14 @@ import kotlin.concurrent.thread
 object Arrival {
     /** Runs until the face is on, called off or lost. */
     fun take(context: Context, hello: JSONObject, bluetooth: (() -> Road)?): Boolean {
+        val app = hello.optInt("app"); var start: (() -> Unit)? = null // not a face but a new version of this app
         val now = File(context.filesDir, "now") // the face that was put on last
         fun tag(p: Plan) = p.key + " " + context.packageManager.getPackageInfo(context.packageName, 0).longVersionCode // an update of this app may empty the watch's place for faces
         val receiver = Receiver(Shelf(File(context.filesDir, "pieces")), File(context.cacheDir, "push.apk"),
-            same = { p -> if (now.exists() && now.readText() == tag(p)) runBlocking { FacePusher.again(context) } else null },
+            same = { p -> if (app == 0 && now.exists() && now.readText() == tag(p)) runBlocking { FacePusher.again(context) } else null },
             install = { p, apk ->
-                now.delete()
-                try { runBlocking { FacePusher.install(context, apk, p.token) }.also { if (it.startsWith("הותקן")) now.writeText(tag(p)) } } catch (e: Exception) { "שגיאה: ${e.javaClass.simpleName} ${e.message ?: ""}" }
+                if (app != 0) runCatching { start = Renewal.prepare(context, apk); "מוכן" }.getOrElse { "שגיאה: ${it.javaClass.simpleName} ${it.message ?: ""}" }
+                else { now.delete(); try { runBlocking { FacePusher.install(context, apk, p.token) }.also { if (it.startsWith("הותקן")) now.writeText(tag(p)) } } catch (e: Exception) { "שגיאה: ${e.javaClass.simpleName} ${e.message ?: ""}" } }
             })
         val awake = context.getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "rega:face").apply { acquire(250_000) }
         val net = context.getSystemService(ConnectivityManager::class.java)
@@ -43,7 +44,7 @@ object Arrival {
                 net.requestNetwork(NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).build(), wifi)
             }.onFailure { Log.w("Rega", "no Wi-Fi", it) }
             bluetooth?.let { open -> thread(isDaemon = true) { runCatching { receiver.add(open()) }.onFailure { Log.w("Rega", "no channel", it) } } }
-            return receiver.run()
+            return receiver.run().also { if (it) start?.invoke() }
         } finally {
             runCatching { net.unregisterNetworkCallback(wifi) }
             runCatching { awake.release() }

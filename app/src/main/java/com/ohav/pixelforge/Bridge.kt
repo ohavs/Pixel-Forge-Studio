@@ -34,6 +34,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -53,6 +54,10 @@ class Bridge(private val a: MainActivity) {
     private var finder: WatchFinder? = null
     private var trip: Trip? = null
     private var sending: Job? = null
+    private var renewing: Job? = null
+
+    /** The watch app follows this one by itself, whenever no face is on its way. */
+    private fun renew(wait: Long) { if (renewing?.isActive != true) renewing = a.lifecycleScope.launch { delay(wait); if (trip == null && sending?.isActive != true) WatchLink.renew(a) } }
 
     @JavascriptInterface
     fun haptic(kind: String) {
@@ -115,6 +120,9 @@ class Bridge(private val a: MainActivity) {
         (if (code.isEmpty()) Adb.connect(to.host, to.port, key) else Adb.connectAfterPairing(to.host, to.port, key)).use { adb ->
             var last = -1
             WatchInstaller.install(adb, apk) { p -> (p * 100).toInt().let { if (it != last) { last = it; event("linkp", p) } } }
+            // while the door is open: how often does this very watch draw? The answer is for the journal, and nothing depends on it
+            event("linkstep", "'gauge'")
+            runCatching { adb.run(a.assets.open("gauge.sh").bufferedReader().readText()) }.let { Journal.add(a, "gauge", it.getOrElse { e -> "no answer: $e" }) }
         }
         for (i in 0 until 20) { if (WatchLink.state(a).first == "ok") return@withContext true; delay(700) }
         false
@@ -133,8 +141,9 @@ class Bridge(private val a: MainActivity) {
             if (WatchLink.state(a).first == "none") error("השעון לא מחובר לטלפון")
             return WatchLink.push(a, face)
         } finally {
-            Journal.add(a, "trip", "drawn in ${q.optInt("drawn")} ms, built in $built ms, ${face.apk.length() / 1024} KB, ${ms()} ms in all${t?.courier?.log ?: " | the slow way"}")
+            Journal.add(a, "trip", "drawn in ${q.optInt("drawn")} ms, built in $built ms (${FaceBuilder.laps}), ${face.apk.length() / 1024} KB, ${ms()} ms in all${t?.courier?.log ?: " | the slow way"}")
             t?.end(); if (trip === t) trip = null
+            renew(4000)
         }
     }
 
@@ -168,7 +177,7 @@ class Bridge(private val a: MainActivity) {
             JSONObject().put("version", BuildConfig.VERSION_NAME).put("name", a.getString(R.string.app_name)).put("ukey", UpdateManager.key(a).isNotEmpty()).put("h24", DateFormat.is24HourFormat(a))
                 .put("st", ((i?.top ?: 0) / d).toInt()).put("sb", ((i?.bottom ?: 0) / d).toInt())
         }
-        "ready" -> { a.pageReady(); JSONObject() }
+        "ready" -> { a.pageReady(); renew(6000); JSONObject() }
         "watch" -> WatchLink.state(a).let { (state, name) -> JSONObject().put("state", state).put("name", name ?: "") }
         "linkfind" -> { // looks for the watch on the Wi-Fi; the page hears about it in "link"
             finder?.stop()
@@ -205,13 +214,13 @@ class Bridge(private val a: MainActivity) {
             val job = a.lifecycleScope.async { send(q) }.also { sending = it }
             try { JSONObject().put("msg", job.await()) } catch (e: CancellationException) { if (job.isCancelled && currentCoroutineContext().isActive) throw Stopped() else throw e }
         }
-        "hello" -> { trip?.end(); trip = null; trip = WatchLink.hello(a) { p, on -> event("trip", "[$p,$on]") }; JSONObject() }
+        "hello" -> { renewing?.cancelAndJoin(); trip?.end(); trip = null; trip = WatchLink.hello(a) { p, on -> event("trip", "[$p,$on]") }; JSONObject() }
         "known" -> JSONObject().put("known", withContext(Dispatchers.IO) { FaceBuilder.kept(a, q.getString("key")) } != null)
         "stop" -> { trip?.run { courier.stop(); end() }; trip = null; sending?.cancel(); JSONObject() }
         "ahead" -> { // the design on the screen, built before anyone asked for it
             val t0 = System.nanoTime(); val key = q.getString("key")
             val face = withContext(Dispatchers.Default) { FaceBuilder.kept(a, key) ?: FaceBuilder.keep(a, key, FaceBuilder.build(a, q.getString("xml"), inbox())) }
-            Journal.add(a, "ahead", "drawn in ${q.optInt("drawn")} ms, built in ${(System.nanoTime() - t0) / 1_000_000} ms, ${face.apk.length() / 1024} KB"); JSONObject()
+            Journal.add(a, "ahead", "drawn in ${q.optInt("drawn")} ms, built in ${(System.nanoTime() - t0) / 1_000_000} ms (${FaceBuilder.laps}), ${face.apk.length() / 1024} KB"); JSONObject()
         }
         "build" -> { // lab only: everything "push" does except the trip to the watch
             check(BuildConfig.LAB)
@@ -223,7 +232,7 @@ class Bridge(private val a: MainActivity) {
         "copylog" -> {
             val text = withContext(Dispatchers.IO) { Journal.text(a) }
             a.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Rega log", text))
-            JSONObject().put("size", text.length)
+            JSONObject().put("text", text).put("size", text.length)
         }
         "weather" -> JSONObject().put("ok", (Weather.locate(a) || a.request(Manifest.permission.ACCESS_COARSE_LOCATION) && Weather.locate(a)).also { if (it) Weather.refresh(a) })
         "calendar" -> JSONObject().put("ok", a.checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED || a.request(Manifest.permission.READ_CALENDAR))

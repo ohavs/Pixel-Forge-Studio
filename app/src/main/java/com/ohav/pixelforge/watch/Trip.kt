@@ -18,9 +18,9 @@ import kotlin.concurrent.thread
 
 /**
  * One journey of a face to the watch. It begins with a hello, sent while the face is still being made, and the watch
- * opens a Bluetooth channel and a Wi-Fi connection back to the phone.
+ * opens a Bluetooth channel and a Wi-Fi connection back to the phone. With a [version] it carries a new watch app instead.
  */
-class Trip(context: Context, private val node: String, progress: (Float, Boolean) -> Unit) {
+class Trip(context: Context, private val node: String, private val version: Int = 0, progress: (Float, Boolean) -> Unit) {
     val courier = Courier(progress)
     private val app = context.applicationContext
     private val key = ByteArray(16).also(SecureRandom()::nextBytes)
@@ -39,7 +39,7 @@ class Trip(context: Context, private val node: String, progress: (Float, Boolean
     fun begin() {
         Tasks.await(channels.registerChannelCallback(opened))
         door?.let { d -> thread(isDaemon = true) { runCatching { while (true) greet(d) } } }
-        val hello = JSONObject().put("trip", id).put("key", Base64.encodeToString(key, Base64.NO_WRAP)).put("port", door?.localPort ?: 0).put("at", JSONArray(addresses()))
+        val hello = JSONObject().put("trip", id).put("key", Base64.encodeToString(key, Base64.NO_WRAP)).put("port", door?.localPort ?: 0).put("at", JSONArray(addresses())).apply { if (version != 0) put("app", version) }
         Tasks.await(Wearable.getMessageClient(app).sendMessage(node, "/wf2/hello", hello.toString().toByteArray()))
     }
 

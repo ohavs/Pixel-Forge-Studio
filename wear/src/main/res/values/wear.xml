@@ -3,5 +3,7 @@
         <item>pixelforge_watch</item>
         <item>rega_watch</item>
         <item>rega_watch2</item>
+        <item>rega_watch3</item>
+        <item>@string/rega_build</item>
     </string-array>
 </resources>

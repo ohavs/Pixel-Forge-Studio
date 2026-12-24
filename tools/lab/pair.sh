@@ -20,4 +20,10 @@ bad=0; for f in $(find . -name 'face-*.apk'); do n=$(basename $f .apk); n=${n#fa
 adb shell svc wifi enable; adb shell cmd wifi connect-network AndroidWifi open > /dev/null; sleep 5; k=0
 for f in $(find . -name 'face-*.apk' | sort | head -2 | awk '{print; if (NR==1) print}'); do k=$((k+1)); adb logcat -c; timeout 100 python3 tools/lab/courier.py $f ${f%.apk}.token | tee trip.txt; grep -q 'TRIP הותקן והופעל' trip.txt || { bad=1; adb logcat -d | grep -E "RegaLab|Rega |AndroidRuntime" | tail; }
  [ $k = 2 ] && { grep -q 'asks for 0 of' trip.txt && ! grep -q 'putting on' trip.txt || { echo 'the same face travelled twice'; bad=1; }; }; sleep 4; snap trip-$k; done
+# a new version of the watch app travels the same way and puts itself in place, and the face stays
+adb shell appops set $P REQUEST_INSTALL_PACKAGES allow; when(){ adb shell dumpsys package $P | grep -m1 lastUpdateTime | tr -d '\r'; }; B=$(when); adb logcat -c
+faces(){ adb shell pm list packages | grep watchfacepush | tr -d '\r' | tr '\n' ' '; }; echo "faces before: $(faces)"; timeout 60 python3 tools/lab/courier.py $(find . -name wear-debug.apk | head -1) app
+for i in $(seq 1 30); do [ "$(when)" != "$B" ] && break; sleep 1; done; sleep 9; echo "RENEW $B -> $(when) after $i s, faces: $(faces)"; adb logcat -d | grep -E "Rega *:|RegaLab" | tail -8 | cut -c1-240
+[ "$(when)" != "$B" ] && adb logcat -d | grep -q "after the update" || { echo 'the watch app did not renew itself'; bad=1; adb logcat -d | grep -iE "PackageInstaller|INSTALL_" | tail -12 | cut -c1-240; }; snap renewed
+echo "== how often does it draw"; timeout 150 adb shell "$(cat app/src/main/assets/gauge.sh)" | tee gauge.txt; grep -q END gauge.txt || bad=1; snap gauged
 [ -n "$n" ] || { echo 'no faces to install'; bad=1; }; exit $bad

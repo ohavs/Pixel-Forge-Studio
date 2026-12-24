@@ -14,6 +14,23 @@ import java.io.File
 object FacePusher {
     suspend fun install(caller: Context, apk: File, token: String): String {
         val context = caller.applicationContext // the service connection must outlive a closing screen
+        val said = put(context, apk, token)
+        if (said.startsWith("הותקן")) runCatching { val (a, t) = kept(context); if (a != apk) apk.copyTo(a, overwrite = true); t.writeText(token) }
+        return said
+    }
+
+    /** The last face, kept for the day this app is replaced by a newer one and the watch forgets what stood in our place. */
+    private fun kept(context: Context) = File(context.filesDir, "last.apk") to File(context.filesDir, "last.token")
+
+    suspend fun restore(caller: Context): String {
+        val context = caller.applicationContext; val (apk, token) = kept(context)
+        if (!apk.exists() || !token.exists()) return "nothing to restore"
+        val info = context.packageManager.getPackageArchiveInfo(apk.path, 0) ?: return "unreadable"
+        val there = WatchFacePushManagerFactory.createWatchFacePushManager(context).listWatchFaces().installedWatchFaceDetails.map { it.packageName }
+        return if (info.packageName in there) "still there" else "was $there: " + put(context, apk, token.readText())
+    }
+
+    private suspend fun put(context: Context, apk: File, token: String): String {
         val manager = WatchFacePushManagerFactory.createWatchFacePushManager(context)
         val pkg = context.packageManager.getPackageArchiveInfo(apk.path, 0)?.packageName ?: return "קובץ פני שעון לא תקין"
         val placed = manager.listWatchFaces().installedWatchFaceDetails

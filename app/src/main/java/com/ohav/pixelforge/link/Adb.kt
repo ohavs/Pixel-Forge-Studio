@@ -286,6 +286,7 @@ object WatchInstaller {
         }
         if (!said.startsWith("Success") && "VERSION_DOWNGRADE" !in said) throw LinkException("install", said.take(200))
         for (p in listOf("PUSH_WATCH_FACES", "SET_PUSHED_WATCH_FACE_AS_ACTIVE")) adb.run("pm grant $APP com.google.wear.permission.$p")
+        adb.run("appops set $APP REQUEST_INSTALL_PACKAGES allow") // from now on it brings itself up to date, see Renewal
         adb.run("am start -n $APP/.wear.MainActivity") // a first run, so the phone can reach it from now on
     }
 }

@@ -26,6 +26,9 @@ object FaceBuilder {
     private const val TEMPLATE = "custom_template"
     private const val KEY_ALIAS = "watchface_signing"
 
+    /** Where the time of the last build went, for the journal. */
+    @Volatile var laps = ""; private set
+
     /** The template exactly as CI built and validated it. */
     fun template(context: Context): BuiltFace {
         val apk = File(context.cacheDir, "$TEMPLATE.apk")
@@ -53,9 +56,11 @@ object FaceBuilder {
         val template = template(context).apk
         val unsigned = File(context.cacheDir, "face-unsigned.apk")
         val signed = File(context.cacheDir, "face.apk")
-        fill(template, unsigned, faceXml.toByteArray(), files)
-        sign(unsigned, signed)
+        val t = LongArray(4).also { it[0] = System.nanoTime() }; fun lap(i: Int) { t[i] = System.nanoTime() }
+        fill(template, unsigned, faceXml.toByteArray(), files); lap(1)
+        sign(unsigned, signed); lap(2)
         val result = DwfValidatorFactory.create().validate(signed, context.packageName)
+        lap(3); laps = "filled ${(t[1] - t[0]) / 1_000_000}, signed ${(t[2] - t[1]) / 1_000_000}, checked ${(t[3] - t[2]) / 1_000_000}"
         check(result.failures().isEmpty()) { result.failures().joinToString("\n") { it.failureMessage() } }
         return BuiltFace(signed, result.validationToken())
     }

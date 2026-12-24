@@ -39,6 +39,7 @@ android {
         targetSdk = 36
         versionCode = buildNumber
         versionName = "1.0.$buildNumber"
+        resValue("string", "rega_build", "rega_build_$buildNumber") // how the phone knows which version is on the watch
     }
 
     sourceSets["main"].assets.srcDir(wfAssets)
@@ -98,6 +99,7 @@ dependencies {
     implementation("androidx.wear.compose:compose-material3:1.5.0")
     implementation("androidx.activity:activity-compose:1.11.0")
     implementation("androidx.wear.watchfacepush:watchfacepush:1.0.0")
+    implementation("androidx.wear.watchface:watchface:1.2.1")
     implementation("com.google.android.gms:play-services-wearable:19.0.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2")
 }

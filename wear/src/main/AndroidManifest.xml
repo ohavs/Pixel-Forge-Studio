@@ -9,6 +9,10 @@
     <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
+    <!-- A new version of this app comes from the phone too, and it puts itself in place. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
+
     <uses-feature android:name="android.hardware.type.watch" />
 
     <application
@@ -53,6 +57,23 @@
                 <action android:name="com.google.android.gms.wearable.DATA_CHANGED" />
                 <data android:scheme="wear" android:host="*" android:pathPrefix="/wf/push" />
             </intent-filter>
+        </service>
+
+        <receiver android:name=".RenewalReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- A face with an engine of its own, asleep until the installer wakes it to ask one question: does this watch let such a face run, and how smoothly? -->
+        <service android:name=".NativeFace" android:enabled="false" android:exported="true" android:label="Rega 60" android:permission="android.permission.BIND_WALLPAPER">
+            <intent-filter>
+                <action android:name="android.service.wallpaper.WallpaperService" />
+                <category android:name="com.google.android.wearable.watchface.category.WATCH_FACE" />
+            </intent-filter>
+            <meta-data android:name="com.google.android.wearable.watchface.preview" android:resource="@mipmap/rega" />
+            <meta-data android:name="com.google.android.wearable.watchface.preview_circular" android:resource="@mipmap/rega" />
+            <meta-data android:name="android.service.wallpaper" android:resource="@xml/watch_face" />
         </service>
     </application>
 </manifest>

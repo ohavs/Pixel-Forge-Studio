@@ -7,9 +7,13 @@ import com.google.android.gms.wearable.CapabilityClient
 import com.google.android.gms.wearable.MessageClient
 import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.wearable.Wearable
+import com.ohav.pixelforge.BuildConfig
+import com.ohav.pixelforge.Journal
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
@@ -23,7 +27,7 @@ object WatchLink {
 
     /** Says hello to the watch, so that it opens its roads while the face is still being made. Null when the watch cannot. */
     suspend fun hello(context: Context, progress: (Float, Boolean) -> Unit): Trip? =
-        if (state(context).first != "ok") null else withContext(Dispatchers.IO) { Trip(context, near ?: return@withContext null, progress).also { t -> runCatching { t.begin() }.onFailure { t.end() } } }
+        if (state(context).first != "ok") null else withContext(Dispatchers.IO) { Trip(context, near ?: return@withContext null, progress = progress).also { t -> runCatching { t.begin() }.onFailure { t.end() } } }
 
     /**
      * "ok" (watch with our app), "slow" (with one that takes faces only over Bluetooth), "old" (with the app from before Rega),
@@ -35,6 +39,29 @@ object WatchLink {
             ?: Wearable.getNodeClient(context).connectedNodes.await().firstOrNull()?.let { "noapp" to it.displayName } ?: ("none" to null)
     } catch (e: com.google.android.gms.common.api.ApiException) {
         "none" to null // no Wear OS services on this phone
+    }
+
+    /** The watch, when its Rega is of another version than ours and knows how to replace itself. */
+    private suspend fun behind(context: Context): String? {
+        suspend fun has(name: String) = Wearable.getCapabilityClient(context).getCapability(name, CapabilityClient.FILTER_REACHABLE).await().nodes.map { it.id }
+        val same = has("rega_build_${BuildConfig.VERSION_CODE}")
+        return has("rega_watch3").firstOrNull { it !in same }
+    }
+
+    /** Brings the watch app up to this app's version over the same roads the faces take. Quiet: nothing on the screen waits for it. */
+    suspend fun renew(context: Context): Boolean = withContext(Dispatchers.IO) {
+        val node = runCatching { behind(context) }.getOrNull() ?: return@withContext false
+        val apk = context.assets.open("wear.apk").use { it.readBytes() }
+        val trip = Trip(context, node, BuildConfig.VERSION_CODE) { _, _ -> }
+        var said = "?"
+        try {
+            trip.begin()
+            said = runInterruptible { trip.courier.give(apk, "app") }
+            for (i in 0 until 60) { if (behind(context) == null) { said += ", on after ${i}s"; return@withContext true }; delay(1000) }
+            said += ", not seen"; false
+        } catch (e: CancellationException) { said = "called off"; trip.courier.stop(); throw e } catch (e: Exception) { said = "$e"; false } finally {
+            Journal.add(context, "watch app", "to ${BuildConfig.VERSION_NAME}, ${apk.size / 1024} KB: $said${trip.courier.log}"); trip.end()
+        }
     }
 
     /** The watch's own words when a face is on, an exception when it could not put it on. */
