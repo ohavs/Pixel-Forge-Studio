@@ -1,0 +1,14 @@
+// the widget tab: gallery, one widget, its shapes, the tool "what opens", my widgets
+const {chromium}=require('playwright'),serve=require('../serve.cjs');(async()=>{const s=await serve(),b=await chromium.launch(),O=process.argv[2];require('fs').mkdirSync(O,{recursive:true});
+const W=+process.env.W||412,H=+process.env.H||915;const p=await b.newPage({viewport:{width:W,height:H},hasTouch:true,isMobile:true});p.setDefaultTimeout(6000);p.on('pageerror',e=>console.log('ERR',e.stack.slice(0,600)));p.on('console',m=>m.type()==='error'&&console.log('con',m.text()));
+await p.addInitScript(()=>document.addEventListener('DOMContentLoaded',()=>{document.documentElement.style.setProperty('--st','34px');document.documentElement.style.setProperty('--sb','16px')}));
+const wait=ms=>p.waitForTimeout(ms),shot=n=>p.screenshot({path:`${O}/${n}.png`}),step=async(n,f)=>{try{await f()}catch(e){console.log('FAIL',n,e.message.split('\n')[0])}};await p.goto(s.url+'index.html');await p.waitForFunction(()=>document.title==='ready');await wait(2600);
+await step('tab',async()=>{await p.tap('#dock [data-tab=widget]');await wait(1200);await shot('1-hall');console.log(await p.evaluate(()=>({rows:HALL.rows.map(r=>r.k+':'+r.items.length).join(' '),h:$('hall').scrollHeight,tiles:document.querySelectorAll('.ht').length,row:HALL.row})))});
+await step('scroll',async()=>{await p.evaluate(()=>$('hall').scrollTop=620);await wait(700);await shot('2-scrolled')});
+await step('go',async()=>{await p.tap('#catb');await wait(900);await shot('3-shelf');await p.tap('[data-cat="things"]');await wait(1200);await shot('4-things');console.log(await p.evaluate(()=>[HALL.row,HALL.rows[HALL.row].k]))});
+await step('one',async()=>{await p.tap('.ht[data-id="w-board"]');await wait(200);await shot('5-fly');await wait(900);await shot('6-one');console.log(await p.evaluate(()=>[APP.cur.key,DECK.items.map(i=>i.shape).join()]))});
+await step('shape',async()=>{await p.tap('#shapes button:nth-child(2)');await wait(900);await shot('7-square');await p.tap('#shapes button:nth-child(1)');await wait(900)});
+await step('edit',async()=>{await p.tap('#b-edit');await wait(1200);await p.tap('#etabs [data-tool=taps]').catch(async()=>{console.log(await p.evaluate(()=>$('etabs').innerHTML.slice(0,600)))});await wait(700);await shot('8-taps')});
+await step('pick',async()=>{await p.tap('[data-zone="m"]');await wait(900);await shot('9-pick');await p.tap('[data-act="CALENDAR"]');await wait(900);await shot('10-picked');await p.tap('[data-one]');await wait(600);await shot('11-one');await p.tap('[data-one]');await wait(400)});
+await step('save',async()=>{await p.tap('#e-back');await wait(1800);await shot('12-kept');await p.tap('#b-back');await wait(900);await p.evaluate(()=>HALL.go('mine'));await wait(700);await shot('13-mine');console.log(await p.evaluate(()=>JSON.stringify(S.wid.map(m=>[m.key,m.shape,m.on,m.face.tap]))))});
+await b.close();s.close()})()

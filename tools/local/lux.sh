@@ -1,0 +1,4 @@
+# stage every finished luxury watch: exactly what index.js lists, nothing half made
+cd "$(dirname "$0")/../.."; T=$(mktemp); A=app/src/main/assets/studio/lux
+git update-index --no-skip-worktree $A/index.js 2>/dev/null
+node -e 'globalThis.LUX_DATA={};const fs=require("fs"),A="app/src/main/assets/studio/lux/";const t=fs.readFileSync(A+"index.js","utf8");eval(t);const s=new Set([A+"index.js"]);let n=0;for(const d of LUX_DATA.lux)for(const p of d.p){n++;for(const f of fs.readdirSync(A+p.dir))if(f.endsWith(".webp"))s.add(A+p.dir+"/"+f);for(const h of p.hands){s.add(A+"h/"+h.src+".webp");if(h.dirs>1)s.add(A+"h/"+h.src+"-s.webp")}}for(const f of s)if(!fs.existsSync(f))throw f+" missing";console.error(n+" watches, "+s.size+" files, "+([...s].reduce((a,f)=>a+fs.statSync(f).size,0)/1e6).toFixed(1)+" MB");console.log([...s].join("\n"))' > $T && xargs git add -f < $T

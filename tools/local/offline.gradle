@@ -1,0 +1,1 @@
+allprojects { configurations.all { exclude group: 'com.github.xgouchet' } }

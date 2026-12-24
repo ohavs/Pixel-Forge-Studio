@@ -1,0 +1,6 @@
+const {chromium}=require('playwright'),serve=require('../serve.cjs');
+(async()=>{const s=await serve(),b=await chromium.launch(),x=await b.newContext({viewport:{width:412,height:915},hasTouch:true,isMobile:true}),p=await x.newPage();p.on('pageerror',e=>console.log('ERR',e.message));await p.goto(s.url+'index.html');await p.waitForFunction(()=>document.title==='ready');await p.waitForTimeout(1500);const c=await x.newCDPSession(p);
+for(const tab of ['watch','widget'])for(const at of [0,2,4,6,9,14,30]){await p.evaluate(t=>APP.setTab(t),tab);await p.waitForTimeout(400);await p.evaluate(i=>DECK.fly(i),at);await p.waitForTimeout(700);await p.click('#title');await p.waitForTimeout(1300);
+const r=await p.evaluate(()=>{const c=$('sheetc');return [c.scrollTop,c.scrollHeight,c.clientHeight].map(Math.round)});
+const ev=(type,y)=>c.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:190,y}]});await ev('touchStart',419);for(let i=1;i<=16;i++){await ev('touchMove',419+305*i/16);await p.waitForTimeout(12)}await ev('touchEnd');await p.waitForTimeout(700);
+console.log(tab,at,JSON.stringify(r),'open:',await p.evaluate(()=>[SHEET.on,Math.round($('sheetc').scrollTop)]));await p.evaluate(()=>SHEET.close());await p.waitForTimeout(400)}await b.close();s.close()})();

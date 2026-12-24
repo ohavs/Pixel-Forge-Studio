@@ -1,0 +1,27 @@
+// Real touches through the browser's own input: the deck must always come to rest on a watch, the sheet must follow a finger from anywhere.
+const {chromium}=require('playwright'),serve=require('../serve.cjs');(async()=>{const s=await serve(),b=await chromium.launch(),O=process.argv[2];if(O)require('fs').mkdirSync(O,{recursive:true});const p=await b.newPage({viewport:{width:412,height:915},hasTouch:true,isMobile:true});p.setDefaultTimeout(5000);p.on('pageerror',e=>console.log('ERR',e.stack.slice(0,400)));
+let bad=0;const ck=(n,v,x='')=>{if(!v)bad++;console.log(v?'ok  ':'BAD ',n,x)},wait=ms=>p.waitForTimeout(ms);
+await p.goto(s.url+'index.html');await p.waitForFunction(()=>document.title==='ready');await wait(900);const c=await p.context().newCDPSession(p);
+const T=(type,pts)=>c.send('Input.dispatchTouchEvent',{type,touchPoints:pts.map(([x,y,id=0])=>({x,y,id}))});
+const st=()=>p.evaluate(()=>({pos:DECK.pos,to:DECK.to,held:!!DECK.held,raf:!!DECK.raf,live:DECK.live.el.isConnected}));
+const rest=async n=>{await wait(1400);const a=await st();ck(n,Number.isInteger(a.pos)&&a.live,JSON.stringify(a));return a};
+// the page's own events in one frame: the last move and the lift arrive together
+await p.evaluate(()=>{const e=$('deck'),f=(t,x,id=7,pr=true)=>e.dispatchEvent(new PointerEvent(t,{pointerId:id,clientX:x,clientY:400,bubbles:true,isPrimary:pr,pointerType:'touch'}));e.setPointerCapture=()=>{};window.PE=f});
+await p.evaluate(async()=>{const fr=()=>new Promise(requestAnimationFrame);PE('pointerdown',100);await fr();for(let x=110;x<=260;x+=25){PE('pointermove',x);await fr()}PE('pointermove',285);PE('pointerup',285)});await rest('move and lift in one frame');
+await p.evaluate(async()=>{const fr=()=>new Promise(requestAnimationFrame);PE('pointerdown',100);await fr();for(let x=110;x<=230;x+=20){PE('pointermove',x);await fr()}PE('pointerdown',300,8,false);await fr();PE('pointerup',300,8,false);await fr();PE('pointerup',230)});await rest('a second finger touches during a swipe');
+await p.evaluate(async()=>{const fr=()=>new Promise(requestAnimationFrame);PE('pointerdown',100);await fr();for(let x=110;x<=230;x+=20){PE('pointermove',x);await fr()}/* the lift never arrives */await fr();PE('pointerdown',200,9);await fr();PE('pointerup',200,9)});await rest('a lift that never arrived');
+await p.evaluate(async()=>{const fr=()=>new Promise(requestAnimationFrame);PE('pointerdown',100);await fr();for(let x=110;x<=230;x+=20){PE('pointermove',x);await fr()}});await wait(900);ck('a finger that rests under a second and a half keeps the watch',(await st()).held);await wait(900);await rest('nothing at all after the last move');
+// many real swipes, random speed and length, some caught in the middle
+let stuck=0;for(let k=0;k<26;k++){const dir=Math.random()<.5?-1:1,x0=dir>0?90:320,n=2+Math.random()*6|0,st1=14+Math.random()*34;await T('touchStart',[[x0,400]]);for(let i=1;i<=n;i++){await T('touchMove',[[x0+dir*i*st1,400+Math.random()*6]]);if(Math.random()<.4)await wait(8)}await T('touchEnd',[]);if(k%3===0){await wait(60+Math.random()*160);await T('touchStart',[[206,400]]);await wait(30);await T('touchEnd',[])}else if(k%2)await wait(900);
+ if(k%2){const a=await st();if(!a.raf&&!Number.isInteger(a.pos))stuck++}if(await p.evaluate(()=>ED.on))await p.evaluate(()=>ED.close())}ck('26 random swipes',!stuck,stuck+' stuck');await wait(500);await rest('rest after them');
+// sheets
+const sh=()=>p.evaluate(()=>({on:SHEET.on,top:Math.round($('sheet').getBoundingClientRect().top),sc:Math.round($('sheetc').scrollTop),h:$('sheetc').scrollHeight-$('sheetc').clientHeight}));
+const drag=async(x,y,dy,{n=10,end=true,dt=12}={})=>{await T('touchStart',[[x,y]]);for(let i=1;i<=n;i++){await T('touchMove',[[x,y+dy*i/n]]);await wait(dt)}if(end)await T('touchEnd',[])};
+for(const [name,open] of [['settings',()=>SETS.open?SETS.open():0],['all designs',()=>$('title').click()],['watch setup',()=>HELP({state:'noapp'})]]){
+ const op=async()=>{await p.evaluate(name=>name==='settings'?$('b-set').click():name==='all designs'?$('title').click():HELP({state:'noapp'}),name);await wait(900)};
+ await op();const a=await sh();
+ for(const [w,y] of [['handle',a.top+14],['title',a.top+60],['middle',(a.top+915)/2],['near the bottom',760]]){await p.evaluate(()=>{$('sheetc').scrollTop=0});const h0=await sh();await drag(206,y,170,{end:false,n:14});const m=await sh();if(O&&w==='middle')await p.screenshot({path:`${O}/${name.replace(' ','-')}.png`});ck(`${name}: follows from the ${w}`,m.top-h0.top>140&&m.top-h0.top<=171,`${m.top-h0.top} of 170`);await T('touchEnd',[]);await wait(700);const e=await sh();ck(`${name}: closes from the ${w}`,!e.on);if(e.on)await p.evaluate(()=>SHEET.close());await wait(300);await op()}
+ await drag(206,600,40,{dt:40});await wait(700);let e=await sh();ck(`${name}: a small slow pull springs back`,e.on&&Math.abs(e.top-a.top)<2,JSON.stringify(e));
+ if(a.h>150){await drag(206,700,-300);await wait(900);e=await sh();ck(`${name}: scrolls up`,e.sc>60&&e.on,JSON.stringify(e));await p.evaluate(()=>{$('sheetc').scrollTop=110});await drag(206,430,260,{end:false,n:16});e=await sh();ck(`${name}: list to its top, then the sheet, in one pull`,e.sc===0&&e.top-a.top>60,JSON.stringify(e));for(let i=1;i<=10;i++){await T('touchMove',[[206,690-26*i]]);await wait(12)}const u=await sh();ck(`${name}: and back up again`,u.top===a.top&&u.sc>60,JSON.stringify(u));await T('touchEnd',[]);await wait(500)}
+ await p.evaluate(()=>SHEET.close());await wait(700)}
+console.log(bad?bad+' bad':'all good');await b.close();s.close()})()
