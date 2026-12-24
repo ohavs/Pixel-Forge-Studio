@@ -68,5 +68,8 @@ def main():
             print(c['n'], lang, 'done', flush=True)
         L.append(dict(n=c['n'], c=c['c'], i=i, h=[{k: h[k] for k in ('src', 'turn', 'dirs', 'box', 'sbox')} for h in hands]))
     if os.path.exists(tmp): os.remove(tmp)
+    for q in L:     # the long needle is stretched a little, to touch the scale
+        for h in q['h']:
+            if h['turn'] == 'press': h['box'], h['sbox'] = ([round(v * 1.075, 2) for v in h[k]] for k in ('box', 'sbox'))
     print(json.dumps(L, separators=(',', ':')))
 main()

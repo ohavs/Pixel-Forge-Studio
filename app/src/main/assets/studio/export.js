@@ -156,7 +156,7 @@ const build=async(f,opt={})=>{setCanvas(opt.canvas||WATCH);const a=BY[f.d],st=ne
  /* ---- widgets born for the phone: pictures are stored, everything live stays a node ---- */
  const homeNodes=async l=>{const out=[];for(const n of l){
   if(n.k==='pic'){const A=await keep(await picture(calm(()=>g(n.x||0,n.y||0,n.s())),[0,0,CANVAS.w,CANVAS.h]),.92);if(A)out.push(img(A.r,A.b))}
-  else if(n.k==='img'){const B=[n.x,n.y,n.x+n.w,n.y+n.h],o={...n.a<1?{a:n.a}:{},...n.tint==='sky'?{tint:'sky'}:{}},own=n.tint&&n.tint!=='sky',im=await photo(n.src),c=cv(im.width,im.height),x=c.getContext('2d');if(n.flip){x.translate(im.width,0);x.scale(-1,1)}x.drawImage(im,0,0);if(own){x.globalCompositeOperation='multiply';x.fillStyle=n.tint;x.fillRect(0,0,im.width,im.height);x.globalCompositeOperation='destination-in';x.drawImage(im,0,0)}
+  else if(n.k==='img'){const B=[n.x,n.y,n.x+n.w,n.y+n.h],o={...n.a<1?{a:n.a}:{},...n.tint==='sky'?{tint:'sky'}:{},...n.blend?{blend:n.blend}:{}},own=n.tint&&n.tint!=='sky',im=await photo(n.src),c=cv(im.width,im.height),x=c.getContext('2d');if(n.flip){x.translate(im.width,0);x.scale(-1,1)}x.drawImage(im,0,0);if(own){x.globalCompositeOperation='multiply';x.fillStyle=n.tint;x.fillRect(0,0,im.width,im.height);x.globalCompositeOperation='destination-in';x.drawImage(im,0,0)}
    out.push({...img(n.flip||own?st.put(await WEBP.still(c,.84),im.width,im.height):st.put(new Uint8Array(await (await fetch(n.src)).arrayBuffer()),im.width,im.height),B),...o})}
   else if(n.k==='sw'){const cases=[];for(const [v,k] of n.cases)cases.push([v,await homeNodes(k)]);out.push({...n,cases})}
   else if(n.k==='if')out.push({...n,kids:await homeNodes(n.kids),other:await homeNodes(n.other||[])});
