@@ -13,8 +13,11 @@ class Deck{
  keep(){const c=this.rows[this.row],x=c&&c.items[this.to];if(x){this.left[c.k]=x.key;this.at[this.row]=this.to}}
  key(r,i){return this.rows[r].k+'|'+this.rows[r].items[i].key}
  node(i,r=this.row){const k=this.key(r,i);let n=this.nodes.get(k);if(n)return n;const it=this.rows[r].items[i];n=document.createElement('div');n.className='it';const [w,h]=sizeOf(it.shape,this.D);n.style.cssText=`--w:${w}px;--h:${h}px;--r:${it.shape==='round'||!it.shape?'50%':Math.round(this.D*.12)+'px'}`;
-  const im=new Image();im.decoding='async';im.draggable=false;im.src=it.poster();im.alt=it.name;n.append(im);this.nodes.set(k,n);this.el.append(n);return n}
- repaint(){const n=this.nodes.get(this.key(this.row,this.to)),im=n&&n.querySelector('img');if(im)im.src=this.items[this.to].poster()}
+  const im=new Image();im.decoding='async';im.draggable=false;im.src=it.poster();im.alt=it.name;n.append(im);this.mark(n,it);this.nodes.set(k,n);this.el.append(n);return n}
+ repaint(){const n=this.nodes.get(this.key(this.row,this.to)),im=n&&n.querySelector('img');if(im){im.src=this.items[this.to].poster();this.mark(n,this.items[this.to])}}
+ // what lies over a picture because it was chosen after the picture was made
+ mark(n,it){const o=n.querySelector('svg.ontop'),s=it.mark?it.mark():'';o&&o.remove();s&&n.querySelector('img').insertAdjacentHTML('afterend',s)}
+ remark(){for(const q of this.rows)for(const x of q.items){const n=this.nodes.get(q.k+'|'+x.key);n&&this.mark(n,x)}}
  draw(quiet){const R=this.rows,r=Math.max(0,Math.min(R.length-1,Math.round(this.y)));if(!R.length)return;
   if(r!==this.row){this.keep();this.row=r;this.pos=this.to=Math.max(0,Math.min(this.items.length-1,this.at[r]||0));this.v=0}
   const c=Math.max(0,Math.min(this.items.length-1,Math.round(this.pos))),want=new Set();

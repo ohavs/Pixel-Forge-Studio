@@ -17,7 +17,7 @@ const NATIVE=(()=>{const w=new Map();let n=0;const on={};window.__native=(id,o)=
  tick(k='tick'){try{real()?real().haptic(k):navigator.vibrate&&navigator.userActivation?.hasBeenActive&&navigator.vibrate(k==='tick'?6:14)}catch(e){}}}})();
 
 /* ---------- storage ---------- */
-const S=(()=>{let s={pal:{},mine:[],wid:[],recent:[],like:{watch:[],widget:[]},h24:null,at:{},row:{}};try{s={...s,...JSON.parse(localStorage.getItem('studio')||'{}')}}catch(e){}return s})();
+const S=(()=>{let s={pal:{},mine:[],wid:[],recent:[],like:{watch:[],widget:[]},h24:null,hands:null,at:{},row:{}};try{s={...s,...JSON.parse(localStorage.getItem('studio')||'{}')}}catch(e){}return s})();
 let saveT=0;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{for(;;)try{localStorage.setItem('studio',JSON.stringify(S));return}catch(e){if(!BOOK.trim()){toast('אין מקום לשמור עוד עיצובים. כדאי למחוק כמה ישנים.');return}}},150)};
 const clone=o=>structuredClone(o);
 
