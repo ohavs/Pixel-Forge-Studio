@@ -9,10 +9,12 @@ adb shell settings put global window_animation_scale 1; adb shell settings put s
 adb root; sleep 3; adb wait-for-device; adb install -r -g apks/app-debug.apk || exit 1 # built like the release, so its files take root to read
 if [ -n "$SCRIPT" ]; then [[ "$SCRIPT" =~ ^[a-z]+\.cjs$ ]] || exit 1; adb shell input keyevent KEYCODE_HOME; sleep 12; adb shell am start -W -n $P/.MainActivity | grep Status; sleep 6; timeout 400 node tools/lab/$SCRIPT; exit $?; fi
 adb shell pm revoke $P android.permission.ACCESS_COARSE_LOCATION
-adb shell settings put global hide_error_dialogs 1; adb shell input keyevent KEYCODE_HOME; sleep 15; adb logcat -c; timeout 700 adb logcat -v time > logcat.txt & LC=$!
+# a place for the weather
+adb shell cmd location set-location-enabled true; adb shell appops set shell android:mock_location allow; adb shell cmd location providers add-test-provider network; adb shell cmd location providers set-test-provider-enabled network true; adb shell cmd location providers set-test-provider-location network --location 52.5,13.4
+adb shell settings put global hide_error_dialogs 1; adb shell input keyevent KEYCODE_HOME; sleep 15; adb logcat -c; timeout 1000 adb logcat -v time > logcat.txt & LC=$!
 timeout 20 adb shell screenrecord --time-limit 7 /sdcard/open.mp4 & SR=$!; sleep 1; timeout 30 adb shell am start -W -n $P/.MainActivity | grep -E "Time|Status"; wait $SR
 adb pull -q /sdcard/open.mp4 shots/ > /dev/null; ffmpeg -loglevel error -y -i shots/open.mp4 -vf "fps=5,scale=180:-1,tile=10x3" -frames:v 1 -q:v 70 shots/open.webp && emit shots/open.webp open.webp
-timeout 560 node tools/lab/phone.cjs; R=$?; date
+timeout 760 node tools/lab/phone.cjs; R=$?; date
 # a cold emulator sometimes stalls the very first opening long enough for the system to close the app: say so, and open it again
 if [ $R = 1 ] && grep -q "ANR in $P" logcat.txt; then echo "== closed as not responding, opening again"; adb logcat -c; adb shell am start -W -n $P/.MainActivity | grep -E "Time|Status"; sleep 4; timeout 560 node tools/lab/phone.cjs; R=$?; echo "== second opening: $R"; fi
 if [ $R = 9 ]; then # the page did not answer at all: the system's view of it, and whether a second opening does the same

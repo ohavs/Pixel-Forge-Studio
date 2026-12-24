@@ -1,16 +1,22 @@
 package com.ohav.pixelforge.widget
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
+import android.location.Location
 import android.location.LocationManager
+import android.os.CancellationSignal
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
+import kotlin.coroutines.resume
 import kotlin.math.roundToInt
 
 /** Weather for widgets, from Open-Meteo (free, no key). Only a location rounded to about 10 km leaves the phone. */
@@ -60,13 +66,29 @@ object Weather {
     fun saved(c: Context, now: LocalDateTime = LocalDateTime.now()): Sky? = runCatching { prefs(c).getString("sky", null)?.let { Sky(JSONObject(it), now) }?.takeIf { it.valid } }.getOrNull()
 
     /** Remembers where the phone is while the app is open; widgets cannot ask for it in the background. */
-    fun locate(c: Context): Boolean {
+    suspend fun locate(c: Context): Boolean {
         if (c.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) return false
         val m = c.getSystemService(LocationManager::class.java)
-        val l = m.allProviders.mapNotNull { runCatching { m.getLastKnownLocation(it) }.getOrNull() }.maxByOrNull { it.time }
+        // a phone that nobody asked lately does not remember: then look now, for a few seconds
+        val l = m.allProviders.mapNotNull { runCatching { m.getLastKnownLocation(it) }.getOrNull() }.maxByOrNull { it.time } ?: if (prefs(c).contains("lat")) null else look(m)
         if (l != null) prefs(c).edit().putFloat("lat", (l.latitude * 10).roundToInt() / 10f).putFloat("lon", (l.longitude * 10).roundToInt() / 10f).apply()
         return l != null || prefs(c).contains("lat")
     }
+
+    @SuppressLint("MissingPermission")
+    private suspend fun look(m: LocationManager): Location? {
+        val by = listOf(LocationManager.FUSED_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER).firstOrNull { runCatching { m.isProviderEnabled(it) }.getOrDefault(false) } ?: return null
+        return withTimeoutOrNull(8000) {
+            suspendCancellableCoroutine { k ->
+                val stop = CancellationSignal()
+                k.invokeOnCancellation { stop.cancel() }
+                runCatching { m.getCurrentLocation(by, stop, Runnable::run) { if (k.isActive) k.resume(it) } }.onFailure { if (k.isActive) k.resume(null) }
+            }
+        }
+    }
+
+    /** Where the phone was last seen, rounded; null when it never told. */
+    fun place(c: Context): Pair<Float, Float>? = prefs(c).let { if (it.contains("lat")) it.getFloat("lat", 0f) to it.getFloat("lon", 0f) else null }
 
     /** Fetches when the saved weather is getting old. Quietly keeps the old one when there is no network. */
     suspend fun refresh(c: Context): Boolean = withContext(Dispatchers.IO) {
