@@ -13,11 +13,13 @@ class Deck{
  keep(){const c=this.rows[this.row],x=c&&c.items[this.to];if(x){this.left[c.k]=x.key;this.at[this.row]=this.to}}
  key(r,i){return this.rows[r].k+'|'+this.rows[r].items[i].key}
  node(i,r=this.row){const k=this.key(r,i);let n=this.nodes.get(k);if(n)return n;const it=this.rows[r].items[i];n=document.createElement('div');n.className='it';const [w,h]=sizeOf(it.shape,this.D);n.style.cssText=`--w:${w}px;--h:${h}px;--r:${it.shape==='round'||!it.shape?'50%':Math.round(this.D*.12)+'px'}`;
-  const im=new Image();im.decoding='async';im.draggable=false;im.src=it.poster();im.alt=it.name;n.append(im);this.mark(n,it);this.nodes.set(k,n);this.el.append(n);return n}
- repaint(){const n=this.nodes.get(this.key(this.row,this.to)),im=n&&n.querySelector('img');if(im){im.src=this.items[this.to].poster();this.mark(n,this.items[this.to])}}
- // what lies over a picture because it was chosen after the picture was made
- mark(n,it){const o=n.querySelector('svg.ontop'),s=it.mark?it.mark():'';o&&o.remove();s&&n.querySelector('img').insertAdjacentHTML('afterend',s)}
- remark(){for(const q of this.rows)for(const x of q.items){const n=this.nodes.get(q.k+'|'+x.key);n&&this.mark(n,x)}}
+  const im=new Image();im.decoding='async';im.draggable=false;im.src=it.poster();im.alt=it.name;n.append(im);this.nodes.set(k,n);this.el.append(n);return n}
+ repaint(){const n=this.nodes.get(this.key(this.row,this.to)),im=n&&n.querySelector('img');if(im){im.src=this.items[this.to].poster();this.unmark(n);this.marks()}}
+ // What lies over a picture because it was chosen after the picture was made. It is laid while the deck rests, one watch at a time:
+ // the one in front first, then its neighbours. Never under a moving finger.
+ marks(ms=1300){clearTimeout(this.mt);this.mt=setTimeout(()=>{if(!this.still||this.locked)return;for(const d of [0,1,-1]){const x=this.items[this.to+d],n=x&&x.mark&&this.nodes.get(this.key(this.row,this.to+d));if(!n||n.mk)continue;n.mk=1;const s=x.mark();if(s){n.querySelector('img').insertAdjacentHTML('afterend',s);this.marks(160);return}}},ms)}
+ unmark(n){n.mk=0;const o=n.querySelector('svg.ontop');o&&o.remove()}
+ remark(){for(const n of this.nodes.values())this.unmark(n);this.marks(300)}
  draw(quiet){const R=this.rows,r=Math.max(0,Math.min(R.length-1,Math.round(this.y)));if(!R.length)return;
   if(r!==this.row){this.keep();this.row=r;this.pos=this.to=Math.max(0,Math.min(this.items.length-1,this.at[r]||0));this.v=0}
   const c=Math.max(0,Math.min(this.items.length-1,Math.round(this.pos))),want=new Set();
@@ -45,7 +47,7 @@ class Deck{
  // far jumps start two steps away, so the deck arrives instead of rushing past everything
  fly(i,r=this.row){if(r!==this.row){this.at[r]=i;this.rise(r);return}this.fl=i;const d=i-this.pos;if(Math.abs(d)>3){this.unlive();this.el.animate([{opacity:1},{opacity:0}],{duration:130,fill:'forwards'}).onfinish=a=>{a.target.cancel();if(this.fl!==i)return;this.pos=i-Math.sign(d)*2;this.v=0;this.draw();this.el.animate([{opacity:0},{opacity:1}],{duration:220});this.aim(i,Math.sign(d)*5)}}else this.aim(i)}
  unlive(){if(this.live.el.isConnected){this.live.stop();this.live.off=true;this.live.el.remove()}}
- settle(){const it=this.items[this.to];this.keep();this.show();this.onSettle(it,this.to)}
+ settle(){const it=this.items[this.to];this.keep();this.show();this.marks();this.onSettle(it,this.to)}
  show(quiet){const it=this.items[this.to],n=this.node(this.to);this.live.off=false;this.live.asleep=false;n.append(this.live.el);this.live.set(it.face,it.canvas||WATCH);if(!quiet)this.live.run('wake')}
  wire(){const e=this.el;let x0,y0,p0,id=null,moved,hist,rest=0;const home=()=>{this.held=false;this.axis='';this.rise(Math.round(this.y),0);this.aim(Math.round(this.pos),0)};
   // whatever became of the finger, no watch stays between two places: after a second and a half without a move the nearest one comes home

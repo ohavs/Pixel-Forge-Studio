@@ -52,13 +52,15 @@ def turned(I, b, span):
         e = np.abs(h[Y, X] - at(h, t)[Y, X]).mean()
         if best is None or e < best[0]: best = (e, t)
     print('   turn', round(float(best[1]), 1), 'error', round(float(best[0]), 2)); return lay(I, [at(a, best[1]) for a in I], b)
+def glow(g): # the colour most of the lume has: its brightest points are nearly white and thin digits in that colour look grey
+    u, n = np.unique(g // 10, axis=0, return_counts=True); m = u[n.argmax()] * 10 + 5; return g[np.abs(g - m).max(1) <= 10].mean(0)
 def tones(root):
     from PIL import Image; import colorsys; hx = lambda c: '#%02x%02x%02x' % tuple(int(v) for v in c); V = {}; px = lambda f, m='RGB': np.asarray(Image.open(f).convert(m)).astype(float)
     for at in ('lux', 'house'):
         for q in (p for m in json.loads(open(f'{root}/{at}/index.js').read().split('=', 2)[2].rstrip().rstrip(';')) for p in m['p']):
             d = f"{root}/{at}/{q['dir']}"; main = [h for h in q['hands'] if h['turn'] == 'H'][-1]; a = px(f"{root}/{at}/h/{main['src']}.webp", 'RGBA'); n = main['dirs'] + 1; a = a[:, :a.shape[1] // n * (n - 1)]; m = a[a[..., 3] > 240][:, :3]; l = m.mean(1)
             c = np.median(m[(l >= np.percentile(l, 45)) & (l <= np.percentile(l, 55))], 0); h, sat, _ = colorsys.rgb_to_hsv(*(c / 255)); tone = ('k' if c.mean() < 100 else 's') if sat < .12 or c.max() < 50 else 'b' if .4 < h < .8 else 'g' if h > .09 else 'r' # steel, black, blued, gold, rose gold
-            g = px(f'{d}/n.webp').reshape(-1, 3); g = g[g.mean(1) > np.percentile(g.mean(1), 99.3)].mean(0); o = [tone, hx(g) if g.mean() > 120 else '#c9d2d8']; D = q.get('date')
+            g = px(f'{d}/n.webp').reshape(-1, 3); w = g.mean(1); g = g[w > max(90, np.percentile(w, 97))]; g = glow(g if len(g) else np.zeros((1, 3))); o = [tone, hx(g) if g.mean() > 120 else '#c9d2d8']; D = q.get('date')
             if D: # the wheel: its ink from the strip of dates, its ground from the dial, between the frame and the digits
                 s = px(f'{d}/date.webp', 'RGBA'); s = s[s[..., 3] > 200][:, :3]; w = px(f'{d}/d2.webp'); x, y = (225 + D['x']) * K, (225 - D['y']) * K; r = min(D['w'], D['h']) * K * .22; o += [hx(np.median(w[int(y - r):int(y + r), int(x - r):int(x + r)].reshape(-1, 3), 0)), hx(np.median(s, 0))]
             V[q['dir']] = o

@@ -15,7 +15,7 @@ await p.click('[data-tool=color]');await p.waitForTimeout(500);await p.click('.t
 await p.click('[data-tool=aod]');await p.waitForTimeout(1200);await pic(7);await p.click('[data-tool=parts]');await p.waitForTimeout(500);
 await p.click('[data-time=""]');await p.waitForTimeout(400);ck('off again',!(await T())&&await p.evaluate(()=>!ED.live.cg.ownerSVGElement.querySelector('image[href*="quiet.webp"]')));
 await p.click('[data-time=tmetal]');await p.waitForTimeout(400);await p.click('[data-hands]');await p.waitForTimeout(400);ck('for all of them',await p.evaluate(()=>S.hands&&S.hands.f==='tmetal'));await pic(8);await p.click('#e-back');await p.waitForTimeout(1500);
-await p.evaluate(()=>APP.find(i=>i.id==='r-dj'));await p.waitForTimeout(1800);await pic(9);ck('the others have it too',await p.evaluate(()=>timeOf(APP.cur.face)?.f==='tmetal'&&document.querySelectorAll('#deck svg.ontop').length>1));
+await p.evaluate(()=>APP.find(i=>i.id==='r-dj'));await p.waitForTimeout(3600);await pic(9);ck('the others have it too',await p.evaluate(()=>timeOf(APP.cur.face)?.f==='tmetal'&&document.querySelectorAll('#deck svg.ontop').length>1));
 ck('every watch with hands, no digital one',await p.evaluate(()=>{const l=ALL.filter(a=>a.g!=='home').map(a=>APP.make(a,'round','x'));return l.every(i=>!!timeOf(i.face)===(kindOf(i.a)==='h'&&!TELLS.has(i.id)))}));
 await open('l-one');t=await T();ck('takes the windows of the big date',await p.evaluate(()=>{const f=ED.face,q=quietOf(f,palOf(f).lx);return q&&q.not.includes('dom')}));await pic(10);
 await p.click('[data-more]');await p.waitForTimeout(400);ck('no size inside a window',!(await p.$('[data-sl=size]')));await pic(11);await p.click('#e-back');await p.waitForTimeout(1200);
