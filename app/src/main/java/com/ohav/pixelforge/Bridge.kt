@@ -1,6 +1,7 @@
 package com.ohav.pixelforge
 
 import android.Manifest
+import android.content.pm.PackageManager
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.os.Build
@@ -182,7 +183,8 @@ class Bridge(private val a: MainActivity) {
             a.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Rega log", text))
             JSONObject().put("size", text.length)
         }
-        "weather" -> JSONObject().put("ok", Weather.locate(a) || a.request(Manifest.permission.ACCESS_COARSE_LOCATION) && Weather.locate(a))
+        "weather" -> JSONObject().put("ok", (Weather.locate(a) || a.request(Manifest.permission.ACCESS_COARSE_LOCATION) && Weather.locate(a)).also { if (it) Weather.refresh(a) })
+        "calendar" -> JSONObject().put("ok", a.checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED || a.request(Manifest.permission.READ_CALENDAR))
         "pin" -> {
             JSONObject().put("ok", withContext(Dispatchers.IO) {
                 Widgets.save(a, q.getString("key"), q.getJSONObject("tree"), inbox())

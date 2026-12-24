@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.graphics.BlendMode
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.ColorMatrixColorFilter
 import android.graphics.LinearGradient
 import android.graphics.Matrix
 import android.graphics.Paint
@@ -18,6 +19,8 @@ import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
 import android.os.Build
+import android.text.TextPaint
+import android.text.TextUtils
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -37,7 +40,7 @@ class Scene(private val context: Context, private val dir: File, private val tre
     val height = tree.getInt("h")
     private val w get() = width
     private val h get() = height
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val paint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
 
     /** Areas that open another app, in tree pixels. */
     val taps = mutableListOf<Pair<RectF, String>>()
@@ -89,6 +92,10 @@ class Scene(private val context: Context, private val dir: File, private val tre
             "tx" -> text(c, n)
             "sky" -> sky(c, n)
             "hill" -> hill(c, n)
+            "globe" -> globe(c, n)
+            "flap" -> flap(c, n)
+            "para" -> para(c, n)
+            "dots" -> dots(c, n)
             "fit" -> fit(c, n)
             "month" -> month(c, n)
             "week" -> week(c, n)
@@ -229,6 +236,89 @@ class Scene(private val context: Context, private val dir: File, private val tre
         paint.shader = null
         paint.color = blend(color("#fffdf2"), color("#ffd9a0"), low)
         c.drawCircle(x, y, r, paint)
+    }
+
+    /** A title over a few lines: as large as it can be without breaking a word. */
+    private fun para(c: Canvas, n: JSONObject) {
+        val s = now.text(n.getString("key"), n.optBoolean("he"))
+        words(n)
+        val most = n.getInt("lines"); val lead = n.f("lead"); val end = n.getString("al") == "END"
+        var z = n.f("z")
+        var l: MutableList<String>
+        while (true) {
+            paint.textSize = z
+            l = mutableListOf("")
+            for (w in s.split(' ')) (if (l.last().isEmpty()) w else l.last() + " " + w).let { if (l.last().isEmpty() || paint.measureText(it) <= n.f("w")) l[l.size - 1] = it else l.add(w) }
+            if (z < n.f("z") * .45f || l.size <= most && l.size * z * lead <= n.f("h") && l.all { paint.measureText(it) <= n.f("w") }) break
+            z *= .94f
+        }
+        val b = Rect().also { paint.getTextBounds("8", 0, 1, it) }
+        paint.textAlign = if (end) Paint.Align.RIGHT else Paint.Align.LEFT
+        for (i in 0 until min(most, l.size)) {
+            val t = TextUtils.ellipsize(if (i == most - 1) l.drop(i).joinToString(" ") else l[i], paint, n.f("w"), TextUtils.TruncateAt.END).toString()
+            c.drawText(t, if (end) n.f("x") + n.f("w") else n.f("x"), n.f("y") + z * lead * (i + .5f) - b.exactCenterY(), paint)
+        }
+    }
+
+    /** Every day of the year: a row for each month, or one long run. */
+    private fun dots(c: Canvas, n: JSONObject) {
+        val months = n.has("months")
+        val len = now.date.lengthOfYear(); val today = now.date.dayOfYear
+        val cols = if (months) 31 else n.getInt("cols")
+        val rows = if (months) 12 else (len + cols - 1) / cols
+        val pw = n.f("w") / cols; val ph = n.f("h") / rows
+        val r = min(pw, ph) * n.f("r")
+        fill("#000000")
+        for (d in 1..len) {
+            val t = now.date.withDayOfYear(d)
+            val row = if (months) t.monthValue - 1 else (d - 1) / cols
+            val col = if (months) t.dayOfMonth - 1 else (d - 1) % cols
+            val q = if (d == today) r * n.f("big") else r
+            val x = n.f("x") + ((if (n.optBoolean("he")) cols - 1 - col else col) + .5f) * pw; val y = n.f("y") + (row + .5f) * ph
+            paint.color = color(n.getString(if (d == today) "on" else if (d < today) "c" else "mute"))
+            c.drawRoundRect(x - q, y - q, x + q, y + q, q * n.f("q"), q * n.f("q"), paint)
+        }
+    }
+
+    /** Letters printed on the leaves of a board; the slit is laid over them again from the picture of the empty board. */
+    private fun flap(c: Canvas, n: JSONObject) {
+        val s = now.text(n.getString("key"), n.optBoolean("he"))
+        val board = BitmapFactory.decodeFile(File(dir, n.getString("src")).path)
+        val kx = board.width / w.toFloat(); val ky = board.height / h.toFloat()
+        val ink = n.getJSONArray("ink"); val m = ink.length()
+        val at = FloatArray(m) { ink.getJSONArray(it).getDouble(0).toFloat() }
+        val col = color(n.getString("c")); val light = IntArray(m) { blend(Color.BLACK, col, ink.getJSONArray(it).getDouble(1).toFloat()) }
+        val cells = n.getJSONArray("cells")
+        words(n)
+        for (i in 0 until min(cells.length(), s.length)) {
+            if (s[i] == ' ') continue
+            val q = cells.getJSONArray(i).let { l -> FloatArray(4) { l.getDouble(it).toFloat() } }
+            paint.shader = LinearGradient(0f, q[1], 0f, q[1] + q[3], light, at, Shader.TileMode.CLAMP)
+            word(c, s[i].toString(), q[0] + q[2] / 2, q[1] + q[3] / 2, n.f("z") * q[3], col)
+            paint.shader = null
+            val y = q[1] + q[3] / 2; val e = q[3] * n.f("slit")
+            val from = Rect((q[0] * kx).roundToInt(), ((y - e) * ky).roundToInt(), ((q[0] + q[2]) * kx).roundToInt(), ((y + e) * ky).roundToInt())
+            paint.color = Color.WHITE; paint.isFilterBitmap = true
+            c.drawBitmap(board, from, RectF(from.left / kx, from.top / ky, from.right / kx, from.bottom / ky), paint)
+        }
+        board.recycle()
+    }
+
+    /** The live Earth. It moves a degree in four minutes, so a picture that young is used again. */
+    private fun globe(c: Canvas, n: JSONObject) {
+        val m = Matrix().also { c.getMatrix(it) }
+        val k = m.mapRadius(1f)
+        val pw = (w * k).roundToInt(); val ph = (h * k).roundToInt()
+        val (lat, lon) = now.place
+        val kept = File(dir, "globe-$pw-$ph.jpg")
+        val age = System.currentTimeMillis() - kept.lastModified()
+        val b = (if (now.live && age in 0..230_000) BitmapFactory.decodeFile(kept.path) else null)
+            ?: Globe.draw(File(dir, n.getString("day")), File(dir, n.getString("night")), pw, ph, n.f("cx") * k, n.f("cy") * k, n.f("r") * k, (lat - n.f("south")).coerceIn(-60f, 60f), lon, now.utc)
+                .also { b -> if (now.live) runCatching { kept.outputStream().use { b.compress(Bitmap.CompressFormat.JPEG, 94, it) } } }
+        paint.reset(); paint.isFilterBitmap = true
+        n.optJSONArray("tone")?.let { l -> paint.colorFilter = ColorMatrixColorFilter(FloatArray(20) { l.getDouble(it).toFloat() }) }
+        c.drawBitmap(b, null, RectF(0f, 0f, w.toFloat(), h.toFloat()), paint)
+        b.recycle()
     }
 
     /** The temperature of the coming hours as a line of hills. */

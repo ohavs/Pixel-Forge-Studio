@@ -1,17 +1,29 @@
 package com.ohav.pixelforge.widget
 
+import android.Manifest
 import android.app.Application
+import android.content.ContentProvider
+import android.content.ContentValues
 import android.content.Context
+import android.database.Cursor
+import android.database.MatrixCursor
 import android.graphics.Bitmap
+import android.net.Uri
+import android.provider.CalendarContract
 import org.json.JSONObject
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.io.File
 import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.ZoneOffset
 
 /**
  * Draws baked widgets with the phone's own code. Without folders to draw it only checks the clock rules.
@@ -32,8 +44,44 @@ class WidgetPictureTest {
         assertTrue(now.value("moon") in listOf(26, 27, 0, 1) && Now(context, true, LocalDateTime.of(2026, 10, 26, 4, 0)).value("moon") in 13..15)
     }
 
+    /** A calendar with a long meeting that has begun, a declined one, a whole day and a dinner. */
+    class Calendar : ContentProvider() {
+        override fun onCreate() = true
+        override fun query(uri: Uri, cols: Array<String>?, where: String?, args: Array<String>?, order: String?): Cursor = MatrixCursor(cols!!).apply {
+            fun ms(d: Int, h: Int, m: Int, z: ZoneId = ZoneId.systemDefault()) = LocalDateTime.of(2026, 10, d, h, m).atZone(z).toInstant().toEpochMilli()
+            addRow(arrayOf<Any?>(1, "Fair", null, ms(10, 0, 0, ZoneOffset.UTC), ms(11, 0, 0, ZoneOffset.UTC), 1, 0))
+            addRow(arrayOf<Any?>(2, "Workshop", null, ms(10, 8, 0), ms(10, 23, 0), 0, 1))
+            addRow(arrayOf<Any?>(3, "Declined", null, ms(10, 10, 30), ms(10, 11, 0), 0, 2))
+            addRow(arrayOf<Any?>(4, "ארוחת ערב אצל ההורים", "חיפה, שדרות הנשיא 1", ms(10, 19, 30), ms(10, 22, 0), 0, 1))
+        }
+        override fun getType(uri: Uri) = null
+        override fun insert(uri: Uri, v: ContentValues?) = null
+        override fun delete(uri: Uri, w: String?, a: Array<String>?) = 0
+        override fun update(uri: Uri, v: ContentValues?, w: String?, a: Array<String>?) = 0
+    }
+
+    private fun calendar() {
+        shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(Manifest.permission.READ_CALENDAR)
+        Robolectric.setupContentProvider(Calendar::class.java, CalendarContract.AUTHORITY)
+    }
+
+    @Test
+    fun nextEvent() {
+        fun at(h: Int, m: Int) = Now(context, true, LocalDateTime.of(2026, 10, 10, h, m))
+        assertEquals("היומן פנוי", at(10, 8).text("ev:title", true)) // no permission, no crash
+        calendar()
+        val n = at(10, 8)
+        assertEquals(listOf("ארוחת ערב אצל ההורים", "בעוד 9 שעות", "היום 19:30", "חיפה"), listOf("title", "in", "when", "place").map { n.text("ev:$it", true) })
+        assertEquals("Now", at(19, 40).text("ev:in", false))
+        assertEquals("In 5 minutes", at(19, 25).text("ev:in", false))
+        assertEquals("בעוד שעתיים", at(17, 30).text("ev:in", true))
+        assertEquals("82 days left", n.text("left", false))
+        assertEquals("10" + "     תבש".takeLast(6), n.text("board:1", true)) // read from the left, a letter to a cell
+    }
+
     @Test
     fun pictures() {
+        calendar()
         val input = System.getProperty("widgetIn").orEmpty().ifEmpty { return }
         val out = File(System.getProperty("widgetOut")!!).apply { mkdirs() }
         val at0 = LocalDateTime.parse(System.getProperty("widgetAt").orEmpty().ifEmpty { "2026-10-10T13:47" })

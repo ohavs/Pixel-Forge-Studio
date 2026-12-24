@@ -3,13 +3,22 @@ package com.ohav.pixelforge.widget
 import android.content.Context
 import android.os.BatteryManager
 import java.time.LocalDateTime
+import java.time.ZoneId
 import java.time.ZoneOffset
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.roundToInt
 
 /** The live values a design can show, read once per picture. Keys are those of studio/export.js. */
-class Now(context: Context, private val h24: Boolean, private val t: LocalDateTime = LocalDateTime.now()) {
+class Now(context: Context, private val h24: Boolean, at: LocalDateTime? = null) {
+    /** False for a chosen moment (tests), which must not leave pictures behind for the real one. */
+    val live = at == null
+    private val t = at ?: LocalDateTime.now()
+    private val zone = ZoneId.systemDefault()
+    val utc: LocalDateTime = t.atZone(zone).withZoneSameInstant(ZoneOffset.UTC).toLocalDateTime()
+
+    /** Where the owner is, in degrees: as the weather knows it, or roughly by the clock's time zone. */
+    val place = Weather.place(context) ?: (25f to zone.rules.getStandardOffset(t.atZone(zone).toInstant()).totalSeconds / 240f)
     val hour = t.hour
     val minute = t.minute
     private val shown = if (h24) hour else (hour + 11) % 12 + 1
@@ -19,6 +28,8 @@ class Now(context: Context, private val h24: Boolean, private val t: LocalDateTi
     val date: java.time.LocalDate = t.toLocalDate()
     private val rise = sky?.rise ?: (6 * 60)
     private val set = sky?.set?.takeIf { it > rise } ?: (18 * 60)
+
+    val event by lazy { Event.next(context, t) }
 
     /** Where the day is: 0 sunrise, 1 sunset, 2 the next sunrise. */
     val day = dayAt(hour * 60 + minute)
@@ -31,6 +42,10 @@ class Now(context: Context, private val h24: Boolean, private val t: LocalDateTi
         if (key.startsWith("pct:")) {
             val (_, d, n) = key.split(':')
             return ((share(d).coerceIn(0.0, 1.0)) * n.toInt()).roundToInt()
+        }
+        if (key.startsWith("ang:")) { // which of n pictures of a pointer has the light of its direction
+            val n = key.substringAfterLast(':').toInt()
+            return (angle(key.substring(4).substringBeforeLast(':')) / 360 * n).roundToInt().mod(n)
         }
         if (key.startsWith("wxh:")) {
             val i = key.substring(4).toInt()
@@ -55,7 +70,11 @@ class Now(context: Context, private val h24: Boolean, private val t: LocalDateTi
         else -> 0.0
     }
 
-    fun angle(key: String): Float = if (key.startsWith("-")) -angle(key.substring(1)) else when (key) {
+    fun angle(key: String): Float = if (key.startsWith("-")) -angle(key.substring(1)) else if (key.startsWith("lin:")) {
+        val (_, name, from, each, most) = key.split(':') // the same as homeAng in studio/home.js
+        val v = when (name) { "press" -> sky?.press ?: 1013.0; "pressb" -> sky?.pressBefore ?: 1013.0; "battery" -> battery.toDouble(); else -> 0.0 }
+        ((v - from.toDouble()) * each.toDouble()).coerceIn(-most.toDouble(), most.toDouble()).toFloat()
+    } else when (key) {
         "H" -> hour % 12 * 30 + minute * .5f; "M" -> minute * 6f; "R" -> minute * -6f; else -> 0f
     }
 
@@ -65,6 +84,24 @@ class Now(context: Context, private val h24: Boolean, private val t: LocalDateTi
         val at = key.substringAfter(':', "0").toIntOrNull() ?: 0
         fun hm(m: Int) = "${m / 60}:${(m % 60).toString().padStart(2, '0')}"
         when (key.substringBefore(':')) {
+            "board" -> {
+                val d = t.dayOfMonth.toString().padStart(2)
+                return if (at == 0) "$shown".padStart(2, '0') + "$minute".padStart(2, '0')
+                    else if (he) "$d " + HE_DAYS[weekday].padEnd(5).reversed() else DAYS[weekday].take(3).uppercase() + "   $d"
+            }
+            "bat" -> return "$battery%"
+            "year" -> return "${t.year}"
+            "left" -> return (date.lengthOfYear() - date.dayOfYear).let { n -> if (he) (if (n < 1) "היום האחרון בשנה" else if (n == 1) "עוד יום אחד" else "עוד $n ימים") else if (n < 1) "The last day" else if (n == 1) "1 day left" else "$n days left" }
+            "ev" -> return event.let { e ->
+                when (key.substring(3)) {
+                    "title" -> if (e == null) (if (he) "היומן פנוי" else "Nothing ahead") else e.title.ifEmpty { if (he) "אירוע" else "Event" }
+                    "in" -> e?.wait(t, he) ?: if (he) "שבועיים קדימה" else "For two weeks"
+                    "when" -> if (e == null) "" else e.day(date, he) + if (e.allDay) "" else " " + e.time()
+                    "place" -> e?.place.orEmpty()
+                    else -> e?.time().orEmpty()
+                }
+            }
+            "time" -> return "$shown:${minute.toString().padStart(2, '0')}"
             "temp" -> return sky?.temp.or() + "°"
             "ht" -> return sky?.hour(at).or() + "°"
             "hr" -> return "${(hour + at) % 24}:00"

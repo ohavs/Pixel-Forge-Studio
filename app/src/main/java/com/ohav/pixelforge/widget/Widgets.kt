@@ -23,6 +23,7 @@ import kotlinx.coroutines.launch
 import org.json.JSONObject
 import java.io.File
 import kotlin.math.min
+import java.time.LocalDateTime
 
 /** One provider per shape, so the launcher gives each its natural size. */
 abstract class StudioWidget : AppWidgetProvider() {
@@ -164,6 +165,10 @@ object Widgets {
             "PHONE" -> Intent(Intent.ACTION_DIAL)
             "ALARM" -> Intent(AlarmClock.ACTION_SHOW_ALARMS)
             "CALENDAR" -> Intent(Intent.ACTION_VIEW, CalendarContract.CONTENT_URI.buildUpon().appendPath("time").appendPath("${System.currentTimeMillis()}").build())
+            "EVENT" -> Event.next(c, LocalDateTime.now())?.let { Intent(Intent.ACTION_VIEW, it.uri).putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, it.millis) } ?: return target(c, "CALENDAR")
+            "WEATHER" -> app("android.intent.category.APP_WEATHER").takeIf { c.packageManager.resolveActivity(it, 0) != null }
+                ?: c.packageManager.getLaunchIntentForPackage("com.sec.android.daemonapp") // Samsung's own weather, which does not say it is one
+                ?: return null
             "BATTERY_STATUS" -> Intent(Intent.ACTION_POWER_USAGE_SUMMARY)
             else -> return null
         }

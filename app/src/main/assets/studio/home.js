@@ -10,18 +10,29 @@ const HNOW={rise:6*60+24,set:18*60+17,temp:24,hi:28,lo:18,rain:10,uv:6,wx:1,moon
  days:[[28,18,1],[27,18,0],[29,19,0],[31,21,0],[26,19,2],[22,16,3],[23,15,1]]};
 const HDAYS={he:['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'],en:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']},HMON={he:HEM,en:['January','February','March','April','May','June','July','August','September','October','November','December']};
 const HCOND={he:['בהיר','מעונן חלקית','מעונן','גשום'],en:['Clear','Partly cloudy','Cloudy','Rain']};
+// how much light the ink catches from the top of a cell to its bottom: the lower leaf starts in shadow
+const FLAPINK=[[0,1],[.5,.93],[.5,.6],[.6,.88],[1,1]];
+const yearLen=D=>new Date(D.getFullYear(),1,29).getMonth()===1?366:365,yearDay=D=>Math.round((Date.UTC(D.getFullYear(),D.getMonth(),D.getDate())-Date.UTC(D.getFullYear(),0,1))/864e5)+1;
 const HMOON={he:['מולד הירח','סהר גדל','רבע ראשון','ירח מתמלא','ירח מלא','ירח מתמעט','רבע אחרון','סהר דק'],en:['New moon','Young crescent','First quarter','Growing moon','Full moon','Waning moon','Last quarter','Thin crescent']};
 const moonName=a=>a<1||a>27?0:a<6.5?1:a<7.5?2:a<13.5?3:a<14.5?4:a<20.5?5:a<21.5?6:7;
 const hAt=()=>HR*60+ +MM,two=n=>String(n).padStart(2,'0'),clockOf=m=>`${Math.floor(m/60)%24}:${two(m%60)}`;
 // Where the day is: 0 sunrise, 1 sunset, 2 the next sunrise.
 const dayAt=(m=hAt(),r=HNOW.rise,s=HNOW.set)=>m>=r&&m<s?(m-r)/(s-r):1+((m-s+1440)%1440)/(1440-s+r);
 const homeVal=k=>{if(k.startsWith('wxh:')){const i=+k.slice(4),p=dayAt((HR*60+i*60)%1440);return p>=1&&HNOW.codes[i]<2?4:HNOW.codes[i]}const D=DAY0;return {wx:HNOW.wx,moon:HNOW.moon,dark:dayAt()>=1?1:0,dow:D.getDay(),dom:D.getDate()}[k]};
+// 'lin:<value>:<from>:<degrees for one>:<at most>' - the angle of a pointer
+const homeAng=k=>{const [,n,z,d,m]=k.split(':'),v={press:HNOW.press,pressb:HNOW.press-3,battery:DATA.battery.v}[n];return Math.max(-m,Math.min(+m,(v-z)*d))};
 const homeText=(k,h=hb())=>{const L=h?'he':'en',D=DAY0,i=+k.split(':')[1],full=((14-HNOW.moon+28)%28)*29.53/28;switch(k.split(':')[0]){
- case 'temp':return HNOW.temp+'°';case 'cond':return HCOND[L][HNOW.wx];case 'hilo':return h?`${HNOW.hi}° · ${HNOW.lo}°`:`${HNOW.hi}° · ${HNOW.lo}°`;
+ // eight letters of a board, as they stand from left to right
+ case 'board':return i===0?HH+MM:h?String(D.getDate()).padStart(2)+' '+[...HDAYS.he[D.getDay()].padEnd(5)].reverse().join(''):HDAYS.en[D.getDay()].slice(0,3).toUpperCase()+'   '+String(D.getDate()).padStart(2);
+ case 'time':return `${+HH}:${MM}`;case 'temp':return HNOW.temp+'°';case 'cond':return HCOND[L][HNOW.wx];case 'hilo':return h?`${HNOW.hi}° · ${HNOW.lo}°`:`${HNOW.hi}° · ${HNOW.lo}°`;
  case 'hr':return `${(HR+i)%24}:00`;case 'ht':return HNOW.hours[i]+'°';case 'rise':return clockOf(HNOW.rise);case 'set':return clockOf(HNOW.set);
  case 'wd':return HDAYS[L][D.getDay()];case 'mon':return HMON[L][D.getMonth()];case 'n':return ''+D.getDate();case 'dm':return h?`${D.getDate()} ב${HMON.he[D.getMonth()]}`:`${D.getDate()} ${HMON.en[D.getMonth()]}`;
  case 'moonname':return HMOON[L][moonName(HNOW.moon)];case 'moonpct':return Math.round((1-Math.cos(HNOW.moon/28*2*Math.PI))*50)+'%'+(h?' מואר':' lit');
  case 'moonfull':{const d=Math.round(full);return h?(d<1?'ירח מלא הלילה':d===1?'ירח מלא מחר':`ירח מלא בעוד ${d} ימים`):(d<1?'Full tonight':d===1?'Full tomorrow':`Full in ${d} days`)}
+ case 'bat':return DATA.battery.v+'%';case 'batname':return h?'סוללה':'Battery';
+ case 'year':return ''+D.getFullYear();case 'left':{const n=yearLen(D)-yearDay(D);return h?(n<1?'היום האחרון בשנה':n===1?'עוד יום אחד':`עוד ${n} ימים`):(n<1?'The last day':n===1?'1 day left':`${n} days left`)}
+ // the next thing in the calendar, as a sample
+ case 'ev':return {title:h?'ארוחת ערב אצל ההורים':'Dinner with my parents',time:'19:30',when:h?'היום 19:30':'Today 19:30',place:h?'חיפה':'Haifa',in:h?'בעוד 9 שעות':'In 9 hours'}[k.slice(3)];
  }return TOK[k]?tokText(k):'--'};
 
 /* ---------- the sky through the day ---------- */
@@ -48,6 +59,18 @@ const NODE={
   if(q[6]>.02)s+=STARS.map(([x,y,r,a])=>`<circle cx="${F2(x*W)}" cy="${F2(y*H)}" r="${r}" fill="#fff" fill-opacity="${F2(a*q[6])}"/>`).join('');
   if(p<1&&HNOW.wx<2){const [x0,x1,yh,am,r]=n.sun,x=x0+(x1-x0)*p,y=yh-Math.sin(p*Math.PI)*am,low=1-Math.min(1,Math.sin(p*Math.PI)*1.6),c=mix('#fff7dc','#ffb45a',low),[g1,e]=rad([['#ffffff',0,.95],[c,.12,.75],[c,.36,.22],[c,1,0]]);s+=e+`<circle cx="${F2(x)}" cy="${F2(y)}" r="${r*6}" fill="${g1}"/><circle cx="${F2(x)}" cy="${F2(y)}" r="${r}" fill="${mix('#fffdf2','#ffd9a0',low)}"/>`}
   return s},
+ // a photographed pointer, seen in the light that falls on its own direction
+ hand(n){const a=homeAng(n.turn);return `<g transform="translate(${n.x+3} ${n.y+6}) rotate(${F2(a)})">${lcell(n.h.src+'-s.webp',n.h.sbox,1,0)}</g><g transform="translate(${n.x} ${n.y}) rotate(${F2(a)})">${luxHand(n.h,a,0)}</g>`},
+ // letters printed on the leaves of a board. The slit is laid over them again from the picture of the empty board
+ flap(n){const s=homeText(n.key,n.he),W=CANVAS.w,H=CANVAS.h,f=HF[n.fam];return n.cells.map(([x,y,w,h],i)=>{const c=s[i];if(!c||c===' ')return '';const u=uid(),q=h*n.slit;return `<linearGradient id="${u}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${y}" y2="${y+h}">${FLAPINK.map(([o,k])=>`<stop offset="${o}" stop-color="${mix('#000000',n.c,k)}"/>`).join('')}</linearGradient><text x="${F2(x+w/2)}" y="${F2(y+h/2+n.z*h*met(f).k)}" font-size="${F2(n.z*h)}" fill="url(#${u})" text-anchor="middle" font-family="${f.ff}" font-weight="${f.w}">${c}</text><svg x="${x}" y="${F2(y+h/2-q)}" width="${w}" height="${F2(2*q)}" viewBox="${x} ${F2(y+h/2-q)} ${w} ${F2(2*q)}"><image href="${n.src}" width="${W}" height="${H}" preserveAspectRatio="none"/></svg>`}).join('')},
+ // a title over a few lines: as large as it can be without breaking a word
+ para(n){const s=homeText(n.key,n.he),f=HF[n.fam],W=t=>wid(t,f);let z=n.z,L;for(;;z*=.94){L=[''];for(const w of s.split(' ')){const t=L[L.length-1]?L[L.length-1]+' '+w:w;if(W(t)*z<=n.w||!L[L.length-1])L[L.length-1]=t;else L.push(w)}if(z<n.z*.45||L.length<=n.lines&&L.length*z*n.lead<=n.h&&L.every(t=>W(t)*z<=n.w))break}
+  const x=n.al==='END'?n.x+n.w:n.x;return L.slice(0,n.lines).map((t,i)=>`<text x="${F2(x)}" y="${F2(n.y+z*n.lead*(i+.5)+z*met(f).k)}" font-size="${F2(z)}" fill="${n.c}" text-anchor="${n.al==='END'?'end':'start'}" direction="ltr" font-family="${f.ff}" font-weight="${f.w}" style="unicode-bidi:plaintext">${t.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</text>`).join('')},
+ // every day of the year: a row for each month, or one long run
+ dots(n){const D=DAY0,Y=D.getFullYear(),now=yearDay(D),N=yearLen(D),cols=n.months?31:n.cols,rows=n.months?12:Math.ceil(N/cols),pw=n.w/cols,ph=n.h/rows,r=Math.min(pw,ph)*n.r;let s='',k=0;
+  for(let d=1;d<=N;d++){const t=new Date(Y,0,d),row=n.months?t.getMonth():(d-1)/cols|0,col=n.months?t.getDate()-1:(d-1)%cols,q=d===now?r*n.big:r,x=n.x+((n.he?cols-1-col:col)+.5)*pw,y=n.y+(row+.5)*ph;s+=`<rect x="${F2(x-q)}" y="${F2(y-q)}" width="${F2(2*q)}" height="${F2(2*q)}" rx="${F2(q*n.q)}" fill="${d===now?n.on:d<now?n.c:n.mute}"/>`}return s},
+ // the phone draws the Earth of this very minute; here it is the one of the sample's morning
+ globe(n){const i=uid(),t=n.tone;return (t?`<filter id="${i}" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feColorMatrix values="${t.map((v,j)=>j%5===4?v/255:v).join(' ')}"/></filter>`:'')+`<image href="home/earth-${n.see}.webp" width="${CANVAS.w}" height="${CANVAS.h}" preserveAspectRatio="none"${t?` filter="url(#${i})"`:''}/>`},
  hill(n){const q=skyAt(dayAt(),HNOW.wx),L=HNOW.hours.slice(0,n.n+1),lo=Math.min(...L),hi=Math.max(...L),W=CANVAS.w,H=CANVAS.h,P=L.map((v,i)=>[(n.rtl?1-i/n.n:i/n.n)*W,hi>lo?n.y1+(n.y0-n.y1)*(v-lo)/(hi-lo):(n.y0+n.y1)/2]);if(n.rtl)P.reverse();
   let s=`M${F2(P[0][0])} ${F2(P[0][1])}`;for(let i=0;i<P.length-1;i++){const a=P[Math.max(0,i-1)],b=P[i],c=P[i+1],e=P[Math.min(P.length-1,i+2)],k=1/6;s+=`C${F2(b[0]+(c[0]-a[0])*k)} ${F2(b[1]+(c[1]-a[1])*k)} ${F2(c[0]-(e[0]-b[0])*k)} ${F2(c[1]-(e[1]-b[1])*k)} ${F2(c[0])} ${F2(c[1])}`}
   const [u,d]=lin([[q[7],0],[q[8],1]],0,n.y0,0,H,'gradientUnits="userSpaceOnUse"');return d+`<path d="${s}L${W} ${H}L0 ${H}Z" fill="${u}" fill-opacity="${n.a}"/><path d="${s}" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2.4"/>`},
@@ -81,17 +104,38 @@ const starry=(C,n=70)=>({k:'pic',s:()=>{const [u,d]=rad([[C.bg2,0],[C.bg,1]],'cx
 // opt: what else can be chosen, as [key, title, [[value, name]…]]; the first value is the one it comes with. sky: shows the weather
 const LANGS=['lang','שפה',[['he','עברית'],['en','English']]];
 const home=(id,n,shapes,p,x,o={})=>{const opt=[...o.opt||[],LANGS],set=C=>{const c={...Object.fromEntries(opt.map(q=>[q[0],q[2][0][0]])),...C.o};HL=c.lang;return c};
- return {id:'w-'+id,n,g:'home',shapes,p,opt,sky:o.sky,flat:o.flat,x:C=>[{t:'home',n:()=>x(C,set(C)),s:()=>drawNodes(x(C,set(C)))}]}};
+ return {id:'w-'+id,n,g:'home',shapes,p,opt,sky:o.sky,cal:o.cal,flat:o.flat,x:C=>[{t:'home',n:()=>x(C,set(C)),s:()=>drawNodes(x(C,set(C)))}]}};
 const tap=launch=>({k:'g',x:0,y:0,w:CANVAS.w,h:CANVAS.h,kids:[],launch});
 const DIGITS=['font','ספרות',[['frank9','קלאסי'],['abril','מודעה'],['anton','גבוה'],['dela','כבד'],['bagel','בלון'],['unbounded9','רחב'],['climate','קרח'],['monoton','ניאון'],['outfit2','דק']]];
 // digits of a font at a real height, no wider than their box
 const big=(key,x,y,w,h,fam,c,o={})=>{const z=h/met(HF[fam]).h;return {...tx(key,x,y,w,z*1.5,z,fam,c),al:'CENTER',...o}};
+const BARO=/*BARO*/[]/*END*/;
+const VU={w:{x:450,y:560,a:44,box:[-10,-10,10,418.5],sbox:[-24,-24,24,432.5]},s:{x:225,y:376,a:40,box:[-10,-10,10,225.6],sbox:[-24,-24,24,239.6]}};
 const HOMES=[
 home('sky','Horizon',['wide','square'],[['Sky',{bg:'#1b66c9',ink:'#ffffff',a:'#ffd58a',b:'#86bdf2'}],['Film',{bg:'#6f8191',ink:'#fff4e0',a:'#ffd9a0',b:'#c9bda6',look:'film'}],['Noir',{bg:'#58585b',ink:'#ffffff',a:'#e9e9ea',b:'#aaaaad',look:'noir'}],['Rose',{bg:'#a83f78',ink:'#fff3ea',a:'#ffc6a6',b:'#f58fa0',look:'rose'}]],(C,o)=>{const W=CANVAS.w,cols=WIDE?6:4,step=+o.step,cw=(W-(WIDE?70:44))/cols;
  return [{k:'sky',keys:lookSky(C.look),rtl:hb(),sun:(([a,b,...c])=>hb()?[W-b,W-a,...c]:[a,b,...c])(WIDE?[500,850,290,205,26]:[262,426,262,150,20])},{k:'if',key:'dark',in:[1],kids:[moons(hb()?(WIDE?170:82):(WIDE?730:368),WIDE?112:84,WIDE?120:84)]},
  ...WIDE?[cloudsAt(-120,-66,1080,530)]:[cloudsAt(-506,60,960,471)],{k:'hill',rtl:hb(),n:(cols-1)*step+1,y0:WIDE?268:280,y1:WIDE?322:330,a:.9},
  tx('temp',WIDE?46:28,WIDE?116:100,WIDE?430:320,WIDE?230:170,WIDE?200:158,'outfit2',C.ink,{sh:1,ls:-.04}),tx('cond',WIDE?58:36,WIDE?224:196,WIDE?380:300,50,WIDE?38:30,'heebo5',C.ink,{sh:1}),
  ...Array.from({length:cols},(_,i)=>{const x=(WIDE?35:22)+i*cw;return [tx(`ht:${i*step}`,x,WIDE?360:366,cw,44,WIDE?38:30,'outfit4',C.ink,{...mid,x:HX(x,cw)}),tx(`hr:${i*step}`,x,WIDE?402:404,cw,30,WIDE?23:20,'heebo5','#ffffffb3',{...mid,x:HX(x,cw)})]}).flat(),tap('WEATHER')]},{sky:1,flat:1,opt:[['step','הקו מראה',[['2','חצי יממה'],['1','שעות קרובות'],['4','יממה']]]]}),
+home('earth','Earth',['round','wide','square'],[['Blue',{bg:'#02040a',ink:'#ffffff',a:'#5aa2ff',b:'#1b4f9c'}],['Noir',{bg:'#050505',ink:'#ffffff',a:'#d8d8d8',b:'#777777',tone:[.36,.70,.14,0,0,.36,.70,.14,0,0,.36,.70,.14,0,0,0,0,0,1,0]}],['Copper',{bg:'#0a0503',ink:'#ffe3c4',a:'#ff9a52',b:'#8a4a22',tone:[.44,.84,.18,0,4,.24,.50,.12,0,0,.13,.27,.08,0,0,0,0,0,1,0]}],['Jade',{bg:'#020806',ink:'#dcfff0',a:'#43d9a3',b:'#14614a',tone:[.12,.24,.10,0,0,.34,.68,.30,0,2,.24,.50,.24,0,0,0,0,0,1,0]}]],(C,o)=>{
+ const off=o.text==='off',G=(see,cx,cy,r,south)=>({k:'globe',see,cx,cy,r,south,day:'home/earth.webp',night:'home/lights.webp',...(C.tone?{tone:C.tone}:{})});
+ if(CANVAS.round)return [G('r',225,225,223,9),tap('ALARM')];
+ if(WIDE)return off?[G('wo',450,520,460,40),tap('ALARM')]:[G('w',450,640,480,45),tx('time',150,92,600,140,128,'outfit2',C.ink,{...mid,sh:1}),tap('ALARM')];
+ return off?[G('so',225,225,192,9),tap('ALARM')]:[G('s',225,500,330,45),tx('time',30,100,390,130,112,'outfit2',C.ink,{...mid,sh:1}),tap('ALARM')]},{flat:1,opt:[['text','כיתוב',[['on','שעה'],['off','כדור הארץ בלבד']]]]}),
+home('board','Terminal',['wide','square'],[['Terminal',{bg:'#8d9096',ink:'#f3f1ea',a:'#17181a',b:'#4b4d52',i:0}],['Gate',{bg:'#4a4c52',ink:'#ffc629',a:'#17181a',b:'#2b2c30',i:1}],['Studio',{bg:'#d9d6cf',ink:'#17181a',a:'#efece4',b:'#a9a69f',i:2}],['Lounge',{bg:'#d9b98c',ink:'#f4e6c4',a:'#173a30',b:'#8a6a3e',i:3}]],C=>{
+ const src=`home/flap${C.i}${WIDE?'w':'s'}.webp`,B={k:'img',src,x:0,y:0,w:CANVAS.w,h:CANVAS.h,a:1},F=(key,cells,z)=>({k:'flap',key,src,cells,z,slit:.016,fam:'heebo7',c:C.ink,he:hb()}),row=(x,y,w,h,g,n)=>Array.from({length:n},(_,i)=>[x+i*(w+g),y,w,h]);
+ return WIDE?[B,F('board:0',[...row(38,32,178,236,8,2),...row(498,32,178,236,8,2)],.98),F('board:1',row(38,292,96,116,8,8),.86),{...tap('ALARM'),h:280},{...tap('CALENDAR'),y:280,h:160}]
+ :[B,F('board:0',[...row(30,30,190,190,10,2),...row(30,230,190,190,10,2)],1.04),tap('ALARM')]},{flat:1}),
+home('baro','Barometer',['round'],BARO.map(b=>[b.n,{...b.c,i:b.i}]),C=>[{k:'img',src:`home/baro${C.i}-${HL}.webp`,x:0,y:0,w:450,h:450,a:1},...[...BARO[C.i].h].reverse().map(h=>({k:'hand',x:225,y:225,h,turn:`lin:${h.turn}:1010:2.7:135`})),tap('WEATHER')],{sky:1,flat:1}),
+home('meter','Meter',['wide','square'],[['Studio',{bg:'#f0c878',ink:'#1c130a',a:'#c22a14',b:'#1a1b1d',i:0}],['Blue',{bg:'#1f7fc4',ink:'#eaf8ff',a:'#ff7a2e',b:'#101114',i:1}],['Emerald',{bg:'#1d8a63',ink:'#effff6',a:'#ffb03a',b:'#17181a',i:2}]],(C,o)=>{
+ const M=VU[WIDE?'w':'s'],src=`home/meter${C.i}${WIDE?'w':'s'}`,full=s=>({k:'img',src:s+'.webp',x:0,y:0,w:CANVAS.w,h:CANVAS.h,a:1});
+ return [full(src),...o.num==='off'?[]:WIDE?[tx('bat',300,262,300,80,66,'outfit4',C.ink,mid)]:[tx('bat',125,272,200,54,44,'outfit4',C.ink,mid)],{k:'hand',x:M.x,y:M.y,h:{src:src+'n',dirs:1,box:M.box,sbox:M.sbox},turn:`lin:battery:50:${M.a/50}:${M.a}`},full(src+'f'),tap('BATTERY_STATUS')]},{flat:1,opt:[['num','מספר',[['on','עם'],['off','בלי']]]]}),
+home('next','Next',['wide','square'],[['Tomato',{bg:'#e5402a',ink:'#fff3e2',a:'#ffc9a3',b:'#fff3e2'}],['Chalk',{bg:'#efece4',ink:'#17171a',a:'#d5361f',b:'#6d6a63'}],['Moss',{bg:'#1d3a2c',ink:'#f1ecd9',a:'#c4e37a',b:'#a9bba8'}],['Lilac',{bg:'#c9bdf2',ink:'#1d1440',a:'#4b2bd1',b:'#1d1440'}]],C=>
+ WIDE?[paper(C.bg,.03),tx('ev:in',48,66,520,54,40,'heebo7',C.a),{k:'para',key:'ev:title',x:46,y:100,w:808,h:216,z:112,lines:2,lead:.98,fam:'frank9',c:C.ink,al:hb()?'END':'START',he:hb()},tx('ev:when',48,376,420,60,46,'heebo7',C.ink),tx('ev:place',500,376,352,60,40,'heebo5',C.b,{al:hb()?'START':'END'}),tap('EVENT')]
+ :[paper(C.bg,.03),tx('ev:in',34,54,380,44,30,'heebo7',C.a),{k:'para',key:'ev:title',x:33,y:86,w:384,h:252,z:86,lines:3,lead:.98,fam:'frank9',c:C.ink,al:hb()?'END':'START',he:hb()},tx('ev:when',34,394,380,54,38,'heebo7',C.ink),tap('EVENT')],{cal:1}),
+home('year','Year',['wide','square'],[['Ink',{bg:'#121316',ink:'#f2f2f2',a:'#ff5a2c',b:'#f2f2f2'}],['Paper',{bg:'#efe9dc',ink:'#1c1b19',a:'#e23b22',b:'#1c1b19'}],['Cobalt',{bg:'#1636c9',ink:'#ffffff',a:'#ffd62e',b:'#ffffff'}],['Rose',{bg:'#f7c6cf',ink:'#7a1230',a:'#e5133f',b:'#7a1230'}]],(C,o)=>{const D={k:'dots',c:C.ink,mute:mix(C.bg,C.ink,.2),on:C.a,q:o.dot==='sq'?.3:1,he:hb()};
+ return WIDE?[{k:'pic',s:()=>`<rect width="900" height="440" fill="${C.bg}"/>`},{...D,x:36,y:30,w:828,h:312,months:1,r:.36,big:1.55},tx('year',48,392,240,60,48,'outfit4',C.ink),tx('left',400,392,452,60,42,'heebo5',C.b,{al:hb()?'START':'END'}),tap('CALENDAR')]
+ :[{k:'pic',s:()=>`<rect width="450" height="450" fill="${C.bg}"/>`},{...D,x:30,y:30,w:390,h:334,cols:20,r:.36,big:1.55},tx('year',36,403,140,44,34,'outfit4',C.ink),tx('left',170,403,244,44,29,'heebo5',C.b,{al:hb()?'START':'END'}),tap('CALENDAR')]},{opt:[['dot','צורה',[['round','עיגולים'],['sq','ריבועים']]]]}),
 home('luna','Luna',['round','square','wide'],[['Silver',{bg:'#04050a',bg2:'#10141f',ink:'#f1f2f6',a:'#c9ccd6',b:'#8d93a3'}],['Harvest',{bg:'#0b0503',bg2:'#23110a',ink:'#ffe9cf',a:'#ffb877',b:'#b98a63',tint:'#ffc48a'}],['Frost',{bg:'#020812',bg2:'#0a1d36',ink:'#e4f0ff',a:'#9cc8ff',b:'#7a96ba',tint:'#b4d4ff'}]],(C,o)=>{const t=C.tint?{tint:C.tint}:{};if(o.text==='off'&&!CANVAS.round)return [starry(C),WIDE?moons(450,372,760,t):moons(225,225,392,t)];
  if(CANVAS.round)return [{k:'pic',s:()=>`<rect width="450" height="450" fill="${C.bg}"/>`},moons(225,225,454,t)];
  if(!WIDE)return [starry(C),moons(hb()?192:258,250,520,t),{k:'pic',s:()=>{const [u,d]=lin([[C.bg,0],[C.bg+'00',1]]);return d+`<rect width="450" height="190" fill="${u}"/>`}},tx('moonname',36,58,378,60,46,'frank5',C.ink,{sh:1}),tx('moonfull',37,103,378,40,25,'heebo5',C.a,{sh:1})];

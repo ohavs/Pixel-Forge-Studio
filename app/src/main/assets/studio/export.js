@@ -161,6 +161,10 @@ const build=async(f,opt={})=>{setCanvas(opt.canvas||WATCH);const a=BY[f.d],st=ne
   else if(n.k==='sw'){const cases=[];for(const [v,k] of n.cases)cases.push([v,await homeNodes(k)]);out.push({...n,cases})}
   else if(n.k==='if')out.push({...n,kids:await homeNodes(n.kids),other:await homeNodes(n.other||[])});
   else if(n.k==='g')out.push({...n,kids:await homeNodes(n.kids)});
+  else if(n.k==='flap')out.push({...n,src:st.put(new Uint8Array(await (await fetch(n.src)).arrayBuffer()),CANVAS.w,CANVAS.h),ink:FLAPINK});
+  else if(n.k==='hand'){const h=n.h,R=225,b=q=>[R+q[0],R-q[3],R+q[2],R-q[1]],one=async(src,q,m,i)=>{const im=await photo(src),w=Math.round(im.width/m),c=cv(w,im.height);c.getContext('2d').drawImage(im,-i*w,0);return img(st.put(await WEBP.still(c,.92),w,im.height),b(q))},turned=(l,dx,dy)=>grp([n.x-R+dx,n.y-R+dy,n.x+R+dx,n.y+R+dy],l,{rot:n.turn}),cases=[];
+   for(let i=0;i<h.dirs;i++)cases.push([i,[await one(h.src+'.webp',h.box,h.dirs+1,i)]]);out.push(turned([await one(h.src+'-s.webp',h.sbox,1,0)],3,6),turned([{k:'sw',key:`ang:${n.turn}:${h.dirs}`,cases}],0,0))}
+  else if(n.k==='globe'){const file=async u=>st.put(new Uint8Array(await (await fetch(u)).arrayBuffer()),1,1);out.push({...n,day:await file(n.day),night:await file(n.night)})}
   else out.push(n.k==='sky'?{...n,stars:STARS}:n.k==='week'?{...n,heat:HEAT}:n);tick()}return out};
 
  /* ---- hands, values, words ---- */
