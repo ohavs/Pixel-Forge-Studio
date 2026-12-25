@@ -27,13 +27,17 @@ class MainActivity : ComponentActivity() {
     val insets = CompletableDeferred<Insets>()
     private var ready = false
     private var keyboard = 0
+    /** What a touch outside the app asked to open before the page was there to hear it. */
+    private var asked: String? = null
     private var permission: CompletableDeferred<Boolean>? = null
     private val askPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { permission?.complete(it) }
 
     suspend fun request(name: String): Boolean = CompletableDeferred<Boolean>().also { permission = it; askPermission.launch(name) }.await()
 
     /** The page has drawn its first watch: let the splash screen go. */
-    fun pageReady() = runOnUiThread { ready = true; web.invalidate() }
+    fun pageReady() = runOnUiThread { ready = true; web.invalidate(); asked?.let { open(it) }; asked = null }
+
+    private fun open(what: String) = web.evaluateJavascript("window.goOpen&&goOpen('$what')", null)
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -78,7 +82,7 @@ class MainActivity : ComponentActivity() {
                 return true
             }
         })
-        web.loadUrl("https://${WebViewAssetLoader.DEFAULT_DOMAIN}/assets/studio/index.html" + (intent.getStringExtra("open")?.let { "#$it" } ?: ""))
+        web.loadUrl("https://${WebViewAssetLoader.DEFAULT_DOMAIN}/assets/studio/index.html" + (intent.getStringExtra("open")?.takeIf { savedInstanceState == null }?.let { "#$it" } ?: "")) // what is brought back has opened it already
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 web.evaluateJavascript("window.goBack?goBack():false") { if (it != "true") moveTaskToBack(true) }
@@ -86,11 +90,11 @@ class MainActivity : ComponentActivity() {
         })
     }
 
-    /** A widget was touched while the app was already open. */
+    /** A widget or a notification was touched while the app was in the list of open apps. The phone may have closed it meanwhile: then the page is only now loading. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         val key = intent.getStringExtra("open")?.filter { it.isLetterOrDigit() || it == ':' || it == '-' } ?: return
-        web.evaluateJavascript("window.goOpen&&goOpen('$key')", null)
+        if (ready) open(key) else asked = key
     }
 
     override fun onResume() { super.onResume(); web.onResume() }

@@ -14,6 +14,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.util.Log
 import com.ohav.pixelforge.BuildConfig
 import com.ohav.pixelforge.MainActivity
 import com.ohav.pixelforge.R
@@ -32,7 +33,7 @@ class UpdateNews : JobService() {
 
     override fun onStartJob(p: JobParameters): Boolean {
         work = CoroutineScope(Dispatchers.IO).launch {
-            val r = try { UpdateManager.latest(applicationContext) } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
+            val r = try { UpdateManager.latest(applicationContext) } catch (e: CancellationException) { throw e } catch (e: Exception) { Log.w("Rega", "no news: ${e.message}"); null }
             if (r != null) tell(applicationContext, r)
             jobFinished(p, false)
         }
