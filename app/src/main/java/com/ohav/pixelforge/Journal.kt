@@ -25,9 +25,9 @@ object Journal {
     fun add(c: Context, where: String, e: Throwable) = add(c, where, e.stackTraceToString())
 
     @Synchronized
-    fun text(c: Context): String {
+    fun text(c: Context, watch: String): String {
         val f = file(c)
-        return "Rega ${BuildConfig.VERSION_NAME} · ${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE} (${Build.VERSION.SDK_INT})\n${icon(c)}\n" +
+        return "Rega ${BuildConfig.VERSION_NAME} · ${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE} (${Build.VERSION.SDK_INT})\n${icon(c)}\n$watch\n" +
             if (f.exists()) f.readText().takeLast(KEEP) else "\nאין תקלות\n"
     }
 

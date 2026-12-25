@@ -78,9 +78,9 @@ const SETS={
   $('s-24').onclick=()=>{S.h24=!S.h24;H24=S.h24;setClock(10,8,36);save();$('s-24').setAttribute('aria-pressed',S.h24);NATIVE.tick()};
   $('s-hd').onclick=()=>{EVERY.set(S.hands?null:{f:'tprint'});$('s-hd').setAttribute('aria-pressed',!!S.hands);NATIVE.tick();if(APP.tab==='watch'&&DECK.still)DECK.show()};
   $('s-log').onclick=copyLog;$('s-ub').onclick=UPD.check;$('s-kin').oninput=()=>UPD.key($('s-kin').value.trim());UPD.draw();
-  try{const w=await NATIVE.call('watch');$('s-w').textContent=w.name||'לא נמצא שעון';$('s-ws').textContent=WST[w.state]||w.msg||'';if(w.state!=='ok'){const c=$('s-w').closest('.card');c.classList.add('go');c.onclick=()=>{NATIVE.tick();HELP(w)}}}catch(e){$('s-w').textContent='לא נמצא שעון';$('s-ws').textContent='כדאי לבדוק שה־Bluetooth פעיל'}}
+  try{const w=await NATIVE.call('watch');$('s-w').textContent=w.name||'לא נמצא שעון';$('s-ws').textContent=w.renews===false?WST.hand:WST[w.state]||w.msg||'';if(w.state!=='ok'||w.renews===false){const c=$('s-w').closest('.card');c.classList.add('go');c.onclick=()=>{NATIVE.tick();HELP(w)}}}catch(e){$('s-w').textContent='לא נמצא שעון';$('s-ws').textContent='כדאי לבדוק שה־Bluetooth פעיל'}}
 };
-const WST={ok:'מחובר ומוכן',slow:'יש גרסה מהירה הרבה יותר לשעון. לעדכון',old:'יש גרסה חדשה לשעון. איך מעדכנים?',noapp:'עוד לא מותקנת בשעון. איך מתקינים?',none:'השעון לא מחובר לטלפון. מה עושים?'};
+const WST={ok:'מחובר ומוכן',hand:'מחובר. חסר עדכון אחד בשעון, ואחריו הוא מתעדכן לבד',slow:'יש גרסה מהירה הרבה יותר לשעון. לעדכון',old:'יש גרסה חדשה לשעון. איך מעדכנים?',noapp:'עוד לא מותקנת בשעון. איך מתקינים?',none:'השעון לא מחובר לטלפון. מה עושים?'};
 // Putting the watch app on the watch from here: the phone finds the watch on the Wi-Fi, takes the six digits it shows and installs.
 const HELP=w=>w.state==='none'?LINK.off(w):LINK.open(w);
 const LINK={at:{},on:false,busy:false,
@@ -88,8 +88,8 @@ const LINK={at:{},on:false,busy:false,
  step(n,b,t,pic,x=''){return `<div class="card step" id="l-${n}"><div class="stept"><b><i>${n}</i>${b}</b><small>${t}</small>${x}</div>${pic}</div>`},
  off(w){SHEET.open(`<h1>השעון לא מחובר</h1><p class="lead">כשהשעון יתחבר, כל עיצוב נשלח בלחיצה אחת.</p>${this.step(1,'Bluetooth פעיל','בטלפון וגם בשעון','')}${this.step(2,'Galaxy Wearable','פותחים ומוודאים שהשעון מופיע כמחובר','')}<div class="btns"><button class="cta" id="h-r">בדיקה חוזרת</button></div><button class="more" id="h-i">השעון מחובר? להתקנת Rega בו</button>`);$('h-i').onclick=()=>{NATIVE.tick();this.open(w)};
   $('h-r').onclick=async()=>{NATIVE.tick();const n=await NATIVE.call('watch').catch(()=>w);if(n.state==='ok'){SHEET.close();NATIVE.tick('ok');toast('השעון מחובר ומוכן')}else if(n.state!=='none')HELP(n);else toast('השעון עוד לא מחובר')}},
- open(w){this.at={};this.on=true;this.busy=false;this.old=w.state==='old'||w.state==='slow';
-  SHEET.open(`<h1>${this.old?'עדכון Rega בשעון':'Rega בשעון'}</h1><p class="lead">${w.state==='slow'?'אחרי העדכון עיצובים עוברים ב־Wi-Fi, הרבה יותר מהר, ואפשר לעצור באמצע.':'התקנה אחת, בלי מחשב. אחריה כל עיצוב נשלח בלחיצה, ואפשר לכבות את מצב המפתחים.'}</p><div class="find" id="l-find"><svg viewBox="0 0 100 100" aria-hidden="true">${MARK.ticks(39,48,5)}</svg><div><b></b><small></small></div></div>`+
+ open(w){this.at={};this.on=true;this.busy=false;this.old=w.state==='old'||w.state==='slow'||w.renews===false;
+  SHEET.open(`<h1>${this.old?'עדכון Rega בשעון':'Rega בשעון'}</h1><p class="lead">${w.state==='slow'?'אחרי העדכון עיצובים עוברים ב־Wi-Fi, הרבה יותר מהר, ואפשר לעצור באמצע.':w.renews===false?'פעם אחת אחרונה ביד. אחריה השעון מתעדכן לבד יחד עם הטלפון.':'התקנה אחת, בלי מחשב. אחריה כל עיצוב נשלח בלחיצה, ואפשר לכבות את מצב המפתחים.'}</p><div class="find" id="l-find"><svg viewBox="0 0 100 100" aria-hidden="true">${MARK.ticks(39,48,5)}</svg><div><b></b><small></small></div></div>`+
    this.step(1,'מצב מפתחים','בשעון: הגדרות, אודות השעון, פרטי תוכנה. לוחצים 5 פעמים על גרסת התוכנה',this.mini(['About watch','Software version','×5'],1))+
    this.step(2,'חיבור אלחוטי','הגדרות, אפשרויות למפתחים. מפעילים Wireless debugging ומאשרים. השעון והטלפון באותה רשת Wi-Fi',this.mini(['ADB debugging','Wireless debugging','On'],1))+
    this.step(3,'קוד מהשעון','באותו מסך בוחרים Pair new device ומקלידים כאן את שש הספרות',this.mini(['IP address & Port','Pair new device','123 456'],1),'')+

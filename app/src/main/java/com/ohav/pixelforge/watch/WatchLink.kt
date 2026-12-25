@@ -41,6 +41,19 @@ object WatchLink {
         "none" to null // no Wear OS services on this phone
     }
 
+    /** Whether the watch app that is on the watch now replaces itself. One from before 1.0.37 has to be installed by hand once more. */
+    suspend fun renews(context: Context): Boolean =
+        Wearable.getCapabilityClient(context).getCapability("rega_watch3", CapabilityClient.FILTER_REACHABLE).await().nodes.isNotEmpty()
+
+    /** What the watch says about its app, for the log: its marks tell the version and what it can do. */
+    suspend fun marks(context: Context): String = runCatching {
+        withTimeout(3000) {
+            val all = Wearable.getCapabilityClient(context).getAllCapabilities(CapabilityClient.FILTER_REACHABLE).await()
+            val name = Wearable.getNodeClient(context).connectedNodes.await().joinToString { it.displayName }.ifEmpty { "none" }
+            "watch $name · app ${all.values.filter { it.nodes.isNotEmpty() && Regex("rega_.*|pixelforge_.*").matches(it.name) }.map { it.name }.sorted().joinToString(" ").ifEmpty { "none" }}"
+        }
+    }.getOrElse { "watch ? ${it.javaClass.simpleName}" }
+
     /** The watch, when its Rega is of another version than ours and knows how to replace itself. */
     private suspend fun behind(context: Context): String? {
         suspend fun has(name: String) = Wearable.getCapabilityClient(context).getCapability(name, CapabilityClient.FILTER_REACHABLE).await().nodes.map { it.id }

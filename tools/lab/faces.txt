@@ -1,5 +1,4 @@
-sharptime r-sub,time=tprint
-sharpwin r-dj,time=twin
-sharplange l-one,time=tmetal
-sharplcd porcelain,time=tlcd
-xtime r-sub,time=tprint,cut=1 240,310
+sharpsub r-sub,time=tprint
+sharpym r-ym
+sharpdayt r-dayt
+sharpsky r-sky

@@ -179,7 +179,7 @@ class Bridge(private val a: MainActivity) {
                 .put("st", ((i?.top ?: 0) / d).toInt()).put("sb", ((i?.bottom ?: 0) / d).toInt())
         }
         "ready" -> { a.pageReady(); renew(6000); a.lifecycleScope.launch(Dispatchers.Default) { delay(2500); runCatching { FaceBuilder.identity() } }; JSONObject() }
-        "watch" -> WatchLink.state(a).let { (state, name) -> JSONObject().put("state", state).put("name", name ?: "") }
+        "watch" -> WatchLink.state(a).let { (state, name) -> JSONObject().put("state", state).put("name", name ?: "").apply { if (state == "ok") runCatching { WatchLink.renews(a) }.onSuccess { put("renews", it) } } }
         "linkfind" -> { // looks for the watch on the Wi-Fi; the page hears about it in "link"
             finder?.stop()
             finder = WatchFinder(a, a.lifecycleScope) { tellPlaces() }.also { it.start() }
@@ -231,7 +231,7 @@ class Bridge(private val a: MainActivity) {
         }
         "log" -> { Journal.add(a, q.optString("where"), q.optString("what")); JSONObject() } // faults of the page itself
         "copylog" -> {
-            val text = withContext(Dispatchers.IO) { Journal.text(a) }
+            val text = withContext(Dispatchers.IO) { Journal.text(a, WatchLink.marks(a)) }
             a.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Rega log", text))
             JSONObject().put("text", text).put("size", text.length)
         }
