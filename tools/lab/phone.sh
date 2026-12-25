@@ -26,6 +26,7 @@ if [ $R = 9 ]; then # the page did not answer at all: the system's view of it, a
   for p in $(adb shell ps -A | grep -E "sandboxed_process|$P" | awk '{print $2}'); do echo "== $p $(adb shell cat /proc/$p/cmdline | tr '\0' ' ' | cut -c1-90)"; adb shell cat /proc/$p/oom_score_adj; timeout 20 adb shell debuggerd -b $p | grep -A14 -E "CrRendererMain|CrGpuMain|RenderThread|\"$P|name: .*pixelforge" | cut -c1-160 | head -70; done
   adb shell am force-stop $P; sleep 2; adb shell am start -W -n $P/.MainActivity | grep Status; sleep 6; timeout 560 node tools/lab/phone.cjs; R=$?; echo "== second opening: $R"
 fi
+[ $R = 9 ] || timeout 150 node tools/lab/news.cjs tour || R=1
 # the release itself, as a phone gets it: shrunk, arm code only
 adb uninstall $P > /dev/null; adb install -g --abi arm64-v8a apks/app-release.apk || R=1; adb logcat -c
 adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER $P | tail -1; adb shell am start -W -n $P/.Rega | grep -E "Status|TotalTime" || R=1; sleep 9; # the way the home screen opens it
