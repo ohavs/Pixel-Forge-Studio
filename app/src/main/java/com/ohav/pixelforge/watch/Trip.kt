@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Base64
 import com.google.android.gms.tasks.Tasks
 import com.google.android.gms.wearable.ChannelClient
+import com.google.android.gms.wearable.MessageClient
 import com.google.android.gms.wearable.Wearable
 import com.ohav.pixelforge.wire.Courier
 import com.ohav.pixelforge.wire.Road
@@ -35,12 +36,19 @@ class Trip(context: Context, private val node: String, private val version: Int 
         }
     }
 
+    private val messages = Wearable.getMessageClient(app)
+    // The word about how it went comes over the roads and also as a message. When neither came, the watch is asked.
+    private val said = MessageClient.OnMessageReceivedListener { e ->
+        if (e.path == "/wf2/said") runCatching { JSONObject(String(e.data)) }.getOrNull()?.takeIf { it.optLong("trip") == id }?.let { q -> if (q.optBoolean("none")) courier.lost() else courier.hear(q.optString("text").ifEmpty { null }) }
+    }
+
     /** Must not run on the main thread. */
     fun begin() {
+        Tasks.await(messages.addListener(said)); courier.ask = { messages.sendMessage(node, "/wf2/ask", JSONObject().put("trip", id).put("key", courier.key).toString().toByteArray()) }
         Tasks.await(channels.registerChannelCallback(opened))
         door?.let { d -> thread(isDaemon = true) { runCatching { while (true) greet(d) } } }
         val hello = JSONObject().put("trip", id).put("key", Base64.encodeToString(key, Base64.NO_WRAP)).put("port", door?.localPort ?: 0).put("at", JSONArray(addresses())).apply { if (version != 0) put("app", version) }
-        Tasks.await(Wearable.getMessageClient(app).sendMessage(node, "/wf2/hello", hello.toString().toByteArray()))
+        Tasks.await(messages.sendMessage(node, "/wf2/hello", hello.toString().toByteArray()))
     }
 
     private fun greet(d: ServerSocket) {
@@ -59,5 +67,5 @@ class Trip(context: Context, private val node: String, private val version: Int 
             .filter { it is Inet4Address && it.isSiteLocalAddress }.mapNotNull { it.hostAddress }.distinct().take(4)
     }.getOrDefault(emptyList())
 
-    fun end() { courier.close(); runCatching { door?.close() }; channels.unregisterChannelCallback(opened) }
+    fun end() { courier.close(); messages.removeListener(said); runCatching { door?.close() }; channels.unregisterChannelCallback(opened) }
 }

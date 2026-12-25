@@ -23,8 +23,26 @@ import kotlin.concurrent.thread
  * channel, and the Wi-Fi that a watch keeps switched off while its phone is near.
  */
 object Arrival {
-    /** Runs until the face is on, called off or lost. */
-    fun take(context: Context, hello: JSONObject, bluetooth: (() -> Road)?): Boolean {
+    /** How the last trips ended, by their number; null while one is still on its way. */
+    private val ends = object : LinkedHashMap<Long, String?>() { override fun removeEldestEntry(e: MutableMap.MutableEntry<Long, String?>) = size > 8 }
+
+    /** What the phone hears when it asks about a trip whose last word it missed. Without "text" the face is still being put on, "none": nothing is known here of such a trip. */
+    fun tell(context: Context, trip: Long, key: String): JSONObject = JSONObject().put("trip", trip).apply {
+        synchronized(ends) {
+            if (trip in ends) ends[trip]?.let { put("text", it) }
+            // this app was started anew in the middle: what is written down still tells
+            else if (key.isNotEmpty() && File(context.filesDir, "now").run { exists() && readText().startsWith("$key ") }) put("text", "הותקן והופעל ✓")
+            else put("none", true)
+        }
+    }
+
+    /** Runs until the face is on, called off or lost. [said] hears how it went. */
+    fun take(context: Context, hello: JSONObject, said: (Long) -> Unit = {}, bluetooth: (() -> Road)?): Boolean {
+        val trip = hello.optLong("trip"); synchronized(ends) { ends[trip] = null }
+        try { return carry(context, hello, { synchronized(ends) { ends[trip] = it }; said(trip) }, bluetooth) } finally { synchronized(ends) { if (ends[trip] == null) ends.remove(trip) } }
+    }
+
+    private fun carry(context: Context, hello: JSONObject, said: (String) -> Unit, bluetooth: (() -> Road)?): Boolean {
         val app = hello.optInt("app"); var start: (() -> Unit)? = null // not a face but a new version of this app
         val now = File(context.filesDir, "now") // the face that was put on last
         fun tag(p: Plan) = p.key + " " + context.packageManager.getPackageInfo(context.packageName, 0).longVersionCode // an update of this app may empty the watch's place for faces
@@ -32,8 +50,8 @@ object Arrival {
             same = { p -> if (app == 0 && now.exists() && now.readText() == tag(p)) runBlocking { FacePusher.again(context) } else null },
             install = { p, apk ->
                 if (app != 0) runCatching { start = Renewal.prepare(context, apk); "מוכן" }.getOrElse { "שגיאה: ${it.javaClass.simpleName} ${it.message ?: ""}" }
-                else { now.delete(); try { runBlocking { FacePusher.install(context, apk, p.token) }.also { if (it.startsWith("הותקן")) now.writeText(tag(p)) } } catch (e: Exception) { "שגיאה: ${e.javaClass.simpleName} ${e.message ?: ""}" } }
-            })
+                else { runCatching { now.delete() }; try { runBlocking { FacePusher.install(context, apk, p.token) }.also { if (it.startsWith("הותקן")) now.writeText(tag(p)) } } catch (e: Exception) { "שגיאה: ${e.javaClass.simpleName} ${e.message ?: ""}" } }
+            }, said = said)
         val awake = context.getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "rega:face").apply { acquire(250_000) }
         val net = context.getSystemService(ConnectivityManager::class.java)
         val wifi = object : ConnectivityManager.NetworkCallback() {

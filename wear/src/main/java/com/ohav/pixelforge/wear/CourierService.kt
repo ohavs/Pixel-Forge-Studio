@@ -1,5 +1,6 @@
 package com.ohav.pixelforge.wear
 
+import android.content.Context
 import com.google.android.gms.tasks.Tasks
 import com.google.android.gms.wearable.MessageEvent
 import com.google.android.gms.wearable.Wearable
@@ -12,9 +13,24 @@ class CourierService : WearableListenerService() {
     override fun onMessageReceived(event: MessageEvent) {
         if (event.path != "/wf2/hello") return
         val q = JSONObject(String(event.data)); val c = Wearable.getChannelClient(applicationContext)
-        Arrival.take(applicationContext, q) {
+        Arrival.take(applicationContext, q, said = { trip -> AnswerService.send(applicationContext, event.sourceNodeId, trip, "") }) {
             val ch = Tasks.await(c.openChannel(event.sourceNodeId, "/wf2/${q.getLong("trip")}"))
             Road("bt", Tasks.await(c.getInputStream(ch)), Tasks.await(c.getOutputStream(ch))) { c.close(ch) }
         }
+    }
+}
+
+/**
+ * The phone asks how a face got on, because the word about it was lost with the road. A service of its own:
+ * the one above hears nothing more until its face is on. The question also wakes this app when the system had put it to sleep.
+ */
+class AnswerService : WearableListenerService() {
+    override fun onMessageReceived(event: MessageEvent) {
+        if (event.path != "/wf2/ask") return
+        val q = JSONObject(String(event.data)); send(applicationContext, event.sourceNodeId, q.getLong("trip"), q.optString("key"))
+    }
+
+    companion object {
+        fun send(context: Context, node: String, trip: Long, key: String) { Wearable.getMessageClient(context).sendMessage(node, "/wf2/said", Arrival.tell(context, trip, key).toString().toByteArray()) }
     }
 }

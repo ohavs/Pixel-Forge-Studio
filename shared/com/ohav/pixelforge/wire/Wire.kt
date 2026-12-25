@@ -50,8 +50,12 @@ class Road(val name: String, input: InputStream, output: OutputStream, private v
 
     override fun close() { open = false; later.shutdown(); runCatching(shut) }
 
-    /** Lets what was posted leave, then closes. */
-    fun finish() { later.shutdown(); runCatching { later.awaitTermination(3, java.util.concurrent.TimeUnit.SECONDS) }; close() }
+    /** Lets what was posted leave, then closes. With [linger] the other side gets that long to hear it and close first: closing a Bluetooth channel throws away what is still inside. */
+    fun finish(linger: Long = 0) {
+        later.shutdown(); runCatching { later.awaitTermination(3, java.util.concurrent.TimeUnit.SECONDS) }
+        val t = System.nanoTime(); while (open && (System.nanoTime() - t) / 1_000_000 < linger) Thread.sleep(40)
+        close()
+    }
 
     private companion object { const val MOST = 4 shl 20 }
 }
@@ -110,6 +114,8 @@ private fun unpack(b: ByteArray, size: Int): ByteArray =
 
 class Stopped : Exception("stopped")
 class RoadLost : Exception("no road to the watch")
+/** The whole face reached the watch, and how it went from there nobody heard. */
+class Unsaid : Exception("the watch has the face and does not say how it went")
 
 /** The phone's side. Roads may open before the file is ready, and join or fall at any time. */
 class Courier(private val progress: (Float, Boolean) -> Unit = { _, _ -> }) : Closeable {
@@ -125,6 +131,14 @@ class Courier(private val progress: (Float, Boolean) -> Unit = { _, _ -> }) : Cl
     private var stopped = false
     private val told = Object()
     private var best = 0f
+    private var putting = false
+    private var heard = System.nanoTime() // when the watch last said anything
+    private var gone = false
+    private var asked = 0L
+    /** Asks the watch how it went, not over the roads: the last word may be lost with them. The answer comes to [hear] or [lost]. */
+    @Volatile var ask: (() -> Unit)? = null
+    /** How long the watch may stay silent once it has everything, in ms. */
+    @Volatile var unsaid = 45_000L
     private val born = System.nanoTime()
     private val story = StringBuilder()
     private fun note(s: String) { synchronized(story) { story.append(" | ").append((System.nanoTime() - born) / 1_000_000).append(' ').append(s) } }
@@ -132,8 +146,11 @@ class Courier(private val progress: (Float, Boolean) -> Unit = { _, _ -> }) : Cl
     /** What happened on the way, for the journal. */
     val log get() = synchronized(story) { story.toString() }
 
+    /** The name of the file on its way, empty before there is one. */
+    val key get() = synchronized(lock) { plan?.key ?: "" }
+
     fun add(road: Road) {
-        synchronized(lock) { if (stopped || answer != null) { road.close(); return }; roads += road; sent[road] = BitSet(); lock.notifyAll() }
+        synchronized(lock) { if (stopped || answer != null) { road.close(); return }; roads += road; sent[road] = BitSet(); heard = System.nanoTime(); lock.notifyAll() }
         note("${road.name} open")
         thread(name = "courier-in-${road.name}", isDaemon = true) { listen(road) }
         thread(name = "courier-out-${road.name}", isDaemon = true) { carry(road) }
@@ -145,16 +162,33 @@ class Courier(private val progress: (Float, Boolean) -> Unit = { _, _ -> }) : Cl
         note("plan ${apk.size / 1024} KB in ${p.pieces.size}")
         synchronized(lock) {
             file = apk; starts = IntArray(p.pieces.size).also { s -> var a = 0; p.pieces.forEachIndexed { i, x -> s[i] = a; a += x.size } }; plan = p; lock.notifyAll()
-            var quiet = System.nanoTime()
+            var quiet = System.nanoTime(); var all = 0L; heard = quiet; fun since(t: Long) = (System.nanoTime() - t) / 1_000_000
             while (true) {
                 answer?.let { return it }
                 if (stopped) throw Stopped()
-                if (roads.isNotEmpty()) quiet = System.nanoTime()
-                val left = patience - (System.nanoTime() - quiet) / 1_000_000
-                if (left <= 0) throw RoadLost()
-                lock.wait(minOf(left, 1000))
+                if (missing?.let { m -> (m.clone() as BitSet).apply { andNot(have) }.isEmpty } == true) { // only its word is missing now, and that needs no road
+                    if (all == 0L) all = System.nanoTime()
+                    if (gone) throw RoadLost()
+                    if (since(heard) > unsaid || since(all) > MOST) throw Unsaid()
+                    if (since(heard) > 2500) inquire()
+                } else {
+                    if (roads.isNotEmpty()) quiet = System.nanoTime() else if (missing != null && since(quiet) > 2500) inquire()
+                    // a Wi-Fi that was switched off at the other end looks open for ever
+                    if (since(quiet) > patience || since(heard) > patience + 5000) throw RoadLost()
+                }
+                lock.wait(500)
             }
         }
+    }
+
+    /** The watch's word by another way: how it went, or null while it is still putting the face on. */
+    fun hear(text: String?) { synchronized(lock) { heard = System.nanoTime(); if (text != null && answer == null) { answer = text; note("told") }; lock.notifyAll() } }
+    /** The watch knows nothing of this face: it has to be sent again. */
+    fun lost() = synchronized(lock) { gone = true; note("not known there"); lock.notifyAll() }
+
+    private fun inquire() {
+        val a = ask ?: return; if ((System.nanoTime() - asked) / 1_000_000 < 2500) return
+        asked = System.nanoTime(); note("asks how it went"); thread(isDaemon = true) { runCatching(a) }
     }
 
     private fun carry(road: Road) { try {
@@ -186,6 +220,7 @@ class Courier(private val progress: (Float, Boolean) -> Unit = { _, _ -> }) : Cl
             while (true) {
                 val (kind, b) = road.read()
                 synchronized(lock) {
+                    heard = System.nanoTime()
                     when (kind) {
                         Say.MISSING -> BitSet.valueOf(b).let { m ->
                             missing?.let { have.or((it.clone() as BitSet).apply { andNot(m) }) } ?: run { missing = m; note("${road.name} asks for ${part(m)} KB") }
@@ -196,7 +231,7 @@ class Courier(private val progress: (Float, Boolean) -> Unit = { _, _ -> }) : Cl
                     }
                     lock.notifyAll()
                 }
-                if (kind == Say.HAVE || kind == Say.PUTTING) synchronized(told) { val now = share(); if (now >= best) { best = now; progress(now, kind == Say.PUTTING) } } // two roads may tell it out of order
+                if (kind == Say.HAVE || kind == Say.PUTTING) synchronized(told) { if (kind == Say.PUTTING) putting = true; val now = if (putting) 1f else share(); if (now >= best) { best = now; progress(now, putting) } } // two roads may tell it out of order
             }
         } catch (e: Exception) { fall(road, e) }
     }
@@ -212,6 +247,8 @@ class Courier(private val progress: (Float, Boolean) -> Unit = { _, _ -> }) : Cl
 
     fun stop() { val l = synchronized(lock) { stopped = true; lock.notifyAll(); roads.toList() }; l.forEach { it.post(Say.STOP); thread(isDaemon = true) { it.finish() } } }
     override fun close() { val l = synchronized(lock) { if (answer == null) stopped = true; lock.notifyAll(); roads.toList() }; l.forEach { thread(isDaemon = true) { it.finish() } } }
+
+    private companion object { const val MOST = 75_000L } // for putting the face on, even when the watch says it is still busy
 }
 
 /** The pieces the watch has seen, oldest thrown away first. */
@@ -228,7 +265,7 @@ class Shelf(private val dir: File, private val most: Long = 48L shl 20) {
 }
 
 /** The watch's side. [same] answers for a face that is already on the watch, [install] puts a new one on. */
-class Receiver(private val shelf: Shelf, private val out: File, private val same: (Plan) -> String?, private val install: (Plan, File) -> String) {
+class Receiver(private val shelf: Shelf, private val out: File, private val same: (Plan) -> String?, private val install: (Plan, File) -> String, private val said: (String) -> Unit = {}) {
     private val lock = Object()
     private val roads = ArrayList<Road>()
     private var plan: Plan? = null
@@ -284,9 +321,9 @@ class Receiver(private val shelf: Shelf, private val out: File, private val same
                 out.outputStream().buffered().use { o -> p.pieces.forEach { x -> shelf.get(x).let { sum.update(it); o.write(it) } } }
                 if (sum.digest().contentEquals(p.sha)) install(p, out) else "שגיאה: pieces do not add up"
             }
-            tell(Say.DONE, text.toByteArray()); return true
+            tell(Say.DONE, text.toByteArray()); runCatching { said(text) }; return true
         } finally {
-            synchronized(lock) { stopped = true; roads.toList() }.forEach { it.finish() }
+            val left = synchronized(lock) { stopped = true; roads.toList() }; left.map { r -> thread(isDaemon = true) { r.finish(if (p == null) 0 else 2000) } }.forEach { it.join(6000) }
             shelf.tidy()
         }
     }

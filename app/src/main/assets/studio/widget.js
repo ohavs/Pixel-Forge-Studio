@@ -30,7 +30,7 @@ const pushFace=(f,item,on,halt={})=>{if(AHEAD.job){if(AHEAD.key===nameOfFace(f))
  const hello=NATIVE.call('hello').catch(()=>{});let xml='';const {known}=await NATIVE.call('known',{key}).catch(()=>({}));
  if(!known){const e=await BAKER.run(f,{progress:p=>up(p*.5)});xml=e.xml;await BAKER.give(e.images,p=>up(.5+p*.04))}
  const drawn=Math.round(performance.now()-t0);await hello;go();const slow=(to,k)=>{clearInterval(creep);creep=setInterval(()=>{if(!halt.on){v=Math.max(v,v+(to-v)*k);on(v)}},200)};let from=v;slow(.62,.05);
- NATIVE.on.stage=()=>{free();from=Math.max(v,known?.1:.6);slow(.97,.006)};NATIVE.on.trip=([p,put])=>{if(halt.on)return;clearInterval(creep);v=Math.max(v,from+(.94-from)*p);on(v);if(put)slow(.99,.06)};
+ NATIVE.on.stage=()=>{free();from=Math.max(v,known?.1:.6);slow(.97,.006)};let on1=false;NATIVE.on.trip=([p,put])=>{if(halt.on||on1)return;on1=put||p>=1;clearInterval(creep);v=Math.max(v,from+(.94-from)*p);on(v);if(on1)slow(.99,.02)}; // everything is there: from here the watch works alone
  try{return await NATIVE.call('push',{key,xml,drawn,name:item&&item.name||''})}finally{clearInterval(creep);NATIVE.on.stage=NATIVE.on.trip=null}})};
 
 // What a phone can show on its own. Watch-only values change to the nearest thing the phone knows.

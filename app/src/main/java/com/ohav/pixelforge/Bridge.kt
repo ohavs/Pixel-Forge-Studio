@@ -31,6 +31,7 @@ import com.ohav.pixelforge.widget.Apps
 import com.ohav.pixelforge.widget.Widgets
 import com.ohav.pixelforge.wire.RoadLost
 import com.ohav.pixelforge.wire.Stopped
+import com.ohav.pixelforge.wire.Unsaid
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
@@ -216,7 +217,7 @@ class Bridge(private val a: MainActivity) {
         }
         "push" -> {
             val job = a.lifecycleScope.async { send(q) }.also { sending = it }
-            try { JSONObject().put("msg", job.await()) } catch (e: CancellationException) { if (job.isCancelled && currentCoroutineContext().isActive) throw Stopped() else throw e }
+            try { JSONObject().put("msg", job.await()) } catch (e: Unsaid) { JSONObject().put("unsaid", true) } catch (e: CancellationException) { if (job.isCancelled && currentCoroutineContext().isActive) throw Stopped() else throw e }
         }
         "hello" -> { renewing?.cancelAndJoin(); trip?.end(); trip = null; trip = WatchLink.hello(a) { p, on -> event("trip", "[$p,$on]") }; JSONObject() }
         "known" -> JSONObject().put("known", withContext(Dispatchers.IO) { FaceBuilder.kept(a, q.getString("key")) } != null)

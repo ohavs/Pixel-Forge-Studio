@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.ParcelFileDescriptor
 import androidx.wear.watchfacepush.WatchFacePushManager
 import androidx.wear.watchfacepush.WatchFacePushManagerFactory
+import kotlinx.coroutines.withTimeout
 import java.io.File
 
 /**
@@ -36,11 +37,11 @@ object FacePusher {
         val placed = manager.listWatchFaces().installedWatchFaceDetails
         val old = placed.firstOrNull { it.packageName == pkg } ?: placed.firstOrNull()
         // Asked before the swap: right after it the watch has not settled yet and answers no for a face that is on.
-        var active = old != null && runCatching { manager.isWatchFaceActive(old.packageName) }.getOrDefault(false)
+        var active = old != null && runCatching { withTimeout(SOON) { manager.isWatchFaceActive(old.packageName) } }.getOrDefault(false)
         val slot = if (old == null) {
             open(apk) { manager.addWatchFace(it, token) }.slotId
         } else try {
-            open(apk) { manager.updateWatchFace(old.slotId, it, token) }.slotId
+            open(apk) { withTimeout(LONG) { manager.updateWatchFace(old.slotId, it, token) } }.slotId
         } catch (e: WatchFacePushManager.UpdateWatchFaceException) {
             // A face the watch refuses for itself would be refused again, and the place would stay empty.
             if (e.errorCode in REFUSED) throw e
@@ -50,7 +51,7 @@ object FacePusher {
             open(apk) { manager.addWatchFace(it, token) }.slotId
         }
         return try {
-            if (!active) manager.setWatchFaceAsActive(slot)
+            if (!active) withTimeout(SOON) { manager.setWatchFaceAsActive(slot) } // the face is on the watch already: the phone is not kept waiting for this
             "הותקן והופעל ✓"
         } catch (e: Exception) {
             "הותקן ✓ (להפעלה: לחיצה ארוכה על השעון ובחירה)"
@@ -61,9 +62,12 @@ object FacePusher {
     suspend fun again(caller: Context): String? = runCatching {
         val manager = WatchFacePushManagerFactory.createWatchFacePushManager(caller.applicationContext)
         val face = manager.listWatchFaces().installedWatchFaceDetails.firstOrNull() ?: return null
-        if (!manager.isWatchFaceActive(face.packageName)) manager.setWatchFaceAsActive(face.slotId)
+        withTimeout(2 * SOON) { if (!manager.isWatchFaceActive(face.packageName)) manager.setWatchFaceAsActive(face.slotId) }
         "הותקן והופעל ✓"
     }.getOrNull()
+
+    private const val SOON = 8000L
+    private const val LONG = 90_000L // a system that never answers must not keep the next face out
 
     private val REFUSED = listOf(
         WatchFacePushManager.UpdateWatchFaceException.ERROR_INVALID_VALIDATION_TOKEN,

@@ -20,7 +20,8 @@ for f in $(find . -name 'face-*.apk'); do n=$(basename $f .apk); n=${n#face-}; l
 # the way a phone really does it: a face over the watch's Wi-Fi, the same one again, then another one
 adb shell svc wifi enable; adb shell cmd wifi connect-network AndroidWifi open > /dev/null; sleep 5; k=0
 for f in $(find . -name 'face-*.apk' | sort | head -2 | awk '{print; if (NR==1) print}'); do k=$((k+1)); adb logcat -c; timeout 100 python3 tools/lab/courier.py $f ${f%.apk}.token | tee trip.txt; grep -q 'TRIP הותקן והופעל' trip.txt || { bad=1; adb logcat -d | grep -E "RegaLab|Rega |AndroidRuntime" | tail; }
- [ $k = 2 ] && { grep -q 'asks for 0 of' trip.txt && ! grep -q 'putting on' trip.txt || { echo 'the same face travelled twice'; bad=1; }; }; sleep 4; snap trip-$k; done
+ [ $k = 2 ] && { grep -q 'asks for 0 of' trip.txt && ! grep -q 'putting on' trip.txt || { echo 'the same face travelled twice'; bad=1; }; }; sleep 4
+ T=$(adb logcat -d -s RegaLab | grep 'tell:'); echo "$T"; [[ "$T" == *'"trip":1,"text":"הותקן'*'by name'*'"text":"הותקן'*'unknown'*'"none":true'* ]] || { echo 'the watch does not tell how it went when asked'; bad=1; }; snap trip-$k; done
 # a new version of the watch app travels the same way and puts itself in place, and the face stays
 adb shell appops set $P REQUEST_INSTALL_PACKAGES allow; when(){ adb shell dumpsys package $P | grep -m1 lastUpdateTime | tr -d '\r'; }; B=$(when); adb logcat -c
 faces(){ adb shell pm list packages | grep watchfacepush | tr -d '\r' | tr '\n' ' '; }; echo "faces before: $(faces)"; timeout 60 python3 tools/lab/courier.py $(find . -name wear-debug.apk | head -1) app
