@@ -1,0 +1,13 @@
+// Why does a notification come down over the screen, or not? Asks the system's own window, with its log of such decisions open. App lab with script=peek.cjs.
+const cp=require('child_process'),P='com.ohav.pixelforge',wait=ms=>new Promise(r=>setTimeout(r,ms));
+const adb=(...a)=>cp.execFileSync('adb',a,{maxBuffer:1e8,timeout:40000}),sh=c=>{try{return adb('shell',c).toString()}catch(e){return 'ERR '+e.message.slice(0,200)}};
+const UI='dumpsys activity service com.android.systemui/.SystemUIService';
+(async()=>{for(const k of ['heads_up_notifications_enabled','device_provisioned','zen_mode','policy_control'])console.log(k,sh('settings get global '+k).trim());console.log('setup',sh('settings get secure user_setup_complete').trim(),sh('dumpsys power | grep -E "mWakefulness=|mStayOn="').trim().replace(/\s+/g,' '),sh('dumpsys window | grep -E "mDreamingLockscreen|isKeyguardShowing|KeyguardShowing"').trim().slice(0,200));
+ for(const b of ['NotifInterruptLog','NotifHeadsUpLog'])sh(`settings put global systemui/buffer/${b} v`);
+ let n=0;const round=async name=>{n++;sh('am force-stop '+P);sh(`rm -f /data/data/${P}/shared_prefs/news.xml`);sh('input keyevent KEYCODE_HOME');await wait(1500);sh(`am start -W -n ${P}/.MainActivity`);await wait(9000);sh('input keyevent KEYCODE_HOME');await wait(3000);sh('logcat -c');
+  const film=cp.spawn('adb',['shell','screenrecord','--time-limit','9',`/sdcard/p${n}.mp4`]),ended=new Promise(r=>film.on('exit',r));await wait(800);console.log(`\n=== ${name}`,sh('cmd jobscheduler run -f '+P+' 41').trim());
+  for(let i=0;i<40&&!sh('dumpsys notification --noredact').includes('pkg='+P);i++)await wait(150);await wait(500);const d=sh(UI).split('\n');await ended;
+  const out=[];d.forEach((l,i)=>{if(/heads.?up|NotifInterrupt|VisualInterruption|peek|FSI/i.test(l)&&!/ZenRule|DEPENDS ON|flag/i.test(l))out.push(l.trim().slice(0,230))});console.log(out.slice(0,45).join('\n'));for(const b of ['NotifInterruptLog','NotifHeadsUpLog'])console.log('--',b,'\n'+sh(`${UI} ${b} | tail -14 | cut -c1-240`));
+  console.log('-- logcat\n'+sh('logcat -d | grep -iE "heads.?up|interrupt|InterruptionStateProvider" | tail -10 | cut -c1-240'));
+  try{adb('pull',`/sdcard/p${n}.mp4`,`p${n}.mp4`);cp.execFileSync('ffmpeg',['-loglevel','error','-y','-i',`p${n}.mp4`,'-vf','fps=2,scale=180:-1,tile=9x2','-frames:v','1','-q:v','75',`s-peek${n}.webp`]);console.log(`@@FILE s-peek${n}.webp\n`+require('fs').readFileSync(`s-peek${n}.webp`).toString('base64').match(/.{1,3000}/g).map(l=>'@@ '+l).join('\n')+'\n@@END')}catch(e){console.log('film:',e.message.slice(0,200))}};
+ await round('as it is');sh('settings put global heads_up_notifications_enabled 1');await round('with coming down switched on');process.exit(0)})();
