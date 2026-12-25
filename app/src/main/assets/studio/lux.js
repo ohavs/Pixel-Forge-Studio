@@ -32,9 +32,10 @@ const luxKeys=(L,qt)=>{const o=[],D=L.date;if(D)o.push(['CALENDAR',D.x-D.w/2-9,-
 const LUXR={'r-sub':[217.5,150],'r-gmt':[217.5,150],'r-sea':[217.5,150],'r-ym':[218,150],'r-dayt':[220.5,152.5],'r-exp2':[178,157],'r-dj':[174],'r-dd':[174],'r-sky':[174],'r-land':[174],'r-op':[186.5],'r-exp':[186.5],'r-air':[186.5],'r-mil':[186.5],
  'o-smp':[210.5,158.5],'o-speed':[221.5,174.5],'o-aqua':[188.5],'p-naut':[182,161],'p-aqn':[182,161],'p-perp':[188.5],'a-ro':[174],'v-ov':[184.5,164.5],'l-one':[190.5],'c-bal':[187],'i-por':[208,189.5],'i-pil':[200.5],'b-nav':[208.5,186.5],'t-lum':[187],'x-diver':[217.5,152.5]};
 // A case that reaches into its own dial leaves a piece of itself there when it is taken off. These have a dial without it, and face.bare asks for that one.
-const LUXB={'c-bal':'בלי הכתר'};
+// It is cut a hair closer, so that not even the shine of the metal's edge is left around it.
+const LUXB={'c-bal':[185,'בלי הכתר']};
 // every way to cut a watch: [where, its name, bare]
-const luxCuts=id=>[[0,'שעון מלא',0],...(LUXR[id]||[]).map((r,i,l)=>[r,i<l.length-1?'בלי המתכת':'רק הלוח',0]),...(LUXB[id]?[[LUXR[id].at(-1),LUXB[id],1]]:[])];
+const luxCuts=id=>[[0,'שעון מלא',0],...(LUXR[id]||[]).map((r,i,l)=>[r,i<l.length-1?'בלי המתכת':'רק הלוח',0]),...(LUXB[id]?[[...LUXB[id],1]]:[])];
 const luxBare=f=>!!(f.bare&&f.cut&&LUXB[f.d]);
 const luxZoom=f=>f.cut?225/f.cut:1;
 const LUX=LUXD.map(d=>({id:d.id,n:d.n,g:'lux',mk:d.mk,x:luxPasses,p:d.p.map(p=>[p.n,{...p.c,lx:p}])}));
