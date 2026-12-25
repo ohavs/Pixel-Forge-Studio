@@ -17,6 +17,7 @@ import android.view.View
 import android.widget.RemoteViews
 import com.ohav.pixelforge.MainActivity
 import com.ohav.pixelforge.R
+import com.ohav.pixelforge.update.UpdateNews
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -42,6 +43,7 @@ class WidgetTick : BroadcastReceiver() {
         val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0)
         val key = intent.getStringExtra("key")
         if (id != 0 && key != null) Widgets.bind(context, id, key)
+        if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED || intent.action == Intent.ACTION_BOOT_COMPLETED) UpdateNews.start(context) // an update that nobody opened yet looks for the next one too
         Widgets.updateAsync(this, context)
     }
 }

@@ -22,6 +22,7 @@ import com.ohav.pixelforge.link.WatchInstaller
 import com.ohav.pixelforge.update.KeyException
 import com.ohav.pixelforge.update.Release
 import com.ohav.pixelforge.update.UpdateManager
+import com.ohav.pixelforge.update.UpdateNews
 import com.ohav.pixelforge.watch.FaceBuilder
 import com.ohav.pixelforge.watch.Trip
 import com.ohav.pixelforge.watch.WatchLink
@@ -121,9 +122,6 @@ class Bridge(private val a: MainActivity) {
         (if (code.isEmpty()) Adb.connect(to.host, to.port, key) else Adb.connectAfterPairing(to.host, to.port, key)).use { adb ->
             var last = -1
             WatchInstaller.install(adb, apk) { p -> (p * 100).toInt().let { if (it != last) { last = it; event("linkp", p) } } }
-            // while the door is open: how often does this very watch draw? The answer is for the journal, and nothing depends on it
-            event("linkstep", "'gauge'")
-            runCatching { adb.run(a.assets.open("gauge.sh").bufferedReader().readText()) }.let { Journal.add(a, "gauge", it.getOrElse { e -> "no answer: $e" }) }
         }
         for (i in 0 until 20) { if (WatchLink.state(a).first == "ok") return@withContext true; delay(700) }
         false
@@ -178,7 +176,8 @@ class Bridge(private val a: MainActivity) {
             JSONObject().put("version", BuildConfig.VERSION_NAME).put("name", a.getString(R.string.app_name)).put("ukey", UpdateManager.key(a).isNotEmpty()).put("h24", DateFormat.is24HourFormat(a))
                 .put("st", ((i?.top ?: 0) / d).toInt()).put("sb", ((i?.bottom ?: 0) / d).toInt())
         }
-        "ready" -> { a.pageReady(); renew(6000); a.lifecycleScope.launch(Dispatchers.Default) { delay(2500); runCatching { FaceBuilder.identity() } }; JSONObject() }
+        "ready" -> { a.pageReady(); renew(6000); a.lifecycleScope.launch(Dispatchers.Default) { delay(2500); runCatching { FaceBuilder.identity() } }
+            UpdateNews.start(a); a.lifecycleScope.launch { delay(3500); if (UpdateNews.askNow(a)) a.request(Manifest.permission.POST_NOTIFICATIONS) }; JSONObject() }
         "watch" -> WatchLink.state(a).let { (state, name) -> JSONObject().put("state", state).put("name", name ?: "").apply { if (state == "ok") runCatching { WatchLink.renews(a) }.onSuccess { put("renews", it) } } }
         "linkfind" -> { // looks for the watch on the Wi-Fi; the page hears about it in "link"
             finder?.stop()
@@ -192,6 +191,10 @@ class Bridge(private val a: MainActivity) {
         "linkstop" -> { finder?.stop(); finder = null; JSONObject() }
         "linkinstall" -> JSONObject().put("ready", linkInstall(q))
         "update" -> UpdateManager.latest(a).let { release = it; JSONObject().put("latest", UpdateManager.isNewer(it)).put("version", it.versionName) }
+        "news" -> // the page asks by itself, to show a new version over whatever stands there. The labs always run an older one, and only look when they ask to
+            if (BuildConfig.LAB && !q.optBoolean("asked")) JSONObject().put("latest", false)
+            else UpdateManager.latest(a).let { release = it; JSONObject().put("latest", UpdateManager.isNewer(it)).put("version", it.versionName) }
+        "newsseen" -> { release?.let { UpdateNews.seen(a, it) }; JSONObject() }
         "install" -> {
             if (!UpdateManager.canInstall(a)) {
                 UpdateManager.requestInstallPermission(a)

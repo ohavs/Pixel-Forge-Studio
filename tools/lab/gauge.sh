@@ -1,6 +1,6 @@
-# Runs on the watch, over the connection that has just installed the app: how often does this watch draw a face?
-# It wakes the watch, taps it, and reads the times the screen itself kept: for the face that is on, for the maker's own,
-# and for a face with an engine of our own, if the watch lets one run. Then it puts the first face back.
+# Runs in the shell of a watch: how often does it draw a face? (On the user's Galaxy Watch Ultra, 25.12: ours 21.5 to 22 a second, the maker's own 21.3 to 22.4.)
+# It wakes the watch, taps it, and reads the times the screen itself kept: for the face that is on
+# and for the maker's own. Then it puts the first face back.
 P=com.ohav.pixelforge; D=com.google.android.wearable.app.DEBUG_SURFACE; T=/data/local/tmp/rega-gauge
 op(){ am broadcast -a $D --es operation "$@" 2>&1 | grep -v '^Broadcasting' | sed 's/^Broadcast completed: //' | tr '\n' ' '; }
 flinger(){ dumpsys SurfaceFlinger --timestats "$@" 2>/dev/null; }
@@ -20,7 +20,6 @@ why(){ echo "WHY slept $Z | now $(state) | $(dumpsys power | grep -oE 'mStayOn=[
 moment(){ input keyevent KEYCODE_WAKEUP; sleep 1; face; sleep 1.5; input keyevent KEYCODE_SLEEP; sleep 2.5; Z=$(state)
  flinger -clear -enable > /dev/null; input keyevent KEYCODE_WAKEUP; sleep 2.2; M=$(told "$1 wake"); echo "$M"; case "$M" in *nothing) why;; esac
  flinger -clear > /dev/null; if [ -n "$2" ]; then input tap $X $Y; sleep 2.2; told "$1 tap"; else sleep 2.2; told "$1 still"; fi; flinger -disable > /dev/null; }
-engine(){ am start --activity-clear-task -n $P/.wear.MainActivity --ez engine $1 > /dev/null 2>&1; sleep 2; }
 S=$(wm size | grep -oE '[0-9]+x[0-9]+' | tail -1); X=$((${S%x*}/2)); Y=$((${S#*x}*2/5)); B=$(date '+%m-%d %H:%M:%S.000')
 echo "WATCH $(getprop ro.product.model) | $(getprop ro.build.display.id) | $S | Android $(getprop ro.build.version.release)"
 echo "SCREEN $(dumpsys display 2>/dev/null | grep -oE '(refreshRate|vsyncRate|renderFrameRate|fps)[= ][0-9.]+' | sort | uniq -c | sort -rn | head -5 | tr -s ' \n' ' ')"
@@ -31,10 +30,7 @@ WAS=$(op current-watchface); ID=$(op current-watchfaceid); echo "NOW $WAS | $ID"
 case "$ID" in *$P*) moment face tap;; *) moment face;; esac
 # the maker's faces are not made of the open format: how smooth are they?
 for c in $(echo "$OWN" | grep -i samsung | grep -iE 'analog|ultra|modular|flow|animal|gradient|digital' | head -2); do R=$(op set-watchface --ecn component $c); echo "SET $c $R"; case "$R" in *result=1*) sleep 3; moment "${c##*.}";; esac; done
-engine true; R=$(op set-watchface --ecn component $P/.wear.NativeFace); echo "OURS $R"; sleep 3
-logcat -d -T "$B" 2>/dev/null | grep -iE 'WFInfoResolver|Blocked watch face' | tail -3 | cut -c1-220
-case "$R" in *result=1*) moment engine tap;; esac; logcat -d -T "$B" -s RegaLab 2>/dev/null | grep native | tail -4 | cut -c20-160
 # back to what was there
 C=$(echo "$WAS" | grep -oE '[A-Za-z0-9_.]+/[A-Za-z0-9_.$]+' | head -1); F=$(pm list packages | sed 's/package://' | grep -m1 "^$P.watchfacepush"); I=$(echo "$ID" | grep -oE '[a-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+' | head -1)
 if [ -n "$C" ]; then echo "BACK $C $(op set-watchface --ecn component $C)"; else for i in $I $F; do R=$(op set-watchface --es watchFaceId $i); echo "BACK $i $R"; case "$R" in *result=1*) break;; esac; done; fi
-engine false; face; rm -f $T; echo END
+face; rm -f $T; echo END

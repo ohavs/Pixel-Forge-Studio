@@ -4,4 +4,7 @@
     <string name="widget_square">Rega ריבוע</string>
     <string name="widget_round">Rega עגול</string>
     <string name="widget_description">העיצוב האחרון ששלחת מהאפליקציה בצורה הזו</string>
+    <string name="news_channel">עדכונים</string>
+    <string name="news_title">גרסה %1$s של Rega מוכנה</string>
+    <string name="news_text">נוגעים כאן כדי לעדכן</string>
 </resources>

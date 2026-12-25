@@ -2,6 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- A new version is looked for once an hour and told in a notification. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Clock widgets turn exactly with the minute. -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
@@ -49,6 +52,7 @@
             </intent-filter>
         </activity-alias>
         <receiver android:name=".update.InstallResultReceiver" android:exported="false" />
+        <service android:name=".update.UpdateNews" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false" />
         <receiver android:name=".widget.WidgetTick" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

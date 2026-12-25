@@ -37,10 +37,6 @@ private val Orange = Color(0xFFFF5A2A)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (intent.hasExtra("engine")) { // the installer's question, see NativeFace
-            packageManager.setComponentEnabledSetting(android.content.ComponentName(this, NativeFace::class.java), if (intent.getBooleanExtra("engine", false)) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP)
-            finish(); return
-        }
         setContent { MaterialTheme { WatchHome() } }
     }
 }

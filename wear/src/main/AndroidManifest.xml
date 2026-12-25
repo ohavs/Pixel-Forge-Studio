@@ -64,16 +64,5 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
-
-        <!-- A face with an engine of its own, asleep until the installer wakes it to ask one question: does this watch let such a face run, and how smoothly? -->
-        <service android:name=".NativeFace" android:enabled="false" android:exported="true" android:label="Rega 60" android:permission="android.permission.BIND_WALLPAPER">
-            <intent-filter>
-                <action android:name="android.service.wallpaper.WallpaperService" />
-                <category android:name="com.google.android.wearable.watchface.category.WATCH_FACE" />
-            </intent-filter>
-            <meta-data android:name="com.google.android.wearable.watchface.preview" android:resource="@mipmap/rega" />
-            <meta-data android:name="com.google.android.wearable.watchface.preview_circular" android:resource="@mipmap/rega" />
-            <meta-data android:name="android.service.wallpaper" android:resource="@xml/watch_face" />
-        </service>
     </application>
 </manifest>
