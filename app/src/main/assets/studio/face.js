@@ -15,7 +15,7 @@ const h2=c=>{const [r,g1,b]=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255),M=Ma
 const h3=(h,s,l)=>{h=(h%360+360)%360;const c=(1-Math.abs(2*l-1))*s,x=c*(1-Math.abs(h/60%2-1)),m=l-c/2,k=[[c,x,0],[x,c,0],[0,c,x],[0,x,c],[x,0,c],[c,0,x]][h/60|0];return '#'+k.map(v=>Math.round((v+m)*255).toString(16).padStart(2,'0')).join('')};
 const turnHue=(c,d)=>{if(!isHex(c))return c;const [h,s,l]=h2(c);return s<.04?c:h3(h+d,s,l)};
 // Preset, then one hue turn for the whole face, then single colours the user picked.
-const palOf=f=>{let C={...BY[f.d].p[f.pal][1]};if(C.lx){const qt=quietOf(f,C.lx);return qt?{...C,qt}:C}if(BY[f.d].g==='home')C.o=f.o||{};if(f.hue)C=Object.fromEntries(Object.entries(C).map(([k,v])=>[k,k==='o'?v:Array.isArray(v)?v.map(x=>turnHue(x,f.hue)):turnHue(v,f.hue)]));
+const palOf=f=>{let C={...BY[f.d].p[f.pal][1]};if(C.lx){if(luxBare(f))C.lx={...C.lx,bare:true};const qt=quietOf(f,C.lx);return qt?{...C,qt}:C}if(BY[f.d].g==='home')C.o=f.o||{};if(f.hue)C=Object.fromEntries(Object.entries(C).map(([k,v])=>[k,k==='o'?v:Array.isArray(v)?v.map(x=>turnHue(x,f.hue)):turnHue(v,f.hue)]));
  const cc=f.cc||{};if(!Object.keys(cc).length)return C;for(const [k,v] of Object.entries(cc)){const [q,i]=k.split('.');if(i!==undefined){C[q]=[...C[q]];C[q][i]=v}else C[q]=v}
  if(BY[f.d].sk&&(cc.bg||cc.ink)){C.sf=mix(C.bg,C.ink,.1);C.tr=mix(C.bg,C.ink,.24);C.mut=mix(C.ink,C.bg,.35);if(C.bg2)C.bg2=mix(C.bg,'#000000',.75)}return C};
 // The colours a design really uses, with equal ones tied together.

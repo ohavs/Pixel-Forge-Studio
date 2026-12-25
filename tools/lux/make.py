@@ -1,5 +1,6 @@
-"""make.py quick <folder> <design[:version]>...   small proofs with the hands at ten past ten
-make.py full <folder> <design[:version]>...    everything the app needs"""
+"""make.py quick <folder> <design[:version]>...   (or barequick) small proofs with the hands at ten past ten
+make.py full <folder> <design[:version]>...    everything the app needs
+make.py bare <folder> <design[:version]>...    the dial once more without what the case pushes into it (BARE of the maker), next to the full pictures as x*.webp"""
 import sys, os, json, glob; sys.path[:0] = [os.path.dirname(os.path.abspath(__file__)), os.path.join(os.path.dirname(os.path.abspath(__file__)), 'marks')]
 from forge import *; from PIL import ImageDraw, ImageChops; import importlib
 MK = importlib.import_module(os.environ.get('LUX_MAKER', 'house')); mode, out = sys.argv[1:3]; os.makedirs(out, exist_ok=True); T0 = time.time()
@@ -108,6 +109,14 @@ def full(w, key, name, pal):
         im.alpha_composite(q)
     webp(im.convert('RGB').resize((480, 480), Image.LANCZOS), f'{d}/p.webp', 88); webp(T[2].resize((300, 300), Image.LANCZOS), f'{d}/s.webp', 84); webp(N.resize((300, 300), Image.LANCZOS), f'{d}/t.webp', 84)
     json.dump(info, open(f'{d}/info.json', 'w')); os.remove(tmp); log(key, 'done')
+def bare(w, key):
+    """Only the dial changes: the hands, the date and the still for the catalogue are the full watch's."""
+    d = f'{out}/{key}'; tmp = f'{out}/_{key}x.png'; w.show('dial')
+    for i in (2, 0, 1, 3, 4):
+        if os.path.exists(f'{d}/xd{i}.webp'): continue
+        night(w, 0); w.light(tilt=TILTS[i]); im = round_(w.shot(tmp, samples=64 if i == 2 else 24)); webp(im, f'{d}/xd{i}.webp', 90 if i == 2 else 84); log(key, 'tilt', i)
+        if i == 2: webp(im.resize((300, 300), Image.LANCZOS), f'{d}/xs.webp', 84)
+    night(w, 1); N = round_(w.shot(tmp, samples=32)); webp(N, f'{d}/xn.webp', 88); webp(N.resize((300, 300), Image.LANCZOS), f'{d}/xt.webp', 84); os.remove(tmp); log(key, 'done')
 def index():
     """Everything that is ready, as one list for the app."""
     L = []
@@ -118,10 +127,11 @@ def index():
     open(f'{out}/index.js', 'w').write(f'(globalThis.LUX_DATA??={{}}).{os.path.basename(os.path.abspath(out))}=' + json.dumps(A, ensure_ascii=False, separators=(',', ':')) + ';\n'); print(sum(len(x['p']) for x in L), 'watches', flush=True)
 if __name__ == '__main__':
     for a in sys.argv[3:]:
-        d, _, v = a.partition(':'); L = MK.MODELS[d]
+        d, _, v = a.partition(':'); L = (MK.BARE if mode in ('bare', 'barequick') else MK.MODELS)[d]
         for i in ([int(v)] if v else range(len(L))):
-            if mode == 'full' and os.path.exists(f'{out}/{d}{i}/info.json'): continue
+            if mode == 'bare' and os.path.exists(f'{out}/{d}{i}/xt.webp') or mode == 'full' and os.path.exists(f'{out}/{d}{i}/info.json'): continue
             w = Watch(960); L[i][1](w); log(d, i, 'built')
-            if mode == 'quick': proof(w, f'{d}{i}'); log(d, i, 'done')
+            if mode == 'bare': bare(w, f'{d}{i}')
+            elif 'quick' in mode: proof(w, f'{d}{i}'); log(d, i, 'done')
             else: full(w, f'{d}{i}', L[i][0], MK.COLOURS[d][i]); index()
-    if mode != 'quick': index()
+    if mode == 'full': index()

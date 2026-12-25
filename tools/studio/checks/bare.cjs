@@ -1,0 +1,15 @@
+// a watch whose case reaches into the dial: taking that piece off too, back again, at night, with a digital time, and what is saved
+const {chromium}=require('playwright'),serve=require('../serve.cjs');
+(async()=>{const s=await serve(),b=await chromium.launch(),p=await b.newPage({viewport:{width:412,height:915},deviceScaleFactor:1});let bad=0;const ck=(n,v,e='')=>{if(!v)bad++;console.log(v?'ok  ':'BAD ',n,e)};p.on('pageerror',e=>{bad++;console.log('ERR',e.stack.slice(0,300))});p.on('response',r=>{if(r.status()>=400){bad++;console.log('BAD  missing',r.url())}});
+const O=(process.argv[2]||'.')+'/bare',shot=n=>p.screenshot({path:O+n+'.png'}),face=()=>p.evaluate(()=>[ED.face.cut||0,ED.face.bare||0]),dial=()=>p.evaluate(()=>[...new Set([...DECK.live.el.querySelectorAll('image')].map(i=>i.getAttribute('href')).filter(h=>/bal\d\/x?[dn]\d?\.webp/.test(h)).map(h=>/\/x/.test(h)?'x':'full'))].join()),cut=async i=>{await p.evaluate(i=>document.querySelectorAll('[data-cut]')[i].click(),i);await p.waitForTimeout(1500)};
+await p.goto(s.url+'index.html');await p.waitForFunction(()=>document.title==='ready');await p.waitForTimeout(600);await p.evaluate(()=>APP.reload('c-balround'));await p.waitForTimeout(700);await p.click('#b-edit');await p.waitForTimeout(900);
+const names=await p.$$eval('[data-cut]',l=>l.map(x=>x.textContent));ck('three ways',names.join()==='שעון מלא,רק הלוח,בלי הכתר',names.join());ck('a full watch first',await dial()==='full');
+await cut(1);await shot(1);ck('the dial with its crown',(await face()).join()==='187,0'&&await dial()==='full');await cut(2);await shot(2);ck('and without',(await face()).join()==='187,1'&&await dial()==='x');
+ck('one of them is marked',await p.$$eval('[data-cut][aria-pressed=true]',l=>l.length===1&&l[0].dataset.bare==='1'));
+await p.click('[data-tool=aod]');await p.waitForTimeout(1200);await shot(3);ck('at night too',await dial()==='x');await p.click('#e-undo');await p.waitForTimeout(500);ck('undo brings the crown back',(await face()).join()==='187,0');await p.click('#e-redo');await p.waitForTimeout(500);ck('redo',(await face()).join()==='187,1');
+await p.evaluate(()=>{putTime(ED.face,'tprint');ED.apply();ED.commit()});await p.waitForTimeout(700);await shot(4);ck('the time covers the same print',await p.evaluate(()=>!!palOf(ED.face).qt&&/quiet\.webp/.test(palOf(ED.face).qt.src)));
+await p.evaluate(()=>{ED.tool&&0;document.querySelector('[data-tool=color],[data-tool]').click()});await p.waitForTimeout(500);await cut(0);ck('a full watch has its crown',(await face()).join()==='0,0'&&await dial()==='full');
+ck('the others are as they were',await p.evaluate(()=>LUX.every(a=>a.id==='c-bal'||luxCuts(a.id).every(c=>!c[2]))));
+// every version has all its pictures
+for(let i=0;i<5;i++)for(const n of ['d0','d1','d2','d3','d4','n','s','t']){const r=await p.request.get(s.url+`lux/bal${i}/x${n}.webp`);if(r.status()!==200)ck('picture',false,`bal${i}/x${n}`)}
+console.log(bad?bad+' bad':'all good');await b.close();s.close();process.exit(bad?1:0)})().catch(e=>{console.log('ERR',e.message);process.exit(1)})

@@ -63,7 +63,7 @@ const palDay=f=>BY[f.d].p[f.pal][1];
 // One time on a watch: asked for again it only changes its look. On a dial it goes to its seat, elsewhere it finds a place like every part.
 const putTime=(f,form,col)=>{let p=timeOf(f);if(p){p.f=form;return p}const s=seatOf(f);if(s){p=addIds(BY[f.d],[{k:'time',f:form,x:s.x,y:s.y,s:s.s}])[0];if(!BY[f.d].sk)p.skin=SKINFOR[f.d]||'meridian';f.parts.push(p)}else p=addPart(f,'time',form).p;if(col)p.col=col;return p};
 // taking the surround off makes the dial larger, and the time stays on its spot
-const zoomTime=(f,cut)=>{const p=timeOf(f),a=luxZoom(f);f.cut=cut;const k=luxZoom(f)/a;if(p&&k!==1){p.x=225+(p.x-225)*k;p.y=225+(p.y-225)*k;p.s*=k}};
+const zoomTime=(f,cut,bare)=>{const p=timeOf(f),a=luxZoom(f);f.cut=cut;if(bare)f.bare=1;else delete f.bare;const k=luxZoom(f)/a;if(p&&k!==1){p.x=225+(p.x-225)*k;p.y=225+(p.y-225)*k;p.s*=k}};
 
 /* ---------- one choice for every watch with hands ---------- */
 // S.hands: {f, col}. These tell the hour in digits as they are.

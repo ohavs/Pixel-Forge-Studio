@@ -46,7 +46,7 @@ const underOf=(f,C)=>{const a=BY[f.d],c=a.id==='dunes'?C.bg:(UNDER[a.id]||(x=>x.
 // A widget offers what the phone knows by itself.
 const partList=()=>APP.tab==='watch'?PARTS:PARTS.map(([n,l])=>[n,l.filter(k=>PHONE.includes(k))]).filter(x=>x[1].length);
 // how much of a photographed watch fills the screen
-const CUTS=(f,a)=>{const l=luxCuts(a.id);if(l.length<2)return '';LUXQ.low=true;const as=r=>{const q=clone(f);zoomTime(q,r);return q},s=`<div class="g3">${l.map(([r,n])=>`<button class="tile" data-cut="${r}" ${press((f.cut||0)===r)}>${faceSVG(as(r),{canvas:WATCH})}${n}</button>`).join('')}</div><h2>גרסאות</h2>`;LUXQ.low=false;setCanvas(DECK.live.cv||WATCH);return s};
+const CUTS=(f,a)=>{const l=luxCuts(a.id);if(l.length<2)return '';LUXQ.low=true;const as=(r,b)=>{const q=clone(f);zoomTime(q,r,b);return q},s=`<div class="g3">${l.map(([r,n,b])=>`<button class="tile" data-cut="${r}" data-bare="${b}" ${press((f.cut||0)===r&&luxBare(f)===!!b)}>${faceSVG(as(r,b),{canvas:WATCH})}${n}</button>`).join('')}</div><h2>גרסאות</h2>`;LUXQ.low=false;setCanvas(DECK.live.cv||WATCH);return s};
 // The digital time of a watch with hands: every look on a slice of this very watch.
 const TIMES5=f=>{const p=timeOf(f),t=(k,n)=>`<button class="tile" data-time="${k}" ${press(p?p.f===k:!k)}><div class="pv">${timePic(f,k)}</div>${n}</button>`,on=EVERY.same(p),s=`<h2>שעה דיגיטלית</h2><div class="g3 tms">${t('','בלי')}${FORMS.time.map(k=>t(k,FORMN[k])).join('')}${p?`<button class="tile" data-more="1"><div class="pv none">${ic('color')}</div>צבע וגודל</button>`:''}</div>
   <button class="tog" data-hands="1" ${press(on)}><span>בכל השעונים עם מחוגים<small>${on||!S.hands?'כל שעון כזה ייפתח עם שעה דיגיטלית':`עכשיו: ${FORMN[S.hands.f]}`}</small></span><i></i></button>`;ED.home();return s};
@@ -88,7 +88,7 @@ $('pane').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.
  if(d.zone){NATIVE.tick();OPENS.pick(d.zone);return}
  if(d.one){const on=!(f.go&&f.go.all);ED.home();if(on)f.go={...f.go,all:ZONES.list(f)[0].a};else{f.go={...f.go};delete f.go.all}NATIVE.tick();ED.over();ED.commit();ED.pane(true);return}
  if(d.opt){const [k,v]=d.opt.split(':');f.o={...f.o,[k]:v};NATIVE.tick();ED.apply();ED.commit();ED.pane(true);return}
- if(d.cut!==undefined){zoomTime(f,+d.cut);NATIVE.tick();ED.apply();L.run('wake');ED.commit();ED.pane(true);return}
+ if(d.cut!==undefined){zoomTime(f,+d.cut,+d.bare);NATIVE.tick();ED.apply();L.run('wake');ED.commit();ED.pane(true);return}
  if(d.pal!==undefined){f.pal=+d.pal;f.cc={};f.hue=0;ED.cp=null;NATIVE.tick();ED.apply();L.run('wake');ED.commit();ED.pane(true)}
  else if(d.role){if(ED.cp&&ED.cp.k===d.role)ED.cp=null;else ED.cp={k:d.role,v:h2(roleVal(palOf(f),d.role))};NATIVE.tick();ED.pane(true);if(ED.cp){ED.swatches();$('cpick').scrollIntoView({behavior:'smooth',block:'nearest'})}}
  else if(d.reset==='color'){f.cc={};f.hue=0;ED.cp=null;ED.apply();ED.commit();ED.pane(true)}

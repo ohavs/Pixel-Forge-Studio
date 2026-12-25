@@ -1,4 +1,2 @@
-sharpsub r-sub,time=tprint
-sharpym r-ym
-sharpdayt r-dayt
-sharpsky r-sky
+sharpbare c-bal,pal=1,cut=2,time=tprint
+barenight c-bal,pal=4,cut=2
