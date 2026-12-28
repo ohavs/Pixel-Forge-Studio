@@ -16,7 +16,10 @@ for f in $(find . -name 'face-*.apk'); do n=$(basename $f .apk); n=${n#face-}; l
  adb push $f /data/local/tmp/face.apk > /dev/null; adb push ${f%.apk}.token /data/local/tmp/face.token > /dev/null; adb shell chmod 644 /data/local/tmp/face.apk /data/local/tmp/face.token
  timeout 30 adb shell am start -W -n $P/.wear.LabActivity | grep Status; for i in $(seq 1 20); do R=$(timeout 10 adb logcat -d -s RegaLab | grep push:); [ -n "$R" ] && break; sleep 1.5; done; echo "== $n: $R"; [[ "$R" == *הותקן\ והופעל* ]] || { bad=1; timeout 10 adb logcat -d | grep -iE "watchface|dwf|$P" | tail -25; }
  sleep 7; for i in 1 2; do adb shell input keyevent KEYCODE_HOME; sleep 3; timeout 25 adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb shell cat /sdcard/ui.xml | grep -q 'text="Apps"' || break; done # home, pressed on a face, opens the apps
- adb shell rm -f /sdcard/ui.xml; snap pushed-$n; done
+ adb shell rm -f /sdcard/ui.xml; snap pushed-$n
+ # its stopwatch, as a finger would: start, seven seconds, stop, and it stays where it stopped
+ [[ $n == r-dayt ]] && { W=$(adb shell wm size | grep -oE '[0-9]+x' | tail -1 | tr -d x); go="$((W*818/1000)) $((W*316/1000))"; adb shell input tap $go; sleep 7; adb shell input tap $go; sleep 2; snap chrono-stopped; sleep 4; snap chrono-later; adb shell run-as $P cat shared_prefs/chrono.xml | grep counted; }
+ done
 # the way a phone really does it: a face over the watch's Wi-Fi, the same one again, then another one
 adb shell svc wifi enable; adb shell cmd wifi connect-network AndroidWifi open > /dev/null; sleep 5; k=0
 for f in $(find . -name 'face-*.apk' | sort | head -2 | awk '{print; if (NR==1) print}'); do k=$((k+1)); adb logcat -c; timeout 100 python3 tools/lab/courier.py $f ${f%.apk}.token | tee trip.txt; grep -q 'TRIP הותקן והופעל' trip.txt || { bad=1; adb logcat -d | grep -E "RegaLab|Rega |AndroidRuntime" | tail; }
