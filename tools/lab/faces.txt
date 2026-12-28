@@ -1,6 +1,3 @@
-xbits bits,wake=hop 150,170;300,300
 xjelly reverse,wake=jelly,tap=ripple 225,225
-xover overprint,wake=hop 225,225
-xfold fold 150,150;320,320
-xneon neon 150,150
-restsbits bits,wake=jelly
+xbitsjelly bits,wake=jelly 150,170
+xhop reverse,wake=hop 150,170
