@@ -12,11 +12,17 @@ adb shell settings put global stay_on_while_plugged_in 0; adb shell settings put
 adb shell settings put secure doze_always_on 1; adb shell settings put global ambient_enabled 1
 adb shell wm size 480x480 # as on the watch this is made for
 sleep 25; adb shell input keyevent KEYCODE_WAKEUP; adb exec-out screencap -p > shots/boot.png; ffmpeg -loglevel error -y -i shots/boot.png -vf scale=300:-1 shots/boot.webp; emit shots/boot.webp boot.webp
+row(){ i=(); for k in $(seq 0 $(($2-1))); do i+=(-i shots/k$k.png); done; ffmpeg -loglevel error -y "${i[@]}" -filter_complex "$(for k in $(seq 0 $(($2-1))); do echo -n "[$k]scale=320:-1[s$k];"; done)$(for k in $(seq 0 $(($2-1))); do echo -n "[s$k]"; done)hstack=$2" shots/$1.webp; emit shots/$1.webp $1.webp; }
 film(){ n=$1; pkg=$2
  for i in 1 2 3 4 5; do R=$(adb shell am broadcast -a com.google.android.wearable.app.DEBUG_SURFACE --es operation set-watchface --es watchFaceId $pkg | tail -1); echo "$R"; [[ "$R" == *result=1* ]] && break; sleep 4; done; sleep 7
  [ -z "$HOMED" ] && adb shell input keyevent KEYCODE_HOME; HOMED=1; sleep 2; adb exec-out screencap -p > shots/a.png
  # sharp: the screen as it is, to lay beside the phone's own picture
  [[ $n == sharp* ]] && { sleep 4; adb exec-out screencap -p > shots/$n.png; emit shots/$n.png $n.png; return; }
+ # aod: what a sleeping face shows as the minutes go by
+ [[ $n == aod* ]] && { adb shell input keyevent KEYCODE_SLEEP; for k in 0 1 2 3 4; do sleep $((k ? 58 : 8)); adb exec-out screencap -p > shots/k$k.png; done; adb shell input keyevent KEYCODE_WAKEUP; sleep 3; adb exec-out screencap -p > shots/k5.png; row $n 6; adb logcat -d -t 3000 | grep -iE "REFERENCE|WFF|expression" | tail -8 | cut -c1-240; return; }
+ # chrono: start, look twice, stop, look twice, back to zero. The watch app counts, so it has to be there
+ [[ $n == chrono* ]] && { adb logcat -d | grep -iE "complication|provider|pixelforge" | grep -viE "chatty|Finsky" | tail -40 | cut -c1-300; adb logcat -c; look(){ adb exec-out screencap -p > shots/k$1.png; }; look 0; adb shell input tap 392 151; sleep 1.5; look 1; sleep 8; look 2; adb shell input tap 392 151; sleep 2; look 3; sleep 3; look 4; adb shell input tap 392 329; sleep 2; look 5; row $n 6
+  adb logcat -d | grep -iE "chrono|complication|pixelforge" | grep -viE "chatty|Finsky" | tail -40 | cut -c1-260; adb shell run-as com.ohav.pixelforge cat shared_prefs/chrono.xml 2>&1 | tail -5; return; }
  [[ $n == rate* ]] && { bash $L/rate.sh $n $3; return; }
  adb shell input keyevent KEYCODE_SLEEP; sleep 6; adb exec-out screencap -p > shots/b.png; adb shell dumpsys power | grep -m1 mWakefulness=
  adb shell screenrecord --time-limit 5 /sdcard/w.mp4 & sleep 1.2; adb shell input keyevent KEYCODE_WAKEUP; wait $!; adb pull -q /sdcard/w.mp4 shots/w.mp4 >/dev/null
@@ -28,6 +34,8 @@ film(){ n=$1; pkg=$2
  [[ $n == x* ]] && { sheet shots/w.mp4 shots/$n-w2.webp 20 10x10 180 && emit shots/$n-w2.webp $n-w2.webp; sheet shots/t.mp4 shots/$n-t2.webp 15 10x6 180 && emit shots/$n-t2.webp $n-t2.webp; }
  sheet shots/w.mp4 shots/$n-w.webp 6 && emit shots/$n-w.webp $n-w.webp; sheet shots/t.mp4 shots/$n-t.webp 4 10x$(((N*3+2)*4/10+1)) 180 && emit shots/$n-t.webp $n-t.webp
  adb logcat -d -t 4000 | grep -iE "watchface.*(error|exception|memory|fail)|WFF.*(error|warn)" | tail -8; adb logcat -d -b all | grep -E "ActivityTaskManager: START|ActivityNotFound|No Activity found|LaunchAction" | tail -6 | cut -c1-300; adb logcat -c; }
+# a chronograph is kept by the watch app, which is on every watch before a face comes to it
+A=$(find . -name wear-debug.apk | head -1); [ -n "$A" ] && { adb install -r -g $A | tail -1; sleep 3; }
 # what a tap on the date can open here
 for c in CALENDAR MUSIC MESSAGING; do echo "app $c: $(adb shell cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.APP_$c | tail -1)"; done
 while read -r n gen taps; do [ -z "$n" ] && continue; mkdir -p out/$n; case $gen in py:*) g=${gen#py:}; python3 $L/${g%%:*}.py out/$n $([[ $g == *:* ]] && echo ${g#*:}) || continue;; esac; bash $L/mkface.sh out/$n com.ohav.lab.$n out/$n.apk && adb install -r -g out/$n.apk && film $n com.ohav.lab.$n "${taps:-225,225}" < /dev/null; done < $L/faces.txt

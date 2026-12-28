@@ -90,9 +90,35 @@ class WidgetPictureTest {
         assertEquals("EDIT", scene("""{"w":450,"h":450,"back":"#000000","nodes":[]}""").open)
     }
 
+    /** The alarm clock of the phone, set for the 10th of October 2026. */
+    private fun alarm(day: Int, h: Int, m: Int) = context.getSystemService(android.app.AlarmManager::class.java).let { a ->
+        val none = android.app.PendingIntent.getBroadcast(context, 7, android.content.Intent("wake"), android.app.PendingIntent.FLAG_IMMUTABLE)
+        a.cancel(none)
+        a.setAlarmClock(android.app.AlarmManager.AlarmClockInfo(LocalDateTime.of(2026, 10, day, h, m).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(), none), none)
+    }
+
+    @Test
+    fun nextAlarm() {
+        fun at(h: Int, m: Int) = Now(context, true, LocalDateTime.of(2026, 10, 10, h, m))
+        assertEquals(listOf("--:--", "אין שעון מעורר", ""), listOf("time", "in", "day").map { at(22, 0).text("al:$it", true) })
+        alarm(11, 6, 45)
+        assertEquals(listOf("6:45", "בעוד 8:45 שעות", "מחר"), listOf("time", "in", "day").map { at(22, 0).text("al:$it", true) })
+        assertEquals("In 5 min", Now(context, true, LocalDateTime.of(2026, 10, 11, 6, 40)).text("al:in", false))
+        assertEquals(null, Now(context, true, LocalDateTime.of(2026, 10, 11, 7, 0)).wait)
+    }
+
+    /** Sunrise and sunset without a forecast, against the almanac: Tel Aviv on 10 October 2026 (summer time) and London on 21 June. */
+    @Test
+    fun daylight() {
+        fun near(a: Pair<Int, Int>, rise: Int, set: Int) = assertTrue("$a", kotlin.math.abs(a.first - rise) <= 3 && kotlin.math.abs(a.second - set) <= 3)
+        near(Now.sunAt(32.08f, 34.78f, 283, 180), 6 * 60 + 38, 18 * 60 + 14)
+        near(Now.sunAt(51.51f, -.13f, 172, 60), 4 * 60 + 43, 21 * 60 + 21)
+    }
+
     @Test
     fun pictures() {
         calendar()
+        alarm(10, 17, 45)
         val input = System.getProperty("widgetIn").orEmpty().ifEmpty { return }
         val out = File(System.getProperty("widgetOut")!!).apply { mkdirs() }
         val at0 = LocalDateTime.parse(System.getProperty("widgetAt").orEmpty().ifEmpty { "2026-10-10T13:47" })

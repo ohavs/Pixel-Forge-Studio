@@ -4,7 +4,7 @@ make.py bare <folder> <design[:version]>...    the dial once more without what t
 import sys, os, json, glob; sys.path[:0] = [os.path.dirname(os.path.abspath(__file__)), os.path.join(os.path.dirname(os.path.abspath(__file__)), 'marks')]
 from forge import *; from PIL import ImageDraw, ImageChops; import importlib
 MK = importlib.import_module(os.environ.get('LUX_MAKER', 'house')); mode, out = sys.argv[1:3]; os.makedirs(out, exist_ok=True); T0 = time.time()
-ANG = dict(H=304, M=54, S=192, D=152, d=-152, Q=108, N=0, T=28 * 360 / 31, W=3 * 360 / 7, B=33.6, P=70); NOW = dict(dom=28, dow=3, mon=12, moon=11, leap=2, night=0); TILTS = (-18, -9, 0, 9, 18); NUMF = lambda: font('Archivo', wght=440, wdth=106)
+ANG = dict(H=304, M=54, S=192, D=152, d=-152, Q=108, N=0, T=28 * 360 / 31, W=3 * 360 / 7, B=33.6, P=70, G=72, K=332); NOW = dict(dom=28, dow=3, mon=12, moon=11, leap=2, night=0); TILTS = (-18, -9, 0, 9, 18); NUMF = lambda: font('Archivo', wght=440, wdth=106)
 log = lambda *a: print(*a, round(time.time() - T0), flush=True)
 def ink(shape, size, box_, col):
     """Draws a flat shape into a picture; box_ is its frame in screen units."""
@@ -39,13 +39,27 @@ def paste_sprites(im, S):
     k = im.width / 450
     for key, base, b, L in S:
         q = L[NOW[key] - base]; q = q.resize((round((b[2] - b[0]) * k), round((b[3] - b[1]) * k)), Image.LANCZOS); t = Image.new('RGBA', im.size); t.paste(q, (round((b[0] + 225) * k), round((225 - b[3]) * k))); im.alpha_composite(t)
+def sunring(im, q, rise=6.7, set_=16.6):
+    """The ring of day and night, laid over its white photograph: as the app does it."""
+    N = im.width * 2; k = N / 450; L = Image.new('RGB', (N, N), '#ffffff'); d = ImageDraw.Draw(L); r = q['r1']; b = [N / 2 - r * k, N / 2 - r * k, N / 2 + r * k, N / 2 + r * k]; A = lambda h: h * 15 + 90; d.ellipse(b, fill=q['night'])
+    for g, c in ((.8, q['dusk'][0]), (.4, q['dusk'][1]), (0, q['day'])): d.pieslice(b, A(rise - g), A(set_ + g), fill=c)
+    r = q['r0']; d.ellipse([N / 2 - r * k, N / 2 - r * k, N / 2 + r * k, N / 2 + r * k], fill='#ffffff'); r, g, b, a = im.split(); im.paste(Image.merge('RGBA', [*ImageChops.multiply(Image.merge('RGB', (r, g, b)), L.resize(im.size, Image.LANCZOS)).split(), a]))
+def ang(t): return ANG[t] if t in ANG else 20
+def over(w, tmp, samples):
+    """What lies on top of the moving wheels."""
+    w.show('over'); return w.shot(tmp, samples=samples)
+def shadow(g):
+    """What it throws on them."""
+    k = g.width / 960; o = Image.new('RGBA', g.size); o.paste(soften(g, 5 * k, .6), (round(4 * k), round(8 * k))); return o
 def proof(w, name, N=600):
     tmp = f'{out}/_{name}.png'; w.sc.render.resolution_x = w.sc.render.resolution_y = N; w.light(); w.show('dial'); im = Image.new('RGBA', (N, N), (0, 0, 0, 255)); im.alpha_composite(w.shot(tmp, samples=24)); F = (-225, -225, 225, 225); M = w.meta
     if 'date' in M: im.alpha_composite(ink(numeral(28, M['date']), (N, N), F, M['date']['ink']))
     if 'day' in M: im.alpha_composite(ink(dayname(3, M['day']), (N, N), F, M['day']['ink']))
-    paste_sprites(im, sprites(w))
-    for h in M['hands']:
-        a = ANG[h['turn']]; w.show(h['id']); w.light(turn=a, card=1); g = w.shot(tmp, samples=12).rotate(-a, Image.BICUBIC); k = N / 450; q = Image.new('RGBA', g.size, (0, 0, 0, 0)); q.paste(g, (round(h['x'] * k), round(-h['y'] * k)))
+    paste_sprites(im, sprites(w)); lay = 'over' in w.groups
+    if 'sun' in M: sunring(im, M['sun'])
+    for h in sorted(M['hands'], key=lambda h: -h['low']):
+        if lay and not h['low']: w.light(); g = over(w, tmp, 24); im.alpha_composite(shadow(g)); im.alpha_composite(g); lay = False
+        a = ang(h['turn']); w.show(h['id']); w.light(turn=a, card=1); g = w.shot(tmp, samples=12).rotate(-a, Image.BICUBIC); k = N / 450; q = Image.new('RGBA', g.size, (0, 0, 0, 0)); q.paste(g, (round(h['x'] * k), round(-h['y'] * k)))
         if h['dirs'] > 1: im.alpha_composite(soften(q, 3, .5), (3, 6))
         im.alpha_composite(q)
     m = Image.new('L', im.size, 0); ImageDraw.Draw(m).ellipse((0, 0, *im.size), fill=255); o = Image.new('RGB', im.size); o.paste(im.convert('RGB'), mask=m); o.save(f'{out}/{name}.png'); os.remove(tmp)
@@ -78,13 +92,20 @@ def full(w, key, name, pal):
             for i, c in enumerate(C): S.paste(c, (i * W, 0))
             webp(S, f'{out}/h/{sig}.webp', 92, alpha_quality=100); g = 10; s = Image.new('RGBA', (W + 16 * g // 5 * 2, H + 16 * g // 5 * 2)); p = (s.width - W) // 2; s.paste(C[0], (p, p)); s = soften(s, 6, .5); s = s.resize((s.width // 2, s.height // 2), Image.LANCZOS); webp(s, f'{out}/h/{sig}-s.webp', 80); k = p / K
             json.dump(dict(box=b, sbox=[b[0] - k, b[1] - k, b[2] + k, b[3] + k]), open(jf, 'w'))
-        hands.append(dict(src=sig, turn=h['turn'], x=h['x'], y=h['y'], dirs=h['dirs'], **json.load(open(jf))))
+        hands.append(dict(src=sig, turn=h['turn'], x=h['x'], y=h['y'], dirs=h['dirs'], **dict(low=1) if h['low'] else {}, **json.load(open(jf))))
     log(key, 'hands'); w.show('dial'); T = {}
     for i in (2, 0, 1, 3, 4):
         if os.path.exists(f'{d}/d{i}.webp'): T[i] = Image.open(f'{d}/d{i}.webp').convert('RGB'); continue   # taken before a stop
         night(w, 0); w.light(tilt=TILTS[i]); T[i] = round_(w.shot(tmp, samples=64 if i == 2 else 24)); webp(T[i], f'{d}/d{i}.webp', 90 if i == 2 else 84)
-    night(w, 1); N = round_(w.shot(tmp, samples=32)); night(w, 0); webp(N, f'{d}/n.webp', 88); log(key, 'dial')
+    night(w, 1); N = round_(w.shot(tmp, samples=32)); night(w, 0); webp(N, f'{d}/n.webp', 88); log(key, 'dial'); OV = {}
+    if 'over' in w.groups:
+        for i in (2, 0, 1, 3, 4):
+            if os.path.exists(f'{d}/o{i}.webp'): OV[i] = Image.open(f'{d}/o{i}.webp').convert('RGBA'); continue
+            night(w, 0); w.light(tilt=TILTS[i]); OV[i] = over(w, tmp, 64 if i == 2 else 24); webp(OV[i], f'{d}/o{i}.webp', 90 if i == 2 else 84, alpha_quality=96)
+        webp(shadow(OV[2]).resize((480, 480), Image.LANCZOS), f'{d}/ow.webp', 86); night(w, 1); ON = over(w, tmp, 32); night(w, 0); webp(ON, f'{d}/on.webp', 88); N = N.convert('RGBA'); N.alpha_composite(ON); N = N.convert('RGB'); webp(OV[2].resize((300, 300), Image.LANCZOS), f'{d}/os.webp', 84); webp(ON.resize((300, 300), Image.LANCZOS), f'{d}/ot.webp', 84); log(key, 'over')
     D, Y = M.get('date'), M.get('day'); info = dict(n=name, dir=key, c=pal, hands=hands)
+    if OV: info['over'] = 1
+    if 'sun' in M: info['sun'] = M['sun']
     if D:
         b = (D['x'] - D['w'] / 2, D['y'] - D['h'] / 2, D['x'] + D['w'] / 2, D['y'] + D['h'] / 2); z = (round(D['w'] * K), round(D['h'] * K)); S = Image.new('RGBA', (z[0] * 31, z[1]))
         for i in range(31): S.paste(ink(numeral(i + 1, D), z, b, D['ink']), (i * z[0], 0))
@@ -102,8 +123,11 @@ def full(w, key, name, pal):
     im = T[2].convert('RGBA'); paste_sprites(im, X); fr = lambda g, col: im.alpha_composite(ink(g, im.size, F, col))
     if D: fr(numeral(28, D), D['ink'])
     if Y: fr(dayname(3, Y), Y['ink'])
-    for h in hands:
-        a = ANG[h['turn']]; S = Image.open(f"{out}/h/{h['src']}.webp").convert('RGBA'); W = S.width // (h['dirs'] + 1); i = round((a % 360) / (360 / h['dirs'])) % h['dirs']; c = S.crop((i * W, 0, i * W + W, S.height)); q = Image.new('RGBA', (1920, 1920)); q.paste(c, (round(960 + h['box'][0] * K), round(960 - h['box'][3] * K))); q = q.rotate(-a, Image.BICUBIC)
+    if 'sun' in M: sunring(im, M['sun'])
+    lay = bool(OV)
+    for h in sorted(hands, key=lambda h: -h.get('low', 0)):
+        if lay and not h.get('low'): im.alpha_composite(shadow(OV[2])); im.alpha_composite(OV[2]); lay = False
+        a = ang(h['turn']); S = Image.open(f"{out}/h/{h['src']}.webp").convert('RGBA'); W = S.width // (h['dirs'] + 1); i = round((a % 360) / (360 / h['dirs'])) % h['dirs']; c = S.crop((i * W, 0, i * W + W, S.height)); q = Image.new('RGBA', (1920, 1920)); q.paste(c, (round(960 + h['box'][0] * K), round(960 - h['box'][3] * K))); q = q.rotate(-a, Image.BICUBIC)
         q = q.crop((480 - round(h['x'] * K), 480 + round(h['y'] * K), 1440 - round(h['x'] * K), 1440 + round(h['y'] * K)))
         if h['dirs'] > 1: s = Image.new('RGBA', im.size); s.paste(soften(q, 6, .5), (3, 7)); im.alpha_composite(s)
         im.alpha_composite(q)
@@ -123,7 +147,7 @@ def index():
     for d in MK.MODELS:
         p = [json.load(open(f'{out}/{d}{i}/info.json')) for i in range(len(MK.MODELS[d])) if os.path.exists(f'{out}/{d}{i}/info.json')]
         if p: L.append(dict(id=f'{MK.CODE}-{d}', mk=MK.MAKER, n=MK.NAMES[d], p=p))
-    json.dump(L, open(f'{out}/maker-{MK.CODE}.json', 'w')); M = sorted((os.path.basename(f)[6:-5] for f in glob.glob(f'{out}/maker-*.json')), key=lambda c: 'ropavlcijbtz'.find(c)); A = [x for c in M for x in json.load(open(f'{out}/maker-{c}.json'))]
+    json.dump(L, open(f'{out}/maker-{MK.CODE}.json', 'w')); M = sorted((os.path.basename(f)[6:-5] for f in glob.glob(f'{out}/maker-*.json')), key=lambda c: 'ropavlcijbktz'.find(c)); A = [x for c in M for x in json.load(open(f'{out}/maker-{c}.json'))]
     open(f'{out}/index.js', 'w').write(f'(globalThis.LUX_DATA??={{}}).{os.path.basename(os.path.abspath(out))}=' + json.dumps(A, ensure_ascii=False, separators=(',', ':')) + ';\n'); print(sum(len(x['p']) for x in L), 'watches', flush=True)
 if __name__ == '__main__':
     for a in sys.argv[3:]:

@@ -14,6 +14,7 @@ const PLACES={
  'w-folio':{wide:[['n','התאריך','CALENDAR',0,0,470,440],['wd','היום והחודש','CALENDAR',470,0,430,440]],square:[['n','התאריך','CALENDAR',0,0,450,350],['wd','היום והחודש','CALENDAR',0,350,450,100]]},
  'w-headline':{wide:[['wd','היום בשבוע','CALENDAR',0,0,900,330],['dm','התאריך','CALENDAR',0,330,900,110]],square:[['wd','היום בשבוע','CALENDAR',0,0,450,325],['dm','התאריך','CALENDAR',0,325,450,125]]},
  'w-month':{wide:[['n','התאריך','CALENDAR',0,0,370,440],['month','החודש','CALENDAR',370,0,530,440]],square:[['mon','שם החודש','CALENDAR',0,0,450,88],['month','ימי החודש','CALENDAR',0,88,450,362]]},
+ 'w-light':{wide:[['arc','דרך השמש','WEATHER']],square:[['arc','דרך השמש','WEATHER']],round:[['arc','דרך השמש','WEATHER']]},'w-alarm':{wide:[['al','השעון המעורר','ALARM']],square:[['al','השעון המעורר','ALARM']],round:[['al','השעון המעורר','ALARM']]},
  'w-week':{wide:[['week','השבוע','WEATHER']]}};
 const PARTTAP={music:'MUSIC_PLAYER',phone:'PHONE',message:'MESSAGE',clock:'ALARM',calendar:'CALENDAR',battery:'BATTERY_STATUS',date:'CALENDAR',weather:'WEATHER',rain:'WEATHER',uv:'WEATHER'};
 const ZONES={rows:{},

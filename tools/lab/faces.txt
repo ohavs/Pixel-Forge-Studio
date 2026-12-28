@@ -1,2 +1,2 @@
-sharpbare c-bal,pal=1,cut=2,time=tprint
-barenight c-bal,pal=4,cut=2
+chrono r-dayt,ch=1
+sharpalone r-dayt,ch=1

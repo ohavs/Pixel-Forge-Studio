@@ -38,6 +38,18 @@ extra["wfToken"] = fun(apk: File, marketplacePackage: String): String {
     return result.call("validationToken") as String
 }
 
+// ./gradlew validateFaces -Pfaces=<folder of APKs>: what Watch Face Push says about each of them
+tasks.register("validateFaces") {
+    doLast {
+        @Suppress("UNCHECKED_CAST")
+        val check = rootProject.extra["wfToken"] as (File, String) -> String
+        val bad = file(project.property("faces")!!).listFiles()!!.filter { it.extension == "apk" }.sorted().count { apk ->
+            runCatching { check(apk, "com.ohav.pixelforge") }.onSuccess { println("VALID ${apk.name}") }.onFailure { println("INVALID ${apk.name} ${(it.cause ?: it).message}") }.isFailure
+        }
+        if (bad > 0) throw GradleException("$bad faces are not valid")
+    }
+}
+
 /** Builds a :watchface flavor, validates it and drops APK + token into [outDir] as `<name>.apk` / `<name>_token.txt`. */
 extra["watchFaceAssetTask"] = fun(project: Project, flavor: String, name: String, outDir: File): TaskProvider<Task> =
     project.tasks.register("prepare${name.replaceFirstChar(Char::titlecase)}") {

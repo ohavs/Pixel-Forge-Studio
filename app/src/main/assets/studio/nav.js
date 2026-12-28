@@ -4,7 +4,7 @@ const CATS={recent:['אחרונים','#2b2d33','#ffffff'],liked:['אהבתי','#
  art:['אמנות','#0e6f76','#fff3dc','chrome'],word:['מילים','#e8331f','#fff4e2','hebrew'],quiet:['שקט','#d9cdf2','#1e1533','hairline'],hand:['מחוגים','#f2b52c','#211500','porcelain'],info:['מידע','#1f6bff','#ffffff','f-dusk'],
  sky:['שמיים','#1b66c9','#ffffff','w-sky'],things:['חפצים','#e39a3b','#1f0f02','w-meter'],day:['היום','#ff5a2a','#1c0600','w-headline']};
 // makers, by the first letter of their designs: the field, the letters on it, the watch on the cover
-const HOUSES={r:['#0b5a34','#f3e6c0','r-sub'],o:['#a3142a','#ffffff','o-smp'],p:['#3b2616','#f1ddbb','p-naut'],a:['#123a63','#e9f1fa','a-ro'],v:['#5d1a2c','#f6dfd6','v-ov'],l:['#d8cfbf','#1d1a16','l-one'],c:['#b3122c','#fff1e4','c-bal'],i:['#25303a','#eef3f6','i-pil'],b:['#ffcf2e','#1c1500','b-nav'],t:['#4b5540','#f2ecd2','t-lum'],x:['#ff5a2a','#1c0600','x-diver']};
+const HOUSES={r:['#0b5a34','#f3e6c0','r-sub'],o:['#a3142a','#ffffff','o-smp'],p:['#3b2616','#f1ddbb','p-naut'],a:['#123a63','#e9f1fa','a-ro'],v:['#5d1a2c','#f6dfd6','v-ov'],l:['#d8cfbf','#1d1a16','l-one'],c:['#b3122c','#fff1e4','c-bal'],i:['#25303a','#eef3f6','i-pil'],b:['#ffcf2e','#1c1500','b-nav'],t:['#4b5540','#f2ecd2','t-lum'],k:['#1d4584','#eef1f6','k-any'],x:['#ff5a2a','#1c0600','x-diver']};
 const catOf=(k,items)=>{const c=CATS[k],h=c?null:HOUSES[(items[0].id||'x')[0]]||HOUSES.x,[n,b,f,on]=c||[k,...h],top=items.find(i=>i.id===on)||items[0];return {k,n,b,f,lx:!c,items,get cover(){return top.id&&top.shape!=='wide'?posterOf(top.id,0,top.shape):top.poster()}}};
 
 const NAV={ways:[['shelf','מדף'],['floors','קומות'],['wheel','גלגל']],

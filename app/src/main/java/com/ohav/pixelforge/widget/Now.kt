@@ -1,13 +1,19 @@
 package com.ohav.pixelforge.widget
 
+import android.app.AlarmManager
 import android.content.Context
 import android.os.BatteryManager
+import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZoneOffset
+import java.time.temporal.ChronoUnit
 import kotlin.math.PI
+import kotlin.math.acos
 import kotlin.math.cos
 import kotlin.math.roundToInt
+import kotlin.math.sin
+import kotlin.math.sqrt
 
 /** The live values a design can show, read once per picture. Keys are those of studio/export.js. */
 class Now(context: Context, private val h24: Boolean, at: LocalDateTime? = null) {
@@ -26,8 +32,15 @@ class Now(context: Context, private val h24: Boolean, at: LocalDateTime? = null)
     private val battery = context.getSystemService(BatteryManager::class.java).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY).coerceIn(0, 100)
     val sky = Weather.saved(context, t)
     val date: java.time.LocalDate = t.toLocalDate()
-    private val rise = sky?.rise ?: (6 * 60)
-    private val set = sky?.set?.takeIf { it > rise } ?: (18 * 60)
+    private val sun = sunAt(place.first, place.second, date.dayOfYear, zone.rules.getOffset(t.atZone(zone).toInstant()).totalSeconds / 60)
+    val rise = sky?.rise ?: sun.first
+    val set = sky?.set?.takeIf { it > rise } ?: sun.second
+
+    /** When the phone's alarm clock rings next, whichever app has set it. */
+    val alarm: LocalDateTime? = context.getSystemService(AlarmManager::class.java).nextAlarmClock?.let { Instant.ofEpochMilli(it.triggerTime).atZone(zone).toLocalDateTime().truncatedTo(ChronoUnit.MINUTES) }?.takeIf { it.isAfter(t) }
+
+    /** Minutes until then, or null. */
+    val wait: Int? = alarm?.let { ChronoUnit.MINUTES.between(t.truncatedTo(ChronoUnit.MINUTES), it).toInt() }
 
     val event by lazy { Event.next(context, t) }
 
@@ -101,6 +114,36 @@ class Now(context: Context, private val h24: Boolean, at: LocalDateTime? = null)
                     else -> e?.time().orEmpty()
                 }
             }
+            "light" -> {
+                val m = hour * 60 + minute
+                val up = m in rise until set
+                val n = if (key == "light:len") set - rise else if (up) set - m else (rise - m + 1440) % 1440
+                val much = if (n < 60) "$n" else hm(n)
+                val unit = if (he) (if (n < 60) "דקות" else "שעות") else if (n < 60) "min" else "h"
+                return when {
+                    key == "light:len" -> if (he) "$much $unit של אור היום" else "$much $unit of daylight"
+                    up -> if (he) "עוד $much $unit של אור" else "$much $unit of light left"
+                    else -> if (he) "זריחה בעוד $much $unit" else "Sunrise in $much $unit"
+                }
+            }
+            "al" -> {
+                val a = alarm ?: return when (key) { "al:time" -> "--:--"; "al:in" -> if (he) "אין שעון מעורר" else "No alarm set"; else -> "" }
+                val days = ChronoUnit.DAYS.between(date, a.toLocalDate()).toInt()
+                val n = wait!!
+                return when (key) {
+                    "al:time" -> "${if (h24) a.hour else (a.hour + 11) % 12 + 1}:${a.minute.toString().padStart(2, '0')}"
+                    "al:day" -> when {
+                        days == 0 -> if (he) "היום" else "Today"
+                        days == 1 -> if (he) "מחר" else "Tomorrow"
+                        days < 7 -> (if (he) HE_DAYS else DAYS)[a.dayOfWeek.value % 7].let { if (he) "יום $it" else it }
+                        else -> "${a.dayOfMonth}.${a.monthValue}"
+                    }
+                    else -> if (n >= 48 * 60) (if (he) "בעוד $days ימים" else "In $days days") else {
+                        val much = if (n < 60) "$n" else hm(n)
+                        if (he) "בעוד $much " + (if (n < 60) "דקות" else "שעות") else "In $much " + if (n < 60) "min" else "h"
+                    }
+                }
+            }
             "time" -> return "$shown:${minute.toString().padStart(2, '0')}"
             "temp" -> return sky?.temp.or() + "°"
             "ht" -> return sky?.hour(at).or() + "°"
@@ -136,6 +179,16 @@ class Now(context: Context, private val h24: Boolean, at: LocalDateTime? = null)
     }
 
     companion object {
+        /** Sunrise and sunset in minutes of a clock [offset] minutes ahead of Greenwich; the same as PLACE.sun in studio/place.js. */
+        fun sunAt(lat: Float, lon: Float, day: Int, offset: Int): Pair<Int, Int> {
+            val b = .0172142 * (day - 81)
+            val d = -.39779 * cos(.0172028 * (day + 9.5) + .0334 * sin(.0172028 * (day - 2.5))) // the sine of its height above the equator
+            val f = lat * PI / 180
+            val noon = 720 - lon * 4 - (9.87 * sin(2 * b) - 7.53 * cos(b) - 1.5 * sin(b)) + offset
+            val half = acos(((-.01454 - sin(f) * d) / (cos(f) * sqrt(1 - d * d))).coerceIn(-1.0, 1.0)) * 720 / PI
+            return (noon - half).roundToInt().coerceIn(0, 1438) to (noon + half).roundToInt().coerceIn(1, 1439)
+        }
+
         private val EN_DAYS = listOf("SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT")
         val EN_MONTHS = listOf("JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC")
         val DAYS = listOf("Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday")

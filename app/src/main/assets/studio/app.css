@@ -97,7 +97,7 @@ h2{font-size:17px;font-weight:700;margin:26px 2px 12px;display:flex;align-items:
 .sl.pick b,.sl.pick span{color:#fff;text-shadow:0 1px 5px rgba(0,0,0,.75)}
 .seg{display:flex;background:var(--r1);border-radius:19px;padding:4px;margin-bottom:14px}.seg button{flex:1;min-height:46px;border-radius:15px;color:var(--t2);font-size:16px;transition:.3s}.seg button[aria-pressed=true]{background:#3a3a3f;color:#fff;font-weight:700}
 .tog{height:62px;border-radius:19px;background:var(--r1);display:flex;align-items:center;padding:0 18px;width:100%;margin-bottom:10px;text-align:start;gap:12px}.tog i{width:52px;height:32px;border-radius:16px;background:#3a3a3f;position:relative;transition:.3s;flex:none}.tog i::after{content:"";position:absolute;top:3px;right:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .4s var(--sp)}.tog[aria-pressed=true] i{background:var(--green)}.tog[aria-pressed=true] i::after{transform:translateX(-20px)}
-.tog span{flex:1}.tog small{display:block;color:var(--t2);font-size:14px;font-weight:400}
+.tog.go .ic{width:22px;height:22px;color:var(--t2);flex:none}.town b{font-weight:700;font-size:19px;font-variant-numeric:tabular-nums}.town[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--ac)}.tog span{flex:1}.tog small{display:block;color:var(--t2);font-size:14px;font-weight:400}
 .phead{display:flex;gap:8px;align-items:center;margin-bottom:16px}.phead b{flex:1;font-size:21px}
 .hint{color:var(--t2);font-size:15px;font-weight:400;margin:0 2px 14px}
 .danger{color:var(--red)}
