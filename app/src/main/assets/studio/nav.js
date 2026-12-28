@@ -13,10 +13,12 @@ const NAV={ways:[['shelf','מדף'],['floors','קומות'],['wheel','גלגל']
  set(w){S.nav=w;save();NATIVE.tick();this.apply()},
  apply(){document.body.dataset.nav=this.way;DECK.vert=this.way==='floors'&&APP.tab==='watch';APP.layout();if(!HALL.on&&DECK.rows.length)DECK.load(DECK.rows,DECK.row,DECK.to);this.mark()},
  // the open category, wherever it shows: the button beside the dock, the next floor, the rail
- mark(){const R=this.rows,c=R[this.row],n=R[this.row+1];if(!c)return;const u=`url("${c.cover}")`,i=$('catb').firstElementChild;if(i.style.backgroundImage!==u)i.style.backgroundImage=u;i.classList.toggle('sq',c.items[0].shape!=='round');$('next').innerHTML=n?ic('chev')+`<span>${esc(n.n)}</span>`:'';RAIL.draw()},
+ mark(){const R=this.rows,c=R[this.row],n=R[this.row+1];if(!c)return;const u=`url("${c.cover}")`,i=$('catb').firstElementChild;if(i.style.backgroundImage!==u)i.style.backgroundImage=u;i.classList.toggle('sq',c.items[0].shape!=='round');$('next').innerHTML=n?ic('chev')+`<span>${esc(n.n)}</span>`:'';RAIL.draw();this.fresh()},
+ // a category with something new in it, other than the open one
+ fresh(){const R=this.rows,on=R.map(c=>FRESH.cat(c));$('catb').classList.toggle('dotted',on.some((x,i)=>x&&i!==this.row));[...$('rail').children].forEach((e,i)=>e.classList.toggle('fr',!!on[i]))},
  go(k){if(APP.tab==='widget'){HALL.go(k);return}const r=DECK.rows.findIndex(c=>c.k===k);if(r>=0){DECK.land();DECK.rise(r)}},
  open(){NATIVE.tick();if(this.way==='wheel')WHEEL.open();else this.shelf()},
- shelf(){const R=this.rows,at=R[this.row],tile=(c,w)=>`<button class="cat${w?' w':''}${c.lx?' lx':''}" data-cat="${esc(c.k)}" ${press(c===at)} style="--b:${c.b};--f:${c.f}"><b>${esc(c.n)}</b><small>${c.items.length}</small><img alt="" loading="lazy" decoding="async" class="${c.items[0].shape}" src="${c.cover}"></button>`;
+ shelf(){const R=this.rows,at=R[this.row],tile=(c,w)=>`<button class="cat${w?' w':''}${c.lx?' lx':''}" data-cat="${esc(c.k)}" ${press(c===at)} style="--b:${c.b};--f:${c.f}"><b>${esc(c.n)}</b><small>${c.items.length}</small>${FRESH.cat(c)?'<em class="nw">חדש</em>':''}<img alt="" loading="lazy" decoding="async" class="${c.items[0].shape}" src="${c.cover}"></button>`;
   const own=R.filter(c=>['recent','liked','mine'].includes(c.k)),lux=R.filter(c=>c.lx),rest=R.filter(c=>!own.includes(c)&&!c.lx),wide=(l,i)=>l.length%2&&i===0;
   const part=(n,l)=>l.length?`<div>${n?`<h2>${n}</h2>`:''}<div class="cats">${l.map((c,i)=>tile(c,wide(l,i))).join('')}</div></div>`:'';SHEET.open(part('',own)+part(own.length&&lux.length?'הסטודיו':'',rest)+part('יוקרה',lux),true);
   const on=$('sheetc').querySelector('.cat[aria-pressed=true]');if(on){const y=on.offsetTop-$('sheetc').clientHeight*.42;if(y>0)$('sheetc').scrollTop=y}},
@@ -24,7 +26,7 @@ const NAV={ways:[['shelf','מדף'],['floors','קומות'],['wheel','גלגל']
  pics:{shelf:'<rect x="14" y="34" width="72" height="80" rx="13" fill="#3a3a40"/><g class="up"><rect x="21" y="42" width="28" height="27" rx="8" fill="#ff4d6d"/><rect x="51" y="42" width="28" height="27" rx="8" fill="#0e8b92"/><rect x="21" y="72" width="28" height="27" rx="8" fill="#f2b52c"/><rect x="51" y="72" width="28" height="27" rx="8" fill="#1f6bff"/></g>',
   floors:'<g class="fl"><circle cx="50" cy="-10" r="24" fill="#0e8b92"/><circle cx="50" cy="50" r="24" fill="#f2b52c"/><circle cx="50" cy="110" r="24" fill="#ff4d6d"/></g><path d="M80 30v3M80 38v3M76 47h5M80 55v3M80 63v3" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>',
   wheel:'<circle cx="50" cy="104" r="62" fill="#3a3a40"/><g class="wh">'+['#ff4d6d','#f2b52c','#0e8b92','#1f6bff','#ff4d6d','#f2b52c','#0e8b92'].map((c,i)=>`<circle cx="50" cy="57" r="11" fill="${c}" transform="rotate(${(i-3)*30} 50 104)"/>`).join('')+'</g>'},
- choice(){return `<div class="card"><b class="ct">מעבר בין קטגוריות</b><div class="g3 ways">${this.ways.map(([k,n])=>`<button class="tile" data-way="${k}" ${press(this.way===k)}><svg viewBox="0 0 100 100" aria-hidden="true">${this.pics[k]}</svg>${n}</button>`).join('')}</div></div>`}};
+ choice(){return `<div class="card" data-new="s:nav"><b class="ct">מעבר בין קטגוריות</b><div class="g3 ways">${this.ways.map(([k,n])=>`<button class="tile" data-way="${k}" ${press(this.way===k)}><svg viewBox="0 0 100 100" aria-hidden="true">${this.pics[k]}</svg>${n}</button>`).join('')}</div></div>`}};
 
 /* ---------- floors: a rail at the edge for the far ones ---------- */
 const RAIL={at:null,last:-1,
@@ -37,7 +39,7 @@ const RAIL={at:null,last:-1,
 const WHEEL={step:22,on:false,p:0,v:0,to:0,coins:[],shown:-1,
  count(n){const w=APP.tab==='watch';return n===1?(w?'שעון אחד':'ווידג׳ט אחד'):n+(w?' שעונים':' ווידג׳טים')},
  size(){const W=innerWidth,r=this.r=Math.min(W*.68,300);this.cy=r*.18-(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sb'))||0);const k=$('knurl').style;$('disc').style.setProperty('--cy',this.cy+'px');k.left=k.top=-r+'px';k.width=k.height=r*2+'px';$('wname').style.top=innerHeight+this.cy-r-96+'px'},
- open(){const R=NAV.rows;if(APP.tab==='watch')DECK.land();this.size();$('coins').innerHTML=R.map(c=>`<i class="${c.items[0].shape}" style="background-image:url('${c.cover}')"></i>`).join('');this.coins=[...$('coins').children];this.p=this.to=NAV.row;this.v=0;this.shown=-1;this.on=true;DECK.hush=true;document.body.classList.add('wheeling');APP.place();this.draw()},
+ open(){const R=NAV.rows;if(APP.tab==='watch')DECK.land();this.size();$('coins').innerHTML=R.map(c=>`<i class="${c.items[0].shape}${FRESH.cat(c)?' dotted':''}" style="background-image:url('${c.cover}')"></i>`).join('');this.coins=[...$('coins').children];this.p=this.to=NAV.row;this.v=0;this.shown=-1;this.on=true;DECK.hush=true;document.body.classList.add('wheeling');APP.place();this.draw()},
  close(){clearTimeout(this.t);if(!this.on)return;this.on=false;DECK.hush=false;document.body.classList.remove('wheeling');APP.place()},
  later(ms=1000){clearTimeout(this.t);this.t=setTimeout(()=>this.close(),ms)},
  draw(){const R=NAV.rows,z=this.r-58;this.coins.forEach((e,i)=>{const d=i-this.p,a=-d*this.step*Math.PI/180,f=Math.exp(-d*d*1.6);if(Math.abs(d)>5.2){e.style.visibility='hidden';return}e.style.visibility='';e.style.transform=`translate(${(Math.sin(a)*(z+f*10)).toFixed(1)}px,${(-Math.cos(a)*(z+f*10)).toFixed(1)}px) scale(${(.82+f*.42).toFixed(3)})`;e.style.zIndex=Math.round(f*10);e.style.opacity=(.6+.4*f).toFixed(3)});

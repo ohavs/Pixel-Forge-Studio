@@ -1,0 +1,36 @@
+// "New": a tag on everything the person has not met yet. What the app holds is compared with what it held the last time it was opened,
+// so whatever is added later gets its tag by itself: a design (d:), a part (p:), a form of the digital time (t:), a motion (m:), a row in the settings (s:).
+// Something that was there and became better is written in BETTER, with the few words its tag says. A tag goes once its owner was really seen.
+const FRESH={
+ // rows and places that are not in any list of the studio: a new one is added here and carries data-new="s:…"
+ SPOTS:['s:nav','s:24','s:hands'],
+ // only ever added to, at the end: [key, what the tag says]
+ BETTER:[],
+ // what version 1.0.43 brought. For those who had the app before the tags came
+ FIRST:['d:v-pat','d:k-any','d:a-open','d:w-light','d:w-alarm'],
+ // every key with a number that grows when the thing itself grew: the colours of a design
+ all(){const k={};for(const a of ALL)k['d:'+a.id]=a.p.length;for(const p in DATA)k['p:'+p]=1;for(const t of FORMS.time)k['t:'+t]=1;for(const [s,n] of [['wake',MOTION.WAKE],['tap',MOTION.TAP]])for(const m in n)k[`m:${s}:${m}`]=1;for(const s of this.SPOTS)k[s]=1;return k},
+ // before the first screen. A phone that opens Rega for the first time has nothing to catch up with
+ start(){const all=this.all(),old=S.known,had=!!(S.at.watch||S.recent.length||S.wid.length);S.fresh=S.fresh||{};
+  if(old){for(const k in all)if(!old[k])S.fresh[k]='חדש';else if(all[k]>old[k])S.fresh[k]='צבע חדש';for(const [k,t] of this.BETTER.slice(S.better||0))if(!S.fresh[k])S.fresh[k]=t||'מעודכן'}
+  else if(had)for(const k of this.FIRST)S.fresh[k]='חדש';
+  for(const k in S.fresh)if(!all[k])delete S.fresh[k];S.known=all;S.better=this.BETTER.length;save();this.dots()},
+ has(k){return !!(k&&S.fresh&&S.fresh[k])},any(f){return Object.keys(S.fresh||{}).some(f)},
+ of(it){return it&&it.id?'d:'+it.id:''},
+ // the tag itself; short: only that there is something new, for small pictures
+ tag(k,short){return this.has(k)?`<em class="nw">${short?'חדש':esc(S.fresh[k])}</em>`:''},
+ cat(c){return c.items.some(i=>this.has(this.of(i)))},
+ // seen: it is not new any more, but its tag stays where it is until the person turns away
+ see(k){if(!this.has(k))return;delete S.fresh[k];save();this.dots()},
+ /* ---- lists: whatever carries data-new and stood in sight for a moment ---- */
+ watch(root){if(!this.eye){const t=new Map();this.eye=new IntersectionObserver(l=>{for(const e of l){const k=e.target.dataset.new;clearTimeout(t.get(e.target));if(e.isIntersecting)t.set(e.target,setTimeout(()=>{if(e.target.isConnected&&!document.hidden){this.see(k);this.eye.unobserve(e.target)}},1400))}},{threshold:.7})}
+  root.querySelectorAll('[data-new]').forEach(e=>{const k=e.dataset.new;if(!this.has(k))return;if(!e.querySelector('.nw'))e.insertAdjacentHTML('beforeend',this.tag(k,true));if(!('keep' in e.dataset))this.eye.observe(e)})},
+ /* ---- the deck: the watch in front, once it stands still ---- */
+ front(it){clearTimeout(this.t);const k=this.of(it);if(this.has(k))this.t=setTimeout(()=>{if(DECK.still&&APP.cur===it&&!document.hidden)this.see(k)},1200)},
+ // tags of what was seen leave together with the watch
+ sweep(el,but){el.querySelectorAll('.nw').forEach(e=>{const n=e.parentNode;if(n===but||this.has(n.dataset.k))return;e.remove()})},
+ /* ---- a dot shows the way ---- */
+ dots(){const d=k=>k.startsWith('d:'),home=k=>d(k)&&(BY[k.slice(2)]||{}).g==='home',set=(e,on)=>e&&e.classList.toggle('dotted',!!on),tab=k=>document.querySelector(`#dock [data-tab=${k}]`);
+  set(tab('watch'),APP.tab!=='watch'&&this.any(k=>d(k)&&!home(k)));set(tab('widget'),APP.tab!=='widget'&&this.any(home));set($('b-set'),this.any(k=>k[0]==='s'));
+  const tool={parts:k=>/^[pt]:/.test(k),motion:k=>k[0]==='m'};set($('b-edit'),APP.tab==='watch'&&this.any(k=>/^[ptm]:/.test(k)));for(const t in tool)set(document.querySelector(`#etabs [data-tool=${t}]`),this.any(tool[t]));NAV.fresh()}
+};
