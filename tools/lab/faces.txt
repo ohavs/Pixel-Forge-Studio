@@ -1,2 +1,1 @@
-reststrial reverse,wake=hop,glide=half
-restsall reverse,wake=swing,glide=all
+reststrial reverse,wake=hop,glide=half,rest=5

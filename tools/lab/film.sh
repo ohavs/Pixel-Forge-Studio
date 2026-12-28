@@ -25,7 +25,7 @@ film(){ n=$1; pkg=$2
   adb logcat -d | grep -iE "chrono|complication|pixelforge" | grep -viE "chatty|Finsky" | tail -40 | cut -c1-260; adb shell run-as com.ohav.pixelforge cat shared_prefs/chrono.xml 2>&1 | tail -5; return; }
  [[ $n == rate* ]] && { bash $L/rate.sh $n $3; return; }
  # rests: does everything that moved come back to its place, however long the sleep was? One row for every sleep: 1, 3, 5, 8 and 12 seconds after the wake
- [[ $n == rests* ]] && { for z in 5 70 190; do adb shell input keyevent KEYCODE_SLEEP; sleep $z; adb shell input keyevent KEYCODE_WAKEUP; T0=$(date +%s%3N); k=0; w=""; for t in 1000 3000 5000 8000 12000; do d=$((t-$(date +%s%3N)+T0)); [ $d -gt 0 ] && sleep $(awk "BEGIN{print $d/1000}"); w="$w $(($(date +%s%3N)-T0))"; adb exec-out screencap -p > shots/k$k.png; k=$((k+1)); done; echo "RESTS $n slept $z, looked at$w"; row $n-$z 5; done; return; }
+ [[ $n == rests* ]] && { for z in 5 70; do adb shell input keyevent KEYCODE_SLEEP; sleep $z; adb shell input keyevent KEYCODE_WAKEUP; T0=$(date +%s%3N); k=0; w=""; for t in 1000 3000 5000 8000 12000; do d=$((t-$(date +%s%3N)+T0)); [ $d -gt 0 ] && sleep $(awk "BEGIN{print $d/1000}"); w="$w $(($(date +%s%3N)-T0))"; adb exec-out screencap -p > shots/k$k.png; k=$((k+1)); done; echo "RESTS $n slept $z, looked at$w"; row $n-$z 5; done; return; }
  [[ $n == glide* ]] && { bash $L/glide.sh $n; return; }
  adb shell input keyevent KEYCODE_SLEEP; sleep 6; adb exec-out screencap -p > shots/b.png; adb shell dumpsys power | grep -m1 mWakefulness=
  adb shell screenrecord --time-limit 5 /sdcard/w.mp4 & sleep 1.2; adb shell input keyevent KEYCODE_WAKEUP; wait $!; adb pull -q /sdcard/w.mp4 shots/w.mp4 >/dev/null

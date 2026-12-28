@@ -31,7 +31,9 @@ const variant=(v,n)=>{const d=Math.min(v.dur,.99-v.off),c=v.c; // a sum above on
  return `<Variant mode="AMBIENT" target="${v.t}" value="${n1(v.to!==undefined?v.to:v.t==='x'?(n.x+v.by)*G:v.t==='y'?(n.y+v.by)*G:v.by)}" duration="${n1(d)}" startOffset="${n1(v.off)}" interpolation="CUBIC_BEZIER" controls="${c.map(n1).join(' ')}"/>`};
 // a way laid out in curves (glide.js), as one sum over the clock w: the right curve is found by halving
 const n5=v=>+(+v).toFixed(5),sum=(l,k=1,z=0)=>{const W='[REFERENCE.w]',one=([a,b,c])=>{const [p,q,r,s]=c.map(x=>n5(x*k)),u=`((${W} - ${Math.round(a*10)/10}) / ${Math.round((b-a)*10)/10})`;return !q&&!r&&!s?String(n5(p+z)):`(${n5(p+z)} + ${u} * (${q} + ${u} * (${r} + ${u} * ${s})))`},
- go=(i,j)=>{if(i===j)return one(l[i]);const m=(i+j)>>1;return `(${W} < ${Math.round(l[m][1]*10)/10} ? ${go(i,m)} : ${go(m+1,j)})`};return go(0,l.length-1)};
+ go=(i,j)=>{if(i===j)return one(l[i]);const m=(i+j)>>1;return `(${W} < ${Math.round(l[m][1]*10)/10} ? ${go(i,m)} : ${go(m+1,j)})`};
+ // the clock runs as long as the longest way on the face: one that ends sooner stays at its end, and does not follow its last curve any further
+ const [,end,c]=l[l.length-1];return `(${W} < ${Math.round(end*10)/10} ? ${go(0,l.length-1)} : ${n5(c.reduce((p,q)=>p+q,0)*k+z)})`};
 const GLT={x:'x',y:'y',r:'angle',sx:'scaleX',sy:'scaleY',o:'alpha'},glide=(g,n)=>Object.entries(g.w).filter(([k])=>k in GLT).map(([k,l])=>`<Transform target="${GLT[k]}" value="${esc(k==='x'||k==='y'?sum(l,G,px(n[k])):k==='o'?`clamp(${sum(l,255)}, 0, 255)`:sum(l))}"/>`).join('');
 const tilt=g=>`<Gyro${g.x?` x="${n1(g.x*G)} * clamp([ACCELEROMETER_ANGLE_X], -40, 40) / 40"`:''}${g.y?` y="${n1(g.y*G)} * clamp([ACCELEROMETER_ANGLE_Y], -40, 40) / 40"`:''}${g.alpha?` alpha="255 * clamp(${g.alpha[2]===1?'':g.alpha[2]+' * '}[ACCELEROMETER_ANGLE_X] ${g.alpha[0]<0?'+ '+-g.alpha[0]:'- '+g.alpha[0]}, 0, ${g.alpha[1]-g.alpha[0]}) / ${g.alpha[1]-g.alpha[0]}"`:''}${g.angle?` angle="${g.angle} * clamp([ACCELEROMETER_ANGLE_X], -40, 40) / 40"`:''}/>`;
 let ID=0;const box=n=>`x="${px(n.x)}" y="${px(n.y)}" width="${Math.max(1,px(n.w))}" height="${Math.max(1,px(n.h))}"`;
