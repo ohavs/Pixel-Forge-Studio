@@ -14,8 +14,8 @@ const turnOf=k=>{if(CHRONO[k])return REST?'0':`((${COUNT}${CHRONO[k]}) % 360)`;
  if(k[0]==='g')return spin(k);if(k[0]==='o')return `(${+k.slice(1)} * sin([SECOND_MILLISECOND] * 3.14159265))`;return ANGLE[k]};
 const angle=k=>k[0]==='-'?`0 - ${turnOf(k[1])}`:turnOf(k);
 // The sun over a place, as PLACE.sun has it: [the middle of its day, half of its length], both in degrees of a 24 hour dial
-const SUN=p=>{const B='(0.0172142 * ([DAY_OF_YEAR] - 81))',d=`(0.40928 * sin(${B}))`,f=p.a*Math.PI/180,E=`(9.87 * sin(2 * ${B}) - 7.53 * cos(${B}) - 1.5 * sin(${B}))`,n=v=>+v.toFixed(5);
- return [`((720 - ${n(p.o*4)} - ${E} + [TIMEZONE_OFFSET_MINUTES_DST]) * 0.25)`,`(acos(clamp((-0.01454 - ${n(Math.sin(f))} * sin(${d})) / (${n(Math.cos(f))} * cos(${d})), -1, 1)) * 57.29578)`]};
+const SUN=p=>{const B='(0.0172142 * ([DAY_OF_YEAR] - 81))',d='(0 - 0.39779 * cos(0.0172028 * ([DAY_OF_YEAR] + 9.5) + 0.0334 * sin(0.0172028 * ([DAY_OF_YEAR] - 2.5))))',f=p.a*Math.PI/180,E=`(9.87 * sin(2 * ${B}) - 7.53 * cos(${B}) - 1.5 * sin(${B}))`,n=v=>+v.toFixed(5);
+ return [`((720 - ${n(p.o*4)} - ${E} + [TIMEZONE_OFFSET_MINUTES_DST]) * 0.25)`,`(acos(clamp((-0.01454 - ${n(Math.sin(f))} * ${d}) / (${n(Math.cos(f))} * sqrt(1 - ${d} * ${d})), -1, 1)) * 57.29578)`]};
 const PCT={battery:'[BATTERY_PERCENT] / 100',steps:'[STEP_COUNT] / ([STEP_GOAL] > 0 ? [STEP_GOAL] : 10000)',heart:'[HEART_RATE] / 180',rain:'[WEATHER.CHANCE_OF_PRECIPITATION] / 100',uv:'[WEATHER.UV_INDEX] / 11',weather:'[WEATHER.TEMPERATURE] / 40',moon:'[MOON_PHASE_POSITION] / 28',bell:'[UNREAD_NOTIFICATION_COUNT] / 10',sec:'[SECOND] / 60',
  slot:'([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN])'};
 const val=k=>{if(k.startsWith('ang:')){const [,w,n]=k.split(':');return `(floor((${turnOf(w)} + ${180/n}) / ${360/n}) % ${n})`}if(k.startsWith('pct:')){const [,d,n]=k.split(':');return `round(clamp(${PCT[d]||'0'}, 0, 1) * ${n})`}

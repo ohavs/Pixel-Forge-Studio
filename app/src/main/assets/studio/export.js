@@ -217,7 +217,7 @@ const build=async(f,opt={})=>{setCanvas(opt.canvas||WATCH);U=opt.still?1:1/PIX;c
   else if(n.k==='hand'){const h=n.h,R=225,b=q=>[R+q[0],R-q[3],R+q[2],R-q[1]],one=async(src,q,m,i)=>{const im=await photo(src),w=Math.round(im.width/m),c=cv(w,im.height);c.getContext('2d').drawImage(im,-i*w,0);await st.room();return img(st.draw(c,.92),b(q))},turned=(l,dx,dy)=>grp([n.x-R+dx,n.y-R+dy,n.x+R+dx,n.y+R+dy],l,{rot:n.turn}),cases=[];
    for(let i=0;i<h.dirs;i++)cases.push([i,[await one(h.src+'.webp',h.box,h.dirs+1,i)]]);out.push(turned([await one(h.src+'-s.webp',h.sbox,1,0)],3,6),turned([{k:'sw',key:`ang:${n.turn}:${h.dirs}`,cases}],0,0))}
   else if(n.k==='globe'){const file=async u=>st.put(new Uint8Array(await (await fetch(u)).arrayBuffer()),1,1);out.push({...n,day:await file(n.day),night:await file(n.night)})}
-  else out.push(n.k==='sky'?{...n,stars:STARS}:n.k==='week'?{...n,heat:HEAT}:n);tick()}return out};
+  else out.push(n.k==='sky'?{...n,stars:STARS}:n.k==='arc'?{...n,rings:ARCR}:n.k==='week'?{...n,heat:HEAT}:n);tick()}return out};
 
  /* ---- hands, values, words ---- */
  const turn=(p,kids)=>{const b=SQ(),v=move(p.w),dy=(p.dy||0)*F.z;let n=grp(b,kids.map(x=>shift(x,b[0],b[1])),{rot:p.w});if(p.w==='S')n.vis='act';const B0=[0,0,b[2]-b[0],b[3]-b[1]];if(v)n=grp(b,[{...n,x:0,y:0}],{vr:v});if(dy){n={...n,y:n.y+Math.round(dy)}}return [n]};

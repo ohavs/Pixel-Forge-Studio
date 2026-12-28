@@ -1,6 +1,6 @@
 // The widgets of the phone: one long page that shows many at once, by what they are about. A touch brings one to the front, in the
 // phone, with its shapes side by side. First of all stand the ones that are on the home screen now; a change to them goes there at once.
-const HALLS=[['sky',['w-sky','w-earth','w-luna','w-week']],['things',['w-board','w-nixie','w-meter','w-baro']],['day',['w-next','w-month','w-headline','w-folio','w-year']]];
+const HALLS=[['sky',['w-sky','w-earth','w-light','w-luna','w-week']],['things',['w-board','w-nixie','w-meter','w-baro']],['day',['w-next','w-alarm','w-month','w-headline','w-folio','w-year']]];
 const HALL={rows:[],row:-1,on:false,one:null,tops:[],
  shapesOf:a=>a.g==='home'?a.shapes:a.g==='info'?['round']:a.g==='hand'?['round','square']:['wide','square','round'],
  own:m=>({key:m.key,sec:'mine',mine:m,name:m.name,get sub(){return m.on?'במסך הבית':'עוד לא במסך הבית'},shape:m.shape,canvas:SHAPES3[m.shape],get face(){return m.face},poster:()=>m.th}),

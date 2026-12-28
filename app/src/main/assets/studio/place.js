@@ -15,9 +15,9 @@ const jumps=(z,years=8)=>{const now=Date.now(),D=864e5,o=[[0,ask(z,now)]];for(le
 const here=()=>Intl.DateTimeFormat().resolvedOptions().timeZone;
 // where a new watch begins: a known city that keeps the phone's own time
 const home=()=>{const z=here(),n=Date.now();return CITIES.find(c=>c.z===z)||CITIES.find(c=>off(c.z)===-new Date(n).getTimezoneOffset())||CITIES[0]};
-// sunrise and sunset in hours of a clock tz minutes ahead of Greenwich. The watch works out the very same thing by itself (SUN in wff.js)
+// sunrise and sunset in hours of a clock tz minutes ahead of Greenwich. d is the sine of its height above the equator. The watch works out the very same thing by itself (SUN in wff.js)
 const doy=(m,d)=>Math.round((Date.UTC(2027,m-1,d)-Date.UTC(2027,0,0))/864e5);
-const sun=(p,n,tz)=>{const B=.0172142*(n-81),d=.40928*Math.sin(B),E=9.87*Math.sin(2*B)-7.53*Math.cos(B)-1.5*Math.sin(B),f=p.a*RAD,c=Math.max(-1,Math.min(1,(-.01454-Math.sin(f)*Math.sin(d))/(Math.cos(f)*Math.cos(d)))),h=Math.acos(c)*12/Math.PI,noon=12-p.o/15-E/60+tz/60;return {rise:noon-h,set:noon+h,noon,half:h}};
+const sun=(p,n,tz)=>{const B=.0172142*(n-81),d=-.39779*Math.cos(.0172028*(n+9.5)+.0334*Math.sin(.0172028*(n-2.5))),E=9.87*Math.sin(2*B)-7.53*Math.cos(B)-1.5*Math.sin(B),f=p.a*RAD,c=Math.max(-1,Math.min(1,(-.01454-Math.sin(f)*d)/(Math.cos(f)*Math.sqrt(1-d*d)))),h=Math.acos(c)*12/Math.PI,noon=12-p.o/15-E/60+tz/60;return {rise:noon-h,set:noon+h,noon,half:h}};
 const today=p=>sun(p,doy(TODAY.m,TODAY.d),-new Date().getTimezoneOffset());
 const hm=h=>{const m=((Math.round(h*60)%1440)+1440)%1440;return (m/60|0)+':'+String(m%60).padStart(2,'0')};
 return {off,jumps,home,sun,doy,today,hm}})();

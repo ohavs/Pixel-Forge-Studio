@@ -25,6 +25,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
@@ -101,6 +102,8 @@ class Scene(private val context: Context, private val dir: File, private val tre
             "dots" -> dots(c, n)
             "fit" -> fit(c, n)
             "month" -> month(c, n)
+            "arc" -> arc(c, n)
+            "ring" -> ring(c, n)
             "week" -> week(c, n)
             "curve" -> curve(c, n)
         }
@@ -348,6 +351,52 @@ class Scene(private val context: Context, private val dir: File, private val tre
         paint.shader = null
         paint.style = Paint.Style.STROKE; paint.strokeWidth = 2.4f; paint.color = fade(Color.WHITE, .5f)
         c.drawPath(line, paint)
+    }
+
+    /** The way of the sun from its rising to its setting, and of the moon after it: a dot for every hour, rings of light, the ground in front. */
+    private fun arc(c: Canvas, n: JSONObject) {
+        val up = now.day < 1
+        val q = if (up) now.day else now.day - 1
+        val look = n.getJSONObject(if (up) "day" else "night")
+        val glow = look.getJSONArray("g"); val rings = n.getJSONArray("rings")
+        val y0 = n.f("y"); val r = n.f("r")
+        fun x(t: Double) = (n.getDouble("x0") + (n.getDouble("x1") - n.getDouble("x0")) * t).toFloat()
+        fun y(t: Double) = (y0 - sin(t * PI) * n.getDouble("h")).toFloat()
+        fun disc(x: Float, y: Float, r: Float, col: Int) { paint.color = col; c.drawCircle(x, y, r, paint) }
+        fill(look.getString("bg"))
+        c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), paint)
+        for (i in 0 until rings.length()) disc(x(q), y(q), r * rings.getDouble(i).toFloat(), color(glow.getString(i)))
+        val from = if (up) now.rise else now.set
+        val to = if (up) now.set else now.rise + 1440
+        for (m in from / 60 * 60 + 60 until to step 60) ((m - from) / (to - from).toDouble()).let { disc(x(it), y(it), r * .075f, fade(color(look.getString("t")), if (it < q) .28f else .9f)) }
+        disc(x(q), y(q), r, color(look.getString("s")))
+        if (!up) disc(x(q) + r * .42f, y(q) - r * .2f, r * .86f, color(glow.getString(rings.length() - 1)))
+        paint.color = color(look.getString("gr"))
+        c.drawRect(0f, y0, w.toFloat(), h.toFloat(), paint)
+    }
+
+    /** A clock as a ring: from where the hour hand is now to where it will be when the alarm rings. */
+    private fun ring(c: Canvas, n: JSONObject) {
+        val x = n.f("x"); val y = n.f("y"); val r = n.f("r"); val wide = n.f("w")
+        val c0 = color(n.getString("c0")); val c1 = color(n.getString("c1"))
+        fun dot(turn: Float, size: Float, col: Int) { paint.color = col; c.drawCircle(x + r * sin(turn * PI / 180).toFloat(), y - r * cos(turn * PI / 180).toFloat(), size, paint) }
+        fun band(on: Boolean) { paint.style = if (on) Paint.Style.STROKE else Paint.Style.FILL; paint.strokeWidth = if (on) wide else 0f }
+        fill(n.getString("track"))
+        band(true); c.drawCircle(x, y, r, paint); band(false)
+        val tick = color(n.getString("tick"))
+        for (i in 0 until 12) dot(i * 30f, wide * if (i % 3 == 0) .14f else .07f, tick)
+        val wait = now.wait ?: return
+        val from = (now.hour % 12 * 60 + now.minute) / 2f; val span = wait / 2f
+        if (wait <= 720) {
+            dot(from, wide / 2, c0)
+            val box = RectF(x - r, y - r, x + r, y + r)
+            val count = max(2, kotlin.math.ceil(span / 3).toInt())
+            band(true)
+            for (i in 0 until count) { paint.color = blend(c0, c1, i / (count - 1f)); c.drawArc(box, from - 90 + span * i / count, min(span * 1.3f / count, span - span * i / count), false, paint) }
+            band(false)
+        }
+        dot(from + span, wide / 2, c1)
+        dot(from + span, wide * .2f, color(n.getString("mark")))
     }
 
     /** A word stretched to fill its box. */
