@@ -49,6 +49,13 @@ jobs:
           grep -q '^chrono' tools/lab/faces.txt || exit 0
           keytool -genkeypair -keystore lab.jks -storepass android -keypass android -alias lab -keyalg RSA -dname CN=lab -validity 9999 2>/dev/null; chmod +x gradlew
           KEYSTORE_FILE=lab.jks KEYSTORE_PASSWORD=android KEY_ALIAS=lab KEY_PASSWORD=android ./gradlew --no-daemon -q :wear:assembleDebug -PsafeFaces=com.ohav.lab.chrono; ls -la wear/build/outputs/apk/debug
+      - name: Validate
+        # the same check a face goes through before it is pushed to a watch
+        continue-on-error: true
+        run: |
+          mkdir -p push; chmod +x gradlew
+          while read -r n gen rest; do case "$n $gen" in ' '*|sharpalone*|*' py:'*) continue;; esac; bash tools/lab/mkface.sh out/$n com.ohav.pixelforge.watchfacepush.$n push/$n.apk > /dev/null; done < tools/lab/faces.txt
+          ./gradlew --no-daemon -q validateFaces -Pfaces=push 2>&1 | grep -v "^$" | cut -c1-600 | head -40
       - name: Boot
         run: |
           export PATH=$ANDROID_HOME/platform-tools:$PATH

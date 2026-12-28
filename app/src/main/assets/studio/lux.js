@@ -32,7 +32,8 @@ const luxPasses=C=>{const L=C.lx,nt=C.nt||0,qt=C.qt,gone=k=>!!(qt&&qt.not&&qt.no
  if(W)o.push(val('dow',v=>nt>=1?'':lcell(`${L.dir}/day.webp`,W.box,7,+v,1-nt)));
  for(const q of L.spr||[])if(!gone(q.key))o.push(val(q.key,v=>nt>=1?'':lcell(`${L.dir}/${q.key}.webp`,q.box,q.n,v-q.base,1-nt)));
  if(L.sun)o.push({t:'sr',q:L.sun,at:L.at,nt,s:()=>sunRing(L.sun,PLACE.today(L.at||PLACE.home()),nt)});
- const put=h=>o.push({t:'lh',w:h.turn,h,nt,low:h.low,x:h.x,y:-h.y,s:a=>luxHand(h,a,nt),sh:()=>luxShade(h,nt)});L.hands.filter(h=>h.low).forEach(put);
+ const put=h=>o.push({t:'lh',w:h.turn,h,nt,low:h.low,x:h.x,y:-h.y,s:h.low?a=>nt>=1?'':nt?`<g opacity="${F2(1-nt)}">${luxHand(h,a,0)}</g>`:luxHand(h,a,0):a=>luxHand(h,a,nt),sh:()=>h.low&&nt>=1?'':luxShade(h,nt)}); // the wheels stand in the dark while the watch sleeps
+ L.hands.filter(h=>h.low).forEach(put);
  if(L.over)o.push({t:'lux',L,nt,over:1,s:()=>luxDial(L,lit(),nt,null,1)});L.hands.filter(h=>!h.low).forEach(put);return o};
 // The ring of day and night. It was photographed white; the colours lie on it like glass, and by night only a thin line tells the day.
 const SUNG=[.8,.4]; // hours before sunrise and after sunset where each shade of dusk begins

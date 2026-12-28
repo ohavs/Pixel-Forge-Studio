@@ -3,7 +3,7 @@
 const BAKER=(()=>{let fr=null,idle=0;
  const page=()=>new Promise((r,j)=>{if(fr){r(fr.contentWindow);return}fr=document.createElement('iframe');fr.src='bake.html';fr.title='';fr.setAttribute('aria-hidden','true');fr.style.cssText='position:fixed;left:-600px;top:0;width:450px;height:450px;border:0;opacity:0;pointer-events:none';document.body.append(fr);
   const t=Date.now(),look=()=>{const w=fr&&fr.contentWindow;if(w&&w.READY)r(w);else if(Date.now()-t>15000)j(new Error('הטעינה נתקעה. כדאי לנסות שוב'));else setTimeout(look,40)};look()});
- const run=async(f,o)=>{clearTimeout(idle);const {cut,...q}=o,w=await page();try{return await Promise.race([w.BAKE(JSON.stringify(f),{h24:S.h24,...q}),...cut?[cut]:[]])}catch(e){fr&&fr.remove();fr=null;throw e}finally{idle=setTimeout(()=>{fr&&fr.remove();fr=null},60000)}};
+ const run=async(f,o)=>{clearTimeout(idle);const {cut,...q}=o,w=await page();try{return await Promise.race([w.BAKE(JSON.stringify(f),{h24:S.h24,rest:S.rest,...q}),...cut?[cut]:[]])}catch(e){fr&&fr.remove();fr=null;throw e}finally{idle=setTimeout(()=>{fr&&fr.remove();fr=null},60000)}};
  const b64=b=>{let s='';for(let i=0;i<b.length;i+=32768)s+=String.fromCharCode.apply(null,b.subarray(i,i+32768));return btoa(s)};
  // pictures cross to the phone in handfuls of about a megabyte
  const give=async(images,p)=>{await NATIVE.call('begin');let l=[],n=0,done=0;const all=images.reduce((t,x)=>t+x.b.length,0)||1,flush=async()=>{if(l.length)await NATIVE.call('files',{l});l=[];n=0;p&&p(done/all)};for(const x of images){l.push([x.n,b64(x.b)]);n+=x.b.length;done+=x.b.length;if(n>8e5)await flush()}await flush()};
@@ -13,7 +13,7 @@ const BAKER=(()=>{let fr=null,idle=0;
  return {run,give,turn}})();
 
 // A design is known by its content, so sending the same one again skips the drawing and the building.
-const nameOfFace=f=>{const s=sigOf(f)+S.h24+ENV.version,h=seed=>{let a=0xdeadbeef^seed,b=0x41c6ce57^seed;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^a>>>16,2246822507)^Math.imul(b^b>>>13,3266489909);b=Math.imul(b^b>>>16,2246822507)^Math.imul(a^a>>>13,3266489909);return (4294967296*(2097151&b)+(a>>>0)).toString(36)};return 'f'+h(1)+h(2)};
+const nameOfFace=f=>{const s=sigOf(f)+S.h24+(S.rest?'r'+S.rest:'')+ENV.version,h=seed=>{let a=0xdeadbeef^seed,b=0x41c6ce57^seed;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^a>>>16,2246822507)^Math.imul(b^b>>>13,3266489909);b=Math.imul(b^b>>>16,2246822507)^Math.imul(a^a>>>13,3266489909);return (4294967296*(2097151&b)+(a>>>0)).toString(36)};return 'f'+h(1)+h(2)};
 // halt.on turns true when the person called it off
 // The design a person rests on is drawn and built ahead of time, while nothing touches the screen, so that sending it is only the trip itself.
 // The first touch puts the work away; a tap on "send" for the same design joins it instead.

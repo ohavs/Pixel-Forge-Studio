@@ -21,6 +21,7 @@ const ED={on:false,tab:'color',sel:null,mo:'wake',cp:null,
   else if(id[0]==='c'&&id[1]===':'){const c=this.cp,k=id[2];c.v['hsl'.indexOf(k)]=v;f.cc={...f.cc,[c.k]:h3(...c.v)};this.live.dirty=true;this.live.stop();this.swatches();APP.tint(f)}
   else if(id==='size'){if(this.sel==='time'){const L=flow(f);f.T={x:L.x,y:L.y,z:v*this.z0}}else this.part().s=v*this.base();this.live.dirty=true;this.live.stop();this.over();return Math.round(v*100)+'%'}
   else if(id==='dim'){f.aod.dim=v;this.live.paint(null,0);return Math.round(v*100)+'%'}
+  else if(id==='rest'){S.rest=RESTS[v][0];save();return RESTS[v][1]}
   else if(id==='tilt'){f.tilt=v;this.live.tl.demo=this.live.tl.demo||performance.now();this.live.kick();return Math.round(v*100)+'%'}
   else{f[this.mo].P[id]=v;clearTimeout(this.rt);this.rt=setTimeout(()=>this.live.replay(this.mo),260);return SLD[id][4](v)}},
  // the size a part starts from: the time is as large as its dial made it
@@ -47,6 +48,8 @@ const underOf=(f,C)=>{const a=BY[f.d],c=a.id==='dunes'?C.bg:(UNDER[a.id]||(x=>x.
 const partList=()=>APP.tab==='watch'?PARTS:PARTS.map(([n,l])=>[n,l.filter(k=>PHONE.includes(k))]).filter(x=>x[1].length);
 // how much of a photographed watch fills the screen
 const CUTS=(f,a)=>{const l=luxCuts(a.id);if(l.length<2)return '';LUXQ.low=true;const as=(r,b)=>{const q=clone(f);zoomTime(q,r,b);return q},s=`<div class="g3">${l.map(([r,n,b])=>`<button class="tile" data-cut="${r}" data-bare="${b}" ${press((f.cut||0)===r&&luxBare(f)===!!b)}>${faceSVG(as(r,b),{canvas:WATCH})}${n}</button>`).join('')}</div><h2>גרסאות</h2>`;LUXQ.low=false;setCanvas(DECK.live.cv||WATCH);return s};
+// after how long a sleeping watch goes dark: [minutes, how it is said]
+const RESTS=[[0,'אף פעם'],[1,'אחרי דקה'],[5,'אחרי 5 דקות'],[15,'אחרי רבע שעה'],[30,'אחרי חצי שעה'],[60,'אחרי שעה']];
 // What the hands of this very watch can do: measure, follow another city, know when the sun rises.
 const EXTRA=(f,a)=>{const can=luxCan(a),at=can.sun?luxPlace(f):f.at,s=at&&can.sun?PLACE.today(at):null,row=(n,m)=>`<button class="tog go" data-city="1"><span>${n}<small>${m}</small></span>${ic('chev')}</button>`;
  return (can.ch?`<button class="tog" data-ch="1" ${press(!!f.ch)}><span>סטופר אמיתי<small>${f.ch?'נגיעה ליד 2 מתחילה ועוצרת, ליד 4 מאפסת':'המחוג הגדול מודד במקום להראות שניות'}</small></span><i></i></button>`:'')
@@ -92,7 +95,8 @@ const PANES={
   ${e.u.includes('or')?`<div class="seg">${ORDN.map(([k,n])=>`<button data-or="${k}" ${press(M.P.or===k)}>${n}</button>`).join('')}</div>`:''}${m==='tap'&&a.g==='lux'&&luxKeys(palOf(f).lx).some(k=>k[0]==='CALENDAR')?'<p class="hint">בשעון, נגיעה בתאריך פותחת את היומן. בכל מקום אחר האור עובר על השעון.</p>':''}`},
  aod(f){const L=[['same','כרגיל'],['black','רקע שחור'],['red','אדום לילה']].filter(x=>BY[f.d].g!=='lux'||x[0]!=='red').map(x=>BY[f.d].g==='lux'&&x[0]==='black'?['black','זוהר בחושך']:x),C=palOf(f);return `<div class="g3">${L.map(([k,n])=>`<button class="tile" data-look="${k}" ${press(f.aod.look===k)}>${faceSVG(f,{C:aodOf({...f,aod:{...f.aod,look:k}},C),parts:f.aod.parts,canvas:WATCH})}${n}</button>`).join('')}</div><div style="height:16px"></div>
   ${slider('dim',['עמעום',0,.7,.05,v=>Math.round(v*100)+'%'],f.aod.dim)}
-  <button class="tog" data-aodp="1" ${press(f.aod.parts)}><span>חלקים גם ב־AOD<small>תאריך, סוללה וכל מה שהוספת</small></span><i></i></button><p class="hint">רקע שחור חוסך הכי הרבה סוללה. לחיצה על השעון מעירה אותו.</p>`}
+  ${slider('rest',['כיבוי מלא',0,RESTS.length-1,1,v=>RESTS[v][1]],Math.max(0,RESTS.findIndex(r=>r[0]===S.rest)))}
+  <button class="tog" data-aodp="1" ${press(f.aod.parts)}><span>חלקים גם ב־AOD<small>תאריך, סוללה וכל מה שהוספת</small></span><i></i></button><p class="hint">רקע שחור חוסך סוללה, וכיבוי מלא חוסך עוד יותר: אחרי הזמן שנבחר המסך נהיה שחור, והרמת היד מחזירה את השעון. הכיבוי חל על כל שעון שיישלח מעכשיו.</p>`}
 };
 $('pane').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,f=ED.face,L=ED.live;
  const redo=()=>{L.dirty=true;L.stop();ED.over();ED.commit();ED.pane(true)};
