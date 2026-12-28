@@ -16,7 +16,7 @@ const SIM=async(e,o)=>{const im={};await Promise.all(e.images.map(async x=>{im[x
   else if(n.k==='disc'){x.fillStyle=n.c;x.beginPath();x.arc(n.x,n.y,n.r,0,7);x.fill()}
   else if(n.k==='fan'){const sp=((A.M-A.H+720)%360);for(let i=0;i<n.n;i++){x.fillStyle=mix(n.a,n.b,i/(n.n-1));x.beginPath();x.moveTo(n.x,n.y);const a=q=>(A.H+sp*q-90)*Math.PI/180;x.arc(n.x,n.y,n.r,a(i/n.n),a(Math.min(1,(i+1.6)/n.n)));x.fill()}}
   else if(n.k==='tx'){x.fillStyle=n.c.length===9?'#'+n.c.slice(3)+n.c.slice(1,3):n.c;x.font=`${n.z}px ${n.fam}`;x.letterSpacing=(n.ls||0)*n.z+'px';x.textBaseline='alphabetic';x.textAlign=n.al==='START'?'left':n.al==='END'?'right':'center';const q=x.measureText('8'),t=tokText(n.key),X=n.al==='START'?n.x:n.al==='END'?n.x+n.w:n.x+n.w/2;x.fillText(t,X,n.y+n.h/2+(q.actualBoundingBoxAscent-q.actualBoundingBoxDescent)/2,n.w)}
-  else if(n.k==='chrono')list(x,n.kids);
+
   else if(n.k==='sr'){const q=PLACE.today(n.at),c=mk(e.w,e.h),y=c.getContext('2d'),arc=(col,a,b)=>{y.strokeStyle=col;y.lineWidth=n.w;y.beginPath();y.arc(n.x,n.y,n.r,(a-90)*Math.PI/180,(b-90)*Math.PI/180);y.stroke()},day=(col,g)=>arc(col,(q.noon-q.half-g)*15+180,(q.noon+q.half+g)*15+180);if(n.c.length>1){arc(n.c[0],0,360);n.c.slice(1).forEach((col,i,l)=>day(col,i<l.length-1?SUNG[i]:0));x.globalCompositeOperation='multiply'}else day(n.c[0],0);x.drawImage(c,0,0)}
   else if(n.k==='slot'){const c=mk(n.w,n.h);list(c.getContext('2d'),n.kids);x.drawImage(c,n.x,n.y)}
   else if(n.k==='dim'&&o.amb){x.globalAlpha=n.a;x.fillRect(0,0,450,450)}x.restore()};

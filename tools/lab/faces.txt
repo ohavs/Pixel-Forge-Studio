@@ -1,1 +1,2 @@
-sharpslots py:slots
+chrono r-dayt,ch=1
+sharpalone r-dayt,ch=1
