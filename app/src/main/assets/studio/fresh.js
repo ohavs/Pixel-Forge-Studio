@@ -3,11 +3,14 @@
 // Something that was there and became better is written in BETTER, with the few words its tag says. A tag goes once its owner was really seen.
 const FRESH={
  // rows and places that are not in any list of the studio: a new one is added here and carries data-new="s:…"
- SPOTS:['s:nav','s:24','s:hands','s:glide'],
+ SPOTS:['s:nav','s:24','s:hands'],
  // only ever added to, at the end: [key, what the tag says]
- BETTER:[],
+ BETTER:[
+  // 1.0.45: these are moved by the watch itself and not played as a film
+  ...['hop','jelly','wave','flip','magnet','swing','breath'].map(m=>['m:wake:'+m,'חלק יותר']),
+  ...['reverse','climate','deco','needle','hairline','instrument','fold','overprint','bits','neon'].map(d=>['d:'+d,'תנועה חלקה'])],
  // what version 1.0.43 brought. For those who had the app before the tags came
- FIRST:['d:v-pat','d:k-any','d:a-open','d:w-light','d:w-alarm','s:glide'],
+ FIRST:['d:v-pat','d:k-any','d:a-open','d:w-light','d:w-alarm'],
  // every key with a number that grows when the thing itself grew: the colours of a design
  all(){const k={};for(const a of ALL)k['d:'+a.id]=a.p.length;for(const p in DATA)k['p:'+p]=1;for(const t of FORMS.time)k['t:'+t]=1;for(const [s,n] of [['wake',MOTION.WAKE],['tap',MOTION.TAP]])for(const m in n)k[`m:${s}:${m}`]=1;for(const s of this.SPOTS)k[s]=1;return k},
  // before the first screen. A phone that opens Rega for the first time has nothing to catch up with

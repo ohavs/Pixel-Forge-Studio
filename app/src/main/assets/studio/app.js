@@ -74,16 +74,12 @@ const SETS={
   ${NAV.choice()}<button class="tog" id="s-24" data-new="s:24" ${press(S.h24)}><span>שעון 24 שעות<small>בשעונים שיישלחו מעכשיו</small></span><i></i></button><button class="tog" id="s-hd" data-new="s:hands" ${press(!!S.hands)}><span>שעה דיגיטלית על מחוגים<small>בכל השעונים האנלוגיים</small></span><i></i></button>
   <div class="card"><div class="line">${ic('down')}<div><b id="s-u">בדיקת עדכונים</b><small id="s-us">גרסה ${esc(ENV.version)}</small></div><button class="cta sm" id="s-ub">בדיקה</button></div><div class="bar" id="s-ubar" hidden><i></i></div><div class="man" id="s-key" hidden><label>מפתח לעדכונים<input id="s-kin" type="password" dir="ltr" autocomplete="off" spellcheck="false" placeholder="github_pat_"></label></div></div>
   <div class="card"><div class="line">${ic('copy')}<div><b>משהו לא עובד?</b><small>מעתיקים את הלוג ושולחים</small></div><button class="cta sm" id="s-log">העתקה</button></div></div>
-  <div class="card" data-new="s:glide"><div class="line">${ic('motion')}<div><b>ניסיון: תנועה חדשה</b><small>הספרות מימין זזות בדרך החדשה, משמאל כמו היום. מרימים את היד ומשווים</small></div><button class="cta sm" id="s-try">שליחה</button></div></div>
   <div class="card"><div class="line">${MARK.icon(52)}<div><b class="wm">rega</b><small>הפונטים והאייקונים ברישיון פתוח: <bdi dir="ltr">OFL, Apache 2.0, MIT</bdi></small></div></div></div>`);
   FRESH.watch($('sheetc'));$('s-24').onclick=()=>{S.h24=!S.h24;H24=S.h24;setClock(10,8,36);save();$('s-24').setAttribute('aria-pressed',S.h24);NATIVE.tick()};
   $('s-hd').onclick=()=>{EVERY.set(S.hands?null:{f:'tprint'});$('s-hd').setAttribute('aria-pressed',!!S.hands);NATIVE.tick();if(APP.tab==='watch'&&DECK.still)DECK.show()};
-  $('s-try').onclick=()=>{NATIVE.tick();SHEET.close();const go=()=>SEND.go($('b-send'),{name:'ניסיון תנועה'},trialFace());if(APP.tab==='watch')go();else{APP.setTab('watch');setTimeout(go,700)}};
   $('s-log').onclick=copyLog;$('s-ub').onclick=UPD.check;$('s-kin').oninput=()=>UPD.key($('s-kin').value.trim());UPD.draw();
   try{const w=await NATIVE.call('watch');$('s-w').textContent=w.name||'לא נמצא שעון';$('s-ws').textContent=w.renews===false?WST.hand:WST[w.state]||w.msg||'';if(w.state!=='ok'||w.renews===false){const c=$('s-w').closest('.card');c.classList.add('go');c.onclick=()=>{NATIVE.tick();HELP(w)}}}catch(e){$('s-w').textContent='לא נמצא שעון';$('s-ws').textContent='כדאי לבדוק שה־Bluetooth פעיל'}}
 };
-// One movement seen in both ways at once: the left column as films, the right one worked out by the watch. The upper row leaps, the lower one swings.
-const trialFace=()=>{const f=newFace('reverse');f.wake.id='hop';f.glide='half';return f};
 const WST={ok:'מחובר ומוכן',hand:'מחובר. חסר עדכון אחד בשעון, ואחריו הוא מתעדכן לבד',slow:'יש גרסה מהירה הרבה יותר לשעון. לעדכון',old:'יש גרסה חדשה לשעון. איך מעדכנים?',noapp:'עוד לא מותקנת בשעון. איך מתקינים?',none:'השעון לא מחובר לטלפון. מה עושים?'};
 // Putting the watch app on the watch from here: the phone finds the watch on the Wi-Fi, takes the six digits it shows and installs.
 const HELP=w=>w.state==='none'?LINK.off(w):LINK.open(w);
@@ -150,7 +146,7 @@ const SEND={busy:false,p(v,c){const e=$('prog');if(!e.firstChild)e.innerHTML=`<g
   this.busy=true;this.t0=performance.now();const w=await NATIVE.call('watch').catch(()=>({state:'ok'}));if(w.state==='none'||w.state==='noapp'){this.busy=false;NATIVE.tick('err');HELP(w);return}
   if(w.state==='slow'&&!this.told){this.told=true;this.busy=false;NATIVE.tick();HELP({...w,go:()=>this.go(btn,item,f)});return}
   $('hold').classList.add('sending');this.p(.02);NATIVE.tick('pop');const halt={on:false},stop=new Promise((_,j)=>{this.halt=()=>{halt.on=true;this.halt=null;NATIVE.call('stop').catch(()=>{});j({why:'stop'})}});this.say('0%',true);let rest=1500;
-  try{const r=await Promise.race([pushFace(f,item,v=>{if(halt.on)return;this.p(v);this.say(Math.round(v*100)+'%',true)},halt),stop]);this.halt=null;this.p(1,'#30d158');this.say(r&&r.unsaid?'הועבר':'על השעון');NATIVE.tick('ok');if(!DECK.live.asleep)DECK.live.run('wake');toast(...r&&r.unsaid?['העיצוב עבר לשעון, אבל השעון לא ענה אם החליף. אם הוא לא מוצג, שולחים שוב',5200]:['השעון החדש על היד']);(f.glide?Promise.resolve():BOOK.sent(f)).then(()=>APP.refresh()).catch(x=>fault('sent',x))}
+  try{const r=await Promise.race([pushFace(f,item,v=>{if(halt.on)return;this.p(v);this.say(Math.round(v*100)+'%',true)},halt),stop]);this.halt=null;this.p(1,'#30d158');this.say(r&&r.unsaid?'הועבר':'על השעון');NATIVE.tick('ok');if(!DECK.live.asleep)DECK.live.run('wake');toast(...r&&r.unsaid?['העיצוב עבר לשעון, אבל השעון לא ענה אם החליף. אם הוא לא מוצג, שולחים שוב',5200]:['השעון החדש על היד']);BOOK.sent(f).then(()=>APP.refresh()).catch(x=>fault('sent',x))}
   catch(e){this.halt=null;if(e.why==='stop'){rest=800;this.p(0);this.say('נעצר');NATIVE.tick()}else{this.p(1,'#ff453a');NATIVE.tick('err');this.say('לא הצליח');if(w.state==='old')HELP(w);else oops(e,'העיצוב לא הגיע לשעון. אפשר לנסות שוב')}}
   setTimeout(()=>{$('hold').classList.remove('sending');this.busy=false;this.say(null);this.p(0)},rest)}};
 sendLabel();

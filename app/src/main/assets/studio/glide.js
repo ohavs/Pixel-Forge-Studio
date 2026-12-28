@@ -10,9 +10,15 @@ const curve=(v,a,b)=>{const n=b-a,p=v[a],q=v[b];let A=0,B=0;if(n>1){let s11=0,s1
 const lay=(v,tol,ms)=>{const o=[];let a=0;const n=v.length-1;while(a<n){let b=a+1,step=Math.max(1,n>>3),best=curve(v,a,b);while(step>=1){const q=Math.min(n,b+step);if(q>b){const t=curve(v,a,q);if(t.far<=tol){b=q;best=t;continue}}step=step>1?step>>1:0}o.push([a/n*ms,b/n*ms,best.c]);a=b}
  // pieces that stand still and say the same become one
  const flat=s=>s[2].slice(1).every(c=>Math.abs(c)<1e-6);return o.reduce((l,s)=>{const p=l[l.length-1];if(p&&flat(p)&&flat(s)&&Math.abs(p[2][0]-s[2][0])<1e-6)p[1]=s[1];else l.push(s);return l},[])};
-// pose(t): what the effect says about a digit t seconds after the wake. Nothing, when it does what a watch cannot do to a whole picture
-const read=(pose,D,sp,k)=>{const ms=Math.round(D/sp*1000),v={x:[],y:[],r:[],sx:[],sy:[],o:[]};let p=null;for(let j=0;j<=N;j++){const m=j===N?{}:pose(D*j/N)||{};if(m.k&&Math.abs(m.k)>.01||m.roll)return null;const still=!Object.keys(REST).some(q=>Math.abs((m[q]??REST[q])-REST[q])>1e-4);if(!still){const q=m.p||0;if(p===null)p=q;else if(Math.abs(p-q)>1e-6)return null}for(const q in v)v[q].push((m[q]??REST[q])*(q==='x'||q==='y'?k:1))}
- const w={};for(const q in v)if(v[q].some(x=>Math.abs(x-REST[q])>TOL[q]))w[q]=lay(v[q],TOL[q],ms);return Object.keys(w).length?{p:p||0,ms,w}:null};
+// A watch can turn and stretch a group, not slant it. But a slant is a stretch seen between two turns: slant(k) = turn(u) · stretch(s1, s2) · turn(-v),
+// so a slanting digit lies in two groups, one inside the other. Standing still they are 45 degrees one way and 45 back; once it is over both go to nothing.
+const slant=k=>{const g=Math.tan(k*Math.PI/180),h=Math.atan(g/2)*90/Math.PI,q=Math.sqrt(1+g*g/4);return {u:45-h,v:45+h,s1:q+g/2,s2:q-g/2}};
+// pose(t): what the effect says about a digit t seconds after the wake. Nothing, when it does what a watch cannot do to a whole picture.
+// w: the ways of the group, w2: of the group inside it, when the digit slants. A digit that stays where it is has no ways at all
+const read=(pose,D,sp,k)=>{const ms=Math.round(D/sp*1000),v={x:[],y:[],r:[],sx:[],sy:[],o:[]},K=[];let p=null;for(let j=0;j<=N;j++){const m=j===N?{}:pose(D*j/N)||{};if(m.roll)return null;K.push(m.k||0);const still=!m.k&&!Object.keys(REST).some(q=>Math.abs((m[q]??REST[q])-REST[q])>1e-4);if(!still){const q=m.p||0;if(p===null)p=q;else if(Math.abs(p-q)>1e-6)return null}for(const q in v)v[q].push((m[q]??REST[q])*(q==='x'||q==='y'?k:1))}
+ const ways=v=>{const w={};for(const q in v)if(v[q].some(x=>Math.abs(x-REST[q])>TOL[q]))w[q]=lay(v[q],TOL[q],ms);return w};
+ if(!K.some(k=>Math.abs(k)>.01))return {p:p||0,ms,w:ways(v)};
+ const S=K.map(slant);return {p:p||0,ms,w:ways({x:v.x,y:v.y,r:v.r.map((r,j)=>r+S[j].u),sx:S.map(s=>s.s1),sy:S.map(s=>s.s2),o:v.o}),w2:ways({r:S.map(s=>-s.v),sx:v.sx,sy:v.sy})}};
 // for the checks: where a written way stands at a moment
 const at=(l,t)=>{const s=l.find(s=>t<=s[1])||l[l.length-1],u=(t-s[0])/(s[1]-s[0]),c=s[2];return c[0]+u*(c[1]+u*(c[2]+u*c[3]))};
 return {read,at,REST}})();
