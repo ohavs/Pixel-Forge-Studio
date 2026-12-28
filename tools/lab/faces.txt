@@ -1,5 +1,1 @@
-chrono r-dayt,ch=1
-sharpalone r-dayt,ch=1
-sharpany k-any
-open a-open
-aoddark v-pat,rest=1
+sharpslots py:slots
