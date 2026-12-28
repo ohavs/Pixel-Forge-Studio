@@ -6,12 +6,12 @@ FORMS.time=['tprint','twin','tmetal','tlcd'];
 Object.assign(FORMN,{tprint:'הדפס',twin:'חלון',tmetal:'מתכת',tlcd:'צג'});
 Object.assign(BOX,{tprint:[36,13],twin:[45,18],tmetal:[38,14],tlcd:[43,18]});
 // Where the time sits, from the middle of the dial: x, y, size. Then, for a dial that has windows of its own: their middles, width, height, and what they stop showing.
-const SEAT={'r-sub':[0,70],'r-gmt':[0,69],'r-sea':[0,71],'r-ym':[0,69],'r-exp2':[0,70],'r-dayt':[0,-42,.92],'r-dj':[0,72],'r-dd':[0,64],'r-op':[0,77],'r-exp':[0,68],'r-air':[0,80],'r-mil':[0,87],'r-land':[0,72],'r-sky':[0,46,.86],
+const SEAT={'v-pat':[0,-62,.9],'k-any':[0,-58,.92],'a-open':[0,112,.84],'r-sub':[0,70],'r-gmt':[0,69],'r-sea':[0,71],'r-ym':[0,69],'r-exp2':[0,70],'r-dayt':[0,-42,.92],'r-dj':[0,72],'r-dd':[0,64],'r-op':[0,77],'r-exp':[0,68],'r-air':[0,80],'r-mil':[0,87],'r-land':[0,72],'r-sky':[0,46,.86],
  'o-speed':[0,-40,.92],'o-smp':[0,58],'o-aqua':[0,76],'p-naut':[0,70],'p-aqn':[0,64],'a-ro':[0,70],'v-ov':[0,70],'c-bal':[0,52],'i-por':[-92,-3,.9],'i-pil':[0,76],'b-nav':[0,-37,.86],'t-lum':[0,38,.9],'x-diver':[0,58],
  sweep:[0,96,1.25],porcelain:[0,96,1.25],satellite:[0,96,1.25],wander:[0,96,1.25],thread:[0,92,1.2],jump:[0,38,1.3],'f-equator':[0,60],
  'l-one':[64,-93,1,{x:[-18,18],w:32,h:36,not:['dom']}],'p-perp':[0,-85,1,{x:[-24,24],w:38,h:24,not:['dow','mon']}]};
 // the digits of each maker, as close as an open typeface comes (the Dial ones: tools/lux/digits.py)
-const dial=n=>fn('Dial '+n,500),HOUSEF={r:dial('Mont'),o:dial('Mont'),p:fn('Jost',500),a:dial('Mont'),v:dial('Narrow'),l:dial('Caslon'),c:dial('Garamond'),i:fn('Jost',500),b:dial('Narrow'),t:fn('Jost',500),x:dial('Mont')};
+const dial=n=>fn('Dial '+n,500),HOUSEF={r:dial('Mont'),o:dial('Mont'),p:fn('Jost',500),a:dial('Mont'),v:dial('Narrow'),l:dial('Caslon'),c:dial('Garamond'),i:fn('Jost',500),b:dial('Narrow'),t:fn('Jost',500),k:dial('Mont'),x:dial('Mont')};
 const WHEELF=dial('Wheel'),LCDF=SKINS.segment.num;
 // metals from the light above to the dark below; the second row is for a bright dial, where bright metal would be lost
 const METALS={s:[['#ffffff','#d3d6d8','#8d9194','#e9ebec','#a3a7aa'],['#8d9195','#4f5357','#202326','#63676b','#303336']],g:[['#fff3cf','#e6c680','#a87f39','#f3dca2','#bd934a'],['#a87c34','#74501a','#3f2a08','#875f22','#563a0e']],

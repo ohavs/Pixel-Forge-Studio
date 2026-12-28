@@ -47,6 +47,17 @@ const underOf=(f,C)=>{const a=BY[f.d],c=a.id==='dunes'?C.bg:(UNDER[a.id]||(x=>x.
 const partList=()=>APP.tab==='watch'?PARTS:PARTS.map(([n,l])=>[n,l.filter(k=>PHONE.includes(k))]).filter(x=>x[1].length);
 // how much of a photographed watch fills the screen
 const CUTS=(f,a)=>{const l=luxCuts(a.id);if(l.length<2)return '';LUXQ.low=true;const as=(r,b)=>{const q=clone(f);zoomTime(q,r,b);return q},s=`<div class="g3">${l.map(([r,n,b])=>`<button class="tile" data-cut="${r}" data-bare="${b}" ${press((f.cut||0)===r&&luxBare(f)===!!b)}>${faceSVG(as(r,b),{canvas:WATCH})}${n}</button>`).join('')}</div><h2>גרסאות</h2>`;LUXQ.low=false;setCanvas(DECK.live.cv||WATCH);return s};
+// What the hands of this very watch can do: measure, follow another city, know when the sun rises.
+const EXTRA=(f,a)=>{const can=luxCan(a),at=can.sun?luxPlace(f):f.at,s=at&&can.sun?PLACE.today(at):null,row=(n,m)=>`<button class="tog go" data-city="1"><span>${n}<small>${m}</small></span>${ic('chev')}</button>`;
+ return (can.ch?`<button class="tog" data-ch="1" ${press(!!f.ch)}><span>סטופר אמיתי<small>${f.ch?'נגיעה ליד 2 מתחילה ועוצרת, ליד 4 מאפסת':'המחוג הגדול מודד במקום להראות שניות'}</small></span><i></i></button>`:'')
+  +(can.tz?row(f.at?'המחוג השני: '+esc(f.at.n):'אזור זמן שני',f.at?'עכשיו שם '+PLACE.hm(new Date().getUTCHours()+(new Date().getUTCMinutes()+PLACE.off(f.at.z))/60):'היום הוא מראה את השעה כאן'):'')
+  +(can.sun?row('השמש מעל '+esc(at.n),`זריחה ${PLACE.hm(s.rise)}, שקיעה ${PLACE.hm(s.set)}`):'')};
+const TOWN={open(){const f=ED.face,can=luxCan(BY[f.d]),now=can.sun?luxPlace(f):f.at,u=new Date(),utc=u.getUTCHours()+u.getUTCMinutes()/60,mine=-u.getTimezoneOffset();
+ SHEET.open(`<h1>${can.sun?'השמש מעל איזו עיר?':'אזור זמן שני'}</h1><label class="find2"><input id="t-q" type="search" placeholder="חיפוש עיר" autocomplete="off"></label><div id="t-l"></div>`,true);
+ const row=(c,i)=>{const s=can.sun?PLACE.today(c):null,d=PLACE.off(c.z)-mine,h=d/60;return `<button class="tog go town" data-town="${i}" ${press(!!now&&now.n===c.n)}><span>${esc(c.n)}<small>${s?`זריחה ${PLACE.hm(s.rise)}, שקיעה ${PLACE.hm(s.set)}`:d?`${+Math.abs(h).toFixed(2)} שעות ${d>0?'קדימה':'אחורה'}`:'אותה שעה כמו כאן'}</small></span>${s?'':`<b>${PLACE.hm(utc+PLACE.off(c.z)/60)}</b>`}</button>`};
+ const seen=new Set(),L=CITIES.map((c,i)=>[c,i]).filter(([c])=>can.sun||c.z!=='Asia/Jerusalem'||!seen.has(c.z)&&seen.add(c.z)),draw=()=>{const q=$('t-q').value.trim();$('t-l').innerHTML=(can.tz&&!q?`<button class="tog go town" data-town="-1" ${press(!now)}><span>כמו כאן<small>המחוג מראה את השעה המקומית</small></span></button>`:'')+(L.filter(([c])=>!q||c.n.includes(q)).map(([c,i])=>row(c,i)).join('')||'<p class="hint">אין עיר כזאת ברשימה</p>')};draw();$('t-q').oninput=draw;
+ const on=$('t-l').querySelector('[aria-pressed=true]');if(on&&on.offsetTop>300)$('sheetc').scrollTop=on.offsetTop-260;
+ $('sheetc').onclick=e=>{const b=e.target.closest('[data-town]');if(!b)return;const c=CITIES[+b.dataset.town];if(c)f.at={...c};else delete f.at;NATIVE.tick('pop');ED.apply();ED.commit();SHEET.close()};SHEET.done=()=>{$('sheetc').onclick=null;ED.pane(true)}}};
 // The digital time of a watch with hands: every look on a slice of this very watch.
 const TIMES5=f=>{const p=timeOf(f),t=(k,n)=>`<button class="tile" data-time="${k}" ${press(p?p.f===k:!k)}><div class="pv">${timePic(f,k)}</div>${n}</button>`,on=EVERY.same(p),s=`<h2>שעה דיגיטלית</h2><div class="g3 tms">${t('','בלי')}${FORMS.time.map(k=>t(k,FORMN[k])).join('')}${p?`<button class="tile" data-more="1"><div class="pv none">${ic('color')}</div>צבע וגודל</button>`:''}</div>
   <button class="tog" data-hands="1" ${press(on)}><span>בכל השעונים עם מחוגים<small>${on||!S.hands?'כל שעון כזה ייפתח עם שעה דיגיטלית':`עכשיו: ${FORMN[S.hands.f]}`}</small></span><i></i></button>`;ED.home();return s};
@@ -55,7 +66,7 @@ const TIMEP=(f,a,C,p)=>{const lux=!!C.lx,s=seatOf(f),fixed=!!(s&&s.in&&seated(f,
   <h2>צבע</h2><div class="sws"><button class="sw" data-col="auto" ${press(!p.col||p.col==='auto')} style="background:conic-gradient(${[C.ink,own[1]||C.a,own[2]||C.b,C.ink].filter(isHex).join(',')})" aria-label="לפי השעון"></button>${cols.map(c=>`<button class="sw" data-col="${c}" ${press(p.col===c)} style="background:${c}" aria-label="צבע ${c}"></button>`).join('')}</div>
   ${fixed?'<p class="hint" style="margin-top:20px">השעה יושבת בחלונות של השעון, בגודל שלהם. גרירה מוציאה אותה למקום אחר.</p>':`<h2>גודל</h2>${slider('size',['גודל',.6,1.4,.02,v=>Math.round(v*100)+'%'],p.s/ED.base())}`}`;ED.home();return out};
 const PANES={
- color(f,a){if(a.g==='lux')return `${CUTS(f,a)}<div class="g2">${a.p.map((q,i)=>`<button class="tile look big" data-pal="${i}" ${press(f.pal===i)}><img src="${posterOf(a.id,i)}" alt="">${q[0]}</button>`).join('')}</div>`;const C=palOf(f),rot=a.id!=='chrome'&&!a.flat,cp=ED.cp;
+ color(f,a){if(a.g==='lux')return `${EXTRA(f,a)}${CUTS(f,a)}<div class="g2">${a.p.map((q,i)=>`<button class="tile look big" data-pal="${i}" ${press(f.pal===i)}><img src="${posterOf(a.id,i)}" alt="">${q[0]}</button>`).join('')}</div>`;const C=palOf(f),rot=a.id!=='chrome'&&!a.flat,cp=ED.cp;
   const sh=ED.item.shape&&ED.item.shape!=='round'?a.shapes&&!a.shapes.includes('square')?'wide':'square':'round';
   return `<div class="${sh==='wide'?'g2 wd':'g4'} ${sh!=='round'?'sq':''}">${a.p.map((q,i)=>`<button class="tile look" data-pal="${i}" ${press(f.pal===i&&!f.hue&&!Object.keys(f.cc).length)} style="padding:8px" aria-label="${q[0]}"><img src="${posterOf(a.id,i,sh)}" alt=""></button>`).join('')}</div>
   ${rot?`<h2>כל הצבעים יחד</h2>${slider('hue',['גוון',-180,180,2,v=>''],f.hue||0,'hue pick')}`:''}
@@ -87,6 +98,8 @@ $('pane').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.
  const redo=()=>{L.dirty=true;L.stop();ED.over();ED.commit();ED.pane(true)};
  if(d.zone){NATIVE.tick();OPENS.pick(d.zone);return}
  if(d.one){const on=!(f.go&&f.go.all);ED.home();if(on)f.go={...f.go,all:ZONES.list(f)[0].a};else{f.go={...f.go};delete f.go.all}NATIVE.tick();ED.over();ED.commit();ED.pane(true);return}
+ if(d.ch){if(f.ch)delete f.ch;else f.ch=1;CHR.run=false;CHR.sum=0;NATIVE.tick();ED.apply();ED.commit();ED.pane(true);return}
+ if(d.city){NATIVE.tick();TOWN.open();return}
  if(d.opt){const [k,v]=d.opt.split(':');f.o={...f.o,[k]:v};NATIVE.tick();ED.apply();ED.commit();ED.pane(true);return}
  if(d.cut!==undefined){zoomTime(f,+d.cut,+d.bare);NATIVE.tick();ED.apply();L.run('wake');ED.commit();ED.pane(true);return}
  if(d.pal!==undefined){f.pal=+d.pal;f.cc={};f.hue=0;ED.cp=null;NATIVE.tick();ED.apply();L.run('wake');ED.commit();ED.pane(true)}

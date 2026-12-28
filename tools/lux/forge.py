@@ -100,10 +100,11 @@ class Watch:
         cam = bpy.data.cameras.new('c'); cam.type = 'ORTHO'; cam.ortho_scale = 450 * U; cam.clip_end = 50; o = s.cam = bpy.data.objects.new('c', cam); o.location = (0, 0, 10); sc.collection.objects.link(o); sc.camera = o
         s.mats = {}; s.meta = dict(hands=[]); s.group = None; s.groups = {}; s.lumes = []; s.world(); s.on('dial')
     # objects are filed under the part they belong to: 'dial' or the name of a hand
-    def on(s, name, turn=None, x=0, y=0, dirs=24):
-        """turn: what moves the piece. H M S hands, D 24 hours, d a 24 hour disc, Q a counter of 30 minutes, N the month."""
+    def on(s, name, turn=None, x=0, y=0, dirs=24, low=0):
+        """turn: what moves the piece. H M S hands, D 24 hours, d a 24 hour disc, K the sun with noon on top, Q a counter of 30 minutes, N the month, T the date, G the date on an arc,
+        g<degrees a second> a wheel of the movement, o<degrees> the balance. low: lies under the group 'over'."""
         s.group = name; s.groups.setdefault(name, [])
-        if name != 'dial': s.meta['hands'].append(dict(id=name, turn=turn or name, x=x, y=y, dirs=dirs))
+        if name not in ('dial', 'over'): s.meta['hands'].append(dict(id=name, turn=turn or name, x=x, y=y, dirs=dirs, low=low))
         return s
     def add(s, o, mat):
         o.data.materials.append(mat); s.sc.collection.objects.link(o); s.groups[s.group].append(o); return o
@@ -226,11 +227,11 @@ class Watch:
         return s.add(bpy.data.objects.new('m', m), mat)
     def turned(s, prof, mat, n=720, smooth=False, x=0, y=0):
         """A profile [(r, z)...] spun around the centre."""
-        a = np.arange(n) * 2 * math.pi / n; k = len(prof); v = [(x + r * math.sin(t), y + r * math.cos(t), z) for t in a for r, z in prof]; f = []
+        a = np.arange(n) * 2 * math.pi / n; k = len(prof); v = [(r * math.sin(t), r * math.cos(t), z) for t in a for r, z in prof]; f = []
         for i in range(n):
             j = (i + 1) % n
             for q in range(k - 1): f.append((i * k + q, i * k + q + 1, j * k + q + 1, j * k + q))
-        o = s.mesh(v, f, mat, True)
+        o = s.mesh(v, f, mat, True); o.location.x, o.location.y = x * U, y * U
         if not smooth:   # keep the edges between the steps of the profile, stay round along the circle
             md = o.data; hard = set(); 
             for e in md.edges:

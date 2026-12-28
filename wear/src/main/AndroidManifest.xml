@@ -13,6 +13,9 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
 
+    <!-- A pusher of the stopwatch is felt under the finger. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+
     <uses-feature android:name="android.hardware.type.watch" />
 
     <application
@@ -67,6 +70,49 @@
                 <data android:scheme="wear" android:host="*" android:pathPrefix="/wf/push" />
             </intent-filter>
         </service>
+
+        <!-- The stopwatch of the chronographs: one place starts and stops it, the other one sets it back to zero. -->
+        <service
+            android:name=".ChronoService"
+            android:exported="true"
+            android:label="Rega Chrono"
+            android:icon="@mipmap/rega"
+            android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
+            <intent-filter>
+                <action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" />
+            </intent-filter>
+            <meta-data
+                android:name="android.support.wearable.complications.SUPPORTED_TYPES"
+                android:value="RANGED_VALUE" />
+            <meta-data
+                android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS"
+                android:value="0" />
+            <meta-data
+                android:name="android.support.wearable.complications.SAFE_WATCH_FACES"
+                android:value="${safeFaces}" />
+        </service>
+
+        <service
+            android:name=".ChronoZeroService"
+            android:exported="true"
+            android:label="Rega Chrono 0"
+            android:icon="@mipmap/rega"
+            android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
+            <intent-filter>
+                <action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" />
+            </intent-filter>
+            <meta-data
+                android:name="android.support.wearable.complications.SUPPORTED_TYPES"
+                android:value="RANGED_VALUE" />
+            <meta-data
+                android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS"
+                android:value="0" />
+            <meta-data
+                android:name="android.support.wearable.complications.SAFE_WATCH_FACES"
+                android:value="${safeFaces}" />
+        </service>
+
+        <receiver android:name=".ChronoReceiver" android:exported="false" />
 
         <receiver android:name=".RenewalReceiver" android:exported="false">
             <intent-filter>

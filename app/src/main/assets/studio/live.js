@@ -16,14 +16,16 @@ class Live{
   if(this.k!==k||this.dirty){this.cg.innerHTML=k<.5&&!f.aod.parts?'':partsSVG(f,P,this.hide);this.dirty=false}this.k=k;
   this.dk.setAttribute('opacity',k<1&&f.aod.dim?F2(f.aod.dim*(1-k)):0)}
  sec(){const a=BY[this.f.d];return kindOf(a)==='h'||a.id==='hairline'||this.f.d==='f-quartz-83'}
+ // a face whose wheels swing is painted more often than one with a second hand
+ get beat(){const a=BY[this.f.d];return a.g==='lux'&&a.p[0][1].lx.over?33:120}
  kick(){if(!this.raf&&!this.off)this.raf=requestAnimationFrame(this.loop)}
  loop(now){this.raf=0;if(!this.f||!this.el.isConnected)return;const tl=this.tl;let busy=false;
   if(tl.demo){const u=(now-tl.demo)/2600;if(u>=1){tl.demo=0;tl.gx=tl.gy=0}else{tl.gx=Math.sin(u*6.283)*Math.sin(u*Math.PI);tl.gy=Math.sin(u*12.566)*.6*Math.sin(u*Math.PI)}busy=true}
   tl.x+=(tl.gx-tl.x)*.16;tl.y+=(tl.gy-tl.y)*.16;const mv=Math.abs(tl.gx-tl.x)+Math.abs(tl.gy-tl.y)>.004;if(mv)busy=true;else{if(tl.x!==tl.gx)busy=true;tl.x=tl.gx;tl.y=tl.gy}
   const n=this.anim;
   if(n){const t=(now-n.t0)/1000*n.P.sp;if(t<0)busy=true;else if(t<n.D){const q=n.E.b(t,n.P,n.H);q.H=n.H;q.tap=!n.wake&&!!n.H;this.paint(q,n.wake?Math.min(1,t/.34):1);busy=true}else{this.anim=null;this.paint(null);n.done&&n.done();busy=busy||this.sec()}}
-  else if(!this.asleep&&(busy||this.sec()&&now-(this.ls||0)>120)){this.ls=now;this.paint(null)}
-  if(busy)this.kick();else if(!this.asleep&&this.sec()){clearTimeout(this.tk);this.tk=setTimeout(()=>this.kick(),130)}}
+  else if(!this.asleep&&(busy||this.sec()&&now-(this.ls||0)>this.beat)){this.ls=now;this.paint(null)}
+  if(busy)this.kick();else if(!this.asleep&&this.sec()){clearTimeout(this.tk);this.tk=setTimeout(()=>this.kick(),this.beat+10)}}
  run(w,H,done){const f=this.f,a=BY[f.d],M=f[w],E=MOTION.get(w==='wake'?MOTION.WAKE:MOTION.TAP,a,M.id);clearTimeout(this.timer);if(!E)return;AS=216;this.anim={E,P:M.P,H,D:E.d(M.P),t0:performance.now()+(w==='wake'?60:0),wake:w==='wake'&&this.asleep,done};this.kick()}
  sleep(){this.stop(false);this.asleep=true;this.tl.gx=this.tl.gy=this.tl.x=this.tl.y=this.tl.demo=0;this.dirty=true;this.paint(null,0)}
  wake(done){this.run('wake',null,done);this.asleep=false}
@@ -32,5 +34,5 @@ class Live{
  hit(x,y){const e=Object.entries(this.CE);if(!e.length)return {i:0,cx:0,cy:0,x,y};const [i,c]=e.sort((p,q)=>Math.hypot(p[1].x-x,p[1].y-y)-Math.hypot(q[1].x-x,q[1].y-y))[0];return {i:+i,cx:c.x,cy:c.y,x,y}}
  tapAny(){const k=Object.keys(this.CE),c=this.CE[k[Math.random()*k.length|0]];if(this.anim)this.stop();this.run('tap',c?this.hit(c.x,c.y):this.hit(0,0))}
  point(e){const b=this.el.getBoundingClientRect();return [(e.clientX-b.left)/b.width*this.cv.w,(e.clientY-b.top)/b.height*this.cv.h]}
- tapAt(e){if(this.asleep)return this.wake();const [x,y]=this.point(e),L=flow(this.f);if(this.anim)this.stop();this.run('tap',this.hit((x-L.x)/L.z,(y-L.y)/L.z))}
+ tapAt(e){if(this.asleep)return this.wake();const [x,y]=this.point(e),L=flow(this.f);if(this.f.ch&&luxCan(BY[this.f.d]).ch){const p=PUSH.find(([,X,Y,r])=>Math.hypot(x-225-X,y-225-Y)<r);if(p){CHR[p[0]]();NATIVE.tick('pop');this.paint(null);this.kick();return}}if(this.anim)this.stop();this.run('tap',this.hit((x-L.x)/L.z,(y-L.y)/L.z))}
 }

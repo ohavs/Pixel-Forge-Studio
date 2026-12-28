@@ -39,6 +39,7 @@ android {
         targetSdk = 36
         versionCode = buildNumber
         versionName = "1.0.$buildNumber"
+        manifestPlaceholders["safeFaces"] = listOfNotNull("com.ohav.pixelforge.watchfacepush.custom1", "com.ohav.pixelforge.watchfacepush.home", project.findProperty("safeFaces")).joinToString(",")
         resValue("string", "rega_build", "rega_build_$buildNumber") // how the phone knows which version is on the watch
     }
 
@@ -99,6 +100,7 @@ dependencies {
     implementation("androidx.wear.compose:compose-material3:1.5.0")
     implementation("androidx.activity:activity-compose:1.11.0")
     implementation("androidx.wear.watchfacepush:watchfacepush:1.0.0")
+    implementation("androidx.wear.watchface:watchface-complications-data-source:1.3.0") // the stopwatch of the chronographs
     implementation("com.google.android.gms:play-services-wearable:19.0.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2")
 }

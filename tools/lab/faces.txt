@@ -1,2 +1,4 @@
-sharpbare c-bal,pal=1,cut=2,time=tprint
-barenight c-bal,pal=4,cut=2
+chrono r-dayt,ch=1
+sharptz r-gmt,at=Asia/Tokyo
+sharpny r-sky,at=America/New_York
+aodtimer py:aod:1
