@@ -1,2 +1,4 @@
-chrono r-dayt,ch=1
-sharpalone r-dayt,ch=1
+glidethere py:glide:there
+glidelatch py:glide:latch
+glidelatchb py:glide:latch30
+sharporder py:glide:order

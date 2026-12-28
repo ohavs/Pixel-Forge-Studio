@@ -24,6 +24,7 @@ film(){ n=$1; pkg=$2
  [[ $n == chrono* ]] && { adb logcat -d | grep -iE "complication|provider|pixelforge" | grep -viE "chatty|Finsky" | tail -40 | cut -c1-300; adb logcat -c; look(){ adb exec-out screencap -p > shots/k$1.png; }; look 0; adb shell input tap 392 151; sleep 1.5; look 1; sleep 8; look 2; adb shell input tap 392 151; sleep 2; look 3; sleep 3; look 4; adb shell input tap 392 329; sleep 2; look 5; row $n 6
   adb logcat -d | grep -iE "chrono|complication|pixelforge" | grep -viE "chatty|Finsky" | tail -40 | cut -c1-260; adb shell run-as com.ohav.pixelforge cat shared_prefs/chrono.xml 2>&1 | tail -5; return; }
  [[ $n == rate* ]] && { bash $L/rate.sh $n $3; return; }
+ [[ $n == glide* ]] && { bash $L/glide.sh $n; return; }
  adb shell input keyevent KEYCODE_SLEEP; sleep 6; adb exec-out screencap -p > shots/b.png; adb shell dumpsys power | grep -m1 mWakefulness=
  adb shell screenrecord --time-limit 5 /sdcard/w.mp4 & sleep 1.2; adb shell input keyevent KEYCODE_WAKEUP; wait $!; adb pull -q /sdcard/w.mp4 shots/w.mp4 >/dev/null
  T=(${3//;/ }); N=${#T[@]}; adb shell screenrecord --time-limit $((N*3+2)) /sdcard/t.mp4 & sleep 1.2; for p in "${T[@]}"; do adb shell input tap ${p/,/ }; sleep 2.7; done; wait $!; adb pull -q /sdcard/t.mp4 shots/t.mp4 >/dev/null
