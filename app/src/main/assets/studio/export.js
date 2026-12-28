@@ -59,9 +59,9 @@ const grp=(b,kids,o={})=>({k:'g',x:b[0],y:b[1],w:b[2]-b[0],h:b[3]-b[1],kids,...o
 const shift=(n,dx,dy)=>({...n,x:n.x-dx,y:n.y-dy});
 
 // opt: still (widgets: no motion), progress(0..1)
-const HOLD=420;
+const HOLD=420;let GLMS=0;
 const TIGHT={}; // what a hand really takes of its frame, by picture
-const build=async(f,opt={})=>{setCanvas(opt.canvas||WATCH);U=opt.still?1:1/PIX;const a=BY[f.d],st=new Store(),still=!!opt.still,C=palOf(f),look=still?'same':f.aod.look,C2=look==='same'?null:aodOf(f,C),kind=kindOf(a),K0=still?(CANVAS.w>450?1.25:1.7):PIX; // widgets are drawn larger than the watch page
+const build=async(f,opt={})=>{setCanvas(opt.canvas||WATCH);GLMS=0;const GW=opt.glide||f.glide;U=opt.still?1:1/PIX;const a=BY[f.d],st=new Store(),still=!!opt.still,C=palOf(f),look=still?'same':f.aod.look,C2=look==='same'?null:aodOf(f,C),kind=kindOf(a),K0=still?(CANVAS.w>450?1.25:1.7):PIX; // widgets are drawn larger than the watch page
  const F=frameOf(f),keepDG=DG,keepH=[HH,MM,AH,AM,AS,HR];let done=0,total=1;const tick=()=>{done++;opt.progress&&opt.progress(Math.min(.99,done/total))};
  const paint=(p,q)=>{const k=Q,r=DR;DR=F.R;Q=q||null;try{return F.wrap(p,drawPass(p))}finally{Q=k;DR=r}};
  const still8=c=>WEBP.still(c,.9);
@@ -97,6 +97,9 @@ const build=async(f,opt={})=>{setCanvas(opt.canvas||WATCH);U=opt.still?1:1/PIX;c
   const present=ids.filter(i=>rows.some(r=>r.i===i));
   const pals=C2&&ps[0].s2?[ps,ps[0].s2]:[ps];
   const E1=films&&!o0.nr0?WK:null,E2=main.size&&taps?TK:null;
+  // digits the watch moves by itself. A trial face does so with the right column only, and its lower row swings, so that two movements are seen both ways
+  const wakeOf=i=>E1&&GW==='half'&&i>1&&i<4?MOTION.get(MOTION.WAKE,a,'swing'):E1,seat=i=>{const r=rows.find(q=>q.i===i);if(r.fixed)return [r.X,r.Y,r];const A=r.A,z=r.z*r.k,wd=r.ids.map(d=>(d===4?A[':']:A[REF])*z),tot=wd.reduce((p,q)=>p+q,0);return [r.X-tot/2+wd.slice(0,r.j).reduce((p,q)=>p+q,0)+wd[r.j]/2,r.Y,r]};
+  const GL={};if(E1&&GW&&!o0.blend&&new Set(ps.map(p=>p.L||0)).size===1&&!/clip-path|mask/.test(calm(()=>ps.map(p=>paint(p,{m:()=>null,only:present[0]})).join(''))))for(const i of present){if(GW==='half'&&i%2===0)continue;const E=wakeOf(i),[x,y,r]=seat(i),H=r.h*r.k;if(E.b(E.d(WP)*.37,WP,null).v)continue;const g1=GLIDE.read(t=>(E.b(t,WP,null).m||(()=>null))(i,ps[0].L||0,(x-F.x)/F.z,(y-F.y)/F.z,H/F.z),E.d(WP),WP.sp||1,F.z);if(g1){GL[i]={...g1,cx:x,cy:y+g1.p*H};GLMS=Math.max(GLMS,g1.ms)}}
   const joined=l=>calm(()=>l.map(p=>paint(p,p.q)).join(''));
   const svg=(l,i,q)=>calm(()=>l.map(p=>paint(p,{m:()=>null,...q,only:i})).join(''));
   const one0=svg(ps,present[0],{}),clips=/clip-path|filter|mask/.test(one0),fixed=/clip-path|mask/.test(one0);
@@ -105,8 +108,7 @@ const build=async(f,opt={})=>{setCanvas(opt.canvas||WATCH);U=opt.still?1:1/PIX;c
   const kin=[],pool=new Map(),look=async i=>{if(i>3)return -1;setD(i,0);const p=await picture(svg(ps,i,{}),FULL());if(!p)return -1;const c=cv(24,24),x=c.getContext('2d'),w=p.b[2]-p.b[0],h=p.b[3]-p.b[1];x.imageSmoothingQuality='high';x.drawImage(p.c,0,0,24,24);const d=x.getImageData(0,0,24,24).data;
    const n=kin.findIndex(o=>{if(Math.abs(o.w-w)>1||Math.abs(o.h-h)>1)return false;let t=0,m=0;for(let q=0;q<d.length;q++){const a=q%4===3?1:d[q|3]/255,b=q%4===3?1:o.d[q|3]/255,e=Math.abs(d[q]*a-o.d[q]*b);t+=e;m=Math.max(m,e)}return t/d.length<6&&m<70});if(n>=0)return n;kin.push({w,h,d});return kin.length-1},looks={};if(E1||E2)for(const i of present)looks[i]=await look(i);
   for(const i of present){
-   const vals=i===4?[':']:DIG[KEY[i]],r=rows.find(q=>q.i===i),H=r.h*r.k,cases=[];let cx=r.X,cy=r.Y;
-   if(!r.fixed){const A=r.A,z=r.z*r.k,wd=r.ids.map(d=>(d===4?A[':']:A[REF])*z),tot=wd.reduce((p,q)=>p+q,0);cx=r.X-tot/2+wd.slice(0,r.j).reduce((p,q)=>p+q,0)+wd[r.j]/2}
+   const vals=i===4?[':']:DIG[KEY[i]],[cx,cy,r]=seat(i),H=r.h*r.k,cases=[],gl=GL[i],EW=gl?null:wakeOf(i);
    const film=async(v,E,P,H0,rest,first,size,lo=1)=>{ // frames of one digit
     const D=E.d(P),sp=P.sp||1,q=t=>{const e=E.b(t,P,H0);return {m:e.m||(()=>null),v:e.v,off:0}};
     const probe=q(D*.37);const affine=!clips&&!probe.v&&!(probe.m(i,0,0,0,100)||{}).roll;
@@ -143,26 +145,27 @@ const build=async(f,opt={})=>{setCanvas(opt.canvas||WATCH);U=opt.still?1:1/PIX;c
      r=st.take('f'+WEBP.print(rest)+hold+jobs.map(x=>x.no).join()+ms.join(),async()=>{const [R,...e]=await Promise.all([WEBP.still(rest,.9),...jobs]);return WEBP.anim([R,...e,...hold?[R]:[],R].map((bytes,j)=>({bytes,ms:ms[j]??(hold&&j===ms.length?HOLD:200)})),w,h)},w,h,ms.length+1+hold);if(st.l.length>had)FILMS.left-=cost;return {r,b:box,T:T.map(t=>t.ms)}};
    const H0={i,cx:(cx-F.x)/F.z,cy:(cy-F.y)/F.z,x:(cx-F.x)/F.z,y:(cy-F.y)/F.z};
    if(i===present[0]&&(E1||E2)){ // frames per film: digits that move alike share their films
-    setD(i,vals[0]);let need=0;FILMS.cap=99;FILMS.lo=FILMS.lt=1;const tall=i=>{const q=rows.find(q=>q.i===i);return q.h*q.k/H},at=l=>{const g=new Map();for(const i of present){const z=tall(i),k=z.toFixed(2)+(looks[i]<0?'i'+i:looks[i])+l(i),o=g.get(k)||{z:z*z,s:new Set()};for(const d of i===4?[':']:DIG[KEY[i]])o.s.add(d);g.set(k,o)}return [...g.values()].reduce((t,o)=>t+o.s.size*o.z,0)};
-    const alike=(E,P,h)=>at(i=>{const e=[.07,.2,.33,.5,.71].map(x=>{const b=E.b(E.d(P)*x,P,h&&{...h,i});return [b.m&&b.m(i,0,h?h.cx:0,h?h.cy:0,H/F.z),b.v&&Object.keys(b.v).map(k=>typeof b.v[k]==='function'?k+i:k)]});return JSON.stringify(e)});
-    const w=E1?await film(vals[0],E1,WP,null,null,'wake',1)*alike(E1,WP):0,t=E2?await film(vals[0],E2,TP,H0,null,'tap',1)*alike(E2,TP,H0):0;need=w+t;if(w&&t&&FILMS.left/(need*(1+FILMS.later))<22){FILMS.lo=.72;need=w*.52+t}if(t&&FILMS.left/(need*(1+FILMS.later))<11){FILMS.lt=.85;need-=t*.28}
+    setD(i,vals[0]);let need=0;FILMS.cap=99;FILMS.lo=FILMS.lt=1;const tall=i=>{const q=rows.find(q=>q.i===i);return q.h*q.k/H},at=l=>{const g=new Map();for(const i of present){const z=tall(i),k=z.toFixed(2)+(looks[i]<0?'i'+i:looks[i])+l(i),o=g.get(k)||{z:z*z,s:new Set()};if(l(i)!=='gl')for(const d of i===4?[':']:DIG[KEY[i]])o.s.add(d);g.set(k,o)}return [...g.values()].reduce((t,o)=>t+o.s.size*o.z,0)};
+    const alike=(E,P,h)=>at(i=>{if(!h&&GL[i])return 'gl';const e=[.07,.2,.33,.5,.71].map(x=>{const b=E.b(E.d(P)*x,P,h&&{...h,i});return [b.m&&b.m(i,0,h?h.cx:0,h?h.cy:0,H/F.z),b.v&&Object.keys(b.v).map(k=>typeof b.v[k]==='function'?k+i:k)]});return JSON.stringify(e)});
+    const w=EW?await film(vals[0],EW,WP,null,null,'wake',1)*alike(E1,WP):0,t=E2?await film(vals[0],E2,TP,H0,null,'tap',1)*alike(E2,TP,H0):0;need=w+t;if(w&&t&&FILMS.left/(need*(1+FILMS.later))<22){FILMS.lo=.72;need=w*.52+t}if(t&&FILMS.left/(need*(1+FILMS.later))<11){FILMS.lt=.85;need-=t*.28}
     if(need)FILMS.cap=Math.max(8,Math.floor(FILMS.left/(need*(1+FILMS.later))/.93)-2)}
    const g=looks[i]??-1,layers=[...new Set(ps.map(p=>p.L||0))],sign=(E,P,h)=>{if(g<0||!E)return null;const D=E.d(P),o=[];for(let j=0;j<=16;j++){const b=E.b(D*(j+.3)/16.6,P,h);for(const q in b.v||{}){if(typeof b.v[q]==='function')return null;o.push(q,+b.v[q].toFixed?.(3))}if(b.m)for(const L of layers)o.push(Object.entries(b.m(i,L,H0.x,H0.y,H/F.z)||{}).map(([k,x])=>k+(+x).toFixed(3)).join())}return JSON.stringify(o)};
-   const sW=sign(E1,WP,null),sT=sign(E2,TP,H0),inside=b=>{const f=FULL();return b[0]>f[0]&&b[1]>f[1]&&b[2]<f[2]&&b[3]<f[3]};
+   const sW=sign(EW,WP,null),sT=sign(E2,TP,H0),inside=b=>{const f=FULL();return b[0]>f[0]&&b[1]>f[1]&&b[2]<f[2]&&b[3]<f[3]};
    const play=async(v,E,P,h,first,lo,s)=>{const key=s&&[g,first,v,lo,E2&&main.has(i),s].join('|'),o=key&&pool.get(key);if(o){const x=rd(cx-o.cx),y=rd(cy-o.cy),b=[o.f.b[0]+x,o.f.b[1]+y,o.f.b[2]+x,o.f.b[3]+y];if(inside(b))return {...o.f,b}}const f=await film(v,E,P,h,null,first,0,lo);if(key&&!o&&f&&inside(f.b))pool.set(key,{f,cx,cy});return f};
    for(const v of vals){setD(i,v);const kids=[];
     if(ps[0].s2){const s2=svg(ps[0].s2,i,{}),s1=svg(ps,i,{});if(s1!==s2){const B=await keep(await picture(s2,FULL(),k));if(B)kids.push(img(B.r,B.b,{vis:'amb'}))}}
     const vis=kids.length?{vis:'act'}:{};
-    const W=E1&&await play(v,E1,WP,null,'wake',E2&&main.has(i)?FILMS.lo:1,sW),TT=E2&&main.has(i)&&await play(v,E2,TP,H0,'tap',FILMS.lt,sT);
+    const W=EW&&await play(v,EW,WP,null,'wake',E2&&main.has(i)?FILMS.lo:1,sW),TT=E2&&main.has(i)&&await play(v,E2,TP,H0,'tap',FILMS.lt,sT);
     if(W&&!TT)kids.push(an(W.r,W.b,'wake','first',vis));
     else{if(TT)kids.push(an(TT.r,TT.b,'tap','first',vis));else{const S=await keep(await picture(svg(ps,i,{}),FULL(),k),.92);if(S)kids.push(img(S.r,S.b,vis))}
      if(W){kids.push(an(await hider(W.T),TT.b,'wake','hide',{blend:'DST_OUT'}));kids.push(an(W.r,W.b,'wake','hide'))}}
     if(kids.length)cases.push([v,kids]);tick()}
    if(!cases.length)continue;
-   const box=grow(union(cases.flatMap(([,l])=>l.map(n=>[n.x,n.y,n.x+n.w,n.y+n.h]))),0),d=(i===4?.75:i%4<2?.55:1)*(1-Math.min(1.5,(ps[0].L||0)*.16)),dx=slide(rows,i),g1={id:i,key:i===4?null:KEY[i],b:box,dx,gy:!still&&f.tilt&&!o0.nr?+(f.tilt*20*d*F.z).toFixed(1):0,cases};out.push(g1)}
+   const box=grow(union(cases.flatMap(([,l])=>l.map(n=>[n.x,n.y,n.x+n.w,n.y+n.h]))),0),d=(i===4?.75:i%4<2?.55:1)*(1-Math.min(1.5,(ps[0].L||0)*.16)),dx=slide(rows,i),g1={id:i,key:i===4?null:KEY[i],b:box,dx,gy:!still&&f.tilt&&!o0.nr?+(f.tilt*20*d*F.z).toFixed(1):0,cases};
+   if(gl){const B=grow(union([box,[gl.cx-1,gl.cy-1,gl.cx+1,gl.cy+1]]),0);Object.assign(g1,{b:B,gl:{ms:gl.ms,w:gl.w,px:(gl.cx-B[0])/(B[2]-B[0]),py:(gl.cy-B[1])/(B[3]-B[1])}})}out.push(g1)}
   // lower rows first, so a tap on the hours reaches the hours
   if(E2&&!BELOW[a.id])out.sort((p,q)=>(q.id===4?1:q.id>>1)-(p.id===4?1:p.id>>1));
-  return out.map(({key,b,dx,gy,cases})=>o0.blend?{k:'sw',key,cases:cases.map(([v,l])=>[v,l.map(n=>({...n,blend:(n.vis==='amb'?ps[0].s2[0].blend:o0.blend).toUpperCase(),dx}))])}:grp(b,key?[{k:'sw',key,cases:cases.map(([v,l])=>[v,l.map(n=>shift(n,b[0],b[1]))])}]:cases[0][1].map(n=>shift(n,b[0],b[1])),{dx,...gy?{gy:{x:gy,y:gy}}:{}}))};
+  const inner=(b,kids,gl)=>gl?[grp([0,0,b[2]-b[0],b[3]-b[1]],kids,{gl})]:kids;return out.map(({key,b,dx,gy,cases,gl})=>o0.blend?{k:'sw',key,cases:cases.map(([v,l])=>[v,l.map(n=>({...n,blend:(n.vis==='amb'?ps[0].s2[0].blend:o0.blend).toUpperCase(),dx}))])}:grp(b,inner(b,key?[{k:'sw',key,cases:cases.map(([v,l])=>[v,l.map(n=>shift(n,b[0],b[1]))])}]:cases[0][1].map(n=>shift(n,b[0],b[1])),gl),{dx,...gy?{gy:{x:gy,y:gy}}:{}}))};
  // Covers the resting digit while its film plays. A slow watch drags a film frame by frame, so the cover has the film's own
  // timing; the film then stands still for HOLD, already home, and the cover lifts somewhere inside that moment.
  const hid={};const hider=async T=>{const ms=[...T,HOLD*.62,100],key=ms.map(Math.round).join();if(hid[key])return hid[key];const c=cv(8,8),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,8,8);const bytes=await WEBP.still(c,1);return hid[key]=st.put(WEBP.anim(ms.map(q=>({bytes,ms:Math.round(q)})),8,8),8,8,ms.length)};
@@ -295,7 +298,7 @@ const build=async(f,opt={})=>{setCanvas(opt.canvas||WATCH);U=opt.still?1:1/PIX;c
   // on the phone every place opens what the person chose
   const T=still?ZONES.tree(f):null;if(T)nodes.push(...T.nodes);
   if(!still&&st.mem>95*MB&&FILMS.cap>8&&(opt.tight||1)>.4)return await build(f,{...opt,tight:(opt.tight||1)*.8});
-  await st.done();return {w:CANVAS.w,h:CANVAS.h,k:K0,nodes,open:T?T.open:'',images:st.l,mem:st.mem,bytes:st.bytes,back,amb:C2?'#000000':back,digital:kind!=='h'}
+  await st.done();return {w:CANVAS.w,h:CANVAS.h,k:K0,nodes,open:T?T.open:'',images:st.l,mem:st.mem,bytes:st.bytes,back,glide:GLMS,amb:C2?'#000000':back,digital:kind!=='h'}
  }finally{DG=keepDG;[HH,MM,AH,AM,AS,HR]=keepH}};
 const own1=p=>!!(p.res||p.blend||p.at||p.nm||p.halo||(p.L>=1&&p.nr));
 // designs whose lower row must stay on top (shadows and depth fall downwards)

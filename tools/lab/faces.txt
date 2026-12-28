@@ -1,4 +1,3 @@
-glidethere py:glide:there
-glidelatch py:glide:latch
-glidelatchb py:glide:latch30
-sharporder py:glide:order
+xtrial reverse,wake=hop,glide=half
+xmagnet neon,wake=magnet,glide=all,add=battery.arc
+aodtrial reverse,wake=hop,glide=half,rest=1

@@ -29,6 +29,10 @@ const vis=n=>{const f=n.fade?` duration="${n.fade}" startOffset="0" interpolatio
 const alpha=n=>n.vis==='amb'||n.a0===0?' alpha="0"':'';
 const variant=(v,n)=>{const d=Math.min(v.dur,.99-v.off),c=v.c; // a sum above one makes the watch forget the beginning
  return `<Variant mode="AMBIENT" target="${v.t}" value="${n1(v.to!==undefined?v.to:v.t==='x'?(n.x+v.by)*G:v.t==='y'?(n.y+v.by)*G:v.by)}" duration="${n1(d)}" startOffset="${n1(v.off)}" interpolation="CUBIC_BEZIER" controls="${c.map(n1).join(' ')}"/>`};
+// a way laid out in curves (glide.js), as one sum over the clock w: the right curve is found by halving
+const n5=v=>+(+v).toFixed(5),sum=(l,k=1,z=0)=>{const W='[REFERENCE.w]',one=([a,b,c])=>{const [p,q,r,s]=c.map(x=>n5(x*k)),u=`((${W} - ${Math.round(a*10)/10}) / ${Math.round((b-a)*10)/10})`;return !q&&!r&&!s?String(n5(p+z)):`(${n5(p+z)} + ${u} * (${q} + ${u} * (${r} + ${u} * ${s})))`},
+ go=(i,j)=>{if(i===j)return one(l[i]);const m=(i+j)>>1;return `(${W} < ${Math.round(l[m][1]*10)/10} ? ${go(i,m)} : ${go(m+1,j)})`};return go(0,l.length-1)};
+const GLT={x:'x',y:'y',r:'angle',sx:'scaleX',sy:'scaleY',o:'alpha'},glide=(g,n)=>Object.entries(g.w).filter(([k])=>k in GLT).map(([k,l])=>`<Transform target="${GLT[k]}" value="${esc(k==='x'||k==='y'?sum(l,G,px(n[k])):k==='o'?`clamp(${sum(l,255)}, 0, 255)`:sum(l))}"/>`).join('');
 const tilt=g=>`<Gyro${g.x?` x="${n1(g.x*G)} * clamp([ACCELEROMETER_ANGLE_X], -40, 40) / 40"`:''}${g.y?` y="${n1(g.y*G)} * clamp([ACCELEROMETER_ANGLE_Y], -40, 40) / 40"`:''}${g.alpha?` alpha="255 * clamp(${g.alpha[2]===1?'':g.alpha[2]+' * '}[ACCELEROMETER_ANGLE_X] ${g.alpha[0]<0?'+ '+-g.alpha[0]:'- '+g.alpha[0]}, 0, ${g.alpha[1]-g.alpha[0]}) / ${g.alpha[1]-g.alpha[0]}"`:''}${g.angle?` angle="${g.angle} * clamp([ACCELEROMETER_ANGLE_X], -40, 40) / 40"`:''}/>`;
 let ID=0;const box=n=>`x="${px(n.x)}" y="${px(n.y)}" width="${Math.max(1,px(n.w))}" height="${Math.max(1,px(n.h))}"`;
 const END=['SUN','MON','TUE','WED','THU','FRI','SAT'].join(''),ENM=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'].join('');
@@ -55,6 +59,8 @@ const node=(n,cx)=>{const one=q=>node(q,cx);
  if(n.k==='sw')return cond(n.key,n.cases,one);
  if(n.k==='if')return test([n.in.map(v=>`${val(n.key)} == ${v}`).join(' || ')],[n.kids.map(one).join('')],n.other.map(one).join(''));
  if(n.k==='g'){if(n.dx&&n.gy){const {gy,...r}=n;return node({k:'g',x:n.x,y:n.y,w:n.w,h:n.h,gy,kids:[{...r,x:0,y:0}]},cx)}
+  // a group is stretched first and turned after, just as a pose is meant, and nothing that leaves its box is cut
+  if(n.gl)return `<Group name="g${++ID}" ${box(n)} pivotX="${+n.gl.px.toFixed(4)}" pivotY="${+n.gl.py.toFixed(4)}">${glide(n.gl,n)}${n.kids.map(one).join('')}</Group>`;
   let s='';if(n.gy)s+=tilt(n.gy);if(n.launch)s+=`<Launch target="${n.launch}"/>`;if(n.rot)s+=`<Transform target="angle" value="${esc(angle(n.rot))}"/>`;if(n.dx)s+=`<Transform target="x" value="${esc(`${px(n.x)} + ${slide(n.dx)}`)}"/>`;
   if(n.sun){const t='((([HOUR_0_23] + [MINUTE] / 60) + 18) % 12) / 12';s+=`<Transform target="x" value="${esc(`${px(n.x)} + ${n1(n.sun*G)} * (300 * (${t}) - 150)`)}"/><Transform target="y" value="${esc(`${px(n.y)} - ${n1(n.sun*G)} * (40 + 110 * sin(3.14159 * (${t})))`)}"/>`}
   s+=vis(n)+(n.vr||[]).map(v=>variant(v,n)).join('');
@@ -87,9 +93,14 @@ const chrono=n=>{const r=px(n.r),go=n.act==='go',v='[COMPLICATION.RANGED_VALUE_V
 // A sleeping face that goes dark after some minutes. The format has no clock for it, so a hidden part remembers: while the watch is awake its place
 // is the minute of the day, and asleep it keeps its own last place. A black sheet lies over everything once the minutes since then have passed.
 const hidden=(name,inner)=>`<Group name="${name}" x="0" y="0" width="2" height="2">${inner}<Reference name="${name}" source="x" defaultValue="0"/></Group>`;
-const dark=m=>{const now='([HOUR_0_23] * 60 + [MINUTE])';return hidden('asleep','<Variant mode="AMBIENT" target="x" value="50" duration="0.1" startOffset="0"/>')+hidden('awake',`<Transform target="x" value="${esc(`[REFERENCE.asleep] < 25 ? ${now} : [REFERENCE.awake]`)}"/>`)
+const dark=(m,own)=>{const now='([HOUR_0_23] * 60 + [MINUTE])';return (own?ASLEEP:'')+hidden('awake',`<Transform target="x" value="${esc(`[REFERENCE.asleep] < 25 ? ${now} : [REFERENCE.awake]`)}"/>`)
  +`<PartDraw x="0" y="0" width="480" height="480"><Transform target="alpha" value="${esc(`([REFERENCE.asleep] >= 25 && ((${now} - [REFERENCE.awake] + 1440) % 1440) >= ${m}) ? 255 : 0`)}"/><Rectangle x="0" y="0" width="480" height="480"><Fill color="#FF000000"/></Rectangle></PartDraw>`};
+// The clock of the digits that move by themselves, in thousandths of a second since the wake: a hidden part that slides while the watch is awake and
+// slides back asleep, where nobody reads it. (Measured: it starts at every wake, however short the sleep. A clock that counts the wakes does not.)
+const ASLEEP=hidden('asleep','<Variant mode="AMBIENT" target="x" value="50" duration="0.1" startOffset="0"/>');
+const clock=ms=>ASLEEP+hidden('run',`<Transform target="x" value="${esc(`[REFERENCE.asleep] < 25 ? ${ms} : 0`)}"><Animation duration="${ms/1000}" fps="60" interpolation="LINEAR"/></Transform>`)
+ +hidden('w',`<Transform target="x" value="${esc(`[REFERENCE.asleep] >= 25 ? ${ms} : [REFERENCE.run]`)}"/>`);
 // o.rest: after how many minutes asleep the screen goes dark
-const xml=(e,o={})=>{ID=0;HX=o.h24===false?'[HOUR_1_12]':'[HOUR_0_23]';return `<?xml version="1.0" encoding="utf-8"?>\n<WatchFace width="480" height="480" clipShape="CIRCLE"><Metadata key="CLOCK_TYPE" value="${e.digital?'DIGITAL':'ANALOG'}"/><Metadata key="PREVIEW_TIME" value="10:08:36"/><Scene backgroundColor="${hexA(e.back)}">${e.amb!==e.back?`<Variant mode="AMBIENT" target="backgroundColor" value="${hexA(e.amb)}"/>`:''}${e.nodes.map(n=>node(n)).join('\n')}${o.rest?dark(o.rest):''}</Scene></WatchFace>`};
+const xml=(e,o={})=>{ID=0;HX=o.h24===false?'[HOUR_1_12]':'[HOUR_0_23]';return `<?xml version="1.0" encoding="utf-8"?>\n<WatchFace width="480" height="480" clipShape="CIRCLE"><Metadata key="CLOCK_TYPE" value="${e.digital?'DIGITAL':'ANALOG'}"/><Metadata key="PREVIEW_TIME" value="10:08:36"/><Scene backgroundColor="${hexA(e.back)}">${e.amb!==e.back?`<Variant mode="AMBIENT" target="backgroundColor" value="${hexA(e.amb)}"/>`:''}${e.glide?clock(e.glide):''}${e.nodes.map(n=>node(n)).join('\n')}${o.rest?dark(o.rest,!e.glide):''}</Scene></WatchFace>`};
 return {xml};
 })();
