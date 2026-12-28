@@ -11,5 +11,9 @@ await open('r-gmt');await p.click('[data-city]');await p.waitForTimeout(700);awa
 ck('and is right',await p.evaluate(()=>{const n=new Date(),t=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Tokyo',hourCycle:'h23',hour:'numeric',minute:'numeric'}).formatToParts(n),v=k=>+t.find(q=>q.type===k).value;setClock(n.getHours(),n.getMinutes(),0);return Math.abs(luxTurn('D@Asia/Tokyo')-(v('hour')*60+v('minute'))/4)<.6}));await pic(4);
 await p.click('[data-city]');await p.waitForTimeout(500);await p.click('[data-town="-1"]');await p.waitForTimeout(500);ck('back to here',!(await face()).at);await back();
 if(await p.evaluate(()=>!!BY['k-any'])){await open('k-any');ck('the sun has a city from the start',(await p.textContent('[data-city]')).includes('תל אביב'));await pic(5);await p.click('[data-city]');await p.waitForTimeout(600);await pic(6);await p.fill('#t-q','לונדון');await p.click('[data-town]');await p.waitForTimeout(700);f=await face();ck('London',f.at&&f.at.a>51);await pic(7);await back()}
+// the sleeping screen goes dark after a while: one choice for every watch, and a new file for a design that was built before it
+await open('r-sub');await p.click('[data-tool=aod]');await p.waitForTimeout(700);ck('never by itself',(await p.textContent('[data-sl=rest] span'))==='אף פעם');const n0=await p.evaluate(()=>nameOfFace(ED.face));const r=await (await p.$('[data-sl=rest]')).boundingBox();await p.mouse.click(r.x+r.width*.6,r.y+r.height/2);await p.waitForTimeout(300);
+ck('chosen',await p.evaluate(()=>S.rest===5),await p.textContent('[data-sl=rest] span'));ck('a new build',n0!==await p.evaluate(()=>nameOfFace(ED.face)));await pic(8);await back();
+await open('a-open');await pic(9);await back();
 await open('r-sub');ck('a watch without them says nothing of it',!(await p.$('[data-ch],[data-city]')));
 await b.close();s.close()})().catch(e=>{console.error('ERR',e);process.exit(1)})
