@@ -1,3 +1,2 @@
-xtrial reverse,wake=hop,glide=half
-xmagnet neon,wake=magnet,glide=all,add=battery.arc
-aodtrial reverse,wake=hop,glide=half,rest=1
+reststrial reverse,wake=hop,glide=half
+restsall reverse,wake=swing,glide=all
