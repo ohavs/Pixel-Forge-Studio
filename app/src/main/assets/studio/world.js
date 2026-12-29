@@ -35,7 +35,8 @@ const WORLD={q:null,MOST:8,TOP:78,BOT:-56,
   // when to talk, with the first i cities
   case 'zb':{for(let n=0;n<24;n++)if(this.all(i,n)){const t=this.clock((HR+n)%24*60).join(':');return n?(h?'נוח לכולם מ־'+t:'Good for all from '+t):h?'עכשיו נוח לכולם':'Now is good for all'}return h?'אין שעה שנוחה לכולם':'No hour suits all'}}},
  set(q,own){this.q=q;this.from=Array.isArray(own)?own:null},
- tree(){return {l:this.l.map(c=>({n:c.t||c.n,e:c.t||c.e||c.n,z:c.z,a:c.a,o:c.o,m:PLACE.off(c.z,this.t)}))}}};
+ // for the phone: only the cities this size of the design has room for
+ tree(fit){const s=Object.keys(SHAPE_).find(s=>SHAPE_[s][0]===CANVAS.w&&SHAPE_[s][1]===CANVAS.h);return {l:this.l.slice(0,(fit||{})[s]||this.MOST).map(c=>({n:c.t||c.n,e:c.t||c.e||c.n,z:c.z,a:c.a,o:c.o,m:PLACE.off(c.z,this.t)}))}}};
 Object.assign(EXV,{zn:()=>WORLD.l.length,zs:()=>+(WORLD.sun.d>0)});
 // zup(i*100+h): are they awake there h hours from now; zall(n*100+h): is everybody
 Object.assign(EXF,{zm:i=>WORLD.min(i),zk:i=>WORLD.night(i),zx:i=>WORLD.x(i),zy:i=>WORLD.y(i),dusk:i=>WORLD.dusk(i/60),zup:v=>WORLD.awake(Math.floor(v/100),((v%100)+100)%100),zall:v=>WORLD.all(Math.floor(v/100),v%100)});
