@@ -20,9 +20,15 @@ adb shell "content insert --uri content://com.android.calendar/events --bind cal
 adb shell settings put global hide_error_dialogs 1; adb shell input keyevent KEYCODE_HOME; sleep 15; adb logcat -c; timeout 2600 adb logcat -v time > logcat.txt & LC=$!
 timeout 20 adb shell screenrecord --time-limit 7 /sdcard/open.mp4 & SR=$!; sleep 1; timeout 30 adb shell am start -W -n $P/.MainActivity | grep -E "Time|Status"; wait $SR
 adb pull -q /sdcard/open.mp4 shots/ > /dev/null; ffmpeg -loglevel error -y -i shots/open.mp4 -vf "fps=5,scale=180:-1,tile=10x3" -frames:v 1 -q:v 70 shots/open.webp && emit shots/open.webp open.webp
+# a cold emulator stalls the very first opening in about one tour of three, long enough for the system to close the app. Nothing can be asked of it then:
+# say where its main thread stood, and open it again before the tour begins
+sleep 10; for n in 1 2; do grep -q "ANR in $P" logcat.txt || break
+  echo "== closed as not responding, opening $n"; T=$(adb shell ls -t /data/anr | head -1 | tr -d '\r'); adb shell cat /data/anr/$T | tr -d '\r' > anr.txt; grep -m1 -E "^Subject" anr.txt | cut -c1-240; grep -m1 -A45 '^"main"' anr.txt | grep -E '^"main"|^  at |^  native|state=|utm=' | cut -c1-170 | head -44; grep -m1 -A12 "CPU usage from" anr.txt | cut -c1-140
+  adb shell am force-stop $P; adb logcat -c; kill $LC; timeout 2600 adb logcat -v time > logcat.txt & LC=$!
+  adb shell am start -W -n $P/.MainActivity | grep -E "Time|Status"; sleep 14; done
 timeout 1080 node tools/lab/phone.cjs; R=$?; date
-# a cold emulator sometimes stalls the very first opening long enough for the system to close the app: say so, and open it again
-if [ $R = 1 ] && grep -q "ANR in $P" logcat.txt; then echo "== closed as not responding, opening again"; adb logcat -c; adb shell am start -W -n $P/.MainActivity | grep -E "Time|Status"; sleep 4; timeout 1080 node tools/lab/phone.cjs; R=$?; echo "== second opening: $R"; fi
+# closed in the middle of the tour: once more from the start
+if [ $R != 0 ] && [ $R != 9 ] && grep -q "ANR in $P" logcat.txt; then echo "== closed as not responding, opening again"; adb logcat -c; adb shell am start -W -n $P/.MainActivity | grep -E "Time|Status"; sleep 4; timeout 1080 node tools/lab/phone.cjs; R=$?; echo "== second opening: $R"; fi
 if [ $R = 9 ]; then # the page did not answer at all: the system's view of it, and whether a second opening does the same
   adb exec-out screencap -p > shots/s-stuck.png; adb shell top -b -n1 -m 14 | cut -c1-150
   for p in $(adb shell ps -A | grep -E "sandboxed_process|$P" | awk '{print $2}'); do echo "== $p $(adb shell cat /proc/$p/cmdline | tr '\0' ' ' | cut -c1-90)"; adb shell cat /proc/$p/oom_score_adj; timeout 20 adb shell debuggerd -b $p | grep -A14 -E "CrRendererMain|CrGpuMain|RenderThread|\"$P|name: .*pixelforge" | cut -c1-160 | head -70; done
