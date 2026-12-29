@@ -16,7 +16,7 @@ const DIG={
  svg:s=>`<svg viewBox="-228 -228 456 456" direction="ltr" aria-hidden="true">${s}</svg>`,
  swatch:([n,C],i,on)=>`<button class="tile look sw3" data-pal="${i}" ${press(on)} style="--b:${C.bg};--i:${C.ink};--a:${isHex(C.a)?C.a:C.ink}" aria-label="${n}"><b>1<i>0</i></b></button>`,
  // a new watch stands in the list first and is opened there; one that was left as it began goes again
- async begin(face,made){const m={k:Date.now().toString(36),n:WORKS.name(),face,t:Date.now(),...(made?{}:{raw:1})};S.shop.unshift(m);m.th=await thumb(face,WATCH);save();APP.reload('w:'+m.k,'shop');const it=DECK.land();if(!it.work||it.work!==m)return;if(!DECK.live.el.isConnected)DECK.show(true);ED.open(it)}};
+ async begin(face,made){const m={k:Date.now().toString(36),n:WORKS.name(),face,t:Date.now(),...(made?{}:{raw:1})};S.shop.unshift(m);m.th=await thumb(face,WATCH);save();APP.reload('w:'+m.k,'shop');const it=DECK.land();if(!it.work||it.work!==m)return;if(!DECK.live.el.isConnected)DECK.show(true,true);ED.open(it)}};
 Object.assign(PANES,{
  digits(f){const q=DIGI.split(f.d);return `<h2 style="margin-top:0">סגנון</h2><div class="g4 dgs">${Object.entries(DIGI.STY).map(([k,[n]])=>DIG.tile('s',k,q.s===k,`<img src="posters/dig-s-${k}.webp${BUST}" alt="">`,n)).join('')}</div>
   <h2>סידור</h2><div class="g4 dgs">${Object.entries(DIGI.LAY).map(([k,[n]])=>DIG.tile('l',k,q.l===k,DIG.svg(disk('#0b0b0d')+DIGI.show(q.f,k,'#ffffff')),n)).join('')}</div>

@@ -16,7 +16,7 @@ const DIGI=(()=>{
   over:['חופפים',f=>{const h=fit(f,186,300);return [[-26,-h*.36,h],[26,h*.36,h]]}],
   under:['דקות קטנות',f=>{const h=fit(f,214,330),m=h*.36,t=h+16+m;return [[0,(h-t)/2,h],[0,(t-m)/2,m]]}]};
  // the corners stay on the round screen
- const seats={},seat=(k,l)=>{const id=k+l;if(seats[id])return seats[id];const f=FO[k],L=LAY[l][1](f),far=Math.max(...L.map(([x,y,h],i)=>{const w=L.length>1?wide(f,h)/2:(4*adv(f,0).max+adv(f,0)[':'])*h/met(f).h/2;return Math.hypot((Math.abs(x)+w)*.95,(Math.abs(y)+h/2)*.97)})),z=Math.min(1,212/far);return seats[id]=L.map(q=>q.map(v=>v*z))};
+ const seats={},seat=(k,l)=>{const id=k+l;if(seats[id])return seats[id];const f=FO[k],L=LAY[l][1](f),far=Math.max(...L.map(([x,y,h],i)=>{const w=L.length>1?wide(f,h)/2:(4*adv(f,0).max+adv(f,0)[':'])*h/met(f).h/2;return Math.hypot((Math.abs(x)+w)*.95,(Math.abs(y)+h/2)*.97)})),z=Math.min(1,212/far);const o=L.map(q=>q.map(v=>v*z));return TYPE.has(f)?seats[id]=o:o};
  // takes the place of both() of core.js while a pass of a borrowed style is drawn
  let cur='#000000'; // the ground under the digits: where they lie on each other an edge in its colour keeps them apart
  const own=(k,l)=>(c,o={})=>{const f=FO[k],S=seat(k,l),q={x:o.x,st:o.st,c2:o.c2},e=cur&&l==='over'&&!o.x&&!o.only&&isHex(c)&&{x:`stroke="${cur}" stroke-width="15" stroke-linejoin="round" paint-order="stroke"`};return S.length<2?o.only==='M'?'':X('H:M',0,S[0][1],f,S[0][2],c,q):(o.only==='M'?'':X('H',...S[0].slice(0,2),f,S[0][2],c,{...q,c2:0}))+(o.only==='H'?'':X('M',...S[1].slice(0,2),f,S[1][2],o.c2||c,{...q,...e,c2:0}))};

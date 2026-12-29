@@ -5,14 +5,14 @@ const fn=(n,w=400,st='')=>({ff:`'${n}',Rubik,sans-serif`,w,st});
 let MSV;
 const measure=(s,f,ls=0)=>{if(!MSV){MSV=document.createElementNS('http://www.w3.org/2000/svg','svg');MSV.style.cssText='direction:ltr;position:absolute;width:0;height:0;overflow:hidden';document.body.append(MSV)}
  const t=document.createElementNS('http://www.w3.org/2000/svg','text');t.setAttribute('style',`font-family:${f.ff};font-weight:${f.w};font-size:100px;${f.st||''};letter-spacing:${ls}em`);t.textContent=s;MSV.append(t);const w=t.getComputedTextLength()/100;t.remove();return w};
-const WID={},wid=(s,f,ls=0)=>{const k=[s,f.ff,f.w,f.st,ls].join('|');return WID[k]??(WID[k]=measure(s,f,ls))};
+const WID={},wid=(s,f,ls=0)=>{const k=[s,f.ff,f.w,f.st,ls].join('|');if(WID[k]!==undefined)return WID[k];const w=measure(s,f,ls);return TYPE.has(f)?WID[k]=w:w};
 
 /* ---------- time ---------- */
 // DG holds the four digits; index 4 is the colon.
 let DG=['1','0','0','8'],H24=true,HR=10;
 const setClock=(h,m,s=0)=>{HR=h;setTime(H24?h:(h%12)||12,m,Math.floor(s));AS=s*6;AM=m*6+s/10;AH=(h%12)*30+m/2;DG=[HH[0],HH[1],MM[0],MM[1]]};
 const ROW={H:[0,1],M:[2,3],HM:[0,1,2,3],'H:M':[0,1,4,2,3]};
-const ADV={},adv=(f,ls)=>{const k=[f.ff,f.w,f.st,ls].join('|');if(ADV[k])return ADV[k];const a={};let m=0;for(const c of '0123456789'){a[c]=wid(c,f,ls);m=Math.max(m,a[c])}a[':']=wid(':',f,ls);a.max=m;return ADV[k]=a};
+const ADV={},adv=(f,ls)=>{const k=[f.ff,f.w,f.st,ls].join('|');if(ADV[k])return ADV[k];const a={};let m=0;for(const c of '0123456789'){a[c]=wid(c,f,ls);m=Math.max(m,a[c])}a[':']=wid(':',f,ls);a.max=m;return TYPE.has(f)?ADV[k]=a:a};
 
 /* ---------- motion frame ---------- */
 // A pass can report where its digits really land: Q.row may leave a marker that locate() reads back.

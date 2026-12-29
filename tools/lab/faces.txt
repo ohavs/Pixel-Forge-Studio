@@ -1,1 +1,2 @@
-chrono r-dayt,ch=1 sleep
+chrono shop,kit=dayt,ch=1
+xgmt shop,kit=gmt

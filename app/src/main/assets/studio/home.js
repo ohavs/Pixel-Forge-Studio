@@ -105,7 +105,7 @@ const drawNodes=l=>l.map(n=>NODE[n.k](n)).join('');
 const HEAT=[[-5,'#5b6cff'],[5,'#3aa0ff'],[13,'#35c9c0'],[19,'#8fd14f'],[24,'#ffd23f'],[29,'#ff9330'],[35,'#ff4d3d'],[42,'#d11f5b']];
 const heat=t=>{let i=0;while(i<HEAT.length-2&&t>HEAT[i+1][0])i++;const [a,c]=HEAT[i],[b,d]=HEAT[i+1];return mix(c,d,Math.min(1,Math.max(0,(t-a)/(b-a))))};
 // the painted box of a word at size 100
-const INKS_={};const inkOf=(s,f)=>{const k=s+f.ff+f.w;if(INKS_[k])return INKS_[k];MCV=MCV||document.createElement('canvas').getContext('2d');MCV.font=`${f.w} 100px ${f.ff}`;const m=MCV.measureText(s);return INKS_[k]={x:-m.actualBoundingBoxLeft,w:m.actualBoundingBoxLeft+m.actualBoundingBoxRight,y:-m.actualBoundingBoxAscent,h:m.actualBoundingBoxAscent+m.actualBoundingBoxDescent}};
+const INKS_={};const inkOf=(s,f)=>{const k=s+f.ff+f.w;if(INKS_[k])return INKS_[k];MCV=MCV||document.createElement('canvas').getContext('2d');MCV.font=`${f.w} 100px ${f.ff}`;const m=MCV.measureText(s);const r={x:-m.actualBoundingBoxLeft,w:m.actualBoundingBoxLeft+m.actualBoundingBoxRight,y:-m.actualBoundingBoxAscent,h:m.actualBoundingBoxAscent+m.actualBoundingBoxDescent};return TYPE.has(f)?INKS_[k]=r:r};
 
 /* ---------- the designs ---------- */
 const HX=(x,w)=>hb()?CANVAS.w-x-w:x,tx=(key,x,y,w,h,z,fam,c,o={})=>({k:'tx',key,x:HX(x,w),y:y-h/2,w,h,z,fam,c,al:hb()?'END':'START',he:hb(),...o}),mid={al:'CENTER'};
