@@ -196,7 +196,7 @@ class Bridge(private val a: MainActivity) {
             val i = withTimeoutOrNull(1200) { a.insets.await() }
             val d = a.resources.displayMetrics.density
             JSONObject().put("version", BuildConfig.VERSION_NAME).put("name", a.getString(R.string.app_name)).put("ukey", UpdateManager.key(a).isNotEmpty()).put("h24", DateFormat.is24HourFormat(a)).put("room", true).put("night", a.night())
-                .put("st", ((i?.top ?: 0) / d).toInt()).put("sb", ((i?.bottom ?: 0) / d).toInt())
+                .put("wall", com.ohav.pixelforge.widget.Glass.of(a).json()).put("st", ((i?.top ?: 0) / d).toInt()).put("sb", ((i?.bottom ?: 0) / d).toInt())
         }
         "look" -> { a.look(q.optBoolean("light")); JSONObject() }
         "ready" -> { a.pageReady(); renew(6000); a.lifecycleScope.launch(Dispatchers.Default) { delay(2500); runCatching { FaceBuilder.identity() } }

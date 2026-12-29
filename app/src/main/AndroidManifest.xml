@@ -95,6 +95,14 @@
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|keyboard|keyboardHidden|locale|layoutDirection|fontScale"
             android:windowSoftInputMode="stateHidden|adjustResize"
             android:theme="@style/Folder" />
+        <!-- A touch on a window of the landscape passes here, and tells it where it stands. -->
+        <activity
+            android:name=".widget.VistaActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
         <!-- The photographs of a widget over the whole screen. -->
         <activity
             android:name=".widget.PhotoActivity"

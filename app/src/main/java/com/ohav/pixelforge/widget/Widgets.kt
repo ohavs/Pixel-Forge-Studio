@@ -50,6 +50,10 @@ class WidgetTick : BroadcastReceiver() {
         if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED || intent.action == Intent.ACTION_BOOT_COMPLETED) UpdateNews.start(context) // an update that nobody opened yet looks for the next one too
         if (intent.hasExtra("flip")) return Widgets.updateAsync(this, context, Widgets.KEYS) { Keys.ring(context) }
         intent.getStringExtra("song")?.let { return Widgets.updateAsync(this, context, Widgets.SONG) { Music.press(context, it) } }
+        // the first touch on a window of the landscape tells it where it stands; later ones pass through VistaActivity
+        val stand = intent.getIntExtra("stand", 0)
+        if (key != null && stand != 0) return Widgets.updateAsync(this, context, key) { Vista.learn(context, stand, intent.sourceBounds, Widgets.place(context, stand)) }
+        if (key != null && intent.hasExtra("stood")) return Widgets.updateAsync(this, context, key)
         val line = intent.getStringExtra("tick")
         if (key != null && (line != null || intent.hasExtra("page") || intent.hasExtra("next"))) Widgets.updateAsync(this, context, key) {
             line?.let { Page.tick(context, Widgets.home(context, key), it) }
@@ -82,8 +86,12 @@ object Widgets {
         }.getOrNull()))
     }
 
+    /** The size the launcher gave it, in dp. */
+    fun place(c: Context, id: Int): Pair<Int, Int> = AppWidgetManager.getInstance(c).getAppWidgetOptions(id).let { it.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH) to it.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT) }
+
     fun forget(c: Context, ids: IntArray) {
         prefs(c).edit().apply { ids.forEach { remove("w$it") } }.apply()
+        Vista.forget(c, ids)
         tidy(c)
     }
 
@@ -158,28 +166,32 @@ object Widgets {
             val dir = key?.let { home(c, it) }
             val views = RemoteViews(c.packageName, R.layout.widget)
             if (dir == null || !File(dir, "tree.json").exists()) { views.setOnClickPendingIntent(R.id.face, press(c, "EDIT", "")); m.updateAppWidget(id, views); continue }
-            val place = m.getAppWidgetOptions(id).let { it.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH) to it.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT) }
+            val place = place(c, id)
             val tree = trees.getOrPut(dir.name) { JSONObject(File(dir, "tree.json").readText()) }
-            val (scene, picture) = done.getOrPut(dir.name + if (tree.optBoolean("flex")) "$place" else "") {
+            // a window of the landscape shows what lies behind its own place
+            val window = tree.has("view")
+            val stand = if (window) Vista.of(c, id, place) else null
+            val known = stand != null || tree.has("glass") // a pane of glass asks for nothing: it learns its place on the way
+            val (scene, picture) = done.getOrPut(dir.name + (if (tree.optBoolean("flex")) "$place" else "") + if (window) "$stand" else "") {
                 val (a, b) = place
-                val s = Scene(c, dir, tree, now, if (a > 0 && b > 0) a / b.toFloat() else 0f)
+                val s = Scene(c, dir, tree, now, if (a > 0 && b > 0) a / b.toFloat() else 0f, stand, window)
                 // one that is all lines and letters is drawn at the very pixels of its place
                 val k = if (tree.optBoolean("flex") && a > 0 && b > 0) min(a / s.width.toFloat(), b / s.height.toFloat()) * density else tree.optDouble("k", 1.0).toFloat()
                 s to s.draw(k.coerceIn(.3f, 4f))
             }
             views.setImageViewBitmap(R.id.face, picture)
             (scene.folder?.aloud() ?: scene.page?.aloud() ?: scene.photos?.aloud() ?: scene.world?.aloud() ?: scene.song?.aloud() ?: scene.name).takeIf { it.isNotEmpty() }?.let { views.setContentDescription(R.id.face, it) }
-            views.setOnClickPendingIntent(R.id.face, press(c, scene.acts(scene.open), key) ?: press(c, "EDIT", key))
-            areas(c, views, m.getAppWidgetOptions(id), scene, picture, key)
+            views.setOnClickPendingIntent(R.id.face, if (window) Vista.touch(c, id, key, scene.acts(scene.open), known) else press(c, scene.acts(scene.open), key) ?: press(c, "EDIT", key))
+            areas(c, views, m.getAppWidgetOptions(id), scene, picture, key, !window || known)
             m.updateAppWidget(id, views)
         }
     }
 
     /** Lays invisible buttons over the parts that open other apps. */
-    private fun areas(c: Context, v: RemoteViews, o: Bundle, scene: Scene, p: android.graphics.Bitmap, key: String) {
+    private fun areas(c: Context, v: RemoteViews, o: Bundle, scene: Scene, p: android.graphics.Bitmap, key: String, open: Boolean) {
         val w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH).toFloat()
         val h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT).toFloat()
-        val list = if (Build.VERSION.SDK_INT >= 31 && w > 0 && h > 0) scene.taps.mapNotNull { (r, a) -> press(c, scene.acts(a), key)?.let { r to it } } else emptyList()
+        val list = if (open && Build.VERSION.SDK_INT >= 31 && w > 0 && h > 0) scene.taps.mapNotNull { (r, a) -> press(c, scene.acts(a), key)?.let { r to it } } else emptyList()
         for ((i, area) in AREAS.withIndex()) {
             val t = list.getOrNull(i)
             v.setViewVisibility(area, if (t == null) View.GONE else View.VISIBLE)

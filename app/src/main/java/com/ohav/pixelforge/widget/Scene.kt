@@ -36,7 +36,7 @@ import kotlin.math.sin
  * Draws the node tree that studio/export.js writes (the same tree the watch face is made from) at one moment.
  * A widget is a still picture, so nodes that belong only to an awake watch (vis "act") are skipped.
  */
-class Scene(private val context: Context, private val dir: File, private val tree: JSONObject, private val now: Now, shape: Float = 0f) {
+class Scene(private val context: Context, private val dir: File, private val tree: JSONObject, private val now: Now, shape: Float = 0f, stand: RectF? = null, asks: Boolean = false) {
     /** A design that can stretch takes the [shape] (width by height) of its place, within reason. */
     private val size = (tree.getInt("w") to tree.getInt("h")).let { (a, b) ->
         val own = a / b.toFloat()
@@ -57,6 +57,10 @@ class Scene(private val context: Context, private val dir: File, private val tre
     val page: Page? = tree.optJSONObject("page")?.let { Page(context, dir.name, it, now.date) }
     /** The cities of a world clock. */
     val world: World? = tree.optJSONObject("world")?.let { World(it, now) }
+    /** Where it stands in the landscape, when it is a window of one. [stand] is its place on the screen; without it, it [asks] for a touch. */
+    private val vista: Vista? = Vista.window(tree, stand, width, height, asks)
+    /** The light of the wallpaper, when it is a pane of glass. */
+    private val glass: Glass? = if (tree.has("glass")) Glass.of(context) else null
     /** The photographs it shows, when it shows any. */
     var photos: Photos? = null
         private set
@@ -95,7 +99,7 @@ class Scene(private val context: Context, private val dir: File, private val tre
 
     private inline fun each(l: JSONArray?, f: (JSONObject) -> Unit) { if (l != null) for (i in 0 until l.length()) l.optJSONObject(i)?.let(f) }
     private fun JSONObject.f(k: String) = opt(k).let { if (it is Number) it.toFloat() else vec.num(it) }
-    private val vec: Vec by lazy { Vec(now, w.toFloat(), h.toFloat(), ::face, { heat(tree, it) }, folder, page, photos, world, song, { r, a -> taps += r to a }) { c, n -> node(c, n) } }
+    private val vec: Vec by lazy { Vec(now, w.toFloat(), h.toFloat(), ::face, { heat(tree, it) }, folder, page, photos, world, song, vista, glass, { r, a -> taps += r to a }) { c, n -> node(c, n) } }
 
     private fun slide(n: JSONObject): Float {
         val l = n.optJSONArray("dx") ?: return 0f

@@ -24,12 +24,12 @@ import kotlin.math.roundToInt
  * The shapes of studio/vec.js. Every number may be a sum in the values of the moment and in W and H, the size the widget
  * has on this home screen; [other] draws the nodes that belong to the scene itself.
  */
-class Vec(private val now: Now, private val w: Float, private val h: Float, private val face: (String) -> Typeface, private val heat: (Int) -> Int, private val folder: Folder?, private val page: Page?, private val photos: Photos?, private val world: World?, private val song: Song?, private val touch: (RectF, String) -> Unit, private val other: (Canvas, JSONObject) -> Unit) : Values {
+class Vec(private val now: Now, private val w: Float, private val h: Float, private val face: (String) -> Typeface, private val heat: (Int) -> Int, private val folder: Folder?, private val page: Page?, private val photos: Photos?, private val world: World?, private val song: Song?, private val vista: Vista?, private val glass: Glass?, private val touch: (RectF, String) -> Unit, private val other: (Canvas, JSONObject) -> Unit) : Values {
     private val steps = HashMap<String, Double>()
     private val paint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val paths = HashMap<String, Path>()
 
-    override fun of(name: String): Double = steps[name] ?: when (name) { "W" -> w.toDouble(); "H" -> h.toDouble(); else -> folder?.num(name) ?: page?.num(name) ?: photos?.num(name) ?: world?.num(name) ?: song?.num(name) ?: now.num(name) }
+    override fun of(name: String): Double = steps[name] ?: when (name) { "W" -> w.toDouble(); "H" -> h.toDouble(); else -> folder?.num(name) ?: page?.num(name) ?: photos?.num(name) ?: world?.num(name) ?: song?.num(name) ?: vista?.num(name) ?: glass?.num(name) ?: now.num(name) }
     override fun of(list: String, at: Int): Double = folder?.num(list, at) ?: page?.num(list, at) ?: world?.num(list, at) ?: now.num(list, at)
 
     fun num(v: Any?): Float = when (v) { is Number -> v.toFloat(); is String -> Sums.of(v, this).toFloat(); else -> 0f }
@@ -103,7 +103,7 @@ class Vec(private val now: Now, private val w: Float, private val h: Float, priv
     }
 
     /** A colour as it is written, or one in the hue of the cover. */
-    private fun hue(v: Any): Int = if (v is JSONObject) v.getJSONArray("tone").let { song?.tone(it) ?: Tones.PLAIN.of(it.getDouble(0), it.getDouble(1), it.optInt(2), it.optDouble(3, 1.0)) } else Scene.color(v as String)
+    private fun hue(v: Any): Int = if (v is JSONObject) v.getJSONArray("tone").let { glass?.tone(it) ?: song?.tone(it) ?: Tones.PLAIN.of(it.getDouble(0), it.getDouble(1), it.optInt(2), it.optDouble(3, 1.0)) } else Scene.color(v as String)
 
     private fun faint(n: JSONObject) { if (n.has("a")) paint.alpha = (paint.alpha * n.f("a").coerceIn(0f, 1f)).roundToInt() }
 

@@ -36,16 +36,23 @@ class Tones(val first: Double, val second: Double, val strength: Double) {
 
         private fun line(v: Int) = (v / 255.0).let { if (it <= .04045) it / 12.92 else ((it + .055) / 1.055).pow(2.4) }
 
+        /** How light a colour is, and where it lies between green and red and between blue and yellow. */
+        private fun lab(p: Int): Triple<Double, Double, Double> {
+            val r = line(Color.red(p)); val g = line(Color.green(p)); val u = line(Color.blue(p))
+            val l = cbrt(.4122214708 * r + .5363325363 * g + .0514459929 * u); val m = cbrt(.2119034982 * r + .6806995451 * g + .1073969566 * u); val s = cbrt(.0883024619 * r + .2817188376 * g + .6299787005 * u)
+            return Triple(.2104542553 * l + .793617785 * m - .0040720468 * s, 1.9779984951 * l - 2.428592205 * m + .4505937099 * s, .0259040371 * l + .7827717662 * m - .808675766 * s)
+        }
+
+        /** The hue of one colour: a grey one stays nearly grey. */
+        fun sees(p: Int): Tones = lab(p).let { (_, x, y) -> val h = atan2(y, x); Tones(h, h, min(1.0, .1 + hypot(x, y) * 7)) }
+
         fun see(b: Bitmap): Tones {
             val px = IntArray(SIDE * SIDE)
             Bitmap.createScaledBitmap(b, SIDE, SIDE, true).let { if (it.config == Bitmap.Config.HARDWARE) it.copy(Bitmap.Config.ARGB_8888, false) else it }.getPixels(px, 0, SIDE, 0, 0, SIDE, SIDE)
             val bins = Array(36) { DoubleArray(4) }
             var all = 0.0
             for (p in px) {
-                val r = line(Color.red(p)); val g = line(Color.green(p)); val u = line(Color.blue(p))
-                val l = cbrt(.4122214708 * r + .5363325363 * g + .0514459929 * u); val m = cbrt(.2119034982 * r + .6806995451 * g + .1073969566 * u); val s = cbrt(.0883024619 * r + .2817188376 * g + .6299787005 * u)
-                val light = .2104542553 * l + .793617785 * m - .0040720468 * s
-                val x = 1.9779984951 * l - 2.428592205 * m + .4505937099 * s; val y = .0259040371 * l + .7827717662 * m - .808675766 * s
+                val (light, x, y) = lab(p)
                 val c = hypot(x, y)
                 val w = c * c * if (light > .12 && light < .97) 1.0 else .2
                 all += c

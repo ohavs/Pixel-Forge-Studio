@@ -11,12 +11,14 @@ import android.database.Cursor
 import android.database.MatrixCursor
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.graphics.RectF
 import android.net.Uri
 import android.os.BatteryManager
 import android.view.View
 import android.provider.CalendarContract
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -39,6 +41,44 @@ import java.time.ZoneOffset
 @Config(sdk = [34], application = Application::class)
 class WidgetPictureTest {
     private val context: Context get() = RuntimeEnvironment.getApplication()
+
+    /** Glass takes the hues of the wallpaper, and invents the ones it lacks. */
+    @Test fun glass() {
+        val c = Color.valueOf(Color.rgb(20, 90, 220)); val o = Color.valueOf(Color.rgb(240, 120, 30)); val g = Color.valueOf(Color.rgb(120, 120, 122))
+        fun tone(w: Glass, k: Int) = w.tone(org.json.JSONArray(listOf(.6, .16, k)))
+        Glass.of(android.app.WallpaperColors(c, o, g)).let { w ->
+            tone(w, 0).let { assertTrue(Color.blue(it) > Color.red(it) + 60) }
+            tone(w, 1).let { assertTrue(Color.red(it) > Color.blue(it) + 60) }
+            tone(w, 2).let { assertTrue(maxOf(Color.red(it), Color.green(it), Color.blue(it)) - minOf(Color.red(it), Color.green(it), Color.blue(it)) < 40) } // grey stays grey
+            assertEquals(0.0, w.num("wlt")!!, 0.0); assertEquals(3, w.json().getJSONArray("h").length())
+        }
+        Glass.of(android.app.WallpaperColors(c, null, null)).let { w -> assertTrue(tone(w, 0) != tone(w, 1) && tone(w, 1) != tone(w, 2)) }
+        assertTrue(tone(Glass.of(null as android.app.WallpaperColors?), 0) != tone(Glass.of(null as android.app.WallpaperColors?), 1))
+    }
+
+    /** A window of the landscape shows the part of it that lies where the widget stands, and asks for a touch until it knows. */
+    @Test fun windows() {
+        val context = RuntimeEnvironment.getApplication()
+        // one red square in the landscape, at 100,200 and 50 wide
+        val tree = JSONObject("""{"w":300,"h":100,"flex":true,"back":"#ffffff","open":"ALARM","view":{"x":100,"y":200,"w":100},"nodes":[{"k":"vg","x":"-sx*sz","y":"-sy*sz","z":"sz","kids":[{"k":"vr","x":100,"y":200,"w":50,"h":50,"r":0,"f":"#ff0000"}]},{"k":"vi","q":"aln==0","kids":[{"k":"vr","x":205,"y":0,"w":10,"h":10,"r":0,"f":"#0000ff"}]}]}""")
+        fun look(stand: RectF?, asks: Boolean = true) = Scene(context, File("."), tree, Now(context, true, LocalDateTime.of(2026, 10, 10, 10, 8)), 0f, stand, asks).draw(1f)
+        fun red(b: android.graphics.Bitmap, x: Int, y: Int) = b.getPixel(x, y) == android.graphics.Color.RED
+        look(null).let { assertTrue(red(it, 145, 50) && !red(it, 155, 50)); assertEquals(android.graphics.Color.BLUE, it.getPixel(210, 5)) } // not touched yet
+        assertEquals(android.graphics.Color.WHITE, look(null, false).getPixel(210, 5)) // a picture of it asks for nothing
+        assertEquals(android.graphics.Color.WHITE, look(RectF()).getPixel(210, 5)) // a launcher that does not say where: nothing more to ask
+        // 150 units of the landscape wide: two of its own for one; higher than the picture needs, so it hangs in the middle
+        look(RectF(50f, 190f, 200f, 260f)).let { assertTrue(red(it, 101, 5) && red(it, 199, 85) && !red(it, 98, 5) && !red(it, 201, 5)); assertEquals(android.graphics.Color.WHITE, it.getPixel(210, 5)) }
+        // learned from a touch, kept, and stretched with its place
+        context.resources.displayMetrics.widthPixels = 824
+        assertEquals(null, Vista.of(context, 7, 200 to 100))
+        assertTrue(Vista.learn(context, 7, android.graphics.Rect(20, 40, 420, 240), 200 to 100))
+        assertFalse(Vista.learn(context, 7, android.graphics.Rect(20, 40, 420, 240), 200 to 100))
+        assertEquals(RectF(10f, 20f, 210f, 120f), Vista.of(context, 7, 200 to 100))
+        assertEquals(RectF(10f, 20f, 310f, 70f), Vista.of(context, 7, 300 to 50))
+        assertFalse(Vista.learn(context, 7, null, 200 to 100)) // a touch without a place changes nothing
+        assertTrue(Vista.learn(context, 8, null, 200 to 100)); assertTrue(Vista.of(context, 8, 200 to 100)!!.isEmpty)
+        Vista.forget(context, intArrayOf(7)); assertEquals(null, Vista.of(context, 7, 200 to 100))
+    }
 
     @Test
     fun clockValues() {
