@@ -6,4 +6,4 @@ const wait=ms=>p.waitForTimeout(ms),shot=n=>p.screenshot({path:`${O}/${n}.png`})
 await p.click('#catb');await wait(900);await shot('2-shelf');await p.evaluate(()=>{NAV.go(DECK.rows.at(-1).k);SHEET.close()});await wait(1500);await shot('3-lux');
 await p.click('#title');await wait(900);await shot('4-grid');await p.evaluate(()=>SHEET.close());await wait(500);await p.click('#b-set');await wait(1500);await shot('5-settings');await p.click('[data-way=floors]');await wait(500);await p.evaluate(()=>SHEET.close());await wait(900);await shot('6-floors');
 await p.evaluate(()=>NAV.set('wheel'));await wait(400);await p.evaluate(()=>NAV.open());await wait(800);await shot('7-wheel');await p.evaluate(()=>WHEEL.close());
-await p.evaluate(()=>APP.setTab('widget'));await wait(1200);await p.evaluate(()=>NAV.set('shelf'));await p.click('#catb');await wait(900);await shot('8-wshelf');await b.close();s.close()})()
+await p.evaluate(()=>APP.setTab('wall'));await wait(1200);await p.evaluate(()=>NAV.set('shelf'));await p.click('#catb');await wait(900);await shot('8-wshelf');await b.close();s.close()})()
