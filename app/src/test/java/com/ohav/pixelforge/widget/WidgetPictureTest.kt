@@ -369,6 +369,7 @@ class WidgetPictureTest {
     @Config(qualifiers = "w412dp-h915dp-xhdpi")
     fun openFolders() {
         val input = System.getProperty("widgetIn").orEmpty().ifEmpty { return }
+        answers()
         val out = File(System.getProperty("widgetOut")!!).apply { mkdirs() }
         for (d in File(input).listFiles()!!.filter { it.name.startsWith("square") && !it.name.contains('@') }.sorted()) {
             val fold = JSONObject(File(d, "tree.json").readText())

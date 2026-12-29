@@ -54,6 +54,8 @@ const flat=(sh,N,side,below)=>sh==='strip'?[I_(`${N}<3`,side,below)]:below;
 const turns=(l,k=0)=>k>=l.length-1?l[k]:{q:`mod(i,${l.length})==${k}`,a:l[k],b:turns(l,k+1)};
 const NAMES=['names','שמות',[['on','עם שמות'],['off','בלי']]],TITLES=['names','כיתוב',[['on','עם כיתוב'],['off','בלי']]];
 const kinds=(kind,look,{look:at='square',...o}={})=>({look:at,z:()=>[['all','הכול','FOLDER']],fold:Object.assign(look,{kind,...o})});
+// what stands in the last place of a poster when there are more
+const rest=(c,most,x,y,w,h)=>[B_(x,y,`${w}+1`,`${h}+1`,c.ink),W_(`+{=cnt-${most-1}}`,`${x}+${w}*.22`,`${y}+${h}*.24`,`${w}*.56`,`${h}*.52`,lumOf(c.ink)>128?c.bg:c.a,{al:'c'})];
 const deep=(c,k)=>lumOf(c.bg)>128?mix(k,'#000000',.22):mix(k,'#ffffff',.3);
 // so far from the side where a place begins
 const beside=({x,cw},n)=>hb()?`${x}+${cw}/2-${n}`:`${x}-${cw}/2+${n}`;
@@ -67,7 +69,7 @@ clean('cppl','Circle',['square','wide','strip','mini','tall','big'],(c,sh,q)=>{c
  {opt:[NAMES],...kinds('people',C=>({bg:C.bg,ink:C.ink,as:'ink',z:.5,cells:[C.a,C.b,C.c].map(k=>({d:DISC,f:mix(C.bg,k,.24),c:deep(C,k)}))}))}),
 shapes('sppl','Bunch',['square','wide','strip','mini','tall','big'],(c,sh,q)=>{const F=petals(c),D=BLOOMS.map(b=>bloom(b[0],50/(1+b[1]),b[1],b[2])),names=q.names!=='off'&&sh!=='mini';
  return [crowd(sh,[2,2,'W-4','H-4'],({x,y,cw,ch,N})=>{const ph=sh==='strip'?40:`max(38,min(${cw},${ch})*.17)`,pw=`min(${cw}-10,(${ph})*(1+.4*len(i)))`,z=`min(${cw}*1.04,${ch}-${names?`(${ph})*.4`:'4'})`,left=`(${ch}-${names?`(${ph})*.4`:'4'}-${z})`,Y=`${y}-${names?`(${ph})*.2`:'0'}+(mod(i,2)*2-1)*${left}*.42`;
-  return [...F.map((f,k)=>I_(`mod(i,4)==${k}`,[K_('i',x,Y,z,'face',c.on(f),{f,d:D[k]})])),...names?[G_(x,`${Y}+${z}*.5-(${ph})*.35`,[R_(`-(${pw})/2`,`-(${ph})/2`,pw,ph,`(${ph})/2`,c.ink),T_('{it:i}',0,2,`(${ph})*.6`,'flex7',lumOf(c.ink)>128?'#1d1a24':'#fffaf2',{fh:'rubik6',al:'c',w:`${pw}-(${ph})*.6`})],{rot:'mod(i,2)*6-3'})]:[]]},
+  return [...F.map((f,k)=>I_(`mod(i,4)==${k}`,[K_('i',x,Y,z,'face',c.on(f),{f,d:D[k]})])),...names?[G_(x,`${Y}+${z}*.5-(${ph})*.35`,[R_(`-(${pw})/2`,`-(${ph})/2`,pw,ph,`(${ph})/2`,c.ink),T_('{it:i}',0,2,`(${ph})*.6`,'flex7',lumOf(c.ink)>128?'#1d1a24':'#fffaf2',{fh:'rubik6',al:'c',w:`${pw}-(${ph})*.6`,lines:1,least:.91})],{rot:'mod(i,2)*6-3'})]:[]]},
   (t,{x,y,cw,ch})=>[P_(D[0],x,y,`min(${cw},${ch})/112`,c.a),T_(t,x,y,`min(${cw},${ch})*.3`,'flex8',c.on(c.a),{al:'c'})],{near:1.06})]},
  {opt:[NAMES],...kinds('people',C=>{const c=SPC(C);return {bg:mix(C.bg,'#ffffff',.74),ink:C.ink,as:'ink',z:.5,cells:petals(c).map((f,k)=>({d:bloom(BLOOMS[k][0],46,BLOOMS[k][1],BLOOMS[k][2]),f,c:c.on(f)}))}}),look:'wide'}),
 // every name is as loud as the wall lets it be, and the wall is the button
@@ -77,7 +79,8 @@ poster('pppl','Names',['wide','square','strip','mini','tall','big'],(c,sh)=>{con
    ...sh==='mini'?[I_('pho(i)==0',[W_('{it:i}',p,p+14,`W-${2*p}`,`H-${2*p+28}`,on,{al:'c'})])]:[W_('{it:i}',SB(`W/${C}*mod(i,${C})+${s}+${p}`,`${w}-${s}-${t}-${2*p}`),`${y}+${p}`,`${w}-${s}-${t}-${2*p}`,`${h}-${2*p}`,on),K_('i',SB(`W/${C}*mod(i,${C})+${w}-${p}-${t}/2+${p/2}`,'0'),`${y}+${h}/2`,`max(0,${t}-${p})`,'how',on)]];
  // a place that is taller than it is wide has the picture above the name
  const m=`(${h}*.6)`,up=(f,on)=>[B_(x,y,`${w}+1`,`${h}+1`,f),R_(x,y,`${w}+1`,m,0,WHO('i',x,y,`${w}+1`,m)),W_('{it:i}',SB(`W/${C}*mod(i,${C})+${p}`,`${w}-${t}-${2*p}`),`${y}+${m}+${p}`,`${w}-${t}-${2*p}`,`${h}-${m}-${2*p}`,on),K_('i',SB(`W/${C}*mod(i,${C})+${w}-${p}-${t}/2+${p/2}`,'0'),`${y}+${m}+(${h}-${m})/2`,`max(0,${t}-${p})`,'how',on)];
- return [B_(0,0,'W','H',c.a),F_(N,[...F.map((f,j)=>I_(`mod(i,4)==${j}`,sh==='mini'||sh==='strip'||sh==='wide'?k(f,c.on(f)):[I_(`pho(i)*(${h}>${w}*.6)`,up(f,c.on(f)),k(f,c.on(f)))])),Q_(x,y,w,h)])]},kinds('people',C=>{const c=PO(C);return {bg:C.ink,ink:lumOf(C.ink)>128?C.b:C.a,as:'ink',z:.56,cells:[C.a,C.b,C.bg,C.c].map(f=>({d:TILEP,f,c:c.on(f)}))}})),
+ const l=[...F.map((f,j)=>I_(`mod(i,4)==${j}`,sh==='mini'||sh==='strip'||sh==='wide'?k(f,c.on(f)):[I_(`pho(i)*(${h}>${w}*.6)`,up(f,c.on(f)),k(f,c.on(f)))])),Q_(x,y,w,h)];
+ return [B_(0,0,'W','H',c.a),F_(N,most>1?[I_(`(i==${most-1})*(cnt>${most})`,rest(c,most,x,y,w,h),l)]:l)]},kinds('people',C=>{const c=PO(C);return {bg:C.ink,ink:lumOf(C.ink)>128?C.b:C.a,as:'ink',z:.56,cells:[C.a,C.b,C.bg,C.c].map(f=>({d:TILEP,f,c:c.on(f)}))}})),
 dotted('dppl','Switchboard',['square','wide','strip','mini','tall','big'],(c,sh)=>{const p=sh==='mini'?20:sh==='strip'?16:26;
  return [crowd(sh,[p,p,`W-${2*p}`,`H-${2*p}`],P=>{const {z,Y,name}=face(c,P,{names:sh!=='mini',nz:sh==='strip'?30:sh==='big'?38:34,fam:'doto',fh:'rubik6'}),x=P.x;const put=(x,Y,z)=>[I_('pho(i)',[{k:'vh',who:'i',x:`${x}-${z}/2`,y:`${Y}-${z}/2`,w:z,h:z,n:`clamp(round(${z}/9),15,38)`,c:c.ink,...lumOf(c.bg)>128?{neg:1}:{}}],[K_('i',x,Y,z,'dots',turns([c.a,c.ink]),{off:c.off})])];
   return flat(sh,P.N,[...put(beside(P,96),P.y,162),D_('{it:i}',beside(P,200),P.y,58,c.ink,{w:`${P.cw}-220`,lines:2,from:'mid',least:.56})],[...put(x,Y,z),...name])},
@@ -91,9 +94,9 @@ clean('cone','Someone',['square','wide','strip','mini','tall','big'],(c,sh)=>{co
  const [m,foot,r,z]={square:[20,176,37,42],tall:[24,300,48,52],big:[34,300,68,84]}[sh];return [pic(m,m,`W-${2*m}`,`H-${foot+m}`,sh==='big'?58:54),T_('{it:0}','W/2',`H-${foot}+${sh==='square'?30:sh==='tall'?70:66}`,z,'geist6',c.ink,{fh:'heebo7',al:'c',w:`W-${m*3}`}),...HOW.flatMap((t,i)=>way(t,`W/2+${hb()?'':'-1*'}(${1-i})*${sh==='big'?210:sh==='tall'?124:112}`,`H-${sh==='big'?106:sh==='tall'?96:62}`,r))]},
  kinds('people',C=>({bg:C.bg,ink:C.ink,as:'ink',z:.5,cells:[{d:DISC,f:mix(C.bg,C.a,.24),c:deep(C,C.a)}]}),{one:1})),
 shapes('sone','Posy',['wide','square','strip','big','tall'],(c,sh)=>{const D=bloom(8,46,.08),HOW=['tel','sms','wa'],BT=[c.b,c.a,c.c],SH=[bloom(5,46,.1),bloom(12,46,.07),bloom(4,46,.13,.785)],who=(x,y,z)=>[K_(0,x,y,z,'face',c.on(c.bg),{f:c.bg,d:D,in:.46})],way=(i,x,y,z,rot=0)=>[P_(SH[i],x,y,z/100,BT[i],{rot}),P_(HOWS[HOW[i]],`${x}-${F2(z*.24)}`,`${y}-${F2(z*.24)}`,z*.02,c.on(BT[i])),Q_(`${x}-${z/2}`,`${y}-${z/2}`,z,z,HOW[i],0)],
-  name=(x,y,h,rot)=>[G_(x,y,[R_(`-${h/2}*(1+.42*len(0))`,-h/2,`${h}*(1+.42*len(0))`,h,h/2,c.ink),T_('{it:0}',0,2,h*.58,'flex8',lumOf(c.ink)>128?'#1d1a24':'#fffaf2',{fh:'rubik6',al:'c',w:`${h}*(.6+.42*len(0))`})],{rot,z:`min(1,(W-24)/(${h}*(1+.42*len(0))))`})];
+  name=(x,y,h,rot,room='W-24')=>[G_(x,y,[R_(`-${h/2}*(1+.42*len(0))`,-h/2,`${h}*(1+.42*len(0))`,h,h/2,c.ink),T_('{it:0}',0,2,h*.58,'flex8',lumOf(c.ink)>128?'#1d1a24':'#fffaf2',{fh:'rubik6',al:'c',w:`${h}*(.6+.42*len(0))`})],{rot,z:`min(1,(${room})/(${h}*(1+.42*len(0))))`})];
  if(sh==='strip')return [R_(4,16,'W-8','H-32','H/2-16',c.bg),K_(0,S_(110),'H/2',216,'face',c.on(c.a),{f:c.a,d:D,in:.46}),T_('{it:0}',S_(232),'H/2+2',58,'flex8',c.on(c.bg),{fh:'rubik6',w:'W-640',lines:2,from:'mid',least:.56}),...[0,1,2].flatMap(i=>way(i,E_(330-i*122),'H/2',116))];
- if(sh==='wide')return [...who(S_(216),'H/2-8',422),...name(S_(226),'H-46',74,-3),...way(0,S_(552),'H*.3',216),...way(1,S_(748),'H*.36',196),...way(2,S_(640),'H*.76',204)];
+ if(sh==='wide')return [...who(S_(216),'H/2-8',422),...name(S_(226),'H-46',74,-3,430),...way(0,S_(552),'H*.3',216),...way(1,S_(748),'H*.36',196),...way(2,S_(640),'H*.76',204)];
  if(sh==='square')return [...who('W/2',164,326),...name('W/2',288,48,-3),...[0,1,2].flatMap(i=>way(i,S_(80+i*145),'H-66',130))];
  if(sh==='tall')return [...who('W/2',228,440),...name('W/2',422,68,-3),...way(0,S_(130),'H-306',220),...way(1,S_(330),'H-232',204),...way(2,S_(150),'H-106',206)];
  return [...who('W/2',322,636),...name('W/2',556,100,-3),...[0,1,2].flatMap(i=>way(i,S_(168+i*282),'H-142',270))]},
@@ -102,7 +105,7 @@ shapes('sone','Posy',['wide','square','strip','big','tall'],(c,sh)=>{const D=blo
 /* ---------- the buttons of the phone ---------- */
 clean('ckey','Controls',['square','wide','strip','mini','tall','big'],(c,sh,q)=>{const p=sh==='mini'?12:18,g=8,names=q.names!=='off'&&sh!=='mini'&&sh!=='strip';
  return [crowd(sh,[p,p,`W-${2*p}`,`H-${2*p}`],({x,y,cw,ch,N})=>{const a=`${x}-${cw}/2+${g}`,b=`${y}-${ch}/2+${g}`,w=`${cw}-${2*g}`,h=`${ch}-${2*g}`,nz=`clamp(min(${cw},${ch})*.15,26,70)`,z=names?`min(${cw},${ch})*.38`:`min(${cw},${ch})*.44`,white=lumOf(c.a)>150?'#14171f':'#ffffff';
-  return [R_(a,b,w,h,`min(${sh==='mini'?56:58},min(${cw},${ch})*.3)`,{q:'lit(i)',a:c.a,b:c.line}),K_('i',x,names?`${y}-${nz}*.62`:y,z,'ink',{q:'lit(i)',a:white,b:c.ink}),...names?[T_('{it:i}',x,`${y}+${z}*.5+${nz}*.42`,nz,'geist6',{q:'lit(i)',a:white,b:c.mute},{fh:'heebo5',al:'c',w:`${cw}-${2*g+16}`})]:[]]},
+  return [R_(a,b,w,h,`min(${sh==='mini'?56:58},min(${cw},${ch})*.3)`,{q:'lit(i)',a:c.a,b:c.line}),K_('i',x,names?`${y}-${nz}*.62`:y,z,'ink',{q:'lit(i)',a:white,b:c.ink}),...names?[T_('{it:i}',x,`${y}+${z}*.5+${nz}*.42`,nz,'geist6',{q:'lit(i)',a:white,b:c.mute},{fh:'heebo5',al:'c',w:`${cw}-${2*g+16}`,lines:2,from:'mid',least:.79})]:[]]},
   (t,{x,y,cw,ch})=>[T_(t,x,y,`min(${cw},${ch})*.26`,'geist6',c.ink,{al:'c'})],{fill:1})]},
  {opt:[TITLES],...kinds('keys',C=>({bg:C.bg,ink:C.ink,as:'ink',z:.48,cells:[{d:SQUIRCLE,f:mix(C.bg,C.ink,.1),c:C.ink}]}))}),
 // what is on opens like a flower
@@ -111,7 +114,7 @@ shapes('skey','Pebbles',['square','wide','strip','mini','tall','big'],(c,sh)=>{c
   (t,{x,y,cw,ch})=>[P_(DISC,x,y,`(min(${cw},${ch})-10)/106`,c.bg),T_(t,x,y,`min(${cw},${ch})*.3`,'flex8',c.on(c.bg),{al:'c'})],{near:1.04})]},kinds('keys',C=>{const c=SPC(C);return {bg:mix(C.bg,'#ffffff',.74),ink:C.ink,as:'ink',z:.46,cells:[c.a,c.bg,c.c,c.b].map((f,k)=>({d:[bloom(9,46,.1),DISC,SQUIRCLE,bloom(4,46,.13,.785)][k],f,c:c.on(f)}))}},{look:'wide'})),
 poster('pkey','Switches',['square','wide','strip','mini','tall','big'],(c,sh)=>{const L=sh==='wide'?[8,'pick(N<4,N,ceil(N/2))']:sh==='square'?[4,'pick(N<2,1,2)']:sh==='big'?[9,'pick(N<2,1,pick(N<5,2,3))']:CROWD[sh],F=[c.b,c.bg,c.c];
  return [B_(0,0,'W','H',c.ink),crowd(sh,[0,0,'W','H'],({x,y,cw,ch,col,row})=>{const a=`${x}-${cw}/2`,b=`${y}-${ch}/2`,p=sh==='mini'?18:22,wh=sh==='mini'?'0':`(${ch}*.27)`,put=(f,on)=>[B_(a+'+2.5',b+'+2.5',`${cw}-5`,`${ch}-5`,f),K_('i',x,sh==='mini'?y:`${b}+(${ch}-${wh}-${p})*.52`,sh==='mini'?`${cw}*.6`:`min(${cw}*.56,(${ch}-${wh}-${p})*.72)`,'ink',on),...sh==='mini'?[]:[W_('{it:i}',`${a}+${p}`,`${b}+${ch}-${wh}-${p}+4`,`${cw}-${2*p}`,`${wh}-4`,on,{al:'c',hi:1.7})]];
-  return [I_('lit(i)',put(c.a,c.on(c.a)),F.map((f,k)=>I_(`mod(${col}+2*${row},3)==${k}`,put(f,c.on(f)))))]},null,{by:L,fill:1})]},
+  return [I_('lit(i)',put(c.a,c.on(c.a)),F.map((f,k)=>I_(`mod(${col}+2*${row},3)==${k}`,put(f,c.on(f)))))]},(t,{x,y,cw,ch})=>rest(c,L[0],`${x}-${cw}/2`,`${y}-${ch}/2`,cw,ch),{by:L,fill:1})]},
  kinds('keys',C=>{const c=PO(C);return {bg:C.ink,ink:lumOf(C.ink)>128?C.b:C.a,as:'ink',z:.52,cells:petals(c).map(f=>({d:TILEP,f,c:c.on(f)}))}},{few:{square:4,wide:6,strip:4,mini:1,tall:6,big:9}})),
 dotted('dkey','Console',['square','wide','strip','mini','tall','big'],(c,sh,q)=>{const p=sh==='mini'?22:sh==='strip'?16:26,names=q.names!=='off'&&sh!=='mini'&&sh!=='strip';
  return [crowd(sh,[p,p,`W-${2*p}`,`H-${2*p}`],P=>{const {z,Y,name}=face(c,P,{names,nz:sh==='big'?36:30,fam:'doto',fh:'rubik6',ink:{q:'lit(i)',a:c.a,b:c.mute}});return [K_('i',P.x,Y,z,'dots',{q:'lit(i)',a:c.a,b:c.ink},{off:c.off}),...name]},
