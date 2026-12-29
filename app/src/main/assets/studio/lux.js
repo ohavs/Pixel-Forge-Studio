@@ -27,12 +27,16 @@ const luxAt=(L,over)=>`${L.dir}/${over?'o':L.bare?'x':''}`;
 const luxDial=(L,x,nt,qt,over)=>{const D=luxAt(L,over),T=D+(over?'':'d');if(LUXQ.low)return lpic(`${D}${nt>=1?'t':'s'}.webp`)+(nt>=1?'':lbare(qt,2));let s='';if(nt<1){let lo=0;while(lo<4&&x>=LTILT[lo+1])lo++;const next=lo<4&&x>LTILT[lo]?lerpA(x,lo+1):0;s=lpic(`${T}${lo}.webp`)+(next?lpic(`${T}${lo+1}.webp`,next):'')+lbare(qt,lo)+(next?lbare(qt,lo+1,next):'');if(over)s=lpic(`${D}w.webp`,1-nt)+s}return s+lpic(`${D}n.webp`,nt)};
 const luxHand=(h,a,nt)=>{const n=h.dirs+1,i=Math.round((((a%360)+360)%360)/(360/h.dirs))%h.dirs;return lcell(`${h.src}.webp`,h.box,n,i,1-nt)+lcell(`${h.src}.webp`,h.box,n,h.dirs,nt)};
 const luxShade=(h,nt)=>nt>=1||h.dirs<2?'':lcell(`${h.src}-s.webp`,h.sbox,1,0,1-nt);
+// A stopwatch goes on while the watch sleeps, and says so by thin lines of light. The watch draws only once a minute then, so the counters of minutes and hours
+// are shown as long as it was ever started, and the great hand only when it stands still.
+const chLume=L=>{const t=QUIET.tone[L.dir.split('/').pop()];return t&&t[1]||'#a3d4fc'},chShown=w=>CHR.ms()>0&&(w!=='X'||!CHR.run);
+const chLine=(w,c)=>w==='X'?`<path d="M-1.4 34L-.8 -146H.8L1.4 34Z" fill="${c}"/><circle r="4" fill="${c}"/>`:`<circle r="33" fill="none" stroke="${c}" stroke-opacity=".34" stroke-width="1.5"/><path d="M-1.7 9L-1 -27H1L1.7 9Z" fill="${c}"/><circle r="3" fill="${c}"/>`;
 const luxPasses=C=>{const L=C.lx,nt=C.nt||0,qt=C.qt,gone=k=>!!(qt&&qt.not&&qt.not.includes(k)),lit=()=>V('tl',0)*30/40+V('beam',0),o=[{t:'lux',L,nt,qt,s:()=>luxDial(L,lit(),nt,qt)}],D=L.date,W=L.day;
  if(D)o.push(val('dom',v=>nt>=1?'':lcell(`${L.dir}/date.webp`,[D.x-D.w/2,D.y-D.h/2,D.x+D.w/2,D.y+D.h/2],31,v-1,1-nt)));
  if(W)o.push(val('dow',v=>nt>=1?'':lcell(`${L.dir}/day.webp`,W.box,7,+v,1-nt)));
  for(const q of L.spr||[])if(!gone(q.key))o.push(val(q.key,v=>nt>=1?'':lcell(`${L.dir}/${q.key}.webp`,q.box,q.n,v-q.base,1-nt)));
  if(L.sun)o.push({t:'sr',q:L.sun,at:L.at,nt,s:()=>sunRing(L.sun,PLACE.today(L.at||PLACE.home()),nt)});
- const put=h=>o.push({t:'lh',w:h.turn,h,nt,low:h.low,x:h.x,y:-h.y,s:h.low?a=>nt>=1?'':nt?`<g opacity="${F2(1-nt)}">${luxHand(h,a,0)}</g>`:luxHand(h,a,0):a=>luxHand(h,a,nt),sh:()=>h.low&&nt>=1?'':luxShade(h,nt)}); // the wheels stand in the dark while the watch sleeps
+ const put=h=>o.push({t:'lh',w:h.turn,h,nt,low:h.low,x:h.x,y:-h.y,s:h.low?a=>nt>=1?'':nt?`<g opacity="${F2(1-nt)}">${luxHand(h,a,0)}</g>`:luxHand(h,a,0):'XYZ'.includes(h.turn)?a=>(nt>=1?'':nt?`<g opacity="${F2(1-nt)}">${luxHand(h,a,0)}</g>`:luxHand(h,a,0))+(nt&&chShown(h.turn)?`<g opacity="${F2(nt)}">${chLine(h.turn,chLume(L))}</g>`:''):a=>luxHand(h,a,nt),sh:()=>h.low&&nt>=1?'':luxShade(h,nt)}); // the wheels stand in the dark while the watch sleeps
  L.hands.filter(h=>h.low).forEach(put);
  if(L.over)o.push({t:'lux',L,nt,over:1,s:()=>luxDial(L,lit(),nt,null,1)});L.hands.filter(h=>!h.low).forEach(put);return o};
 // The ring of day and night. It was photographed white; the colours lie on it like glass, and by night only a thin line tells the day.

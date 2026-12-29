@@ -5,6 +5,7 @@ import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.PowerManager
 import android.os.VibrationEffect
 import android.os.VibratorManager
 import androidx.wear.watchface.complications.data.ComplicationData
@@ -35,6 +36,15 @@ object Chrono {
 
     fun now(c: Context) = prefs(c).let { read(it.getLong("began", 0), it.getLong("counted", 0)) }
 
+    private var lit: PowerManager.WakeLock? = null
+
+    /** A sleeping watch draws once a minute, too seldom for a hand that counts seconds: for its first minute a running stopwatch keeps the screen from falling asleep by itself. */
+    @Suppress("DEPRECATION")
+    private fun light(c: Context, on: Boolean) = runCatching {
+        lit?.takeIf { it.isHeld }?.release()
+        lit = if (on) c.applicationContext.getSystemService(PowerManager::class.java).newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK, "rega:stopwatch").apply { setReferenceCounted(false); acquire(60_000) } else null
+    }
+
     fun press(c: Context, zero: Boolean, at: Long = System.currentTimeMillis()) {
         val p = prefs(c); val began = p.getLong("began", 0); val counted = p.getLong("counted", 0)
         val (b, n) = when {
@@ -42,6 +52,7 @@ object Chrono {
             began > 0 -> 0L to counted + (at - began).coerceAtLeast(0)
             else -> at to counted
         }
+        light(c, b > 0)
         p.edit().putLong("began", b).putLong("counted", n).commit()
         for (s in listOf(ChronoService::class.java, ChronoZeroService::class.java)) ComplicationDataSourceUpdateRequester.create(c, ComponentName(c, s)).requestUpdateAll()
     }

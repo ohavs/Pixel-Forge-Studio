@@ -64,7 +64,7 @@ const node=(n,cx)=>{const one=q=>node(q,cx);
  if(n.k==='g'){if(n.dx&&n.gy){const {gy,...r}=n;return node({k:'g',x:n.x,y:n.y,w:n.w,h:n.h,gy,kids:[{...r,x:0,y:0}]},cx)}
   // a group is stretched first and turned after, just as a pose is meant, and nothing that leaves its box is cut
   if(n.gl)return `<Group name="g${++ID}" ${box(n)}${n.gl.gate?'':pivot(n.gl)}>${glide(n.gl,n)}${n.kids.map(one).join('')}</Group>`;
-  let s='';if(n.gy)s+=tilt(n.gy);if(n.launch)s+=`<Launch target="${n.launch}"/>`;if(n.rot)s+=`<Transform target="angle" value="${esc(angle(n.rot))}"/>`;if(n.dx)s+=`<Transform target="x" value="${esc(`${px(n.x)} + ${slide(n.dx)}`)}"/>`;
+  let s='';if(n.gy)s+=tilt(n.gy);if(n.when)s+=`<Transform target="alpha" value="${esc(n.when==='still'?`${CR} < 0 ? 255 : 0`:`${CR} == 0 ? 0 : 255`)}"/>`;if(n.launch)s+=`<Launch target="${n.launch}"/>`;if(n.rot)s+=`<Transform target="angle" value="${esc(angle(n.rot))}"/>`;if(n.dx)s+=`<Transform target="x" value="${esc(`${px(n.x)} + ${slide(n.dx)}`)}"/>`;
   if(n.sun){const t='((([HOUR_0_23] + [MINUTE] / 60) + 18) % 12) / 12';s+=`<Transform target="x" value="${esc(`${px(n.x)} + ${n1(n.sun*G)} * (300 * (${t}) - 150)`)}"/><Transform target="y" value="${esc(`${px(n.y)} - ${n1(n.sun*G)} * (40 + 110 * sin(3.14159 * (${t})))`)}"/>`}
   s+=vis(n)+(n.vr||[]).map(v=>variant(v,n)).join('');
   return `<Group name="g${++ID}" ${box(n)}${alpha(n)}${n.rot||n.vr||n.gy?' pivotX="0.5" pivotY="0.5"':''}>${s}${n.launch?`<PartDraw x="0" y="0" width="${px(n.w)}" height="${px(n.h)}"><Rectangle x="0" y="0" width="${px(n.w)}" height="${px(n.h)}"><Fill color="#01000000"/></Rectangle></PartDraw>`:''}${n.kids.map(one).join('')}</Group>`}
