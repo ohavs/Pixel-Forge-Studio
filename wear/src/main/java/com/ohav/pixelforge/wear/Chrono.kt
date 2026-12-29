@@ -1,13 +1,21 @@
 package com.ohav.pixelforge.wear
 
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.app.PendingIntent
+import android.app.Service
 import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
 import android.os.VibrationEffect
 import android.os.VibratorManager
+import android.util.Log
 import androidx.wear.watchface.complications.data.ComplicationData
 import androidx.wear.watchface.complications.data.ComplicationType
 import androidx.wear.watchface.complications.data.PlainComplicationText
@@ -36,14 +44,11 @@ object Chrono {
 
     fun now(c: Context) = prefs(c).let { read(it.getLong("began", 0), it.getLong("counted", 0)) }
 
-    private var lit: PowerManager.WakeLock? = null
-
     /** A sleeping watch draws once a minute, too seldom for a hand that counts seconds: for its first minute a running stopwatch keeps the screen from falling asleep by itself. */
-    @Suppress("DEPRECATION")
     private fun light(c: Context, on: Boolean) = runCatching {
-        lit?.takeIf { it.isHeld }?.release()
-        lit = if (on) c.applicationContext.getSystemService(PowerManager::class.java).newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK, "rega:stopwatch").apply { setReferenceCounted(false); acquire(60_000) } else null
-    }
+        val i = Intent(c, ChronoLight::class.java)
+        if (on) c.startForegroundService(i) else c.startService(i.setAction("off")) // refused when it is not there, and then there is nothing to put out
+    }.onFailure { if (on) Log.w("Chrono", "the screen is not kept on: $it") }
 
     fun press(c: Context, zero: Boolean, at: Long = System.currentTimeMillis()) {
         val p = prefs(c); val began = p.getLong("began", 0); val counted = p.getLong("counted", 0)
@@ -56,6 +61,38 @@ object Chrono {
         p.edit().putLong("began", b).putLong("counted", n).commit()
         for (s in listOf(ChronoService::class.java, ChronoZeroService::class.java)) ComplicationDataSourceUpdateRequester.create(c, ComponentName(c, s)).requestUpdateAll()
     }
+}
+
+/** Holds the screen for the first minute. A service, because Android stops everything else of an app that has nothing on the screen after ten seconds. */
+class ChronoLight : Service() {
+    private var lit: PowerManager.WakeLock? = null
+    private val hand = Handler(Looper.getMainLooper())
+
+    override fun onBind(i: Intent?) = null
+
+    override fun onCreate() {
+        getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel("chrono", "סטופר", NotificationManager.IMPORTANCE_LOW))
+        startForeground(7, Notification.Builder(this, "chrono").setSmallIcon(R.mipmap.rega).setContentTitle("הסטופר רץ").build(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SHORT_SERVICE)
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onStartCommand(i: Intent?, flags: Int, id: Int): Int {
+        hand.removeCallbacksAndMessages(null)
+        if (i == null || i.action == "off") stopSelf()
+        else {
+            val l = lit ?: getSystemService(PowerManager::class.java).newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK, "rega:stopwatch").apply { setReferenceCounted(false) }.also { lit = it }
+            l.acquire(MINUTE); hand.postDelayed({ stopSelf() }, MINUTE)
+        }
+        return START_NOT_STICKY
+    }
+
+    override fun onTimeout(id: Int) = stopSelf()
+
+    override fun onDestroy() {
+        hand.removeCallbacksAndMessages(null); lit?.takeIf { it.isHeld }?.release()
+    }
+
+    private companion object { const val MINUTE = 60_000L }
 }
 
 /** Two o'clock: start and stop. */
