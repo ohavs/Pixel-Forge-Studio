@@ -18,4 +18,4 @@
 -keep class android.aapt.pb.** { *; }
 -keep class com.android.apksig.** { *; }
 -dontwarn **
--keepclassmembers class com.ohav.pixelforge.Bridge { @android.webkit.JavascriptInterface <methods>; }
+-keepclassmembers class com.ohav.pixelforge.** { @android.webkit.JavascriptInterface <methods>; }

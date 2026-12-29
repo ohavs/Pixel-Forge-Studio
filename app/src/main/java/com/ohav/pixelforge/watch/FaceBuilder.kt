@@ -30,8 +30,8 @@ object FaceBuilder {
     @Volatile var laps = ""; private set
 
     /** The template exactly as CI built and validated it. */
-    fun template(context: Context): BuiltFace {
-        val apk = File(context.cacheDir, "$TEMPLATE.apk")
+    fun template(context: Context, name: String = TEMPLATE): BuiltFace {
+        val apk = File(context.cacheDir, "$name.apk")
         context.assets.open("$TEMPLATE.apk").use { input -> apk.outputStream().use { input.copyTo(it) } }
         return BuiltFace(apk, context.assets.open("${TEMPLATE}_token.txt").bufferedReader().readText().trim())
     }
@@ -51,14 +51,18 @@ object FaceBuilder {
         return BuiltFace(apk, face.token)
     }
 
-    /** [files]: folder with the face's pictures by slot name (s000, s001, …) and "preview". */
-    fun build(context: Context, faceXml: String, files: File): BuiltFace {
-        val template = template(context).apk
-        val unsigned = File(context.cacheDir, "face-unsigned.apk")
-        val signed = File(context.cacheDir, "face.apk")
+    /**
+     * [files]: folder with the face's pictures by slot name (s000, s001, …) and "preview". The face is written beside them.
+     * [dropped]: asked between the steps, true when nobody needs this face any more.
+     */
+    fun build(context: Context, faceXml: String, files: File, dropped: () -> Boolean = { false }): BuiltFace {
+        fun go() { if (dropped()) throw InterruptedException("dropped") }
+        val template = template(context, "$TEMPLATE-${files.name}").apk
+        val unsigned = File(files, "face-unsigned.apk")
+        val signed = File(files, "face.apk")
         val t = LongArray(4).also { it[0] = System.nanoTime() }; fun lap(i: Int) { t[i] = System.nanoTime() }
-        fill(template, unsigned, faceXml.toByteArray(), files); lap(1)
-        sign(unsigned, signed); lap(2)
+        fill(template, unsigned, faceXml.toByteArray(), files); template.delete(); lap(1); go()
+        sign(unsigned, signed); unsigned.delete(); lap(2); go()
         val result = DwfValidatorFactory.create().validate(signed, context.packageName)
         lap(3); laps = "filled ${(t[1] - t[0]) / 1_000_000}, signed ${(t[2] - t[1]) / 1_000_000}, checked ${(t[3] - t[2]) / 1_000_000}"
         check(result.failures().isEmpty()) { result.failures().joinToString("\n") { it.failureMessage() } }

@@ -10,7 +10,13 @@ const BAKER=(()=>{let fr=null,idle=0;
  // One job at a time: the page draws one design at once, and the phone holds one set of pictures. A job may let the next one
  // start early by calling free(), once the phone no longer needs the pictures.
  let line=Promise.resolve();const turn=job=>{let free;const prev=line;line=new Promise(r=>free=r);return prev.then(()=>job(free)).finally(()=>free())};
- return {run,give,turn}})();
+ // The phone has a room for this work, in a process of its own (press/BakeService.kt): the screen does not feel it there. It draws and, for a watch, builds the
+ // face too and keeps it under its key. A room that failed twice is left alone, and the hidden frame above does the drawing.
+ let lost=0;const room=()=>!!ENV.room&&lost<2;
+ const make=async(f,{key,gentle,cut,progress,given,...o})=>{if(room()){let over=false;NATIVE.on.bake=progress||null;cut&&cut.catch(()=>{if(!over)NATIVE.call('bakestop').catch(()=>{})});
+   try{const r=await NATIVE.call('bake',{face:JSON.stringify(f),key,gentle:!!gentle,o:{h24:S.h24,rest:S.rest,...o}});if(!r.gone){lost=0;return r}}finally{over=true;NATIVE.on.bake=null}lost++;if(gentle)throw new Error('the room is closed')}
+  const e=await run(f,{cut,progress,...o});await give(e.images,given);return e};
+ return {run,give,turn,make,get room(){return room()}}})();
 
 // A design is known by its content, so sending the same one again skips the drawing and the building.
 const nameOfFace=f=>{const s=sigOf(f)+S.h24+(S.rest?'r'+S.rest:'')+ENV.version,h=seed=>{let a=0xdeadbeef^seed,b=0x41c6ce57^seed;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^a>>>16,2246822507)^Math.imul(b^b>>>13,3266489909);b=Math.imul(b^b>>>16,2246822507)^Math.imul(a^a>>>13,3266489909);return (4294967296*(2097151&b)+(a>>>0)).toString(36)};return 'f'+h(1)+h(2)};
@@ -20,16 +26,17 @@ const nameOfFace=f=>{const s=sigOf(f)+S.h24+(S.rest?'r'+S.rest:'')+ENV.version,h
 const AHEAD={job:null,key:'',done:'',seen:0,last:performance.now(),ok:0,asked:-1e9,
  touch(e){this.last=performance.now();if(this.job&&!(e&&e.target.closest&&e.target.closest('#b-send,#e-send')))this.cut()},
  cut(){this.stop&&this.stop({why:'stop'})},
- async look(f){const now=performance.now();if(this.job||SEND.busy||document.hidden||!f||now-this.last<3000)return;const key=nameOfFace(f);if(key===this.done)return;
+ async look(f){const now=performance.now();if(!BAKER.room||this.job||SEND.busy||document.hidden||!f||now-this.last<3000)return;const key=nameOfFace(f);if(key===this.done)return;
   if(now-this.asked>45000){this.asked=now;this.ok=/^(ok|slow)$/.test((await NATIVE.call('watch').catch(()=>({}))).state)}if(!this.ok||this.job||SEND.busy||performance.now()-this.last<3000)return;this.make(clone(f),key)},
  make(f,key){this.key=key;this.on=null;const cut=new Promise((_,j)=>{this.stop=j});cut.catch(()=>{});
-  return this.job=BAKER.turn(async()=>{if((await NATIVE.call('known',{key})).known)return;const t0=performance.now(),e=await BAKER.run(f,{cut,progress:p=>this.on&&this.on(p)});await BAKER.give(e.images);await NATIVE.call('ahead',{key,xml:e.xml,drawn:Math.round(performance.now()-t0)})})
+  return this.job=BAKER.turn(async()=>{if(!(await NATIVE.call('known',{key})).known)await BAKER.make(f,{key,gentle:true,cut,progress:p=>this.on&&this.on(p)})})
    .then(()=>{this.done=key},e=>{if(!e||e.why!=='stop')this.done=key}).finally(()=>{this.job=this.stop=this.on=null})}};
-const pushFace=(f,item,on,halt={})=>{if(AHEAD.job){if(AHEAD.key===nameOfFace(f))AHEAD.on=p=>halt.on||on(p*.5);else AHEAD.cut()}return BAKER.turn(async free=>{let v=0,creep=0;const go=()=>{if(halt.on)throw {why:'stop'}},up=x=>{go();v=Math.max(v,x);on(v)},key=nameOfFace(f),t0=performance.now();go();
+const pushFace=(f,item,on,halt={})=>{if(AHEAD.job){if(AHEAD.key===nameOfFace(f)){AHEAD.on=p=>halt.on||on(p*.5);NATIVE.call('haste').catch(()=>{})}else AHEAD.cut()}return BAKER.turn(async free=>{let v=0,creep=0;const go=()=>{if(halt.on)throw {why:'stop'}},up=x=>{go();v=Math.max(v,x);on(v)},key=nameOfFace(f),t0=performance.now();go();
  // hello goes out first: the watch needs a moment to open its Wi-Fi, and gets it while the design is still being drawn
  const hello=NATIVE.call('hello').catch(()=>{});let xml='';const {known}=await NATIVE.call('known',{key}).catch(()=>({}));
- if(!known){const e=await BAKER.run(f,{progress:p=>up(p*.5)});xml=e.xml;await BAKER.give(e.images,p=>up(.5+p*.04))}
- const drawn=Math.round(performance.now()-t0);await hello;go();const slow=(to,k)=>{clearInterval(creep);creep=setInterval(()=>{if(!halt.on){v=Math.max(v,v+(to-v)*k);on(v)}},200)};let from=v;slow(.62,.05);
+ const slow=(to,k)=>{clearInterval(creep);creep=setInterval(()=>{if(!halt.on){v=Math.max(v,v+(to-v)*k);on(v)}},200)};
+ if(!known)try{xml=(await BAKER.make(f,{key,progress:p=>{up(p*.5);if(p>=1&&BAKER.room)slow(.62,.05)},given:p=>up(.5+p*.04)})).xml||''}catch(e){clearInterval(creep);throw e}
+ const drawn=Math.round(performance.now()-t0);await hello;go();let from=v;slow(.62,.05);
  NATIVE.on.stage=()=>{free();from=Math.max(v,known?.1:.6);slow(.97,.006)};let on1=false;NATIVE.on.trip=([p,put])=>{if(halt.on||on1)return;on1=put||p>=1;clearInterval(creep);v=Math.max(v,from+(.94-from)*p);on(v);if(on1)slow(.99,.045)}; // everything is there: from here the watch works alone
  try{return await NATIVE.call('push',{key,xml,drawn,name:item&&item.name||''})}finally{clearInterval(creep);NATIVE.on.stage=NATIVE.on.trip=null}})};
 
@@ -40,7 +47,7 @@ const forPhone=f=>{const have=()=>f.parts.map(p=>p.k),parts=[];for(const p of f.
 const WIDGET={busy:false,
  // bakes a widget and hands it over: op is 'pin' or 'widget'
  place(op,key,f,shape,p){return BAKER.turn(async()=>NATIVE.call(op,{key,shape,tree:{...await this.bake(f,shape,p),meta:{name:BY[f.d].n,shape,face:f}}}))},
- async bake(f,shape,p){const e=await BAKER.run(f,{still:true,canvas:SHAPES3[shape],progress:p});await BAKER.give(e.images);return e.tree},
+ async bake(f,shape,p){return (await BAKER.make(f,{still:true,canvas:SHAPES3[shape],progress:p})).tree},
  sky:f=>BY[f.d].sky||f.parts.some(p=>['weather','rain','uv'].includes(p.k)),
  async pin(btn,item,f){if(this.busy)return;this.busy=true;const lab=btn.querySelector('span'),old=lab.textContent;btn.disabled=true;$('hold').classList.add('sending');SEND.p(.04);NATIVE.tick('pop');
   try{lab.textContent='מכין';if(this.sky(f)&&!(await NATIVE.call('weather')).ok)toast('בלי מיקום משוער אין מזג אוויר. אפשר לאשר בפעם הבאה.',4200);

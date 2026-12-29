@@ -24,6 +24,7 @@ import kotlinx.coroutines.CompletableDeferred
 class MainActivity : ComponentActivity() {
     lateinit var web: WebView
         private set
+    private lateinit var bridge: Bridge
     val insets = CompletableDeferred<Insets>()
     private var ready = false
     private var keyboard = 0
@@ -62,7 +63,7 @@ class MainActivity : ComponentActivity() {
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = true
             }
         }
-        web.addJavascriptInterface(Bridge(this), "Phone")
+        bridge = Bridge(this); web.addJavascriptInterface(bridge, "Phone")
         ViewCompat.setOnApplyWindowInsetsListener(web) { _, i ->
             insets.complete(i.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()))
             // Edge to edge, nothing makes room for the keyboard by itself: the page is told how much of its bottom is covered.
@@ -99,5 +100,5 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() { super.onResume(); web.onResume() }
     override fun onPause() { web.onPause(); super.onPause() }
-    override fun onDestroy() { web.destroy(); super.onDestroy() }
+    override fun onDestroy() { bridge.close(); web.destroy(); super.onDestroy() }
 }
