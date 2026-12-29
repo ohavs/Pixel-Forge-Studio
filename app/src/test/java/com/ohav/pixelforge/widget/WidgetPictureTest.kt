@@ -238,6 +238,86 @@ class WidgetPictureTest {
         assertEquals(null, Photos.open(context, "../shared_prefs/widgets.xml"))
     }
 
+    /** The player of the samples in studio/music.js. */
+    private val songs = listOf(listOf("לילה בחוף", "נועה והים", 214, .62), listOf("פריחה", "שלושה צבעים", 187, .36), listOf("השעה הכחולה", "קו הירח", 252, .48), listOf("קו ועיגול", "רביעיית הנייר", 165, .7), listOf("אחרי הגשם", "יער צפוני", 238, .3))
+    private fun sample(n: Int): Bitmap = Photos.stream(context, "a$n")!!.use { android.graphics.BitmapFactory.decodeStream(it) }
+    private fun hear(on: Boolean = true) = shadowOf(context.getSystemService(android.app.NotificationManager::class.java)).setNotificationListenerAccessGranted(android.content.ComponentName(context, MusicEar::class.java), on)
+    private fun play(n: Int, at: Long = System.currentTimeMillis()) = songs[n - 1].let { (t, a, l, p) -> Music.put(context, Track(t as String, a as String, "any", true, ((l as Int) * 1000 * (p as Double)).toLong(), l * 1000L, at, 1f, "a$n", 600, 600, Tones.see(sample(n)))) }
+
+    /** The colours of a cover are the same as in the studio, and what is written in them can always be read. */
+    @Test
+    fun tones() {
+        val want = listOf(listOf(-.424, .437, .95), listOf(.495, -.391, 1.0), listOf(-1.725, -.825, 1.0), listOf(.626, 1.526, 1.0), listOf(2.761, 3.661, .77))
+        want.forEachIndexed { i, w -> Tones.see(sample(i + 1)).let { t -> listOf(t.first, t.second, t.strength).zip(w).forEach { (a, b) -> assertTrue("a${i + 1} $a $b", kotlin.math.abs(Math.IEEEremainder(a - b, 2 * Math.PI)) < .09) } } }
+        val grey = Tones.see(Bitmap.createBitmap(50, 50, Bitmap.Config.ARGB_8888).apply { eraseColor(0xff777777.toInt()) })
+        for (t in listOf(grey, Tones.PLAIN) + (1..5).map { Tones.see(sample(it)) }) assertTrue(androidx.core.graphics.ColorUtils.calculateContrast(t.of(.965, .012, 0), t.of(.25, .055, 0)) > 11)
+        assertEquals(0x80, Color.alpha(grey.of(.5, .1, 1, .5)))
+    }
+
+    /** What a widget of music says and does: before Rega may see the player, before anything was played, and with a song. */
+    @Test
+    fun music() {
+        val pics = HashMap<Scene, Bitmap>()
+        fun scene() = Scene(context, File("s1"), JSONObject("""{"w":300,"h":100,"back":"#ffffff","open":"SONG","song":1,"nodes":[{"k":"vr","x":0,"y":0,"w":"300*mat","h":50,"r":0,"f":{"tone":[0.5,0.1,0,1]}},{"k":"vi","q":"mco","kids":[{"k":"vr","x":200,"y":50,"w":100,"h":50,"r":0,"f":{"pic":0,"song":1,"x":200,"y":50,"w":100,"h":50}}]},{"k":"vm","t":"PLAY","x":0,"y":0,"w":100,"h":100},{"k":"vm","t":"NEXT","x":100,"y":0,"w":100,"h":100}]}"""), Now(context, true, LocalDateTime.of(2026, 10, 10, 10, 8))).also { pics[it] = it.draw(1f) }
+        fun words(s: Scene) = listOf("mt", "ma", "ml").map { s.song!!.text(it, true) }
+        Music.put(context, null)
+        scene().let { s -> assertEquals("SONG:ASK", s.acts(s.open)); assertEquals("הנגן לא מחובר", s.song!!.aloud()); assertEquals("song", shadowOf(Widgets.press(context, s.acts(s.open), "s1")).savedIntent.getStringExtra("open")); assertEquals(Color.WHITE, pics[s]!!.getPixel(250, 75)) }
+        hear()
+        scene().let { s -> assertEquals(listOf("שקט עכשיו", "נגיעה פותחת את הנגן", ""), words(s)); assertEquals("MUSIC_PLAYER", s.acts(s.open)); assertEquals("MUSIC_PLAYER", s.acts("SONG:PLAY")) }
+        play(1)
+        scene().let { s ->
+            assertEquals(listOf("לילה בחוף", "נועה והים", "3:34"), words(s))
+            assertEquals("SONG:OPEN", s.acts(s.open)); assertEquals("לילה בחוף, נועה והים", s.song!!.aloud())
+            assertEquals(listOf("SONG:PLAY" to 0f, "SONG:NEXT" to 100f), s.taps.map { (r, a) -> a to r.left })
+            assertTrue(pics[s]!!.getPixel(180, 25) != Color.WHITE && pics[s]!!.getPixel(192, 25) == Color.WHITE && pics[s]!!.getPixel(250, 75) != Color.WHITE)
+            assertEquals("PLAY", shadowOf(Widgets.press(context, "SONG:PLAY", "s1")).savedIntent.getStringExtra("song"))
+        }
+        // ten seconds more have passed, and it never goes beyond the end
+        val t = Music.now(context)!!
+        assertEquals((214 * .62 + 10) / 214, t.passed(t.since + 10_000), 1e-3); assertEquals(1.0, t.passed(t.since + 900_000), 0.0)
+        assertEquals(t.title to t.at, Track.of(t.json()).let { it.title to it.at })
+        play(5); Music.put(context, Music.now(context)!!.copy(length = 0)); assertEquals(0.0 to "", scene().song!!.let { it.num("mat") to it.text("ml", true) })
+    }
+
+    /** Which player is heard, what is taken from it, and what a button does to it. */
+    @Test
+    fun players() {
+        hear(); Music.put(context, null)
+        fun player(app: String, title: String?, on: Boolean, art: Bitmap? = null) = android.media.session.MediaController(context, android.media.session.MediaSession(context, app).sessionToken).also { m ->
+            shadowOf(m).setPackageName(app)
+            title?.let { shadowOf(m).setMetadata(android.media.MediaMetadata.Builder().putString(android.media.MediaMetadata.METADATA_KEY_TITLE, it).putString(android.media.MediaMetadata.METADATA_KEY_ARTIST, "$app sings").putLong(android.media.MediaMetadata.METADATA_KEY_DURATION, 200_000).apply { art?.let { a -> putBitmap(android.media.MediaMetadata.METADATA_KEY_ALBUM_ART, a) } }.build()) }
+            shadowOf(m).setPlaybackState(android.media.session.PlaybackState.Builder().setState(if (on) android.media.session.PlaybackState.STATE_PLAYING else android.media.session.PlaybackState.STATE_PAUSED, 50_000, 1f).build())
+        }
+        val quiet = player("a.quiet", "One", false); val loud = player("b.loud", "Two", true, sample(3)); val bare = player("c.bare", null, true)
+        assertEquals("b.loud", Music.choose(listOf(quiet, bare, loud), "a.quiet")!!.packageName)
+        assertEquals("a.quiet", Music.choose(listOf(bare, quiet), null)!!.packageName)
+        assertEquals(null, Music.choose(listOf(bare), null))
+        shadowOf(context.packageManager).installPackage(android.content.pm.PackageInfo().apply { packageName = "b.loud"; applicationInfo = android.content.pm.ApplicationInfo().apply { packageName = "b.loud"; nonLocalizedLabel = "Loud" } })
+        val all = shadowOf(context.getSystemService(android.media.session.MediaSessionManager::class.java))
+        all.addController(quiet); all.addController(loud)
+        val ear = Robolectric.buildService(MusicEar::class.java).create().get()
+        ear.onListenerConnected()
+        fun rest() { for (i in 1..20) { org.robolectric.shadows.ShadowLooper.idleMainLooper(100, java.util.concurrent.TimeUnit.MILLISECONDS); Thread.sleep(30) } }
+        rest()
+        val t = Music.now(context)!!
+        assertEquals(listOf("Two", "b.loud sings", "b.loud", true, 200_000L, 600), listOf(t.title, t.artist, t.app, t.playing, t.length, t.w))
+        assertTrue("${t.at}", t.at in 49_000..51_000 && kotlin.math.abs(t.tones.first + 1.725) < .09)
+        assertTrue(t.cover!!.matches(Regex("so[a-z0-9]{10}")) && Photos.stream(context, t.cover!!) != null)
+        // the button turns over before the player answers
+        Music.press(context, "PLAY"); assertEquals(false, Music.now(context)!!.playing)
+        // the cover before this one stays for a widget that is being drawn, an older one goes
+        shadowOf(loud).setMetadata(android.media.MediaMetadata.Builder().putString(android.media.MediaMetadata.METADATA_KEY_TITLE, "Three").putBitmap(android.media.MediaMetadata.METADATA_KEY_ART, sample(4)).build())
+        shadowOf(loud).executeOnMetadataChanged(loud.metadata!!); rest()
+        val u = Music.now(context)!!
+        assertEquals("Three", u.title); assertTrue(u.cover != t.cover); assertEquals(setOf(t.cover, u.cover), Music.dir(context).list()!!.toSet())
+        assertEquals("Loud", u.artist) // no name of a singer: the name of the app
+        // a song without a cover, after a moment in which one may still come
+        shadowOf(loud).setMetadata(android.media.MediaMetadata.Builder().putString(android.media.MediaMetadata.METADATA_KEY_TITLE, "Four").build())
+        shadowOf(loud).executeOnMetadataChanged(loud.metadata!!); rest()
+        assertEquals("Four" to null, Music.now(context)!!.let { it.title to it.cover })
+        ear.onDestroy()
+    }
+
     /** The whole screen: the one that is on comes first, a swipe brings the next, a touch closes. */
     @Test
     fun lookingCloser() {
@@ -415,12 +495,14 @@ class WidgetPictureTest {
         answers()
         Torch.burns = true
         alarm(10, 17, 45)
+        hear()
         val input = System.getProperty("widgetIn").orEmpty().ifEmpty { return }
         val out = File(System.getProperty("widgetOut")!!).apply { mkdirs() }
         val at0 = LocalDateTime.parse(System.getProperty("widgetAt").orEmpty().ifEmpty { "2026-10-10T13:47" })
         File(input).resolveSibling("sky.json").takeIf { it.exists() }?.let { context.getSharedPreferences("weather", Context.MODE_PRIVATE).edit().putString("sky", it.readText()).commit() }
         for (d in File(input).listFiles()!!.sorted()) {
             val tree = JSONObject(File(d, "tree.json").readText())
+            if (tree.has("song")) play(tree.getInt("song"))
             val at = System.nanoTime()
             val b = Scene(context, d, tree, Now(context, true, at0), d.name.substringAfter('@', "0").toFloat()).draw(tree.getDouble("k").toFloat())
             println("${d.name} ${(System.nanoTime() - at) / 1_000_000} ms ${b.width}x${b.height}")

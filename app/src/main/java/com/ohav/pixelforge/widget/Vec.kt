@@ -24,12 +24,12 @@ import kotlin.math.roundToInt
  * The shapes of studio/vec.js. Every number may be a sum in the values of the moment and in W and H, the size the widget
  * has on this home screen; [other] draws the nodes that belong to the scene itself.
  */
-class Vec(private val now: Now, private val w: Float, private val h: Float, private val face: (String) -> Typeface, private val heat: (Int) -> Int, private val folder: Folder?, private val page: Page?, private val photos: Photos?, private val world: World?, private val touch: (RectF, String) -> Unit, private val other: (Canvas, JSONObject) -> Unit) : Values {
+class Vec(private val now: Now, private val w: Float, private val h: Float, private val face: (String) -> Typeface, private val heat: (Int) -> Int, private val folder: Folder?, private val page: Page?, private val photos: Photos?, private val world: World?, private val song: Song?, private val touch: (RectF, String) -> Unit, private val other: (Canvas, JSONObject) -> Unit) : Values {
     private val steps = HashMap<String, Double>()
     private val paint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val paths = HashMap<String, Path>()
 
-    override fun of(name: String): Double = steps[name] ?: when (name) { "W" -> w.toDouble(); "H" -> h.toDouble(); else -> folder?.num(name) ?: page?.num(name) ?: photos?.num(name) ?: world?.num(name) ?: now.num(name) }
+    override fun of(name: String): Double = steps[name] ?: when (name) { "W" -> w.toDouble(); "H" -> h.toDouble(); else -> folder?.num(name) ?: page?.num(name) ?: photos?.num(name) ?: world?.num(name) ?: song?.num(name) ?: now.num(name) }
     override fun of(list: String, at: Int): Double = folder?.num(list, at) ?: page?.num(list, at) ?: world?.num(list, at) ?: now.num(list, at)
 
     fun num(v: Any?): Float = when (v) { is Number -> v.toFloat(); is String -> Sums.of(v, this).toFloat(); else -> 0f }
@@ -46,11 +46,14 @@ class Vec(private val now: Now, private val w: Float, private val h: Float, priv
             "vh" -> {
                 fresh(); ink(n.opt("c"))
                 val cols = max(2, n.f("n").roundToInt())
-                if (n.has("who")) folder?.dots(c, paint, n.f("who").roundToInt(), n.f("x"), n.f("y"), n.f("w"), n.f("h"), cols, n.has("neg"), n.has("own"))
+                if (n.has("song")) song?.dots(c, paint, n.f("x"), n.f("y"), n.f("w"), n.f("h"), cols, n.has("neg"), n.has("own"))
+                else if (n.has("who")) folder?.dots(c, paint, n.f("who").roundToInt(), n.f("x"), n.f("y"), n.f("w"), n.f("h"), cols, n.has("neg"), n.has("own"))
                 else photos?.dots(c, paint, n.f("pic").roundToInt(), n.f("x"), n.f("y"), n.f("w"), n.f("h"), cols, n.has("neg"), n.has("own"))
             }
             // another way to somebody: nothing is seen of it
             "vq" -> folder?.action(n.f("i").roundToInt(), n.optString("t"))?.let { val x = n.f("x"); val y = n.f("y"); touch(RectF(x, y, x + n.f("w"), y + n.f("h")), it) }
+            // a button of the player
+            "vm" -> if (song != null) { val x = n.f("x"); val y = n.f("y"); touch(RectF(x, y, x + n.f("w"), y + n.f("h")), "SONG:" + n.getString("t")) }
             "vz" -> page?.shown?.getOrNull(n.f("i").roundToInt())?.let { val x = n.f("x"); val y = n.f("y"); touch(RectF(x, y, x + n.f("w"), y + n.f("h")), "TICK:" + it.id) }
             "vg" -> group(c, n)
             "vf" -> loop(c, n)
@@ -79,13 +82,15 @@ class Vec(private val now: Now, private val w: Float, private val h: Float, priv
             is String -> paint.color = Scene.color(v)
             is JSONObject -> when {
                 v.has("q") -> return ink(v.opt(if (num(v.get("q")) != 0f) "a" else "b"))
+                v.has("tone") -> paint.color = hue(v)
+                v.has("song") -> lies = (song ?: return false).ink(paint, num(v.get("x")), num(v.get("y")), num(v.get("w")), num(v.get("h")))
                 v.has("who") -> lies = (folder ?: return false).ink(paint, num(v.get("who")).roundToInt(), num(v.get("x")), num(v.get("y")), num(v.get("w")), num(v.get("h")))
                 v.has("pic") -> lies = (photos ?: return false).ink(paint, num(v.get("pic")).roundToInt(), num(v.get("x")), num(v.get("y")), num(v.get("w")), num(v.get("h")))
                 v.has("heat") -> paint.color = heat(num(v.get("heat")).roundToInt())
                 else -> {
                     val stops = v.getJSONArray("c")
                     val at = FloatArray(stops.length()) { stops.getJSONArray(it).getDouble(0).toFloat() }
-                    val colours = IntArray(at.size) { Scene.color(stops.getJSONArray(it).getString(1)) }
+                    val colours = IntArray(at.size) { hue(stops.getJSONArray(it).get(1)) }
                     val l = v.optJSONArray("l")
                     paint.color = -0x1000000
                     paint.shader = if (l != null) LinearGradient(num(l.get(0)), num(l.get(1)), num(l.get(2)), num(l.get(3)), colours, at, Shader.TileMode.CLAMP)
@@ -96,6 +101,9 @@ class Vec(private val now: Now, private val w: Float, private val h: Float, priv
         }
         return true
     }
+
+    /** A colour as it is written, or one in the hue of the cover. */
+    private fun hue(v: Any): Int = if (v is JSONObject) v.getJSONArray("tone").let { song?.tone(it) ?: Tones.PLAIN.of(it.getDouble(0), it.getDouble(1), it.optInt(2), it.optDouble(3, 1.0)) } else Scene.color(v as String)
 
     private fun faint(n: JSONObject) { if (n.has("a")) paint.alpha = (paint.alpha * n.f("a").coerceIn(0f, 1f)).roundToInt() }
 
@@ -190,7 +198,7 @@ class Vec(private val now: Now, private val w: Float, private val h: Float, priv
         if (n.has("tw")) f.action(i)?.let { val w = n.f("tw") / 2; val h = n.f("th") / 2; touch(RectF(x - w, y - h, x + w, y + h), it) }
     }
 
-    private fun word(key: String, he: Boolean) = folder?.text(key, he) ?: page?.text(key, he) ?: photos?.text(key, he, now) ?: world?.text(key, he) ?: now.text(key, he)
+    private fun word(key: String, he: Boolean) = folder?.text(key, he) ?: page?.text(key, he) ?: photos?.text(key, he, now) ?: world?.text(key, he) ?: song?.text(key, he) ?: now.text(key, he)
 
     private val mark = Regex("\\{(=?)([^}:]*):?([^}]*)\\}")
     private val plain = Regex("[a-z]+")

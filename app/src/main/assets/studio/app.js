@@ -3,7 +3,9 @@ const SHAPES3=Object.fromEntries(['round',...Object.keys(SHAPE_)].map(k=>[k,canv
 const HOME_T='10:08';
 let BUST='';
 const posterOf=(id,p,shape='round')=>BY[id].g==='lux'?`${BY[id].p[p][1].lx.dir}/p.webp`:`posters/${id}-${p}${shape==='round'?'':'-'+SHAPEC[shape]}.webp${BUST}`;
-const accent=C=>{const c=[C.bg,...(C.ms||[]),...(C.g||[]),C.a,C.b,C.c,C.ink].filter(isHex).map(x=>[x,h2(x)]).map(([x,[h,s,l]])=>[x,s*(1-Math.abs(2*l-1))]).sort((a,b)=>b[1]-a[1]);return c[0]&&c[0][1]>.12?c[0][0]:C.bg};
+// outside a widget, a colour that comes from the cover is that of the sample song
+const inked=C=>C.bg&&C.bg.tone||C.a&&C.a.tone?Object.fromEntries(Object.entries(C).map(([k,c])=>[k,c&&c.tone?SONG.tone(c.tone).slice(0,7):c])):C;
+const accent=C0=>{const C=inked(C0),c=[C.bg,...(C.ms||[]),...(C.g||[]),C.a,C.b,C.c,C.ink].filter(isHex).map(x=>[x,h2(x)]).map(([x,[h,s,l]])=>[x,s*(1-Math.abs(2*l-1))]).sort((a,b)=>b[1]-a[1]);return c[0]&&c[0][1]>.12?c[0][0]:C.bg};
 const APP={tab:'watch',cur:null,
  // the categories of the open tab, each with its designs. What the person made and liked comes first.
  make(a,shape,sec){const w=this.tab==='watch';return {key:a.id+shape,id:a.id,sec,name:a.n,shape,canvas:SHAPES3[shape],a,get face(){const f=newFace(a.id);f.pal=S.pal[a.id]??(a.dp||0);if(shape!=='round')f.parts=[];else if(!w)forPhone(f);else EVERY.dress(f);return f},mark(){return w&&S.hands&&kindOf(a)==='h'?timeMark(this.face):''},get pal(){return S.pal[a.id]??(a.dp||0)},poster(){return posterOf(a.id,this.pal,!w&&shape==='round'&&(a.g==='info'||a.g==='hand')?'phone':shape)}}},
@@ -48,7 +50,7 @@ const APP={tab:'watch',cur:null,
  async keep(item,f){if(item.work){await WORKS.put(item.work,f);this.reload('w:'+item.work.k,'shop');toast('נשמר בסדנה');return}if(this.tab==='watch'){const draft=await BOOK.edited(f);this.stale=false;this.reload('rec:'+f.d,'recent');if(draft)toast('נשמר ב״אחרונים״');return}
   let m=item.mine;if(m)m.face=f;else{m={key:'m'+Date.now().toString(36),name:item.name,shape:item.shape,face:f};S.wid.unshift(m)}m.th=await thumb(f,item.canvas);save();const y=HALL.one&&HALL.one.y;HALL.build();HALL.mine(m.key);HALL.one.y=y||0;m.on?WIDGET.refresh(m):toast('נשמר ב״הווידג׳טים שלי״')}
 };
-const swatch=(a,C)=>{const l=C.ms?`linear-gradient(150deg,${C.ms.slice(0,3).join(',')})`:null;if(l)return l;const x=[C.a,C.b,C.c,C.ink].filter(isHex).find(c=>Math.abs(lumOf(c)-lumOf(C.bg))>40)||C.ink;const second=a.id==='chrome'?C.ink:x;return `linear-gradient(135deg,${C.bg} 50%,${second} 50.5%)`};
+const swatch=(a,C)=>{if(a.song){SONG.q=a.song-1;C=inked(C)}const l=C.ms?`linear-gradient(150deg,${C.ms.slice(0,3).join(',')})`:null;if(l)return l;const x=[C.a,C.b,C.c,C.ink].filter(isHex).find(c=>Math.abs(lumOf(c)-lumOf(C.bg))>40)||C.ink;const second=a.id==='chrome'?C.ink:x;return `linear-gradient(135deg,${C.bg} 50%,${second} 50.5%)`};
 const thumb=async(f,cv,on=0)=>{await TYPE.all();if(BY[f.d].fold)await FOLD.stir(f);await PIC.stir(f);const was=PIC.on;PIC.on=on;const s=faceSVG(f,{canvas:cv});PIC.on=was;const k=360/cv.w,c=await RASTER.canvas(s,360,Math.round(cv.h*k));setCanvas(DECK.live.cv||WATCH);return c.toDataURL('image/webp',.86)};
 
 /* ---------- wiring ---------- */
@@ -168,10 +170,10 @@ const INTRO=()=>{const e=$('intro'),r=APP.D*1.13,y=parseFloat($('hold').style.ge
  s.querySelector('.hd').animate([{transform:'rotate(42deg)',opacity:1},{transform:'rotate(402deg)',opacity:1,offset:.8},{transform:'rotate(420deg)',opacity:0}],{duration:900,easing:'cubic-bezier(.5,0,.15,1)',fill:'both'});
  setTimeout(()=>document.body.classList.remove('intro'),330);e.animate([{opacity:1},{opacity:1,offset:.7},{opacity:0}],{duration:1250,fill:'both'}).onfinish=()=>e.remove()};
 // a widget on the home screen was touched: its design opens here
-window.goOpen=v=>{if(v==='update'){NEWS.look(true);return}const key=v.split(':')[1];const at=()=>{if(!APP.turning&&(HALL.on||HALL.one)){if(!HALL.one||APP.cur.key!==key)HALL.mine(key)||HALL.sync().then(()=>HALL.mine(key))}else setTimeout(at,60)};SHEET.on&&SHEET.close();if(ED.on||WRK.on)return;APP.setTab('widget');if(key)at()};
+window.goOpen=v=>{if(v==='update'){NEWS.look(true);return}if(v==='song'){SONGUI.open();return}const key=v.split(':')[1];const at=()=>{if(!APP.turning&&(HALL.on||HALL.one)){if(!HALL.one||APP.cur.key!==key)HALL.mine(key)||HALL.sync().then(()=>HALL.mine(key))}else setTimeout(at,60)};SHEET.on&&SHEET.close();if(ED.on||WRK.on)return;APP.setTab('widget');if(key)at()};
 window.goBack=()=>{if(WHEEL.on){WHEEL.close();return true}if(SHEET.on){SHEET.close();return true}if(WRK.on){WRK.close();return true}if(ED.on){if(ED.sel){ED.sel=null;ED.over();ED.pane()}else ED.close();return true}if(HALL.one){HALL.close();return true}if(APP.tab!=='watch'){APP.setTab('watch');return true}return false};
 (async()=>{setClock(10,8,36);try{Object.assign(ENV,await NATIVE.call('init'))}catch(e){}LOOK.apply();if(S.h24===null)S.h24=ENV.h24!==false;H24=S.h24;setClock(10,8,36);if(ENV.st!==undefined){document.documentElement.style.setProperty('--st',ENV.st+'px');document.documentElement.style.setProperty('--sb',ENV.sb+'px')}
- FRESH.start();APP.layout();INTRO();BOOK.move();APP.reload(S.at.watch||'papercutround',S.row.watch);if(location.hash.startsWith('#widget')||location.hash==='#update')goOpen(location.hash.slice(1));else setTimeout(()=>NEWS.look(),5000);document.body.classList.add('ready');document.title='ready';NATIVE.call('ready');setTimeout(()=>NATIVE.call('photokeep',{l:[...new Set(JSON.stringify(S).match(/\bph[a-z0-9]{10}\b/g))]}).catch(()=>{}),9000);
+ FRESH.start();APP.layout();INTRO();BOOK.move();APP.reload(S.at.watch||'papercutround',S.row.watch);if(location.hash.startsWith('#widget')||location.hash==='#update'||location.hash==='#song')goOpen(location.hash.slice(1));else setTimeout(()=>NEWS.look(),5000);document.body.classList.add('ready');document.title='ready';NATIVE.call('ready');setTimeout(()=>NATIVE.call('photokeep',{l:[...new Set(JSON.stringify(S).match(/\bph[a-z0-9]{10}\b/g))]}).catch(()=>{}),9000);
  addEventListener('resize',()=>{APP.layout();WHEEL.close();if(HALL.on)HALL.measure();else{DECK.load(DECK.rows,DECK.row,DECK.to);if(ED.on)ED.apply();if(WRK.on)WRK.draw()}});
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!ED.on&&!WRK.on&&!HALL.on&&DECK.live.el.isConnected)DECK.live.run('wake')});
  TYPE.again=()=>{const L=DECK.live;if(L.el.isConnected&&L.f){L.dirty=true;if(!L.anim)L.paint(null,L.asleep?0:1)}if(ED.on)ED.pane(true)};TYPE.all()})();

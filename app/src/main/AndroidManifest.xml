@@ -132,6 +132,16 @@
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_round" />
         </receiver>
+        <!-- Hears which song plays, for the widgets of music. Android gives that only to a listener of notifications; every kind of notification is given up here, so none ever comes. -->
+        <service
+            android:name=".widget.MusicEar"
+            android:exported="true"
+            android:label="@string/music_ear"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter>
+            <meta-data android:name="android.service.notification.default_filter_types" android:value="" />
+            <meta-data android:name="android.service.notification.disabled_filter_types" android:value="conversations|alerting|ongoing|silent" />
+        </service>
         <receiver android:name=".widget.StripWidget" android:exported="true" android:label="@string/widget_strip">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_strip" />

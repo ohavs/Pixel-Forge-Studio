@@ -305,3 +305,6 @@ body:not([data-hall="1"]) #hall{visibility:hidden;opacity:0;pointer-events:none;
 .aic.man{border-radius:50%;object-fit:cover}.tile.act img.aic.man{border-radius:50%;width:44px;aspect-ratio:1}.phead.fo .aic.man{width:60px;height:60px;font-size:27px}
 .kpf{display:flex;gap:14px;align-items:center}.kpw{position:relative;width:148px;height:148px;border-radius:50%;overflow:hidden;flex:none;touch-action:none;background:var(--r1)}.kpw img{position:absolute;max-width:none;-webkit-user-drag:none;pointer-events:none}.kpb{flex:1;min-width:0;display:grid;gap:8px}.kpb .sl{margin:0}.kpb .cta{width:100%}
 .cta.wide+.hint{margin-top:10px}.card.zone+.cta.wide{margin-top:6px}
+/* letting Rega see the player */
+.say{color:var(--t2);font-size:16px;line-height:1.5;margin:0 2px 12px}.say b{color:var(--t1);font-weight:600}
+.songw{display:grid;place-items:center;width:84px;height:84px;margin:4px auto 18px;border-radius:50%;background:var(--r2);color:var(--t1)}.songw svg{width:40px;height:40px}

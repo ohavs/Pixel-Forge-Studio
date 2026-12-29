@@ -108,6 +108,7 @@ class Photos(private val context: Context, private val key: String, private val 
         private fun prefs(c: Context) = c.getSharedPreferences("photos", Context.MODE_PRIVATE)
         private fun dir(c: Context) = File(c.filesDir, "photos")
         private val NAME = Regex("ph[a-z0-9]{10}")
+        private val COVER = Regex("so[a-z0-9]{10}")
 
         /** The turn a moment belongs to, counted by the clock on the wall. */
         private fun turn(every: Int, t: LocalDateTime): Long = if (every <= 0) 0 else Math.floorDiv(t.toLocalDate().toEpochDay() * 1440 + t.hour * 60 + t.minute, every.toLong())
@@ -133,7 +134,7 @@ class Photos(private val context: Context, private val key: String, private val 
         /** A picture for the studio's page; its small copy ends with .s */
         fun open(c: Context, name: String): InputStream? = File(dir(c), name).takeIf { NAME.matches(name.removeSuffix(".s")) && it.exists() }?.inputStream()
 
-        private fun stream(c: Context, id: String): InputStream? = if (NAME.matches(id)) open(c, id) else if (id.length == 2) c.assets.open("studio/photos/$id.webp") else null
+        internal fun stream(c: Context, id: String): InputStream? = if (NAME.matches(id)) open(c, id) else if (COVER.matches(id)) File(Music.dir(c), id).takeIf { it.exists() }?.inputStream() else if (id.length == 2) c.assets.open("studio/photos/$id.webp") else null
 
         /** Pictures that were read lately, at the size they were wanted: a widget is drawn again every minute. */
         private val lately = object : LinkedHashMap<String, Bitmap>(8, .75f, true) {

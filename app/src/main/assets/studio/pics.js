@@ -11,14 +11,14 @@ const PIC={q:{},on:0,from:0,im:{},cv:new Map(),
  // every design begins with the sample that shows it best
  samples(){const n=this.from;return [...PHS.slice(n),...PHS.slice(0,n)]},
  at(k=0){const l=this.l,n=l.length;return l[((this.on+k)%n+n)%n]},
- url(i,small){return /^s\d$/.test(i)?`photos/${i}.webp`:'/photo/'+i+(small?'.s':'')},
+ url(i,small){return /^[as]\d$/.test(i)?`photos/${i}.webp`:'/photo/'+i+(small?'.s':'')},
  // the turn a moment belongs to: every so many minutes of the clock on the wall
  turn(e,D=new Date()){return e?Math.floor((Date.UTC(D.getFullYear(),D.getMonth(),D.getDate(),D.getHours(),D.getMinutes())/6e4)/e):0},
  /* ---- a picture in a box: it covers all of it, and the point that matters comes as near to the middle as it can ---- */
  lay(q,x,y,w,h){const s=Math.max(w/q.w,h/q.h)*(q.z||1),W=q.w*s,H=q.h*s,put=(a,b,f)=>Math.min(0,Math.max(a-b,a/2-f*b));return [x+put(w,W,q.x),y+put(h,H,q.y),W,H]},
  box(p,e){return ['x','y','w','h'].map(k=>ex(p[k],e))},
  // who: the photograph of a person of the widget (fold.js), not one of a list
- one(p,e){return p.who!==undefined?(FOLD.items()[Math.round(ex(p.who,e))]||{}).p:this.at(Math.round(ex(p.pic,e)))},
+ one(p,e){return p.song?SONG.cover:p.who!==undefined?(FOLD.items()[Math.round(ex(p.who,e))]||{}).p:this.at(Math.round(ex(p.pic,e)))},
  fill(el,p,e){const q=this.one(p,e);return q?this.lie(el,q,this.box(p,e)):''},
  lie(el,q,b){const [x,y,w,h]=this.lay(q,...b),i=uid();return `<clipPath id="${i}">${el}</clipPath><image data-b="${b.map(F2).join(' ')}" href="${this.url(q.i)}" x="${F2(x)}" y="${F2(y)}" width="${F2(w)}" height="${F2(h)}" preserveAspectRatio="none" clip-path="url(#${i})"/>`},
  // the mean colour of every place on a grid over the box
@@ -28,19 +28,21 @@ const PIC={q:{},on:0,from:0,im:{},cv:new Map(),
  level(o,neg){const l=o.map(t=>t[0]*.3+t[1]*.59+t[2]*.11),s=[...l].sort((a,b)=>a-b),lo=s[Math.floor(s.length*.04)],hi=Math.max(lo+30,s[Math.floor(s.length*.96)]);return l.map(v=>{const t=Math.min(1,Math.max(0,(v-lo)/(hi-lo)));return Math.round((neg?1-t:t)*12)/12})},
  load(i){return this.im[i]?Promise.resolve():(this.wait=this.wait||{})[i]||(this.wait[i]=new Promise(r=>{const im=new Image();im.onload=()=>{this.im[i]=im;r()};im.onerror=()=>r();im.src=this.url(i)}).then(()=>{delete this.wait[i]}))},
  // before a still picture is made of a design that has to look into its photographs
- async stir(f){if(!f||!BY[f.d]||!BY[f.d].pics)return;const q=f.pics||{};this.from=BY[f.d].first;await Promise.all((this.blank(q)?this.samples():q.l).slice(0,4).map(p=>this.load(p.i)))},
- again(){const L=typeof DECK!=='undefined'&&DECK.live;if(L&&L.f&&(BY[L.f.d].pics||BY[L.f.d].fold)&&L.el.isConnected)L.paint(null,L.asleep?0:1)},
+ async stir(f){if(!f||!BY[f.d])return;if(BY[f.d].song){await this.load(SONGS[BY[f.d].song-1].p.i);return}if(!BY[f.d].pics)return;const q=f.pics||{};this.from=BY[f.d].first;await Promise.all((this.blank(q)?this.samples():q.l).slice(0,4).map(p=>this.load(p.i)))},
+ again(){const L=typeof DECK!=='undefined'&&DECK.live;if(L&&L.f&&(BY[L.f.d].pics||BY[L.f.d].fold||BY[L.f.d].song)&&L.el.isConnected)L.paint(null,L.asleep?0:1)},
  /* ---- the colours a picture brings ---- */
  ok(r,g,b){const f=v=>(v/=255)<=.04045?v/12.92:((v+.055)/1.055)**2.4,R=f(r),G=f(g),B=f(b),l=Math.cbrt(.4122214708*R+.5363325363*G+.0514459929*B),m=Math.cbrt(.2119034982*R+.6806995451*G+.1073969566*B),s=Math.cbrt(.0883024619*R+.2817188376*G+.6299787005*B);
   return [.2104542553*l+.793617785*m-.0040720468*s,1.9779984951*l-2.428592205*m+.4505937099*s,.0259040371*l+.7827717662*m-.808675766*s]},
  hex(L,C,h){for(;;C*=.92){const a=C*Math.cos(h),b=C*Math.sin(h),l=(L+.3963377774*a+.2158037573*b)**3,m=(L-.1055613458*a-.0638541728*b)**3,s=(L-.0894841775*a-1.291485548*b)**3,v=[4.0767416621*l-3.3077115913*m+.2309699292*s,-1.2684380046*l+2.6097574011*m-.3413193965*s,-.0041960863*l-.7034186147*m+1.707614701*s];
   if(C<.002||v.every(x=>x>-.002&&x<1.002))return '#'+v.map(x=>Math.round(255*Math.min(1,Math.max(0,x<=.0031308?12.92*x:1.055*x**(1/2.4)-.055))).toString(16).padStart(2,'0')).join('')}},
- // two hues the eye meets first, and how bright the whole is. A picture without colour gives warm greys
- tones(im){const n=48,c=Object.assign(document.createElement('canvas'),{width:n,height:n}),g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0,n,n);const d=g.getImageData(0,0,n,n).data,H=Array.from({length:36},()=>[0,0,0,0]);let lum=0,all=0;
+ // the two hues the eye meets first, how strong each is and how bright the whole. grey: a picture without colour. widget/Tones.kt sees the same
+ hues(im){const n=48,c=Object.assign(document.createElement('canvas'),{width:n,height:n}),g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0,n,n);const d=g.getImageData(0,0,n,n).data,H=Array.from({length:36},()=>[0,0,0,0]);let lum=0,all=0;
   for(let i=0;i<d.length;i+=4){lum+=d[i]*.3+d[i+1]*.59+d[i+2]*.11;const [L,a,b]=this.ok(d[i],d[i+1],d[i+2]),C=Math.hypot(a,b),t=(Math.atan2(b,a)/Math.PI*18+36)%36|0,w=C*C*(L>.12&&L<.97?1:.2);all+=C;const q=H[t];q[0]+=w;q[1]+=a*w;q[2]+=b*w;q[3]+=C*w}
-  const m=lum/n/n,near=(i,k)=>[-1,0,1].reduce((s,o)=>s+H[(i+o+36)%36][k],0),sc=H.map((_,i)=>near(i,0)),p=sc.indexOf(Math.max(...sc)),hue=i=>Math.atan2(near(i,2),near(i,1)),chroma=i=>near(i,3)/(near(i,0)||1);if(all/n/n<.012)return {c:['#1d1b19','#f3f1ed','#dcd3c4','#a9a297'],b:Math.round(m)};
-  let q=-1;sc.forEach((v,i)=>{const far=Math.min((i-p+36)%36,(p-i+36)%36);if(far>=5&&v>sc[p]*.04&&(q<0||v>sc[q]))q=i});const h=hue(p),h2=q<0?h+.9:hue(q),C=chroma(p);
-  return {c:[this.hex(.25,Math.min(.05,.02+C*.3),h),this.hex(.95,.014,h),this.hex(.76,Math.min(.15,.07+C*.6),h),this.hex(.76,q<0?.1:Math.min(.13,.05+chroma(q)*.6),h2)],b:Math.round(m)}},
+  const m=lum/n/n,near=(i,k)=>[-1,0,1].reduce((s,o)=>s+H[(i+o+36)%36][k],0),sc=H.map((_,i)=>near(i,0)),p=sc.indexOf(Math.max(...sc)),hue=i=>Math.atan2(near(i,2),near(i,1)),chroma=i=>near(i,3)/(near(i,0)||1);if(all/n/n<.012)return {grey:1,m};
+  let q=-1;sc.forEach((v,i)=>{const far=Math.min((i-p+36)%36,(p-i+36)%36);if(far>=5&&v>sc[p]*.04&&(q<0||v>sc[q]))q=i});const h=hue(p);return {h,h2:q<0?h+.9:hue(q),C:chroma(p),C2:q<0?0:chroma(q),two:q>=0,m}},
+ // as four colours: deep, pale, bright, second. A picture without colour gives warm greys
+ tones(im){const {grey,h,h2,C,C2,two,m}=this.hues(im),b=Math.round(m);if(grey)return {c:['#1d1b19','#f3f1ed','#dcd3c4','#a9a297'],b};
+  return {c:[this.hex(.25,Math.min(.05,.02+C*.3),h),this.hex(.95,.014,h),this.hex(.76,Math.min(.15,.07+C*.6),h),this.hex(.76,two?Math.min(.13,.05+C2*.6):.1,h2)],b}},
  // a set of colours that asks for it takes them from the picture that is on: 1 on its deep colour, 2 on its pale one
  dress(C){if(!C.of)return C;const [d,p,a,b]=this.at().c;return C.of===1?{...C,bg:d,ink:p,a,b}:{...C,bg:p,ink:d,a:mix(a,d,.34),b:mix(b,d,.3)}},
  // what the phone keeps for each picture: the colours stand in the numbers of a design, so it is drawn once for every one of them

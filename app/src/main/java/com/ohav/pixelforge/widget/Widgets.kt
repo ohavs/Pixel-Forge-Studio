@@ -49,6 +49,7 @@ class WidgetTick : BroadcastReceiver() {
         if (id != 0 && key != null) Widgets.bind(context, id, key)
         if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED || intent.action == Intent.ACTION_BOOT_COMPLETED) UpdateNews.start(context) // an update that nobody opened yet looks for the next one too
         if (intent.hasExtra("flip")) return Widgets.updateAsync(this, context, Widgets.KEYS) { Keys.ring(context) }
+        intent.getStringExtra("song")?.let { return Widgets.updateAsync(this, context, Widgets.SONG) { Music.press(context, it) } }
         val line = intent.getStringExtra("tick")
         if (key != null && (line != null || intent.hasExtra("page") || intent.hasExtra("next"))) Widgets.updateAsync(this, context, key) {
             line?.let { Page.tick(context, Widgets.home(context, key), it) }
@@ -123,6 +124,9 @@ object Widgets {
 
     /** Instead of the name of one design: all that hold a quick action, for some of them say what is on. */
     const val KEYS = "*keys"
+    /** And all that show what plays. */
+    const val SONG = "*song"
+    private val MARKS = mapOf(KEYS to "\"act\"", SONG to "\"song\":")
     fun updateKeys(c: Context) = updateAll(c, KEYS)
 
     /** [only] the widgets of one design, when nothing else has changed; [first] what has to happen before they are drawn. */
@@ -142,7 +146,7 @@ object Widgets {
         val every = all(c)
         schedule(c, every.isNotEmpty())
         val holds = HashMap<String, Boolean>()
-        val list = if (only == null) every else every.filter { (id, k) -> val key = keyOf(c, id, k); if (only != KEYS) key == only else key != null && holds.getOrPut(key) { runCatching { "\"act\"" in File(home(c, key), "tree.json").readText() }.getOrDefault(false) } }
+        val list = if (only == null) every else every.filter { (id, k) -> val key = keyOf(c, id, k); val mark = MARKS[only]; if (mark == null) key == only else key != null && holds.getOrPut(key) { runCatching { mark in File(home(c, key), "tree.json").readText() }.getOrDefault(false) } }
         val h24 = android.text.format.DateFormat.is24HourFormat(c)
         val m = AppWidgetManager.getInstance(c)
         val now = Now(c, h24)
@@ -164,7 +168,7 @@ object Widgets {
                 s to s.draw(k.coerceIn(.3f, 4f))
             }
             views.setImageViewBitmap(R.id.face, picture)
-            (scene.folder?.aloud() ?: scene.page?.aloud() ?: scene.photos?.aloud() ?: scene.world?.aloud() ?: scene.name).takeIf { it.isNotEmpty() }?.let { views.setContentDescription(R.id.face, it) }
+            (scene.folder?.aloud() ?: scene.page?.aloud() ?: scene.photos?.aloud() ?: scene.world?.aloud() ?: scene.song?.aloud() ?: scene.name).takeIf { it.isNotEmpty() }?.let { views.setContentDescription(R.id.face, it) }
             views.setOnClickPendingIntent(R.id.face, press(c, scene.acts(scene.open), key) ?: press(c, "EDIT", key))
             areas(c, views, m.getAppWidgetOptions(id), scene, picture, key)
             m.updateAppWidget(id, views)
@@ -193,7 +197,7 @@ object Widgets {
     }
 
     /** Null when nothing on this phone answers to the action. */
-    private fun press(c: Context, a: String, key: String): PendingIntent? {
+    internal fun press(c: Context, a: String, key: String): PendingIntent? {
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         // "nothing" still has to take the touch, or the picture under it would
         if (a == "NONE") return PendingIntent.getBroadcast(c, 0, Intent(c, WidgetTick::class.java), flags)
@@ -201,6 +205,10 @@ object Widgets {
         // the next photograph takes its place at once, without opening anything
         if (a == "NEXT") return PendingIntent.getBroadcast(c, (a + key).hashCode(), Intent(c, WidgetTick::class.java).setAction("$a@$key").putExtra("key", key).putExtra("next", true).addFlags(Intent.FLAG_RECEIVER_FOREGROUND), flags)
         if (a.startsWith("KEY:")) return Keys.press(c, a.substring(4), flags)
+        // the buttons of the player, the player itself, and how to let Rega see it
+        if (a == "SONG:ASK") return PendingIntent.getActivity(c, a.hashCode(), Intent(c, MainActivity::class.java).putExtra("open", "song").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags)
+        if (a == "SONG:OPEN") return PendingIntent.getActivity(c, a.hashCode(), Music.open(c) ?: return null, flags)
+        if (a.startsWith("SONG:")) return PendingIntent.getBroadcast(c, a.hashCode(), Intent(c, WidgetTick::class.java).setAction(a).putExtra("song", a.substring(5)).addFlags(Intent.FLAG_RECEIVER_FOREGROUND), flags)
         if (a == "VIEW") return PendingIntent.getActivity(c, (a + key).hashCode(), Intent(c, PhotoActivity::class.java).putExtra("key", key).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags)
         if (a == "PAGE") return PendingIntent.getActivity(c, (a + key).hashCode(), Intent(c, PageActivity::class.java).putExtra("key", key).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
         if (a == "FOLDER" || a.startsWith("ITEM:")) {

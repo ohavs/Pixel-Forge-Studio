@@ -1,0 +1,21 @@
+// The record covers of the shop window: drawn here, nobody's music. node tools/studio/covers.cjs writes photos/a1..a5.webp and prints what music.js says of them
+const {chromium}=require('playwright'),fs=require('fs'),serve=require('./serve.cjs');
+const grain=(k,o)=>`<filter id="g${k}" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="${k}"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 1.1 -.25"/></filter><rect width="600" height="600" filter="url(#g${k})" opacity="${o}" style="mix-blend-mode:overlay"/>`;
+const lg=(id,a,s)=>`<linearGradient id="${id}" gradientTransform="rotate(${a} .5 .5)">${s.map(([o,c])=>`<stop offset="${o}" stop-color="${c}"/>`).join('')}</linearGradient>`;
+const svg=b=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">${b}</svg>`;
+const leaf=(x,y,l,a,c)=>`<path d="M0 0Q${l*.5} ${-l*.42} ${l} ${l*.16}Q${l*.5} ${-l*.12} 0 0Z" transform="translate(${x} ${y}) rotate(${a})" fill="${c}"/>`;
+const C={
+ // a beach at night
+ a1:svg(lg('s',90,[[0,'#251a55'],[.42,'#a8447f'],[.7,'#ff8361'],[1,'#ffd08c']])+lg('w',90,[[0,'#f07b63'],[.35,'#8a3f7f'],[1,'#1b1548']])+`<rect width="600" height="400" fill="url(#s)"/><circle cx="348" cy="330" r="118" fill="#ffe9b8"/><rect y="372" width="600" height="228" fill="url(#w)"/>`+[[392,190],[416,232],[444,170],[474,128],[508,96],[544,60]].map(([y,w],i)=>`<rect x="${348-w/2}" y="${y}" width="${w}" height="${9-i*.6}" rx="5" fill="#ffe3b0" opacity="${.92-i*.12}"/>`).join('')
+  +`<path d="M0 600V452Q90 424 176 470T330 600Z" fill="#120d33"/><path d="M96 470Q118 330 92 214" fill="none" stroke="#120d33" stroke-width="15" stroke-linecap="round"/>`+[[-168],[-128],[-84],[-42],[4],[40]].map(([a])=>leaf(92,214,a<-90?118:126,a,'#120d33')).join('')+grain(1,.5)),
+ // three soft petals
+ a2:svg(lg('b',60,[[0,'#ff9ec2'],[1,'#ffcf6b']])+lg('p',90,[[0,'#ff3d5a'],[1,'#ff8a2b']])+lg('q',90,[[0,'#6a2bd9'],[1,'#ff4d9a']])+`<rect width="600" height="600" fill="url(#b)"/>`+[0,60,120,180,240,300].map((a,i)=>`<ellipse cx="300" cy="166" rx="92" ry="146" fill="url(#${i%2?'q':'p'})" opacity=".9" transform="rotate(${a} 300 300)" style="mix-blend-mode:multiply"/>`).join('')+`<circle cx="300" cy="300" r="62" fill="#fff3d6"/>`+grain(2,.55)),
+ // the hour before the light
+ a3:svg(lg('n',90,[[0,'#04113d'],[1,'#0b46d6']])+`<rect width="600" height="600" fill="url(#n)"/>`+Array.from({length:9},(_,i)=>`<circle cx="300" cy="610" r="${520-i*56}" fill="${['#0a2a9c','#0c3bc4','#1354ea','#2b78ff','#4d9bff','#7bbcff','#a9d8ff','#d6efff','#ffffff'][i]}"/>`).join('')+`<circle cx="446" cy="112" r="34" fill="#ffd9a0"/>`+grain(3,.6)),
+ // ink on paper
+ a4:svg(`<rect width="600" height="600" fill="#efe6d6"/><circle cx="232" cy="246" r="168" fill="#e4502b"/><path d="M330 90Q520 170 470 330Q430 460 520 540" fill="none" stroke="#17130f" stroke-width="46" stroke-linecap="round"/><path d="M92 470H350" stroke="#17130f" stroke-width="46" stroke-linecap="round"/><circle cx="410" cy="196" r="17" fill="#17130f"/>`+grain(4,.5)),
+ // a wood after the rain
+ a5:svg(lg('f',90,[[0,'#cfe9c6'],[1,'#3f8f6a']])+`<rect width="600" height="600" fill="url(#f)"/><circle cx="410" cy="170" r="74" fill="#fff8df"/>`+[['#8fc79c',330,64],['#4f9f78',404,58],['#1f6b54',476,50],['#0b3a35',540,40]].map(([c,y,h],k)=>`<path d="M0 600V${y}${Array.from({length:14},(_,i)=>`L${i*46+12+k*9} ${y-h*(.5+((i*7+k*3)%5)/5)}L${i*46+34+k*9} ${y+6}`).join('')}V600Z" fill="${c}"/>`).join('')+grain(5,.5))};
+(async()=>{const s=await serve(),b=await chromium.launch(),p=await b.newPage();await p.goto(s.url+'dev.html?blank=1');await p.waitForFunction(()=>document.title==='ready');
+ for(const [k,v] of Object.entries(C)){const [d,t]=await p.evaluate(async v=>{const im=new Image();im.src='data:image/svg+xml,'+encodeURIComponent(v);await im.decode();const c=Object.assign(document.createElement('canvas'),{width:600,height:600});c.getContext('2d').drawImage(im,0,0,600,600);return [c.toDataURL('image/webp',.86),typeof SONG!=='undefined'?SONG.look(c):null]},v),x=Buffer.from(d.split(',')[1],'base64');fs.writeFileSync(`${s.root}/photos/${k}.webp`,x);console.log(k,(x.length/1024|0)+'KB',JSON.stringify(t))}
+ await b.close();s.close()})();

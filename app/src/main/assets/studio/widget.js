@@ -53,7 +53,7 @@ const WIDGET={busy:false,
  async bake(f,shape,p){return (await BAKER.make(f,{still:true,canvas:SHAPES3[shape],progress:p})).tree},
  sky:f=>BY[f.d].sky||f.parts.some(p=>['weather','rain','uv'].includes(p.k)),
  async pin(btn,item,f){if(this.busy)return;this.busy=true;const lab=btn.querySelector('span'),old=lab.textContent;btn.disabled=true;$('hold').classList.add('sending');SEND.p(.04);NATIVE.tick('pop');
-  try{f=await this.photos(f);f=f&&await this.people(f);if(!f){this.none(btn,lab,old);return}lab.textContent='מכין';if(this.sky(f)&&!(await NATIVE.call('weather')).ok)toast('בלי מיקום משוער אין מזג אוויר. אפשר לאשר בפעם הבאה.',4200);
+  try{f=await this.photos(f);f=f&&await this.people(f);f=f&&await SONGUI.ask(f);if(!f){this.none(btn,lab,old);return}lab.textContent='מכין';if(this.sky(f)&&!(await NATIVE.call('weather')).ok)toast('בלי מיקום משוער אין מזג אוויר. אפשר לאשר בפעם הבאה.',4200);
    const cal=BY[f.d].cal;if((cal===1||cal&&cal.includes(item.shape))&&!(await NATIVE.call('calendar')).ok)toast('בלי גישה ליומן הווידג׳ט יישאר ריק. אפשר לאשר בפעם הבאה.',4200);
    const key=item.mine?item.mine.key:'m'+Date.now().toString(36);const r=await this.place('pin',key,f,item.shape,v=>SEND.p(v*.95));SEND.p(1,'#30d158');NATIVE.tick('ok');for(const t of [1500,4000,9000,20000])setTimeout(()=>HALL.sync(),t);const pg=BY[f.d].page;if(r.ok&&pg&&PAGE.blank(f.page||{}))toast(pg==='count'?'עד שבוחרים יום הוא סופר לשנה החדשה. נגיעה בו במסך הבית פותחת את הבחירה':'הוא ריק עד שכותבים בו. נגיעה בו במסך הבית פותחת את הכתיבה',5200);if(!r.ok)toast('אפשר להוסיף אותו מרשימת הווידג׳טים של מסך הבית, תחת '+ENV.name,5200)}
   catch(e){SEND.p(1,'#ff453a');NATIVE.tick('err');oops(e,'הווידג׳ט לא נוצר. אפשר לנסות שוב')}

@@ -33,6 +33,7 @@ import com.ohav.pixelforge.watch.WatchLink
 import com.ohav.pixelforge.widget.Weather
 import com.ohav.pixelforge.widget.Apps
 import com.ohav.pixelforge.widget.Keys
+import com.ohav.pixelforge.widget.Music
 import com.ohav.pixelforge.widget.Photos
 import com.ohav.pixelforge.widget.Widgets
 import com.ohav.pixelforge.wire.RoadLost
@@ -284,6 +285,9 @@ class Bridge(private val a: MainActivity) {
             val taken = withContext(Dispatchers.IO) { l.mapNotNull { Photos.take(a, it) } }
             JSONObject().put("l", JSONArray(taken)).put("lost", l.size - taken.size)
         }
+        "song" -> JSONObject().put("ok", Music.allowed(a)) // may Rega see the player
+        "songask" -> { Music.ask(a); JSONObject() }
+        "about" -> { Music.about(a); JSONObject() } // Rega in the settings of the phone
         "photokeep" -> { withContext(Dispatchers.IO) { Photos.keep(a, Photos.list(q.getJSONArray("l"))) }; JSONObject() }
         "keys" -> withContext(Dispatchers.IO) { JSONObject().put("gone", JSONArray(Keys.ALL.filter { !Keys.there(a, it) })) } // the quick actions this phone has no answer to
         "canlock" -> JSONObject().put("ok", a.getSystemService(KeyguardManager::class.java).isDeviceSecure)
