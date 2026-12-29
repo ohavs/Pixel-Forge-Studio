@@ -49,8 +49,16 @@ def full(e):
     if r['E'] is not None: Image.fromarray((np.clip(r['E'], 0, 1) ** (1 / 2.2) * 255 + .5).astype(np.uint8), 'L').convert('RGB').save(f'{d}/e.webp', 'WEBP', quality=84, method=6)
     p = paint(r); s = 168 / max(p.size); p.resize((max(1, round(p.width * s)), max(1, round(p.height * s))), Image.LANCZOS).save(f'{d}/t.webp', 'WEBP', quality=86, method=6)
     json.dump(dict(id=e['id'], c=e['c'], n=e['n'], r=e['r'], box=r['box'], p=[list(x) for x in r['parts']], k=len(A), **dict(s=1) if bright else {}, **dict(e=1) if r['E'] is not None else {}, **e.get('o', {})), open(f'{d}/info.json', 'w'), ensure_ascii=False)
+def marks(e):
+    """Where the mark of every hour really is, [left, bottom, right, top]: a window or a small dial that covers it takes it away."""
+    al = np.asarray(Image.open(f'{out}/{e["id"]}/m.webp'))[..., 3] > 90; h, w = al.shape; x0, y0, x1, y1 = e['box']; x = x0 + (np.arange(w) + .5) * (x1 - x0) / w; y = y1 - (np.arange(h) + .5) * (y1 - y0) / h; X, Y = np.meshgrid(x, y); H = np.round(np.degrees(np.arctan2(X, Y)) / 30).astype(int) % 12; o = []
+    for i in range(12):
+        k = al & (H == i); o.append([round(float(v), 1) for v in (X[k].min(), Y[k].min(), X[k].max(), Y[k].max())] if k.any() else 0)
+    return o
 def index():
     L = [json.load(open(f'{out}/{i}/info.json')) for i in CAT if os.path.exists(f'{out}/{i}/info.json')]
+    for e in L:
+        if e['c'] == 'hours': e['hb'] = marks(e)
     open(f'{out}/index.js', 'w').write('globalThis.SHOP_DATA=' + json.dumps(L, ensure_ascii=False, separators=(',', ':')) + ';\n'); print(len(L), 'pieces', round(sum(os.path.getsize(f) for f in glob.glob(f'{out}/*/*.webp')) / 1e6, 1), 'MB')
 if __name__ == '__main__':
     want = [i for a in sys.argv[3:] for i in ([k for k, e in CAT.items() if e['c'] == a[:-1]] if a.endswith(':') else [a])] or list(CAT)
