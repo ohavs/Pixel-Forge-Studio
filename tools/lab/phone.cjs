@@ -2,7 +2,7 @@
 const {execFileSync}=require('child_process');
 const adb=(...a)=>execFileSync('adb',a,{maxBuffer:1e8,timeout:25000}),sh=c=>adb('shell',c).toString(),wait=ms=>new Promise(r=>setTimeout(r,ms)),P='com.ohav.pixelforge';
 // one of every shape, and of every way a widget is drawn
-const PINS=['w-sky-wide','w-next-wide','w-meter-square','w-baro-round','papercut-wide','f-daily-round','w-cwx-big','w-cnext-tall','w-cday-strip','w-sbat-mini','w-snext-wide','w-cmon-square'];
+const PINS=['w-sky-wide','w-dwx-wide','w-meter-square','w-baro-round','papercut-wide','f-daily-round','w-cwx-big','w-cnext-tall','w-cday-strip','w-sbat-mini','w-snext-wide','w-pnext-square'];
 const shot=n=>require('fs').writeFileSync(`shots/s-${n}.png`,adb('exec-out','screencap','-p'));
 // The graphics of the emulator sometimes stand still for seconds: the page runs, but no picture is drawn, and touches and movements wait for one. HB is the pulse of the pictures.
 // A step that fell while it stood still is done once more after it moves again; one that fell in front of a living screen has failed.
