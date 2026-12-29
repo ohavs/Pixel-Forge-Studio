@@ -21,8 +21,8 @@ const r=await p.evaluate(async()=>{document.body.style.cssText='display:block;di
    for(const t of T)if(t.l<8||t.r>w-8||t.t<0||t.b>h)bad.push(`${id}: "${t.s}" leaves the widget (${[t.l,t.t,t.r,t.b].map(Math.round)} of ${w}x${h})`);
    for(const t of T)if(t.z<20)bad.push(`${id}: "${t.s}" is too small to read (${t.z})`);
    for(let i=0;i<T.length;i++)for(let j=i+1;j<T.length;j++){const A=T[i],B=T[j];if(A.tilt||B.tilt||A.s===B.s&&Math.abs(A.l-B.l)<1)continue;const x=Math.min(A.r,B.r)-Math.max(A.l,B.l),y=Math.min(A.b,B.b)-Math.max(A.t,B.t);if(x>2&&y>2)bad.push(`${id}: "${A.s}" touches "${B.s}" (${x|0}x${y|0})`)}
-   // and no word stands under a button of the player
-   for(const v of box.querySelectorAll('.tv')){const r=v.getBoundingClientRect(),B={l:r.left-o.left,r:r.right-o.left,t:r.top-o.top,b:r.bottom-o.top};for(const A of T)if(!A.tilt&&Math.min(A.r,B.r)-Math.max(A.l,B.l)>3&&Math.min(A.b,B.b)-Math.max(A.t,B.t)>3)bad.push(`${id}: "${A.s}" under a button`)}
+   // and no word stands under a button of the player, which has some room around it
+   for(const v of box.querySelectorAll('.tv')){const r=v.getBoundingClientRect(),B={l:r.left-o.left,r:r.right-o.left,t:r.top-o.top,b:r.bottom-o.top},mx=(B.l+B.r)/2,my=(B.t+B.b)/2;if(Math.min(mx,w-mx,my,h-my)<44)bad.push(`${id}: a button at the very edge (${mx|0},${my|0} of ${w}x${h})`);for(const A of T)if(!A.tilt&&Math.min(A.r,B.r)-Math.max(A.l,B.l)>3&&Math.min(A.b,B.b)-Math.max(A.t,B.t)>3)bad.push(`${id}: "${A.s}" under a button`)}
    if(!k&&lang==='he'&&hard)shots.push(faceSVG(f,{canvas:cv}).replace('<svg ',`<svg style="width:${cv.w*.4}px;height:${cv.h*.4}px;border-radius:0;position:static;margin:5px" `))})}
  box.remove();document.body.innerHTML=shots.join('');return {n,bad}});
 for(const x of r.bad.slice(0,+(process.env.MOST||60)))console.log('BAD ',x);console.log(r.bad.length?r.bad.length+' of '+r.n:'ok   '+r.n+' widgets, every word in its place');await p.waitForTimeout(300);await p.screenshot({path:O+'/hard.png',fullPage:true});await b.close();s.close()})().catch(e=>{console.log('ERR',e.message.slice(0,400));process.exit(1)});

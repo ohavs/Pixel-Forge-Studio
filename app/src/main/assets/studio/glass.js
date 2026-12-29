@@ -48,7 +48,7 @@ glass('gbat','Rim',['square','wide','strip','mini','tall'],(c,sh)=>{const ring=(
  if(sh==='strip')return [R_(SB(16,'max(H-32,(W-32)*bat/100)'),16,'max(H-32,(W-32)*bat/100)','H-32',62,c.ia(.2)),gn('{bat}',S_(54),'H/2+3',124,c),gw('{power}',E_(56),'H/2+3',38,c,{al:'e',w:'W-440'})];
  if(sh==='square')return [...ring('W/2','H/2','min(W,H)*.39',15),gn('{=bat}','W/2','H/2-12',150,c,{al:'c'}),gw('{power}','W/2','H/2+88',28,c,{al:'c',w:210})];
  if(sh==='tall')return [...ring('W/2',236,172,15),gn('{=bat}','W/2',238,150,c,{al:'c'}),gw('{power}','W/2','H-330',42,c,{al:'c',w:'W-80'}),R_(50,'H-262','W-100',3,1.5,c.line),gs('{free}','W/2','H-194',36,c,{al:'c',fh:'heebo3',w:'W-80',a:.85}),gw('{wd}','W/2','H-122',36,c,{al:'c',w:'W-80',a:.85}),gw('{dm}','W/2','H-68',32,c,{al:'c',w:'W-80',a:.7})];
- return [...ring(E_('H/2+16'),'H/2','H*.37',15),gn('{bat}',S_(48),'H/2-34',190,c),gw('{power}',S_(56),'H-104',40,c,{w:'W-H-90'})]},{look:'square',z:()=>[['bat','הסוללה','BATTERY_STATUS']]}),
+ const r='min(H*.37,W*.182)';return [...ring(E_(`${r}+70`),'H/2',r,15),gn('{bat}',S_(48),'H/2-34',190,c,{w:`W-2*${r}-160`}),gw('{power}',S_(56),'H/2+116',40,c,{w:`W-2*${r}-160`})]},{look:'square',z:()=>[['bat','הסוללה','BATTERY_STATUS']]}),
 /* ---------- the day ---------- */
 glass('gday','Leaf',['square','wide','strip','mini','tall'],(c,sh)=>{
  if(sh==='mini')return [gw('{wd}','W/2',46,28,c,{al:'c',w:'W-60'}),gn('{n}','W/2','H/2+28',122,c,{al:'c'})];
@@ -70,7 +70,7 @@ glass('gmus','Lens',['strip','wide','square','mini','tall','big'],(c,sh)=>{const
  if(sh==='square')return [...disc('W/2','H*.31',98),T('W/2','H-168',40,'W-70',{al:'c'}),B('W/2','H-120',30,'W-70',{al:'c'}),...btn('W/2','H-56',118,1.9)];
  if(sh==='tall')return [...disc('W/2',220,160),T('W/2','H-340',48,'W-76',{al:'c',lines:2,from:'end',lead:1.1}),B('W/2','H-276',34,'W-76',{al:'c'}),R_(44,'H-212','W-88',5,2.5,c.line),R_(44,'H-212','max(5,(W-88)*mat)',5,2.5,c.ink),...btn('W/2','H-110',126,2.5)];
  if(sh==='big')return [...disc('W/2','H*.32',220),T('W/2','H-290',66,'W-130',{al:'c'}),B('W/2','H-218',42,'W-130',{al:'c'}),...btn('W/2','H-108',170,3)];
- return [...disc(S_('H/2+4'),'H/2',146),T(S_('H+34'),'H/2-84',52,'W-H-80'),B(S_('H+34'),'H/2-22',36,'W-H-80'),...btn(S_('H+(W-H)/2-4'),'H/2+88',134,2.5)]},{look:'strip',song:1,z:()=>[['song','הנגן','SONG']]}),
+ const q='min(H,W*.49)',w=`W-${q}-80`;return [...disc(S_(`${q}/2+4`),'H/2',146),T(S_(`${q}+34`),'H/2-84',52,w),B(S_(`${q}+34`),'H/2-22',36,w),...btn(S_(`${q}+(W-${q})/2-4`),'H/2+88',134,2.5)]},{look:'strip',song:1,z:()=>[['song','הנגן','SONG']]}),
 /* ---------- a photograph under glass ---------- */
 glass('gpho','Slide',['square','wide','tall','mini','big'],(c,sh)=>{const m={mini:16,big:40}[sh]||26,r=SHAPE_[sh][2]-m*.8;return [R_(m,m,`W-${2*m}`,`H-${2*m}`,r,PH(0,m,m,`W-${2*m}`,`H-${2*m}`)),R_(m+1,m+1,`W-${2*m+2}`,`H-${2*m+2}`,r-1,null,{s:'#ffffff59',sw:2.5}),
  R_(m,m,`W-${2*m}`,'H*.4',r,{l:[0,m,0,'H*.4'],c:[[0,'#ffffff2e'],[1,'#ffffff00']]})]},{look:'square',pics:1,first:2,z:()=>[['pic','התמונה','NEXT']]})

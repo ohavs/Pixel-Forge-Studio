@@ -20,6 +20,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
+    <uses-feature android:name="android.software.live_wallpaper" android:required="false" />
+
     <queries>
         <!-- the list of apps a widget can open -->
         <intent>
@@ -113,6 +115,16 @@
             android:theme="@style/Folder" />
         <!-- Designs are drawn and built in a process of their own, so that the screen never waits for them. -->
         <service android:name=".press.BakeService" android:process=":bake" android:exported="false" />
+        <!-- The live wallpaper, in a process of its own: it stays for as long as the home screen does, and the studio does not stay with it. -->
+        <service
+            android:name=".wall.Wall"
+            android:process=":wall"
+            android:exported="true"
+            android:label="@string/wall_cliff"
+            android:permission="android.permission.BIND_WALLPAPER">
+            <intent-filter><action android:name="android.service.wallpaper.WallpaperService" /></intent-filter>
+            <meta-data android:name="android.service.wallpaper" android:resource="@xml/wall" />
+        </service>
         <!-- The light of the camera, for as long as it is on. -->
         <service android:name=".widget.Torch" android:exported="false" android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Keeps the flashlight on after a person turned it on from a home screen widget" />

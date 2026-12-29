@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<wallpaper xmlns:android="http://schemas.android.com/apk/res/android"
+    android:thumbnail="@drawable/wall_cliff"
+    android:description="@string/wall_cliff_about"
+    android:showMetadataInPreview="true"
+    android:supportsMultipleDisplays="false" />

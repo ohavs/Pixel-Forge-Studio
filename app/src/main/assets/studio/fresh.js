@@ -3,7 +3,7 @@
 // Something that was there and became better is written in BETTER, with the few words its tag says. A tag goes once its owner was really seen.
 const FRESH={
  // rows and places that are not in any list of the studio: a new one is added here and carries data-new="s:…"
- SPOTS:['s:navs','s:look','s:24','s:hands','s:work','s:digits'],
+ SPOTS:['s:navs','s:look','s:24','s:hands','s:work','s:digits','s:wall'],
  // only ever added to, at the end: [key, what the tag says]
  BETTER:[
   // 1.0.45: these are moved by the watch itself and not played as a film

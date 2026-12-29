@@ -30,6 +30,7 @@ import com.ohav.pixelforge.update.UpdateNews
 import com.ohav.pixelforge.watch.FaceBuilder
 import com.ohav.pixelforge.watch.Trip
 import com.ohav.pixelforge.watch.WatchLink
+import com.ohav.pixelforge.wall.Wall
 import com.ohav.pixelforge.widget.Weather
 import com.ohav.pixelforge.widget.Apps
 import com.ohav.pixelforge.widget.Keys
@@ -287,6 +288,7 @@ class Bridge(private val a: MainActivity) {
         }
         "song" -> JSONObject().put("ok", Music.allowed(a)) // may Rega see the player
         "songask" -> { Music.ask(a); JSONObject() }
+        "wall" -> JSONObject().put("ok", !q.optBoolean("go") || Wall.offer(a)).put("on", Wall.on(a)) // the live wallpaper: the phone's own preview of it, and whether it is there now
         "about" -> { Music.about(a); JSONObject() } // Rega in the settings of the phone
         "photokeep" -> { withContext(Dispatchers.IO) { Photos.keep(a, Photos.list(q.getJSONArray("l"))) }; JSONObject() }
         "keys" -> withContext(Dispatchers.IO) { JSONObject().put("gone", JSONArray(Keys.ALL.filter { !Keys.there(a, it) })) } // the quick actions this phone has no answer to
