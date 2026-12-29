@@ -167,10 +167,20 @@ class Paper(private val context: Context, private val q: JSONObject, private val
         /** What the phone wears before anything was chosen in the studio. */
         const val FIRST = """{"id":"cliff","key":"cliff","sun":1,"day":1,"at":[0,0.51763,1,1],"g":0.65,"shade":0.2,"clock":1,"f":"anton","s":0.87,"l":1,"x":0.5,"y":0.4914,"date":1}"""
 
-        private fun file(c: Context) = File(c.filesDir, "wall/home.json")
+        private fun file(c: Context, name: String) = File(c.filesDir, "wall/$name")
+        private fun write(f: File, s: String) { f.parentFile!!.mkdirs(); val t = File(f.path + ".new"); t.writeText(s); check(t.renameTo(f)) }
         /** The one that was chosen for the home screen. The studio writes it, and the wallpaper reads it in a process of its own. */
-        fun kept(c: Context): String = runCatching { file(c).readText().also(::JSONObject) }.getOrDefault(FIRST)
-        fun keep(c: Context, q: JSONObject) { val f = file(c); f.parentFile!!.mkdirs(); val t = File(f.path + ".new"); t.writeText(q.toString()); check(t.renameTo(f)) }
+        fun kept(c: Context): String = runCatching { file(c, "home.json").readText().also(::JSONObject) }.getOrDefault(FIRST)
+        fun keep(c: Context, q: JSONObject) = write(file(c, "home.json"), q.toString())
+        /** The one of the lock screen, or null when nothing was chosen for it alone: then it is that of the home screen, without its clock. */
+        fun gate(c: Context): String? = runCatching { file(c, "lock.json").readText().also(::JSONObject) }.getOrNull()
+        fun gate(c: Context, q: JSONObject?) { if (q == null) file(c, "lock.json").delete() else write(file(c, "lock.json"), q.toString()) }
+        /** Which of the two the phone is about to ask about: its preview shows that one. */
+        fun asks(c: Context) = runCatching { file(c, "asks").readText() == "lock" }.getOrDefault(false)
+        fun asks(c: Context, lock: Boolean) = write(file(c, "asks"), if (lock) "lock" else "home")
+        /** Whether the lock screen of this phone was really seen showing the living one: not every phone tells the truth about it when it is asked. */
+        fun met(c: Context) = file(c, "met").exists()
+        fun met(c: Context, yes: Boolean) { val f = file(c, "met"); if (yes) write(f, "1") else f.delete() }
 
         private fun light(a: Int, b: Int, c: Int, ink: Int, sun: Int, glow: Float, tint: FloatArray, ex: Float, sat: Float = 1f, stars: Float = 0f) =
             Light(intArrayOf(a, b, c).map { it or (255 shl 24) }.toIntArray(), ink or (255 shl 24), sun or (255 shl 24), glow, FloatArray(3) { tint[it] * ex }, sat, stars)

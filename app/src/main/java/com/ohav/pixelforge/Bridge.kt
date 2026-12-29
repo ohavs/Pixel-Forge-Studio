@@ -197,7 +197,7 @@ class Bridge(private val a: MainActivity) {
         "init" -> {
             val i = withTimeoutOrNull(1200) { a.insets.await() }
             val d = a.resources.displayMetrics.density
-            JSONObject().put("version", BuildConfig.VERSION_NAME).put("name", a.getString(R.string.app_name)).put("ukey", UpdateManager.key(a).isNotEmpty()).put("h24", DateFormat.is24HourFormat(a)).put("room", true).put("night", a.night())
+            JSONObject().put("version", BuildConfig.VERSION_NAME).put("name", a.getString(R.string.app_name)).put("ukey", UpdateManager.key(a).isNotEmpty()).put("h24", DateFormat.is24HourFormat(a)).put("room", true).put("night", a.night()).put("sam", android.os.Build.MANUFACTURER.equals("samsung", true))
                 .put("wall", com.ohav.pixelforge.widget.Glass.of(a).json()).put("st", ((i?.top ?: 0) / d).toInt()).put("sb", ((i?.bottom ?: 0) / d).toInt())
         }
         "look" -> { a.look(q.optBoolean("light")); JSONObject() }
@@ -289,9 +289,11 @@ class Bridge(private val a: MainActivity) {
         }
         "song" -> JSONObject().put("ok", Music.allowed(a)) // may Rega see the player
         "songask" -> { Music.ask(a); JSONObject() }
-        "wall" -> withContext(Dispatchers.IO) { JSONObject().put("on", Wall.on(a)).put("lock", Wall.locked(a)).put("both", Wall.both(a)) } // whose wallpaper is on the home screen, and which picture is on the lock screen
+        "wall" -> withContext(Dispatchers.IO) { JSONObject().put("on", Wall.on(a)).put("lock", Wall.locked(a)).put("both", Wall.both(a)).put("met", com.ohav.pixelforge.wall.Paper.met(a)) } // whose wallpaper is on the home screen, and which picture is on the lock screen
         "wallhome" -> { val was = withContext(Dispatchers.IO) { Wall.on(a) }; val ok = Wall.home(a, q.getJSONObject("spec")); JSONObject().put("on", was).put("asked", !was && ok) }
-        "walllock" -> withContext(Dispatchers.Default) { JSONObject().put("id", Wall.lock(a, q.getJSONObject("spec"))) }
+        // how: live, with its clock, if the phone agrees without asking; ask, through the screen of the phone; pic, a picture under the clock of the phone
+        "walllock" -> { val s = q.getJSONObject("spec"); when (q.optString("how")) { "live" -> JSONObject().put("live", withContext(Dispatchers.IO) { Wall.gate(a, s) }); "ask" -> JSONObject().put("asked", Wall.ask(a, s)); else -> withContext(Dispatchers.Default) { JSONObject().put("id", Wall.lock(a, s)) } } }
+        "lockset" -> JSONObject().put("ok", listOf("android.settings.LOCK_SCREEN_SETTINGS", "com.samsung.settings.LOCKSCREEN_SETTINGS", android.provider.Settings.ACTION_DISPLAY_SETTINGS).any { runCatching { a.startActivity(android.content.Intent(it)) }.isSuccess })
         "about" -> { Music.about(a); JSONObject() } // Rega in the settings of the phone
         "photokeep" -> { withContext(Dispatchers.IO) { Photos.keep(a, Photos.list(q.getJSONArray("l"))) }; JSONObject() }
         "keys" -> withContext(Dispatchers.IO) { JSONObject().put("gone", JSONArray(Keys.ALL.filter { !Keys.there(a, it) })) } // the quick actions this phone has no answer to
