@@ -249,3 +249,9 @@ body:not([data-hall="1"]) #hall{visibility:hidden;opacity:0;pointer-events:none;
 .wtx{width:100%;min-height:54px;border-radius:19px;background:var(--r1);display:flex;align-items:center;gap:10px;padding:0 18px;font-size:18px;font-weight:700;margin-bottom:12px}.wtx span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wtx .ic{width:20px;height:20px;color:var(--t2)}
 .wst{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px}.wst .card{display:grid;justify-items:center;text-align:center;gap:3px;margin:0;padding:18px 10px}.wst svg{width:84px;height:84px;margin-bottom:6px}.wst b{font-size:18px}.wst small{color:var(--t2);font-size:14px;font-weight:400}.dice{display:flex;height:84px;align-items:center;margin-bottom:6px}.dice img{width:58px;height:58px;border-radius:50%;margin-inline:-11px;box-shadow:0 0 0 3px #1e1e21}.dice img:nth-child(2){width:74px;height:74px;z-index:1}
 #dock{width:292px}#dockp{width:94px}[data-tab=shop] #dockp{transform:translateX(-94px)}[data-tab=widget] #dockp{transform:translateX(-188px)}
+
+/* ---------- the digital side of the workshop ---------- */
+.dgs{gap:9px}.tile.dg{padding:7px 4px 8px;font-size:12.500px;line-height:16px;gap:6px}.dp{width:88%;aspect-ratio:1;border-radius:50%;overflow:hidden;background:#0b0b0d;box-shadow:0 0 0 1px rgba(255,255,255,.09)}.dp svg,.dp img{width:100%;height:100%;display:block}
+.tile.dg.fo{padding:0;height:66px;display:grid;place-items:center}.tile.dg.fo b{font-size:34px;line-height:1;color:#fff;direction:ltr}
+.sw3{padding:8px!important}.sw3 b{width:100%;aspect-ratio:1;border-radius:50%;background:var(--b);color:var(--i);display:grid;grid-auto-flow:column;place-content:center;align-items:center;font:800 25px/1 Outfit;direction:ltr;box-shadow:0 0 0 1px rgba(255,255,255,.12)}.sw3 i{font-style:normal;color:var(--a)}
+.seg.way{margin:0 0 14px}
