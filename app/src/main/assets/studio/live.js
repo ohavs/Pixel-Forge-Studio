@@ -34,5 +34,5 @@ class Live{
  hit(x,y){const e=Object.entries(this.CE);if(!e.length)return {i:0,cx:0,cy:0,x,y};const [i,c]=e.sort((p,q)=>Math.hypot(p[1].x-x,p[1].y-y)-Math.hypot(q[1].x-x,q[1].y-y))[0];return {i:+i,cx:c.x,cy:c.y,x,y}}
  tapAny(){const k=Object.keys(this.CE),c=this.CE[k[Math.random()*k.length|0]];if(this.anim)this.stop();this.run('tap',c?this.hit(c.x,c.y):this.hit(0,0))}
  point(e){const b=this.el.getBoundingClientRect();return [(e.clientX-b.left)/b.width*this.cv.w,(e.clientY-b.top)/b.height*this.cv.h]}
- tapAt(e){if(this.asleep)return this.wake();const [x,y]=this.point(e),L=flow(this.f);if(this.f.ch&&luxCan(BY[this.f.d]).ch){const p=PUSH.find(([,X,Y,r])=>Math.hypot(x-225-X,y-225-Y)<r);if(p){CHR[p[0]]();NATIVE.tick('pop');this.paint(null);this.kick();return}}if(this.anim)this.stop();this.run('tap',this.hit((x-L.x)/L.z,(y-L.y)/L.z))}
+ tapAt(e){if(this.asleep)return this.wake();const [x,y]=this.point(e),L=flow(this.f);if(this.f.ch&&luxCan(BY[this.f.d],this.f).ch){const p=PUSH.find(([,X,Y,r])=>Math.hypot(x-225-X,y-225-Y)<r);if(p){CHR[p[0]]();NATIVE.tick('pop');this.paint(null);this.kick();return}}if(this.anim)this.stop();this.run('tap',this.hit((x-L.x)/L.z,(y-L.y)/L.z))}
 }

@@ -196,7 +196,7 @@ const build=async(f,opt={})=>{setCanvas(opt.canvas||WATCH);GLMS=0;U=opt.still?1:
  const DR0=()=>F.R+9;
 
  /* ---- photographed watches ---- */
- const PICS={},photo=u=>PICS[u]||(PICS[u]=fetch(u).then(async r=>{const b=await r.blob();if(!r.ok||!b.size)throw Error('missing picture '+u);return createImageBitmap(b).catch(e=>{throw Error('broken picture '+u+' '+b.size+' '+b.type+': '+e.message)})}));
+ const PICS={},photo=u=>PICS[u]||(PICS[u]=fetch(lsrc(u)).then(async r=>{const b=await r.blob();if(!r.ok||!b.size)throw Error('missing picture '+u);return createImageBitmap(b).catch(e=>{throw Error('broken picture '+u+' '+b.size+' '+b.type+': '+e.message)})}));
  const LK=still?K0:480/450; // the watch's own pixels
  // Hands are photographed in a frame far larger than themselves. The part of it that any of the n directions uses, in the measures of the frame q:
  // the empty rest would take the watch's memory, and the check of the face reads it dot by dot

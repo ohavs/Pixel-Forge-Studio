@@ -7,19 +7,20 @@ const LUXQ={low:false};     // small pictures for grids and thumbnails
 const luxOf=C=>C.lx;
 const lerpA=(x,i)=>i?Math.max(0,Math.min(1,(x-LTILT[i-1])/(LTILT[i]-LTILT[i-1]))):1;
 const LTILT=[-30,-15,0,15,30]; // wrist angle at which each of the five pictures is the whole truth
-const lpic=(src,op=1)=>op<=0?'':`<image href="${src}" x="-225" y="-225" width="450" height="450"${op<1?` opacity="${op.toFixed(3)}"`:''}/>`;
+const LPICS={},lsrc=s=>LPICS[s]||s; // pictures that were made here (shop.js), under the names they would have had as files
+const lpic=(src,op=1)=>op<=0?'':`<image href="${lsrc(src)}" x="-225" y="-225" width="450" height="450"${op<1?` opacity="${op.toFixed(3)}"`:''}/>`;
 // one cell of a strip of pictures: b the box of a cell in dial units, n cells, i the one to show
-const lcell=(src,b,n,i,op=1)=>op<=0?'':`<svg x="${b[0]}" y="${-b[3]}" width="${F2(b[2]-b[0])}" height="${F2(b[3]-b[1])}" viewBox="${i} 0 1 1" preserveAspectRatio="none"${op<1?` opacity="${op.toFixed(3)}"`:''}><image href="${src}" width="${n}" height="1" preserveAspectRatio="none"/></svg>`;
+const lcell=(src,b,n,i,op=1)=>op<=0?'':`<svg x="${b[0]}" y="${-b[3]}" width="${F2(b[2]-b[0])}" height="${F2(b[3]-b[1])}" viewBox="${i} 0 1 1" preserveAspectRatio="none"${op<1?` opacity="${op.toFixed(3)}"`:''}><image href="${lsrc(src)}" width="${n}" height="1" preserveAspectRatio="none"/></svg>`;
 const luxAng={D:()=>(HR+(+MM)/60)*15,d:()=>-(HR+(+MM)/60)*15,Q:()=>((+MM)%30+AS/360)*12,N:()=>TODAY.m*30,T:()=>TODAY.d*360/31,W:()=>TODAY.w*360/7,B:()=>DATA.battery.v*1.2-60,P:()=>126-DATA.battery.v*.72,
  G:()=>TODAY.d*6-96,K:()=>(HR+(+MM)/60)*15+180,X:()=>CHR.ms()*.006,Y:()=>CHR.ms()*.0002,Z:()=>CHR.ms()/12e4};
 // what turns a piece: a letter; a letter@zone for another place's time; g<degrees a second> for a wheel of the movement; o<degrees> for its balance
 const luxTurn=w=>{if(w[1]==='@'){const m=((HR*60+(+MM)+PLACE.off(w.slice(2))+new Date().getTimezoneOffset())%1440+1440)%1440;return (w[0]==='d'?-m:m)/4}
  if(w[0]==='g')return +w.slice(1)*((+MM)*60+AS/6);if(w[0]==='o')return +w.slice(1)*Math.sin(AS/6*Math.PI);return (luxAng[w]||ANG[w])()};
 // what a watch can do beyond telling the time, by its own hands
-const luxCan=a=>{const L=a.g==='lux'&&a.p[0][1].lx,t=k=>L&&L.hands.some(h=>h.turn===k);return {ch:t('Q')&&L.hands.some(h=>h.turn==='S'&&!h.x&&!h.y),tz:t('D')||t('d'),sun:!!(L&&L.sun)}};
+const luxCan=(a,f)=>{const L=a.own&&f?SHOP.pal(f).lx:a.g==='lux'&&a.p[0][1].lx,t=k=>L&&L.hands.some(h=>h.turn===k);return {ch:t('Q')&&L.hands.some(h=>h.turn==='S'&&!h.x&&!h.y),tz:t('D')||t('d'),sun:!!(L&&L.sun)}};
 const luxPlace=f=>f.at||PLACE.home();
 // The pieces of a face with what its owner asked of them. The stopwatch: the great hand counts its seconds, the counters its minutes and hours.
-const luxSet=(f,L)=>{const can=luxCan(BY[f.d]),o={};if(can.ch&&f.ch)o.hands=L.hands.map(h=>h.turn==='S'&&!h.x&&!h.y?{...h,turn:'X'}:h.turn==='Q'?{...h,turn:'Y'}:h.turn==='H'&&(h.x||h.y)?{...h,turn:'Z'}:h);
+const luxSet=(f,L)=>{const can=luxCan(BY[f.d],f),o={};if(can.ch&&f.ch)o.hands=L.hands.map(h=>h.turn==='S'&&!h.x&&!h.y?{...h,turn:'X'}:h.turn==='Q'?{...h,turn:'Y'}:h.turn==='H'&&(h.x||h.y)?{...h,turn:'Z'}:h);
  if(can.tz&&f.at)o.hands=(o.hands||L.hands).map(h=>'Dd'.includes(h.turn)?{...h,turn:h.turn+'@'+f.at.z}:h);if(can.sun)o.at=luxPlace(f);return Object.keys(o).length?{...L,...o}:L};
 // where the pictures of the dial are; a dial without what the case pushes into it was photographed apart, as x*.webp
 const luxAt=(L,over)=>`${L.dir}/${over?'o':L.bare?'x':''}`;

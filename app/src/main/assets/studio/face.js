@@ -1,5 +1,7 @@
 // A face the user owns: a design, its colours, its parts and how it moves. This file lays it out and paints it.
-const ALL=[...ARTS,...LUX,...INFO,...HOMES],BY=Object.fromEntries(ALL.map(a=>[a.id,a]));
+const ALL=[...ARTS,...LUX,...INFO,...HOMES],
+ // a digital watch made from nothing says in its name what it is made of (digi.js)
+ BY=new Proxy(Object.fromEntries([...ALL,SHOPD].map(a=>[a.id,a])),{get:(t,k)=>t[k]||(typeof k==='string'&&k.startsWith('dig~')?t[k]=DIGI.art(k):undefined)});
 // not offered any more (the user's word: a flip clock is an old Android, 29.12.2026). Only a widget that already stands on a home screen still needs its drawing.
 const GONE=['w-board'];
 const kindOf=a=>a.g==='hand'||a.g==='lux'?'h':a.g==='word'?'w':a.g==='info'?a.kind:a.g==='home'?'home':'d';
@@ -17,12 +19,12 @@ const h2=c=>{const [r,g1,b]=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255),M=Ma
 const h3=(h,s,l)=>{h=(h%360+360)%360;const c=(1-Math.abs(2*l-1))*s,x=c*(1-Math.abs(h/60%2-1)),m=l-c/2,k=[[c,x,0],[x,c,0],[0,c,x],[0,x,c],[x,0,c],[c,0,x]][h/60|0];return '#'+k.map(v=>Math.round((v+m)*255).toString(16).padStart(2,'0')).join('')};
 const turnHue=(c,d)=>{if(!isHex(c))return c;const [h,s,l]=h2(c);return s<.04?c:h3(h+d,s,l)};
 // Preset, then one hue turn for the whole face, then single colours the user picked.
-const palOf=f=>{let C={...BY[f.d].p[f.pal][1]};if(C.lx){C.lx=luxSet(f,C.lx);if(luxBare(f))C.lx={...C.lx,bare:true};const qt=quietOf(f,C.lx);return qt?{...C,qt}:C}if(BY[f.d].g==='home')C.o=f.o||{};if(f.hue)C=Object.fromEntries(Object.entries(C).map(([k,v])=>[k,k==='o'?v:Array.isArray(v)?v.map(x=>turnHue(x,f.hue)):turnHue(v,f.hue)]));
+const palOf=f=>{let C=f.d==='shop'?{...SHOP.pal(f)}:{...BY[f.d].p[f.pal][1]};if(C.lx){C.lx=luxSet(f,C.lx);if(luxBare(f))C.lx={...C.lx,bare:true};const qt=quietOf(f,C.lx);return qt?{...C,qt}:C}if(BY[f.d].g==='home')C.o=f.o||{};if(f.hue)C=Object.fromEntries(Object.entries(C).map(([k,v])=>[k,k==='o'?v:Array.isArray(v)?v.map(x=>turnHue(x,f.hue)):turnHue(v,f.hue)]));
  const cc=f.cc||{};if(!Object.keys(cc).length)return C;for(const [k,v] of Object.entries(cc)){const [q,i]=k.split('.');if(i!==undefined){C[q]=[...C[q]];C[q][i]=v}else C[q]=v}
  if(BY[f.d].sk&&(cc.bg||cc.ink)){C.sf=mix(C.bg,C.ink,.1);C.tr=mix(C.bg,C.ink,.24);C.mut=mix(C.ink,C.bg,.35);if(C.bg2)C.bg2=mix(C.bg,'#000000',.75)}return C};
 // The colours a design really uses, with equal ones tied together.
 const ROLES={},rolesOf=a=>{if(a.g==='lux')return [];if(ROLES[a.id])return ROLES[a.id];const C=a.p[0][1],seen=new Set();a.x(new Proxy({...C},{get:(t,k)=>{typeof k==='string'&&seen.add(k);return t[k]}})).forEach(p=>{try{drawPass(p)}catch(e){}});
- const N={bg:'רקע',ink:kindOf(a)==='h'?'מחוגים':'ספרות',a:'הדגשה',b:'גוון שני',c:'גוון שלישי',c2:'צורה',t2:'צורה שנייה',lume:'זוהר',cs:'גוף',ct:'כיתוב'},out=[],ks=[...(C.ms?[0,1,2,3].map(i=>'ms.'+i):[]),...(C.g?C.g.map((_,i)=>'g.'+i):[]),'bg','ink','a','b','c','c2','t2','cs','lume'];
+ const N={bg:'רקע',ink:kindOf(a)==='h'?'מחוגים':'ספרות',a:'הדגשה',b:'גוון שני',c:'גוון שלישי',c2:'צורה',t2:'צורה שנייה',lume:'זוהר',cs:'גוף',ct:'כיתוב',...a.rn},out=[],ks=[...(C.ms?[0,1,2,3].map(i=>'ms.'+i):[]),...(C.g?C.g.map((_,i)=>'g.'+i):[]),'bg','ink','a','b','c','c2','t2','cs','lume'];
  for(const k of ks){const [q,i]=k.split('.');if(!seen.has(q)&&!(a.sk&&'a'===q))continue;const v=i===undefined?C[q]:C[q][i];if(!isHex(v))continue;out.push([k,i!==undefined?'גוון '+(+i+1):N[q]||k])}return ROLES[a.id]=out};
 
 /* ---------- layout: digits and parts make room for each other ---------- */
@@ -33,7 +35,7 @@ const HALO={papercut:46,echo:26,stack3d:10,neon:12};
 const ext=a=>{const k=a.id+WIDE;if(EXT[k])return EXT[k];const b={l:0,r:0,t:0,b:0,n:0};
  if(a.g==='word')return EXT[k]={w:180,h:152,cx:0,cy:0};
  const ps=a.x(a.p[0][1]).filter(p=>p.t==='dg'&&!p.at||p.t==='cut');for(const r of locate(()=>ps.map(p=>p.t==='cut'?p.holes(p.w()):p.s()).join(''))){const W=(r.fixed?46:r.ids.reduce((t,j)=>t+(j===4?r.A[':']:r.A.max),0)*r.z/2)*r.k,H=r.h*r.k/2;if(!b.n++)Object.assign(b,{l:r.X-W,r:r.X+W,t:r.Y-H,b:r.Y+H});else{b.l=Math.min(b.l,r.X-W);b.r=Math.max(b.r,r.X+W);b.t=Math.min(b.t,r.Y-H);b.b=Math.max(b.b,r.Y+H)}}
- if(HALO[a.id]){const o=HALO[a.id];b.l-=o;b.r+=o;b.t-=o;b.b+=o}
+ if(HALO[a.as||a.id]){const o=HALO[a.as||a.id];b.l-=o;b.r+=o;b.t-=o;b.b+=o}
  return EXT[k]={w:(b.r-b.l)/2||60,h:(b.b-b.t)/2||60,cx:(b.l+b.r)/2,cy:(b.t+b.b)/2}};
 let CANVAS={w:450,h:450,round:true};
 // The page a face is drawn on: the round watch, or a widget. Wide widgets put the minutes beside the hours.
