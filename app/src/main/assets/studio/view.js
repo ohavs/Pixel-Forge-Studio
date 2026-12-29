@@ -54,7 +54,7 @@ view('vclk','First Light',['wide','square','strip','mini','tall','big'],{wide:[2
  if(sh==='square')return {sunk:sunk('{time}','W/2','H/2-58',164,'W-50',c),shade:[['b',170,.5]],top:[say_('{wd}, {dm}',S_(36),'H-52',30,c,{w:'W-72'})]};
  if(sh==='tall')return {sunk:{x:'W/2',y:300,w:300,z:250,l:[T_('{h2d}','W/2',150,250,'flex7',c.ink,{al:'c'}),T_('{m2d}','W/2',340,250,'flex7',c.ink,{al:'c'})]},shade:[['b',220,.55]],top:[say_('{wd}',S_(38),'H-104',40,c,{w:'W-76'}),num_('{dm}',S_(38),'H-54',32,c,{w:'W-76'})]};
  if(sh==='big')return {sunk:sunk('{time}','W/2',300,360,'W-80',c),shade:[['b',260,.55]],top:[say_('{wd}',S_(60),'H-124',52,c,{w:'W-400'}),num_('{dm}',S_(60),'H-64',38,c),num_('{temp}',E_(60),'H-90',84,c,{al:'e'})]};
- return {sunk:sunk('{time}','W/2',176,262,'W-90',c),shade:[['b',170,.5]],top:[say_('{wd}, {dm}',S_(48),'H-54',34,c,{w:'W-330'}),num_('{temp}',E_(48),'H-54',40,c,{al:'e'})]}},{z:()=>[['time','השעון','ALARM']]}),
+ return {sunk:sunk('{time}','W/2',176,262,'W-90',c),shade:[['b',170,.5]],top:[say_('{wd}, {dm}',S_(48),'H-54',34,c,{w:'W-330'}),num_('{temp}',E_(48),'H-54',40,c,{al:'e'})]}},{sky:1,z:()=>[['time','השעון','ALARM']]}),
 /* ---------- the weather, and the light that is left ---------- */
 view('vwx','Golden Hour',['wide','square','strip','mini','tall','big'],{wide:[20,150],square:[20,206],strip:[20,232],mini:[212,232],tall:[20,62],big:[20,62]},(c,sh)=>{
  if(sh==='mini')return {shade:[['b',210,.5]],top:[big_('{temp}','W/2+6','H/2+6',96,c,{al:'c'})]};
@@ -63,7 +63,7 @@ view('vwx','Golden Hour',['wide','square','strip','mini','tall','big'],{wide:[20
  const temp=(y,z)=>big_('{temp}',S_(40),y,z,c);
  if(sh==='wide')return {shade:[['s','W*.66',.42],['b',130,.35]],top:[temp(120,196),say_('{cond}',S_(48),'H-140',36,c,{w:'W*.6'}),say_('{light}',S_(48),'H-56',31,c,{w:'W*.6'}),num_('{hilo}',E_(48),64,32,c,{al:'e'})]};
  if(sh==='tall')return {shade:[['t',330,.35],['b',240,.6]],top:[temp(120,170),say_('{cond}',S_(42),232,36,c,{w:'W-80'}),num_('{hilo}',S_(42),282,31,c),say_('{light}',S_(42),'H-60',29,c,{w:'W-84'})]};
- return {shade:[['t',360,.32],['b',330,.62]],top:[temp(160,250),say_('{cond}',S_(52),320,46,c,{w:'W-110'}),F_(6,[num_('{ht:i*2}',S_('W/6*(i+.5)'),'H-128',42,c,{al:'c'}),num_('{hh:i*2}',S_('W/6*(i+.5)'),'H-74',30,{ink:c.ink},{al:'c',a:.8})]),say_('{light}',S_(52),'H-222',36,c,{w:'W-110'})]}},{z:()=>[['sky','השמיים','WEATHER']]}),
+ return {shade:[['t',360,.32],['b',330,.62]],top:[temp(160,250),say_('{cond}',S_(52),320,46,c,{w:'W-110'}),F_(6,[num_('{ht:i*2}',S_('W/6*(i+.5)'),'H-128',42,c,{al:'c'}),num_('{hh:i*2}',S_('W/6*(i+.5)'),'H-74',30,{ink:c.ink},{al:'c',a:.8})]),say_('{light}',S_(52),'H-222',36,c,{w:'W-110'})]}},{sky:1,z:()=>[['sky','השמיים','WEATHER']]}),
 /* ---------- the day, behind the mountains ---------- */
 view('vday','Ridge',['wide','square','strip','mini','tall','big'],{wide:[20,212],square:[20,236],strip:[20,300],mini:[300,262],tall:[213,190],big:[20,150]},(c,sh)=>{
  if(sh==='mini')return {sunk:sunk('{n}','W/2','H/2-8',138,'W-30',c)};
@@ -78,7 +78,7 @@ view('vev','Valley',['wide','square','strip','tall','big'],{wide:[20,300],square
  if(sh==='strip')return {shade:[['s','W*.8',.55]],top:[I_('ev(0)',[say_('{et:0}',S_(46),'H/2-28',42,c,{w:'W-92',lines:1,least:.75}),num_('{ed:0} {eh:0}',S_(46),'H/2+32',33,c)]),none(40,'H/2')]};
  if(sh==='big'||sh==='tall'){const n=sh==='big'?4:3,h=sh==='big'?138:150,x=sh==='big'?56:36;return {shade:[['b',`${n*h+120}`,.72]],top:[F_(n,[I_('ev(i)',[say_('{et:i}',S_(x),`H-${n*h+30}+i*${h}+30`,sh==='big'?42:33,c,{w:`W-${2*x}`,lines:1,least:.8}),num_('{ed:i} {eh:i}',S_(x),`H-${n*h+30}+i*${h}+${sh==='big'?82:76}`,sh==='big'?32:28,c,{a:.86})])]),none(38,'H-80')]}}
  if(sh==='square')return {shade:[['b',300,.68]],top:[I_('ev(0)',[say_('{et:0}',S_(36),'H-112',40,c,{w:'W-72',lines:3,least:.7,from:'end',lead:1.14}),num_('{ed:0} {eh:0}',S_(36),'H-50',31,c,{w:'W-72'})]),none(36,'H-60')]};
- return {shade:[['s','W*.86',.6]],top:[I_('ev(0)',[say_('{ev:in}',S_(48),74,31,{ink:c.glow},{w:'W-96'}),say_('{et:0}',S_(48),'H/2+18',56,c,{w:'W-200',lines:2,least:.7,from:'mid',lead:1.12}),num_('{ed:0} {eh:0}',S_(48),'H-62',38,c)]),none(48,'H/2')]}},{z:()=>[['ev','האירוע','EVENT']]}),
+ return {shade:[['s','W*.86',.6]],top:[I_('ev(0)',[say_('{ev:in}',S_(48),74,31,{ink:c.glow},{w:'W-96'}),say_('{et:0}',S_(48),'H/2+18',56,c,{w:'W-200',lines:2,least:.7,from:'mid',lead:1.12}),num_('{ed:0} {eh:0}',S_(48),'H-62',38,c)]),none(48,'H/2')]}},{cal:1,z:()=>[['ev','האירוע','EVENT']]}),
 /* ---------- the battery: how much of the light lies on the water ---------- */
 view('vbat','Still Water',['wide','square','strip','mini','tall','big'],{wide:[20,520],square:[213,536],strip:[20,536],mini:[300,548],tall:[213,500],big:[20,478]},(c,sh)=>{
  // the lit stripes grow from the bottom
