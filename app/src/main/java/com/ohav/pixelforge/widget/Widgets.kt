@@ -55,9 +55,9 @@ class WidgetTick : BroadcastReceiver() {
 /** Designs on the home screen: files/widgets/<key>/ holds a design, preferences say which widget shows which. */
 object Widgets {
     private val KINDS = mapOf("wide" to WideWidget::class.java, "square" to SquareWidget::class.java, "round" to RoundWidget::class.java, "strip" to StripWidget::class.java, "mini" to MiniWidget::class.java, "tall" to TallWidget::class.java, "big" to BigWidget::class.java)
-    private val AREAS = intArrayOf(R.id.tap1, R.id.tap2, R.id.tap3, R.id.tap4, R.id.tap5, R.id.tap6, R.id.tap7, R.id.tap8, R.id.tap9, R.id.tap10)
+    private val AREAS = intArrayOf(R.id.tap1, R.id.tap2, R.id.tap3, R.id.tap4, R.id.tap5, R.id.tap6, R.id.tap7, R.id.tap8, R.id.tap9, R.id.tap10, R.id.tap11, R.id.tap12, R.id.tap13, R.id.tap14, R.id.tap15, R.id.tap16, R.id.tap17, R.id.tap18, R.id.tap19, R.id.tap20)
     private fun prefs(c: Context) = c.getSharedPreferences("widgets", Context.MODE_PRIVATE)
-    private fun home(c: Context, key: String) = File(c.filesDir, "widgets/" + key.filter { it.isLetterOrDigit() || it == '-' })
+    fun home(c: Context, key: String) = File(c.filesDir, "widgets/" + key.filter { it.isLetterOrDigit() || it == '-' })
 
     private fun ids(c: Context, kind: String) = AppWidgetManager.getInstance(c).getAppWidgetIds(ComponentName(c, KINDS.getValue(kind))).toList()
     private fun all(c: Context) = KINDS.keys.flatMap { k -> ids(c, k).map { it to k } }
@@ -80,6 +80,7 @@ object Widgets {
 
     private fun tidy(c: Context) {
         val used = placedKeys(c) + KINDS.keys.mapNotNull { prefs(c).getString("last-$it", null) }
+        Folder.forget(c, used.map { home(c, it).name })
         File(c.filesDir, "widgets").listFiles()?.filter { it.name !in used.map { k -> home(c, k).name } }?.forEach { it.deleteRecursively() }
     }
 
@@ -147,7 +148,7 @@ object Widgets {
                 s to s.draw(k.coerceIn(.3f, 4f))
             }
             views.setImageViewBitmap(R.id.face, picture)
-            if (scene.name.isNotEmpty()) views.setContentDescription(R.id.face, scene.name)
+            (scene.folder?.name() ?: scene.name).takeIf { it.isNotEmpty() }?.let { views.setContentDescription(R.id.face, it) }
             views.setOnClickPendingIntent(R.id.face, press(c, scene.open, key) ?: press(c, "EDIT", key))
             areas(c, views, m.getAppWidgetOptions(id), scene, picture, key)
             m.updateAppWidget(id, views)
@@ -180,11 +181,20 @@ object Widgets {
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         // "nothing" still has to take the touch, or the picture under it would
         if (a == "NONE") return PendingIntent.getBroadcast(c, 0, Intent(c, WidgetTick::class.java), flags)
-        val i = if (a == "EDIT") Intent(c, MainActivity::class.java).putExtra("open", "widget:$key").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) else runCatching { target(c, a) }.getOrNull() ?: return null
+        if (a == "FOLDER" || a.startsWith("ITEM:")) {
+            val i = Intent(c, FolderActivity::class.java).putExtra("key", key).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+            if (a != "FOLDER") i.putExtra(FolderActivity.ITEM, a.substring(5))
+            // the launcher adds where the widget stands on the screen, so that the folder grows out of it
+            return PendingIntent.getActivity(c, (a + key).hashCode(), i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
+        }
+        val i = if (a == "EDIT") studio(c, key) else runCatching { target(c, a) }.getOrNull() ?: return null
         return PendingIntent.getActivity(c, (a + key).hashCode(), i, flags)
     }
 
-    private fun target(c: Context, a: String): Intent? {
+    /** The studio, with this widget open in it. */
+    fun studio(c: Context, key: String): Intent = Intent(c, MainActivity::class.java).putExtra("open", "widget:$key").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+    fun target(c: Context, a: String): Intent? {
         fun app(category: String) = Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, category)
         if (a.startsWith("app:")) {
             val part = ComponentName.unflattenFromString(a.substring(4)) ?: return null
@@ -192,6 +202,10 @@ object Widgets {
             val there = runCatching { c.packageManager.getActivityInfo(part, 0) }.isSuccess
             return if (there) Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(part).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
             else c.packageManager.getLaunchIntentForPackage(part.packageName)
+        }
+        if (a.startsWith("go:")) { // someone to call or write to, a site, a place on the map
+            val to = android.net.Uri.parse(a.substring(3))
+            return Intent(when (to.scheme) { "tel" -> Intent.ACTION_DIAL; "smsto" -> Intent.ACTION_SENDTO; else -> Intent.ACTION_VIEW }, to).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         // one of the list, by its place there when it was drawn
         if (a.startsWith("EVENT:")) return Event.coming(c, LocalDateTime.now()).getOrNull(a.substring(6).toInt())?.open() ?: target(c, "CALENDAR")

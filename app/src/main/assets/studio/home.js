@@ -118,7 +118,7 @@ const paper=(c,o=.05)=>({k:'pic',s:()=>{const i=uid();return `<rect width="${CAN
 const starry=(C,n=70)=>({k:'pic',s:()=>{const [u,d]=rad([[C.bg2,0],[C.bg,1]],'cx=".62" cy=".45" r=".8"');return d+`<rect width="${CANVAS.w}" height="${CANVAS.h}" fill="${u}"/>`+STARS.slice(0,n).map(([x,y,r,a])=>`<circle cx="${F2(x*CANVAS.w)}" cy="${F2(y/.78*CANVAS.h)}" r="${F2(r*.8)}" fill="${C.ink}" fill-opacity="${F2(a*.7)}"/>`).join('')}});
 // opt: what else can be chosen, as [key, title, [[value, name]…]]; the first value is the one it comes with. sky: shows the weather
 const LANGS=['lang','שפה',[['he','עברית'],['en','English']]];
-const home=(id,n,shapes,p,x,o={})=>{const opt=[...o.opt||[],LANGS],set=C=>{const c={...Object.fromEntries(opt.map(q=>[q[0],q[2][0][0]])),...C.o};HL=c.lang;return c};
+const home=(id,n,shapes,p,x,o={})=>{const opt=[...o.opt||[],LANGS],set=C=>{const c={...Object.fromEntries(opt.map(q=>[q[0],q[2][0][0]])),...C.o};HL=c.lang;if(o.fold)FOLD.q=C.fo||{};return c};
  return {id:'w-'+id,n,g:'home',shapes,p,opt,sky:o.sky,cal:o.cal,flat:o.flat,x:C=>[{t:'home',n:()=>x(C,set(C)),s:()=>drawNodes(x(C,set(C)))}]}};
 const DIGITS=['font','ספרות',[['frank9','קלאסי'],['abril','מודעה'],['anton','גבוה'],['dela','כבד'],['bagel','בלון'],['unbounded9','רחב'],['climate','קרח'],['monoton','ניאון'],['outfit2','דק']]];
 // digits of a font at a real height, no wider than their box

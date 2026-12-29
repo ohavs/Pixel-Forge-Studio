@@ -3,14 +3,16 @@
 // Something that was there and became better is written in BETTER, with the few words its tag says. A tag goes once its owner was really seen.
 const FRESH={
  // rows and places that are not in any list of the studio: a new one is added here and carries data-new="s:…"
- SPOTS:['s:nav','s:24','s:hands','s:work','s:digits'],
+ SPOTS:['s:navs','s:look','s:24','s:hands','s:work','s:digits'],
  // only ever added to, at the end: [key, what the tag says]
  BETTER:[
   // 1.0.45: these are moved by the watch itself and not played as a film
   ...['hop','jelly','wave','flip','magnet','swing','breath'].map(m=>['m:wake:'+m,'חלק יותר']),
   ...['reverse','climate','deco','needle','hairline','instrument','fold','overprint','bits','neon'].map(d=>['d:'+d,'תנועה חלקה']),
   // 1.0.46: the counters of a running stopwatch stay in sight while the watch sleeps
-  ...['r-dayt','o-speed','i-por','b-nav'].map(d=>['d:'+d,'סטופר ב־AOD'])],
+  ...['r-dayt','o-speed','i-por','b-nav'].map(d=>['d:'+d,'סטופר ב־AOD']),
+  // 1.0.51: the workshop left the dock and is a category of the watches
+  ['s:work','עברה לכאן']],
  // what version 1.0.43 brought. For those who had the app before the tags came
  FIRST:['d:v-pat','d:k-any','d:a-open','d:w-light','d:w-alarm'],
  // every key with a number that grows when the thing itself grew: the colours of a design
@@ -24,7 +26,7 @@ const FRESH={
  of(it){return it&&it.id?'d:'+it.id:''},
  // the tag itself; short: only that there is something new, for small pictures
  tag(k,short){return this.has(k)?`<em class="nw">${short?'חדש':esc(S.fresh[k])}</em>`:''},
- cat(c){return c.items.some(i=>this.has(this.of(i)))},
+ cat(c){return c.make?this.has('s:work')||this.has('s:digits'):c.items.some(i=>this.has(this.of(i)))},
  // seen: it is not new any more, but its tag stays where it is until the person turns away
  see(k){if(!this.has(k))return;delete S.fresh[k];save();this.dots()},
  /* ---- lists: whatever carries data-new and stood in sight for a moment ---- */
@@ -36,6 +38,6 @@ const FRESH={
  sweep(el,but){el.querySelectorAll('.nw').forEach(e=>{const n=e.parentNode;if(n===but||this.has(n.dataset.k))return;e.remove()})},
  /* ---- a dot shows the way ---- */
  dots(){const d=k=>k.startsWith('d:'),home=k=>d(k)&&(BY[k.slice(2)]||{}).g==='home',set=(e,on)=>e&&e.classList.toggle('dotted',!!on),tab=k=>document.querySelector(`#dock [data-tab=${k}]`);
-  set(tab('watch'),APP.tab!=='watch'&&this.any(k=>d(k)&&!home(k)));set(tab('widget'),APP.tab!=='widget'&&this.any(home));set(tab('shop'),APP.tab!=='shop'&&(this.has('s:work')||this.has('s:digits')));set($('b-new'),this.has('s:digits'));set($('b-set'),this.any(k=>k[0]==='s'&&!/^s:(work|digits)$/.test(k)));
+  set(tab('watch'),APP.tab!=='watch'&&this.any(k=>d(k)&&!home(k)||/^s:(work|digits)$/.test(k)));set(tab('widget'),APP.tab!=='widget'&&this.any(home));set($('b-new'),this.has('s:digits'));set($('b-set'),this.any(k=>k[0]==='s'&&!/^s:(work|digits)$/.test(k)));
   const tool={parts:k=>/^[pt]:/.test(k),motion:k=>k[0]==='m'};set($('b-edit'),APP.tab==='watch'&&this.any(k=>/^[ptm]:/.test(k)));for(const t in tool)set(document.querySelector(`#etabs [data-tool=${t}]`),this.any(tool[t]));NAV.fresh()}
 };
