@@ -1,5 +1,5 @@
 // The big swipeable deck: one watch in the middle, its neighbours at the edges, one spring that moves them all.
-const sizeOf=(shape,D)=>shape==='wide'?[D*1.02,D*.5]:shape==='square'?[D*.72,D*.72]:[D,D];
+const sizeOf=(shape,D)=>shape==='wide'?[D*1.02,D*.5]:shape==='square'?[D*.72,D*.72]:shape==='strip'?[D*1.02,D*.238]:shape==='mini'?[D*.36,D*.36]:shape==='tall'?[D*.53,D*1.0836]:shape==='big'?[D*1.02,D*1.02]:[D,D];
 // Sideways are the watches of one category; above and below it are the other categories, each at the watch it was left on.
 class Deck{
  constructor(el,{D,gap,onNear,onSettle}){Object.assign(this,{el,D,gap,onNear,onSettle});this.rows=[];this.at=[];this.left={};this.row=0;this.pos=this.v=this.to=0;this.y=this.yv=this.yto=0;this.nodes=new Map();this.near='';this.live=new Live();this.locked=false;this.tick=this.tick.bind(this);this.wire()}
@@ -12,7 +12,7 @@ class Deck{
   this.el.style.setProperty('--D',this.D+'px');if(stay&&this.live.el.isConnected){this.draw(true);return}this.near='';this.live.off=true;this.draw();this.settle()}
  keep(){const c=this.rows[this.row],x=c&&c.items[this.to];if(x){this.left[c.k]=x.key;this.at[this.row]=this.to}}
  key(r,i){return this.rows[r].k+'|'+this.rows[r].items[i].key}
- node(i,r=this.row){const k=this.key(r,i);let n=this.nodes.get(k);if(n)return n;const it=this.rows[r].items[i];n=document.createElement('div');n.className='it';const [w,h]=sizeOf(it.shape,this.D);n.style.cssText=`--w:${w}px;--h:${h}px;--r:${it.shape==='round'||!it.shape?'50%':Math.round(this.D*.12)+'px'}`;
+ node(i,r=this.row){const k=this.key(r,i);let n=this.nodes.get(k);if(n)return n;const it=this.rows[r].items[i];n=document.createElement('div');n.className='it'+bareOf(it);const [w,h]=sizeOf(it.shape,this.D),R=SHAPE_[it.shape];n.style.cssText=`--w:${w}px;--h:${h}px;--r:${it.shape==='round'||!it.shape?'50%':Math.round(['square','wide'].includes(it.shape)?this.D*.12:R[2]/R[0]*w)+'px'}`;
   if(it.isNew){n.classList.add('new');n.innerHTML=`<div>${ic('plus')}${it.name}</div>`;this.nodes.set(k,n);this.el.append(n);return n}const im=new Image();im.decoding='async';im.draggable=false;im.src=it.poster();im.alt=it.name;n.append(im);n.dataset.k=FRESH.of(it);n.insertAdjacentHTML('beforeend',FRESH.tag(n.dataset.k));this.nodes.set(k,n);this.el.append(n);return n}
  repaint(){const n=this.nodes.get(this.key(this.row,this.to)),im=n&&n.querySelector('img');if(im){im.src=this.items[this.to].poster();this.unmark(n);this.marks()}}
  // What lies over a picture because it was chosen after the picture was made. It is laid while the deck rests, one watch at a time:

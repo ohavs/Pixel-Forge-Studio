@@ -29,7 +29,14 @@ class Now(context: Context, private val h24: Boolean, at: LocalDateTime? = null)
     val minute = t.minute
     private val shown = if (h24) hour else (hour + 11) % 12 + 1
     private val weekday = t.dayOfWeek.value % 7 // Sunday = 0
-    private val battery = context.getSystemService(BatteryManager::class.java).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY).coerceIn(0, 100)
+    private val power = context.getSystemService(BatteryManager::class.java)
+    private val battery = power.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY).coerceIn(0, 100)
+    private val charging = power.isCharging
+    /** Minutes until the battery is full, while the phone knows it. */
+    private val full by lazy { power.computeChargeTimeRemaining().takeIf { charging && it > 0 }?.let { (it / 60_000).toInt() } }
+    /** How much of the storage is taken, 0..100, and how much is free. */
+    private val disk by lazy { runCatching { android.os.StatFs(android.os.Environment.getDataDirectory().path).let { it.availableBytes to it.totalBytes } }.getOrDefault(0L to 1L) }
+    private val memory by lazy { android.app.ActivityManager.MemoryInfo().also { context.getSystemService(android.app.ActivityManager::class.java).getMemoryInfo(it) } }
     val sky = Weather.saved(context, t)
     val date: java.time.LocalDate = t.toLocalDate()
     private val sun = sunAt(place.first, place.second, date.dayOfYear, zone.rules.getOffset(t.atZone(zone).toInstant()).totalSeconds / 60)
@@ -43,6 +50,37 @@ class Now(context: Context, private val h24: Boolean, at: LocalDateTime? = null)
     val wait: Int? = alarm?.let { ChronoUnit.MINUTES.between(t.truncatedTo(ChronoUnit.MINUTES), it).toInt() }
 
     val event by lazy { Event.next(context, t) }
+    private val events by lazy { Event.coming(context, t) }
+
+    /** The values a sum can ask for; the names are those of EXV and EXF in studio/vec.js. */
+    fun num(name: String): Double = when (name) {
+        "bat" -> battery.toDouble()
+        "chg" -> if (charging) 1.0 else 0.0
+        "hr" -> hour.toDouble(); "mn" -> minute.toDouble(); "now" -> hour * 60.0 + minute
+        "HA" -> hour % 12 * 30 + minute * .5; "MA" -> minute * 6.0
+        "dom" -> t.dayOfMonth.toDouble(); "dow" -> weekday.toDouble(); "mon" -> t.monthValue.toDouble()
+        "first" -> (date.withDayOfMonth(1).dayOfWeek.value % 7).toDouble(); "mlen" -> date.lengthOfMonth().toDouble()
+        "yday" -> date.dayOfYear.toDouble(); "ylen" -> date.lengthOfYear().toDouble()
+        "sun" -> day; "dark" -> value("dark").toDouble()
+        "temp" -> (sky?.temp ?: 0).toDouble(); "wx" -> value("wx").toDouble(); "rain" -> (sky?.rain ?: 0).toDouble(); "uv" -> (sky?.uv ?: 0).toDouble()
+        "wind" -> (sky?.wind ?: 0).toDouble(); "hum" -> (sky?.damp ?: 0).toDouble(); "moon" -> moon
+        "rise" -> rise.toDouble(); "set" -> set.toDouble(); "wait" -> (wait ?: -1).toDouble()
+        "store" -> (1 - disk.first / disk.second.toDouble()) * 100; "mem" -> memory.let { (1 - it.availMem / it.totalMem.coerceAtLeast(1).toDouble()) * 100 }
+        else -> error("no value $name")
+    }
+
+    fun num(list: String, i: Int): Double = when (list) {
+        "t" -> (sky?.hour(i) ?: 0).toDouble()
+        "ic" -> value("wxh:$i").toDouble()
+        "wet" -> (sky?.wet(i) ?: 0).toDouble()
+        "hi" -> (sky?.day(i)?.high ?: 0).toDouble(); "lo" -> (sky?.day(i)?.low ?: 0).toDouble(); "di" -> (sky?.day(i)?.icon ?: 1).toDouble()
+        "tmin" -> (0 until i).mapNotNull { sky?.hour(it) }.minOrNull()?.toDouble() ?: 0.0
+        "tmax" -> (0 until i).mapNotNull { sky?.hour(it) }.maxOrNull()?.toDouble() ?: 0.0
+        "wmin" -> (0 until i).mapNotNull { sky?.day(it)?.low }.minOrNull()?.toDouble() ?: 0.0
+        "wmax" -> (0 until i).mapNotNull { sky?.day(it)?.high }.maxOrNull()?.toDouble() ?: 0.0
+        "ev" -> if (i < events.size) 1.0 else 0.0
+        else -> error("no list $list")
+    }
 
     /** Where the day is: 0 sunrise, 1 sunset, 2 the next sunrise. */
     val day = dayAt(hour * 60 + minute)
@@ -111,7 +149,7 @@ class Now(context: Context, private val h24: Boolean, at: LocalDateTime? = null)
                     "in" -> e?.wait(t, he) ?: if (he) "שבועיים קדימה" else "For two weeks"
                     "when" -> if (e == null) "" else e.day(date, he) + if (e.allDay) "" else " " + e.time()
                     "place" -> e?.place.orEmpty()
-                    else -> e?.time().orEmpty()
+                    else -> e?.let { if (it.allDay) it.day(date, he) else it.time() }.orEmpty() // a whole day has no hour
                 }
             }
             "light" -> {
@@ -144,6 +182,23 @@ class Now(context: Context, private val h24: Boolean, at: LocalDateTime? = null)
                     }
                 }
             }
+            "et" -> return events.getOrNull(at).let { e -> if (e == null) (if (at > 0) "" else if (he) "היומן פנוי" else "Nothing ahead") else e.title.ifEmpty { if (he) "אירוע" else "Event" } }
+            "eh" -> return events.getOrNull(at)?.let { if (it.allDay) (if (he) "כל היום" else "All day") else it.hours(t, he) }.orEmpty()
+            "ed" -> return events.getOrNull(at)?.day(date, he).orEmpty()
+            "ep" -> return events.getOrNull(at)?.place.orEmpty()
+            "dn" -> return (weekday + at).mod(7).let { if (at == 0) (if (he) "היום" else "Today") else if (he) HE_DAYS[it] else DAYS[it] }
+            "dl" -> return (weekday + at).mod(7).let { if (he) "אבגדהוש"[it].toString() else DAYS[it].take(1) }
+            "lt" -> return at.mod(7).let { if (he) "אבגדהוש"[it].toString() else DAYS[it].take(1) }
+            "dh" -> return sky?.day(at)?.high.or() + "°"
+            "dw" -> return sky?.day(at)?.low.or() + "°"
+            "hh" -> return "${(hour + at) % 24}"
+            "power" -> return full?.let { n -> val m = if (n < 60) "$n" else hm(n); if (he) (if (n < 2) "עוד רגע מלא" else "מלא בעוד $m " + if (n < 60) "דקות" else "שעות") else if (n < 2) "Almost full" else "Full in $m " + if (n < 60) "min" else "h" }
+                ?: if (charging) (if (he) "בטעינה" else "Charging") else if (he) (if (battery <= 20) "כדאי לטעון" else "הסוללה") else if (battery <= 20) "Running low" else "Battery"
+            "free" -> return (disk.first / 1e9).let { g -> if (he) "${g.roundToInt()} GB פנויים" else "${g.roundToInt()} GB free" }
+            "wind" -> return sky?.wind.or() + if (he) " קמ״ש" else " km/h"
+            "hum" -> return sky?.damp.or() + "%"
+            "h2d" -> return "$shown".padStart(2, '0')
+            "m2d" -> return "$minute".padStart(2, '0')
             "time" -> return "$shown:${minute.toString().padStart(2, '0')}"
             "temp" -> return sky?.temp.or() + "°"
             "ht" -> return sky?.hour(at).or() + "°"

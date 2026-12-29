@@ -36,9 +36,15 @@ import kotlin.math.sin
  * Draws the node tree that studio/export.js writes (the same tree the watch face is made from) at one moment.
  * A widget is a still picture, so nodes that belong only to an awake watch (vis "act") are skipped.
  */
-class Scene(private val context: Context, private val dir: File, private val tree: JSONObject, private val now: Now) {
-    val width = tree.getInt("w")
-    val height = tree.getInt("h")
+class Scene(private val context: Context, private val dir: File, private val tree: JSONObject, private val now: Now, shape: Float = 0f) {
+    /** A design that can stretch takes the [shape] (width by height) of its place, within reason. */
+    private val size = (tree.getInt("w") to tree.getInt("h")).let { (a, b) ->
+        val own = a / b.toFloat()
+        if (shape <= 0 || !tree.optBoolean("flex")) a to b
+        else (shape / own).coerceIn(.72f, 1.4f).let { if (it >= 1) (a * it).roundToInt() to b else a to (b / it).roundToInt() }
+    }
+    val width = size.first
+    val height = size.second
     private val w get() = width
     private val h get() = height
     private val paint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
@@ -56,18 +62,22 @@ class Scene(private val context: Context, private val dir: File, private val tre
         c.drawColor(color(tree.getString("back")))
         each(tree.getJSONArray("nodes")) { node(c, it) }
         // Painted square, then everything outside the shape is wiped with a soft edge (clipPath would leave a jagged rim).
-        fill("#000000")
-        paint.blendMode = BlendMode.DST_OUT
-        c.drawPath(Path().apply {
-            val r = tree.optInt("r", 60).toFloat()
-            if (tree.optBoolean("round")) addOval(0f, 0f, w.toFloat(), h.toFloat(), Path.Direction.CW) else addRoundRect(0f, 0f, w.toFloat(), h.toFloat(), r, r, Path.Direction.CW)
-            fillType = Path.FillType.INVERSE_WINDING
-        }, paint)
+        // A bare design is shapes that stand on the home screen by themselves.
+        if (!tree.optBoolean("bare")) {
+            fill("#000000")
+            paint.blendMode = BlendMode.DST_OUT
+            c.drawPath(Path().apply {
+                val r = tree.optInt("r", 60).toFloat()
+                if (tree.optBoolean("round")) addOval(0f, 0f, w.toFloat(), h.toFloat(), Path.Direction.CW) else addRoundRect(0f, 0f, w.toFloat(), h.toFloat(), r, r, Path.Direction.CW)
+                fillType = Path.FillType.INVERSE_WINDING
+            }, paint)
+        }
         return out
     }
 
     private inline fun each(l: JSONArray?, f: (JSONObject) -> Unit) { if (l != null) for (i in 0 until l.length()) l.optJSONObject(i)?.let(f) }
-    private fun JSONObject.f(k: String) = optDouble(k, 0.0).toFloat()
+    private fun JSONObject.f(k: String) = opt(k).let { if (it is Number) it.toFloat() else vec.num(it) }
+    private val vec: Vec by lazy { Vec(now, w.toFloat(), h.toFloat(), ::face, { heat(tree, it) }) { c, n -> node(c, n) } }
 
     private fun slide(n: JSONObject): Float {
         val l = n.optJSONArray("dx") ?: return 0f
@@ -106,6 +116,7 @@ class Scene(private val context: Context, private val dir: File, private val tre
             "ring" -> ring(c, n)
             "week" -> week(c, n)
             "curve" -> curve(c, n)
+            "vr", "vo", "vp", "va", "vl", "vt", "vg", "vf", "vi" -> vec.draw(c, n)
         }
     }
 
@@ -128,7 +139,7 @@ class Scene(private val context: Context, private val dir: File, private val tre
         var y = n.f("y")
         val gw = n.f("w")
         val gh = n.f("h")
-        if (n.has("launch")) taps += RectF(x, y, x + gw, y + gh) to n.getString("launch")
+        if (n.has("launch")) { taps += RectF(x, y, x + gw, y + gh) to n.getString("launch") }
         if (n.has("sun")) { // the disc that climbs and sets twice a day
             val t = ((now.hour + now.minute / 60.0 + 18) % 12) / 12
             x += (n.getDouble("sun") * (300 * t - 150)).toFloat()

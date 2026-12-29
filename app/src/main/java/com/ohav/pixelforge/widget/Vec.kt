@@ -1,0 +1,224 @@
+package com.ohav.pixelforge.widget
+
+import android.graphics.Canvas
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RadialGradient
+import android.graphics.Rect
+import android.graphics.RectF
+import android.graphics.Shader
+import android.graphics.Typeface
+import android.text.TextPaint
+import androidx.core.graphics.PathParser
+import androidx.core.graphics.withSave
+import org.json.JSONArray
+import org.json.JSONObject
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+
+/**
+ * The shapes of studio/vec.js. Every number may be a sum in the values of the moment and in W and H, the size the widget
+ * has on this home screen; [other] draws the nodes that belong to the scene itself.
+ */
+class Vec(private val now: Now, private val w: Float, private val h: Float, private val face: (String) -> Typeface, private val heat: (Int) -> Int, private val other: (Canvas, JSONObject) -> Unit) : Values {
+    private val steps = HashMap<String, Double>()
+    private val paint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val paths = HashMap<String, Path>()
+
+    override fun of(name: String): Double = steps[name] ?: when (name) { "W" -> w.toDouble(); "H" -> h.toDouble(); else -> now.num(name) }
+    override fun of(list: String, at: Int): Double = now.num(list, at)
+
+    fun num(v: Any?): Float = when (v) { is Number -> v.toFloat(); is String -> Sums.of(v, this).toFloat(); else -> 0f }
+    private fun JSONObject.f(k: String) = num(opt(k))
+
+    fun draw(c: Canvas, n: JSONObject) {
+        when (n.getString("k")) {
+            "vr", "vo", "vp" -> look(c, n) { shape(n) }
+            "va" -> arc(c, n)
+            "vl" -> look(c, n) { line(n) }
+            "vt" -> text(c, n)
+            "vg" -> group(c, n)
+            "vf" -> loop(c, n)
+            "vi" -> each(c, if (num(n.get("q")) != 0f) n.getJSONArray("kids") else n.optJSONArray("other"))
+            else -> other(c, n)
+        }
+    }
+
+    private fun each(c: Canvas, l: JSONArray?) { if (l != null) for (i in 0 until l.length()) draw(c, l.getJSONObject(i)) }
+
+    private fun loop(c: Canvas, n: JSONObject) {
+        val v = n.optString("v", "i")
+        val was = steps[v]
+        for (i in 0 until n.f("n").roundToInt()) { steps[v] = i.toDouble(); each(c, n.getJSONArray("kids")) }
+        if (was == null) steps.remove(v) else steps[v] = was
+    }
+
+    /** Fills the pen with a colour, one of two, the colour of a temperature, or a gradient. False for nothing at all. */
+    private fun ink(v: Any?): Boolean {
+        paint.shader = null
+        when (v) {
+            is String -> paint.color = Scene.color(v)
+            is JSONObject -> when {
+                v.has("q") -> return ink(v.opt(if (num(v.get("q")) != 0f) "a" else "b"))
+                v.has("heat") -> paint.color = heat(num(v.get("heat")).roundToInt())
+                else -> {
+                    val stops = v.getJSONArray("c")
+                    val at = FloatArray(stops.length()) { stops.getJSONArray(it).getDouble(0).toFloat() }
+                    val colours = IntArray(at.size) { Scene.color(stops.getJSONArray(it).getString(1)) }
+                    val l = v.optJSONArray("l")
+                    paint.color = -0x1000000
+                    paint.shader = if (l != null) LinearGradient(num(l.get(0)), num(l.get(1)), num(l.get(2)), num(l.get(3)), colours, at, Shader.TileMode.CLAMP)
+                        else v.getJSONArray("r").let { RadialGradient(num(it.get(0)), num(it.get(1)), max(.01f, num(it.get(2))), colours, at, Shader.TileMode.CLAMP) }
+                }
+            }
+            else -> return false
+        }
+        return true
+    }
+
+    private fun faint(n: JSONObject) { if (n.has("a")) paint.alpha = (paint.alpha * n.f("a").coerceIn(0f, 1f)).roundToInt() }
+
+    private fun fresh() { paint.reset(); paint.isAntiAlias = true; paint.isDither = true }
+
+    private fun stroke(n: JSONObject) {
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = n.f("sw")
+        paint.strokeCap = when (n.optString("cap")) { "butt" -> Paint.Cap.BUTT; "square" -> Paint.Cap.SQUARE; else -> Paint.Cap.ROUND }
+        paint.strokeJoin = Paint.Join.ROUND
+    }
+
+    private inline fun look(c: Canvas, n: JSONObject, path: () -> Path) {
+        val p = path()
+        fresh()
+        if (ink(n.opt("f"))) { faint(n); c.drawPath(p, paint) }
+        fresh()
+        if (ink(n.opt("s"))) { faint(n); stroke(n); c.drawPath(p, paint) }
+    }
+
+    private fun shape(n: JSONObject): Path = when (n.getString("k")) {
+        "vr" -> Path().apply {
+            val x = n.f("x"); val y = n.f("y"); val a = max(0f, n.f("w")); val b = max(0f, n.f("h")); val r = min(n.f("r"), min(a, b) / 2)
+            addRoundRect(x, y, x + a, y + b, r, r, Path.Direction.CW)
+        }
+        "vo" -> Path().apply { addCircle(n.f("x"), n.f("y"), max(0f, n.f("r")), Path.Direction.CW) }
+        else -> Path(paths.getOrPut(n.getString("d")) { PathParser.createPathFromPathData(n.getString("d")) }).apply {
+            transform(android.graphics.Matrix().apply {
+                if (n.has("z")) n.f("z").let { postScale(it, it) }
+                if (n.has("rot")) postRotate(n.f("rot"))
+                postTranslate(n.f("x"), n.f("y"))
+            })
+        }
+    }
+
+    private fun arc(c: Canvas, n: JSONObject) {
+        val x = n.f("x"); val y = n.f("y"); val r = n.f("r"); val from = n.f("a0"); val to = n.f("a1")
+        if (to - from <= .01f) return
+        fresh()
+        if (!ink(n.opt("s"))) return
+        faint(n); stroke(n)
+        if (to - from >= 359.9f) c.drawCircle(x, y, r, paint) else c.drawArc(RectF(x - r, y - r, x + r, y + r), from - 90, to - from, false, paint)
+    }
+
+    private fun line(n: JSONObject): Path {
+        val count = n.f("n").roundToInt()
+        val was = steps["i"]
+        val p = List(count) { steps["i"] = it.toDouble(); floatArrayOf(n.f("px"), n.f("py")) }
+        if (was == null) steps.remove("i") else steps["i"] = was
+        return Path().apply {
+            if (p.isEmpty()) return@apply
+            moveTo(p[0][0], p[0][1])
+            for (i in 0 until count - 1) {
+                val b = p[i]; val d = p[i + 1]
+                if (n.has("hard")) { lineTo(d[0], d[1]); continue }
+                val a = p[max(0, i - 1)]; val e = p[min(count - 1, i + 2)]
+                cubicTo(b[0] + (d[0] - a[0]) / 6, b[1] + (d[1] - a[1]) / 6, d[0] - (e[0] - b[0]) / 6, d[1] - (e[1] - b[1]) / 6, d[0], d[1])
+            }
+            if (n.has("to")) { val y = n.f("to"); lineTo(p[count - 1][0], y); lineTo(p[0][0], y); close() }
+        }
+    }
+
+    private fun group(c: Canvas, n: JSONObject) = c.withSave {
+        val a = if (n.has("a")) n.f("a").coerceIn(0f, 1f) else 1f
+        if (a <= 0f) return
+        translate(n.f("x"), n.f("y"))
+        if (n.has("rot")) rotate(n.f("rot"))
+        if (n.has("z")) n.f("z").let { scale(it, it) }
+        val cut = n.optJSONObject("clip")?.let { shape(it) }
+        // a cut through clipPath leaves a jagged edge: draw apart, then wipe what is outside
+        if (a < 1f || cut != null) saveLayerAlpha(null, (a * 255).roundToInt())
+        each(this, n.getJSONArray("kids"))
+        if (cut != null) {
+            fresh()
+            paint.color = -0x1000000
+            paint.blendMode = android.graphics.BlendMode.DST_OUT
+            drawPath(cut.apply { toggleInverseFillType() }, paint)
+        }
+    }
+
+    private val mark = Regex("\\{(=?)([^}:]*):?([^}]*)\\}")
+    private val word = Regex("[a-z]+")
+
+    private fun says(n: JSONObject): String = mark.replace(n.getString("t")) { m ->
+        val (sum, k, i) = m.destructured
+        when {
+            sum == "=" -> kotlin.math.floor(num(if (i.isEmpty()) k else "$k:$i") + .5).toInt().toString()
+            i.isEmpty() -> now.text(k, n.optBoolean("he"))
+            word.matches(i) && i !in LOOPS -> now.text("$k:$i", n.optBoolean("he"))
+            else -> now.text("$k:${num(i).roundToInt()}", n.optBoolean("he"))
+        }
+    }
+
+    private fun text(c: Canvas, n: JSONObject) {
+        val s = says(n)
+        if (s.isEmpty()) return
+        fresh()
+        if (!ink(n.opt("c"))) return
+        faint(n)
+        paint.typeface = face(if (n.has("fh") && s.any { it in '\u0590'..'\u05ff' }) n.getString("fh") else n.getString("fam"))
+        paint.letterSpacing = if (n.has("ls")) n.f("ls") else 0f
+        paint.textAlign = when (n.optString("al")) { "e" -> Paint.Align.RIGHT; "c" -> Paint.Align.CENTER; else -> Paint.Align.LEFT }
+        val wide = if (n.has("w")) n.f("w") else Float.MAX_VALUE
+        val x = n.f("x"); val y = n.f("y")
+        var z = n.f("z")
+        paint.textSize = z
+        fun put(t: String, y: Float) { val b = Rect().also { paint.getTextBounds("8", 0, 1, it) }; c.drawText(t, x, y - b.exactCenterY(), paint) }
+        if (!n.has("lines")) {
+            val m = paint.measureText(s)
+            if (m > wide) paint.textSize = z * wide / m
+            put(s, y)
+            return
+        }
+        val most = n.getInt("lines")
+        val least = z * n.optDouble("least", .6).toFloat()
+        var l: MutableList<String>
+        fun wrap(w: Float) = mutableListOf("").also { l ->
+            for (q in s.split(' ')) (if (l.last().isEmpty()) q else l.last() + " " + q).let { if (l.last().isEmpty() || paint.measureText(it) <= w) l[l.size - 1] = it else l.add(q) }
+        }
+        fun fits(l: List<String>, w: Float) = l.all { paint.measureText(it) <= w }
+        while (true) {
+            paint.textSize = z
+            l = wrap(wide)
+            if (z < least || l.size <= most && fits(l, wide)) break
+            z *= .95f
+        }
+        // lines of one length, not a last word alone
+        if (l.size <= most) {
+            var q = wide * .95f
+            while (l.size > 1) { val m = wrap(q); if (m.size > l.size || !fits(m, q)) break; l = m; q *= .95f }
+        }
+        if (l.size > most) l = (l.take(most - 1) + l.drop(most - 1).joinToString(" ")).toMutableList()
+        val lead = z * n.optDouble("lead", 1.12).toFloat()
+        val top = when (n.optString("from")) { "mid" -> y - lead * (l.size - 1) / 2; "end" -> y - lead * (l.size - 1); else -> y }
+        for ((i, t) in l.withIndex()) put(if (paint.measureText(t) <= wide) t else cut(t, wide), top + i * lead)
+    }
+
+    private fun cut(t: String, wide: Float): String {
+        var s = t
+        while (s.length > 1 && paint.measureText("$s…") > wide) s = s.dropLast(1).trimEnd()
+        return "$s…"
+    }
+
+    companion object { private val LOOPS = setOf("i", "j", "k") }
+}

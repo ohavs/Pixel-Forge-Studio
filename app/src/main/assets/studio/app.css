@@ -182,6 +182,8 @@ body:not([data-hall="1"]) #hall{visibility:hidden;opacity:0;pointer-events:none;
 .hg{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;align-items:center}
 .ht{grid-column:span var(--n);display:block;position:relative;text-align:center}.ht:active{transform:scale(.97)}
 .ht img{display:block;width:100%;aspect-ratio:1;border-radius:17%;background:#0d0d0f;box-shadow:0 0 0 1px rgba(255,255,255,.1)}.ht.wide img{aspect-ratio:900/440;border-radius:8.4%/17.3%}.ht.round img{border-radius:50%}
+.ht.strip img,.gridp img.strip{aspect-ratio:900/210;border-radius:8.4%/36.2%}.ht.mini img,.gridp img.mini{border-radius:31.4%}.ht.mini img{width:72%;margin:auto}.ht.tall img,.gridp img.tall{aspect-ratio:450/920;border-radius:16.9%/8.3%}.ht.big img,.gridp img.big{border-radius:8.4%}
+.ht.bare img,.gridp img.bare,.it.bare{background:none;box-shadow:none;border-radius:0}.it.bare img,.it.bare svg.live{border-radius:0}
 .ht span{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:8px;font-size:15px;color:var(--t2);white-space:nowrap;overflow:hidden}.ht span.on::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--green)}
 .flyer{position:fixed;z-index:6;pointer-events:none;will-change:transform}
 #shapes{position:fixed;top:calc(var(--st) + 74px);left:50%;width:min(280px,72vw);margin:0 0 0 calc(min(280px,72vw)/-2);z-index:3}#shapes[hidden]{display:none}#shapes button{min-height:44px}
