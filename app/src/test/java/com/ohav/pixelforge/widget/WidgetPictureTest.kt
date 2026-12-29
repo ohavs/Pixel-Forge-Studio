@@ -12,6 +12,7 @@ import android.database.MatrixCursor
 import android.graphics.Bitmap
 import android.net.Uri
 import android.os.BatteryManager
+import android.view.View
 import android.provider.CalendarContract
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -176,6 +177,66 @@ class WidgetPictureTest {
         assertEquals(listOf("go:tel:1" to 0f, "go:tel:2" to 100f), s.taps.map { (r, a) -> a to r.left })
         assertEquals(Intent.ACTION_DIAL, Widgets.target(context, s.taps[0].second)!!.action)
     }
+
+    /** What a person wrote: ticks, days in a row, countdowns, and who wins when both the studio and the home screen changed it. */
+    @Test
+    fun pages() {
+        val day = java.time.LocalDate.of(2026, 10, 10); val t = day.toEpochDay().toInt()
+        fun page(j: String) = Page(context, "p1", JSONObject("{$j}"), day)
+        fun shown(p: Page) = p.shown.joinToString(",") { it.id + if (it.done) "1" else "0" }
+        val l = """"kind":"todo","l":[{"i":"a","t":"A","d":${t - 1}},{"i":"b","t":"B","d":$t},{"i":"c","t":"C"}]"""
+        assertEquals(listOf("c0,a1,b1", "c0,b1", "a0,c0,b1"), listOf("", "clear", "daily").map { shown(page(l + ""","after":"$it"""")) })
+        val h = page(""""kind":"habit","l":[{"i":"h","t":"H","on":[${t - 1},${t - 2},${t - 4}]}]""")
+        assertEquals(listOf(2.0, 3.0, 0.0, 1.0, 0.0), listOf(h.num("run", 0), h.num("wk", 0), h.num("dn", 0), h.num("hit", 1), h.num("hit", 3)))
+        fun left(more: String) = page(""""kind":"count"$more""").let { it.num("left")!!.toInt() to it.text("cs", true) }
+        assertEquals(listOf(83 to "עוד 83 ימים", 1 to "מחר", 0 to "היום", -3 to "לפני 3 ימים"), listOf(left(""), left(""","to":${t + 1}"""), left(""","to":$t"""), left(""","to":${t - 3}""")))
+        assertEquals(362, left(""","to":${t - 3},"y":1""").first)
+        assertEquals("28 בפברואר", page(""""kind":"count","y":1,"to":${java.time.LocalDate.of(2024, 2, 29).toEpochDay()}""").text("cdt", true))
+        // the home screen ticks and writes; the studio sees it, and wins again once it is the later one
+        val dir = Widgets.home(context, "p1").apply { mkdirs() }
+        fun tree(v: Long) = JSONObject("""{"w":400,"h":200,"back":"#ffffff","open":"PAGE","page":{"v":$v,"kind":"todo","l":[{"i":"a","t":"A"},{"i":"b","t":"B"}]},"nodes":[{"k":"vf","n":"pn","kids":[{"k":"vz","x":0,"y":"50*i","w":"W","h":50,"i":"i"}]}]}""").also { File(dir, "tree.json").writeText(it.toString()) }
+        fun scene(j: JSONObject) = Scene(context, dir, j, Now(context, true, day.atTime(10, 8))).apply { draw(1f) }
+        assertEquals(listOf("TICK:a" to 0f, "TICK:b" to 50f), scene(tree(5)).taps.map { (r, a) -> a to r.top })
+        Page.tick(context, dir, "a", t)
+        assertEquals("b0,a1", shown(scene(tree(5)).page!!))
+        assertEquals(listOf("TICK:b", "TICK:a"), scene(tree(5)).taps.map { it.second })
+        Page.edit(context, dir, t) { j -> Page.line(j, "b")!!.put("t", "Bread") }
+        val kept = Page.kept(context, "p1", tree(5).getJSONObject("page"))!!
+        assertTrue(!kept.has("kind") && kept.getJSONArray("l").getJSONObject(1).getString("t") == "Bread" && kept.getLong("v") > 5)
+        assertEquals("a0,b0", shown(scene(tree(Long.MAX_VALUE)).page!!))
+        Page.tick(context, dir, "a", t)
+        Page.forget(context, listOf("other"))
+        assertEquals(null, Page.kept(context, "p1", tree(5).getJSONObject("page")))
+    }
+
+    /** The open page over the home screen, once for every design that was baked, with a line written into it: widgetOut/open-<name>.png. */
+    @Test
+    @Config(qualifiers = "w412dp-h915dp-xhdpi")
+    fun openPages() {
+        val input = System.getProperty("widgetIn").orEmpty().ifEmpty { return }
+        val out = File(System.getProperty("widgetOut")!!).apply { mkdirs() }
+        for (d in File(input).listFiles()!!.filter { it.name.startsWith("square") && !it.name.contains('@') }.sorted()) {
+            if (JSONObject(File(d, "tree.json").readText()).optJSONObject("page")?.optString("kind") in listOf(null, "count")) continue
+            val key = d.name.filter { it.isLetter() }
+            d.copyRecursively(Widgets.home(context, key).apply { mkdirs() }, overwrite = true)
+            val go = Intent(context, PageActivity::class.java).putExtra("key", key)
+            go.sourceBounds = android.graphics.Rect(60, 900, 400, 1240)
+            val a = Robolectric.buildActivity(PageActivity::class.java, go).setup().get()
+            org.robolectric.shadows.ShadowLooper.idleMainLooper(2, java.util.concurrent.TimeUnit.SECONDS)
+            val v = a.window.decorView
+            val add = all(v).filterIsInstance<android.widget.EditText>().firstOrNull { it.hint?.contains("חדש") == true }
+            all(v).firstOrNull { it.contentDescription == "לשלוח את הטפסים" }?.performClick()
+            add?.let { it.setText("לקנות מתנה"); it.onEditorAction(android.view.inputmethod.EditorInfo.IME_ACTION_NEXT) }
+            org.robolectric.shadows.ShadowLooper.idleMainLooper(2, java.util.concurrent.TimeUnit.SECONDS)
+            val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
+            android.graphics.Canvas(b).apply { drawColor(0xff6a7f9c.toInt()) }.let { v.draw(it) }
+            File(out, "open-${d.name}.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            if (add != null) assertTrue(d.name, Page.kept(context, key, JSONObject(File(d, "tree.json").readText()).getJSONObject("page"))!!.toString().contains("לקנות מתנה") && add.text.isEmpty())
+            // words that were typed and never confirmed are kept too, whichever way the person leaves
+            if (add != null) { add.setText("בלי אנטר"); (a as android.app.Activity).onBackPressed(); org.robolectric.shadows.ShadowLooper.idleMainLooper(2, java.util.concurrent.TimeUnit.SECONDS); assertTrue(d.name, Page.kept(context, key, JSONObject(File(d, "tree.json").readText()).getJSONObject("page"))!!.toString().contains("בלי אנטר")) }
+        }
+    }
+    private fun all(v: View): List<View> = listOf(v) + if (v is android.view.ViewGroup) (0 until v.childCount).flatMap { all(v.getChildAt(it)) } else emptyList()
 
     /** The open folder over the home screen, once for every folder that was baked: widgetOut/open-<name>.png. */
     @Test

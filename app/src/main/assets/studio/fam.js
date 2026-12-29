@@ -7,7 +7,7 @@ Object.assign(HF,{doto:fn('Doto',900),geist5:fn('Geist',500),geist6:fn('Geist',6
 const MORE=(k,i,L,h)=>{const wd=(DAY0.getDay()+i)%7,d=HNOW.days[i];switch(k){
  case 'et':return HEV[i]?HEV[i][L][0]:'';case 'ed':return HEV[i]?HEV[i][L][1]:'';case 'eh':return HEV[i]?HEV[i][L][2]:'';case 'ep':return HEV[i]?HEV[i][L][3]:'';
  case 'dn':return i?HDAYS[L][wd]:h?'היום':'Today';case 'dl':return h?'אבגדהוש'[wd]:HDAYS.en[wd][0];case 'lt':return h?'אבגדהוש'[i%7]:HDAYS.en[i%7][0];
- case 'fold':return FOLD.name(h);case 'it':{const q=FOLD.items()[i];return q&&!FOLD.q.lock?L==='en'&&q.en||q.n:''}
+ case 'pg':case 'pi':case 'rn':case 'cd':case 'cw':case 'cs':case 'cdt':case 'nt':case 'ph':return PAGE.text(k,i,h);case 'fold':return FOLD.name(h);case 'it':{const q=FOLD.items()[i];return q&&!FOLD.q.lock?L==='en'&&q.en||q.n:''}
  case 'skw':{const w=homeVal('wxh:0');return h?['שמש','מעונן','עננים','גשם','לילה'][w]:['SUN','FAIR','CLOUD','RAIN','NIGHT'][w]}
  case 'h2d':return HH;case 'm2d':return MM;
  case 'dh':return d?d[0]+'°':'--°';case 'dw':return d?d[1]+'°':'--°';case 'hh':return ''+(HR+i)%24;
@@ -35,7 +35,7 @@ const shapeOf=()=>CANVAS.round?'round':Object.keys(SHAPE_).find(k=>SHAPE_[k][0]=
 const SHAPE_={square:[450,450,76],wide:[900,440,76],strip:[900,210,76],mini:[210,210,66],tall:[450,920,76],big:[900,900,76]},canvasOf=s=>s==='round'||s==='phone'?{w:450,h:450,round:true}:(([w,h,r])=>({w,h,r}))(SHAPE_[s]),SHAPEN={wide:'רחב',square:'ריבוע',round:'עגול',strip:'פס',mini:'קטן',tall:'גבוה',big:'גדול'},SHAPEC={strip:'l',square:'s',wide:'w',phone:'p',mini:'m',tall:'t',big:'b'};
 const NRM=(v,n)=>`(${v}-tmin(${n}))/max(1,tmax(${n})-tmin(${n}))`;
 // z: what a touch opens in each shape, place by place, as [key, name, action, x, y, w, h] in sums; x is counted from the side where reading begins
-const fam=(id,n,shapes,p,x,o={})=>{const h=home(id,n,shapes,p,(C,q)=>x(C,shapeOf(),q),{flat:1,...o});h.fam=o.fam;h.bare=o.bare;h.flex=1;h.rn=o.rn;h.zones=o.z;h.look=o.look;h.fold=o.fold;return h};
+const fam=(id,n,shapes,p,x,o={})=>{const h=home(id,n,shapes,p,(C,q)=>x(C,shapeOf(),q),{flat:1,...o});h.fam=o.fam;h.bare=o.bare;h.flex=1;h.rn=o.rn;h.zones=o.z;h.look=o.look;h.fold=o.fold;h.page=o.page;return h};
 const clean=(id,n,shapes,x,o={})=>fam(id,n,shapes,CP,(C,sh,q)=>{const c=cl(C);return [c.card,...x(c,sh,q)]},{fam:'clean',rn:{b:'גוון שני',c:'גוון שלישי'},...o});
 const hoursRow=(c,n,step,top,span)=>{const cw=`(W-88)/${n}`,x=S_(`44+${cw}*(i+.5)`),y=`H-${top}-${span}*${NRM(`t(i*${step})`,(n-1)*step+1)}`;return [F_(n,[R_(`${x}-34`,`${y}-34`,68,`H-92-(${y}-34)`,34,{q:'i==0',a:c.a,b:c.line}),T_(`{ht:i*${step}}`,x,`${y}+2`,31,'geist6',{q:'i==0',a:c.bg,b:c.ink},{al:'c'}),T_(`{hh:i*${step}}`,x,'H-54',29,'geist5',c.mute,{al:'c'})])]};
 const rowsOf=(c,n,top,each,small)=>[F_(n,[I_('ev(i)',[R_(SB(44,10),`${top}+i*${each}-34`,10,68,5,{q:'mod(i,3)==0',a:c.a,b:{q:'mod(i,3)==1',a:c.b,b:c.c}}),T_('{et:i}',S_(76),`${top}+i*${each}-16`,small?34:38,'geist6',c.ink,{fh:'heebo7',w:'W-120',lines:1,least:.84}),T_('{ed:i} {eh:i}',S_(76),`${top}+i*${each}+24`,small?27:29,'geist5',c.mute,{fh:'heebo5',w:'W-120'})])]),I_('ev(0)==0',[T_('{et:0}','W/2','H/2',44,'geist6',c.ink,{fh:'heebo7',al:'c',w:'W-80'})])];

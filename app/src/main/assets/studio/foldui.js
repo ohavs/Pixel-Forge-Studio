@@ -2,7 +2,7 @@
 const FOLDT=['fold','תוכן','widget'];
 const HOURN=['בוקר','צהריים','ערב'];
 const FUI={
- face:()=>ED.face,
+ get q(){return ED.face&&ED.face.fold||{}},
  // one change to the folder is one step back
  edit(fn){const f=ED.face,q=clone(f.fold||{});if(fn(q)===false)return;for(const k in q)if(q[k]===undefined||q[k]===0||k==='not'&&!q.not.length)delete q[k];f.fold=q;ED.apply();ED.commit();ED.pane(true);FOLD.show()},
  // the list under the finger: of this part of the day, or of the folder. One that nobody touched begins as what it already shows
@@ -58,14 +58,5 @@ PANES.fold=f=>{const q=f.fold||{};if(q.hours&&FOLD.part===null){const p=FOLD.now
  <h2>איך היא מתנהגת</h2>${tog('learn',q.learn,'סדר לומד','מה שנפתח מהתיקייה הרבה עולה לראש')}${by==='hand'?tog('hours',q.hours,'תוכן לפי שעה','תיקייה אחרת בבוקר, בצהריים ובערב'):''}${tog('lock',q.lock,'נעילה','טביעת אצבע או קוד לפני שרואים מה בפנים')}
  <button class="card zone" data-fd="name"><span><b>שם</b><small>${esc(FOLD.name(true))}</small></span>${ic('chev')}</button>`};
 // draws what is on the screen again once the phone has told what it has
-FOLD.show=()=>{const f=ED.on?ED.face:DECK.live.f;return FOLD.stir(f).then(n=>{if(!n)return;const L=DECK.live;if(L.f&&BY[L.f.d].fold&&L.el.isConnected)L.paint(null,L.asleep?0:1);if(ED.on&&ED.tab==='fold'&&!FUI.drag)ED.pane(true)}).catch(e=>fault('folder',e))};
-// A long press lifts one of them, and the others make room as it moves
-{const p=$('pane');let t=0,d=null;const cards=()=>[...$('fo-in').querySelectorAll('[data-fi]')],drop=ok=>{clearTimeout(t);const g=d;d=FUI.drag=null;if(!g||!g.up)return;g.el.classList.remove('up');g.el.style.transform='';const l=cards().map(e=>+e.dataset.fi);if(ok&&l.some((v,i)=>v!==i)){NATIVE.tick('pop');FUI.edit(q=>{const a=FUI.list(q);FUI.put(q,l.map(i=>a[i]))})}else ED.pane(true)};
- p.addEventListener('pointerdown',e=>{const b=e.target.closest('#fo-in [data-fi]'),q=ED.face&&ED.face.fold||{};if(!b||q.by||cards().length<2)return;d={el:b,id:e.pointerId,x:e.clientX,y:e.clientY};t=setTimeout(()=>{if(!d)return;d.up=FUI.drag=true;const r=b.getBoundingClientRect();d.ox=d.x-r.left;d.oy=d.y-r.top;b.classList.add('up');NATIVE.tick('pop')},300)});
- p.addEventListener('pointermove',e=>{if(!d||e.pointerId!==d.id)return;if(!d.up){if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>9){clearTimeout(t);d=null}return}d.x=e.clientX;d.y=e.clientY;const all=cards(),i=all.indexOf(d.el),j=all.findIndex(c=>{if(c===d.el)return false;const r=c.getBoundingClientRect();return e.clientX>r.left&&e.clientX<r.right&&e.clientY>r.top&&e.clientY<r.bottom});
-  if(j>=0){const was=all.map(c=>c.getBoundingClientRect());(j>i?all[j].after(d.el):all[j].before(d.el));all.forEach((c,k)=>{if(c===d.el)return;const r=c.getBoundingClientRect(),x=was[k].left-r.left,y=was[k].top-r.top;if(x||y)c.animate([{transform:`translate(${x}px,${y}px)`},{transform:'none'}],{duration:220,easing:'cubic-bezier(.2,.8,.2,1)'})});NATIVE.tick()}
-  d.el.style.transform='';const r=d.el.getBoundingClientRect();d.el.style.transform=`translate(${e.clientX-d.ox-r.left}px,${e.clientY-d.oy-r.top}px) scale(1.08)`});
- p.addEventListener('touchmove',e=>{if(d&&d.up)e.preventDefault()},{passive:false});
- // the click that ends a move is not a touch on what was moved
- p.addEventListener('click',e=>{if(FUI.moved){FUI.moved=false;e.stopImmediatePropagation();e.preventDefault()}},true);
- p.addEventListener('pointerup',()=>{if(d&&d.up){FUI.moved=true;setTimeout(()=>{FUI.moved=false},60)}drop(true)});p.addEventListener('pointercancel',()=>drop(false));p.addEventListener('contextmenu',e=>{if(e.target.closest('#fo-in'))e.preventDefault()})}
+FOLD.show=()=>{const f=ED.on?ED.face:DECK.live.f;return FOLD.stir(f).then(n=>{if(!n)return;const L=DECK.live;if(L.f&&BY[L.f.d].fold&&L.el.isConnected)L.paint(null,L.asleep?0:1);if(ED.on&&ED.tab==='fold'&&!carry.on)ED.pane(true)}).catch(e=>fault('folder',e))};
+carry('fi',{can:()=>!FUI.q.by,done:l=>FUI.edit(q=>{const a=FUI.list(q);FUI.put(q,l.map(i=>a[i]))})});

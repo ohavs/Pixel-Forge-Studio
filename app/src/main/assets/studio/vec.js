@@ -35,10 +35,10 @@ Object.assign(NODE,{vr:vshape,vo:vshape,vp:vshape,
  // n points, each at (px(i), py(i)); to: closes the line down to that height and fills it
  vl(n,e={}){const c=Math.round(ex(n.n,e)),P=Array.from({length:c},(_,i)=>[ex(n.px,{...e,i}),ex(n.py,{...e,i})]);let d=n.hard?'M'+P.map(p=>p.map(F2).join(' ')).join('L'):curveD(P);if(n.to!==undefined){const y=F2(ex(n.to,e));d+=`L${F2(P[c-1][0])} ${y}L${F2(P[0][0])} ${y}Z`}const [q,s]=VEC.look(n,e);return q+`<path d="${d}" ${s}/>`},
  // the middle of the digits stands on y. w: no wider than that. lines: a title that breaks between words
- vt(n,e={}){const s=says(n.t,n.he,e),f=HF[hasHe(s)&&n.fh||n.fam],[c]=VEC.ink(n.c,e),x=ex(n.x,e),y=ex(n.y,e),w=n.w===undefined?1e9:ex(n.w,e),an={s:'start',c:'middle',e:'end'}[n.al||'s'],a=n.a===undefined?1:ex(n.a,e);let z=ex(n.z,e);if(!s)return '';
+ vt(n,e={}){const s=says(n.t,n.he,e),f=HF[hasHe(s)&&n.fh||n.fam],[c]=VEC.ink(n.c,e),x=ex(n.x,e),y=ex(n.y,e),w=n.w===undefined?1e9:ex(n.w,e),an={s:'start',c:'middle',e:'end'}[n.al||'s'],a=n.a===undefined?1:ex(n.a,e);let z=ex(n.z,e);if(!s.trim())return '';
   const put=(t,y,z)=>`<text x="${F2(x)}" y="${F2(y+z*met(f).k)}" font-size="${F2(z)}" fill="${c}"${a<1?` opacity="${F2(a)}"`:''} text-anchor="${an}" direction="ltr" font-family="${f.ff}" font-weight="${f.w}" style="unicode-bidi:plaintext${n.ls?`;letter-spacing:${F2(n.ls*z)}px`:''}">${t.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</text>`;
-  if(!n.lines){const W=wid(s,f,n.ls||0)*z;return put(s,y,W>w?z*w/W:z)}
-  const least=z*(n.least||.6);let L;const wrap=(z,w)=>{const L=[''];for(const q of s.split(' ')){const t=L[L.length-1]?L[L.length-1]+' '+q:q;if(!L[L.length-1]||wid(t,f)*z<=w)L[L.length-1]=t;else L.push(q)}return L},fits=(L,z,w)=>L.every(t=>wid(t,f)*z<=w);for(;;z*=.95){L=wrap(z,w);if(z<least||L.length<=n.lines&&fits(L,z,w))break}
+  if(!n.lines){const q=s.replace(/\n/g,' '),W=wid(q,f,n.ls||0)*z;return put(q,y,W>w?z*w/W:z)}
+  const least=z*(n.least||.6);let L;const wrap=(z,w)=>s.split('\n').flatMap(s=>{const L=[''];for(const q of s.split(' ')){const t=L[L.length-1]?L[L.length-1]+' '+q:q;if(!L[L.length-1]||wid(t,f)*z<=w)L[L.length-1]=t;else L.push(q)}return L}),fits=(L,z,w)=>L.every(t=>wid(t,f)*z<=w);for(;;z*=.95){L=wrap(z,w);if(z<least||L.length<=n.lines&&fits(L,z,w))break}
   // lines of one length, not a last word alone
   if(L.length<=n.lines)for(let q=w*.95;L.length>1;q*=.95){const M=wrap(z,q);if(M.length>L.length||!fits(M,z,q))break;L=M}
   const lead=z*(n.lead||1.12);if(L.length>n.lines){L[n.lines-1]=L.slice(n.lines-1).join(' ');L.length=n.lines}L=L.map(t=>{if(wid(t,f)*z<=w)return t;while(t.length>1&&wid(t+'…',f)*z>w)t=t.slice(0,-1).trimEnd();return t+'…'});
@@ -46,7 +46,7 @@ Object.assign(NODE,{vr:vshape,vo:vshape,vp:vshape,
  // Words drawn out until their ink fills a box, like the wood type of a poster: up to 'lines' lines, broken where the letters keep nearest
  // to their own shape. A letter grows no taller than 'hi' times its width and no flatter than 'lo'; then it leaves room in the box
  vw(n,e={}){const s=says(n.t,n.he,e),f=HF[hasHe(s)&&n.fh||n.fam],[c]=VEC.ink(n.c,e),x=ex(n.x,e),y=ex(n.y,e),w=Math.max(1,ex(n.w,e)),h=Math.max(1,ex(n.h,e)),gap=ex(n.gap||0,e),a=n.a===undefined?1:ex(n.a,e),hi=n.hi||2.7,lo=n.lo||.8;if(!s)return '';
-  let q=s.split(' ').filter(Boolean);if(q.length>10)q=[...q.slice(0,9),q[9]+'…'];let best=null;
+  let q=s.split(/\s+/).filter(Boolean);if(!q.length)return '';if(q.length>10)q=[...q.slice(0,9),q[9]+'…'];let best=null;
   const tall=(t,row)=>{const m=lineInk(t,f);return row/(m.t+m.b)/(w/m.w)},go=(L,from,left)=>{if(!left){const row=(h-gap*(L.length-1))/L.length,v=Math.max(...L.map(t=>Math.abs(Math.log(tall(t,row)/1.3))));if(!best||v<best.v-1e-3)best={v,L,row};return}for(let i=from+1;i<=q.length-left+1;i++)if(left>1||i===q.length)go([...L,q.slice(from,i).join(' ')],i,left-1)};
   for(let l=1;l<=Math.min(n.lines||1,q.length);l++)go([],0,l);
   return best.L.map((t,i)=>{const m=lineInk(t,f);let sx=w/m.w,sy=best.row/(m.t+m.b);if(sy>sx*hi)sy=sx*hi;if(sy<sx*lo)sx=sy/lo;const W=m.w*sx,H=(m.t+m.b)*sy,X=x+(n.al==='c'?(w-W)/2:n.al==='e'?w-W:0)-m.l*sx,Y=y+i*(best.row+gap)+(best.row-H)/2+m.t*sy;
