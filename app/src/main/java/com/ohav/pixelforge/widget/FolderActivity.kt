@@ -55,14 +55,14 @@ class FolderActivity : CardActivity() {
     private fun show(folder: Folder) {
         val each = (wide - 24.dp()) / 4
         val col = column(folder.ground, folder.rtl)
-        col.addView(head(folder.name(), folder.ink, "עריכת התיקייה"), LinearLayout.LayoutParams(MATCH_PARENT, 60.dp()))
+        col.addView(head(folder.name(), folder.ink, "עריכה"), LinearLayout.LayoutParams(MATCH_PARENT, 60.dp()))
         val rows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, 4.dp(), 0, 16.dp()) }
-        if (folder.items.isEmpty()) rows.addView(TextView(this).apply { text = "התיקייה ריקה. העיפרון למעלה פותח את העריכה"; textSize = 16f; typeface = face("heebo5"); setTextColor(folder.ink); gravity = Gravity.CENTER; setPadding(16.dp(), 20.dp(), 16.dp(), 28.dp()) })
+        if (folder.items.isEmpty()) rows.addView(TextView(this).apply { text = "אין כאן עדיין כלום. העיפרון למעלה פותח את העריכה"; textSize = 16f; typeface = face("heebo5"); setTextColor(folder.ink); gravity = Gravity.CENTER; setPadding(16.dp(), 20.dp(), 16.dp(), 28.dp()) })
         folder.items.indices.chunked(4).forEach { l ->
             rows.addView(LinearLayout(this).apply {
                 for (i in l) addView(LinearLayout(this@FolderActivity).apply {
                     val it = folder.items[i]
-                    orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; background = ripple(folder.ink, 20f); contentDescription = it.name
+                    orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; background = ripple(folder.ink, 20f); contentDescription = listOfNotNull(it.name, it.says).joinToString()
                     setPadding(2.dp(), 10.dp(), 2.dp(), 8.dp())
                     addView(ImageView(context).apply { setImageBitmap(folder.place(i, 60.dp())) }, LinearLayout.LayoutParams(60.dp(), 60.dp()))
                     addView(TextView(context).apply { text = it.name; textSize = 13f; typeface = face("heebo5"); setTextColor(folder.ink); alpha = .86f; gravity = Gravity.CENTER; maxLines = 1; ellipsize = TextUtils.TruncateAt.END; setPadding(0, 6.dp(), 0, 0); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
@@ -76,6 +76,8 @@ class FolderActivity : CardActivity() {
 
     private fun go(folder: Folder, it: Folder.Item, v: View?) {
         folder.opened(it.id)
+        // what only turns something on or off opens nothing
+        if (it.t == "act" && Keys.flip(this, it.v)) return sendBroadcast(Intent(this, WidgetTick::class.java))
         val i = runCatching { Widgets.target(this, Folder.action(it)) }.getOrNull()
         val how = v?.let { ActivityOptions.makeClipRevealAnimation(it, 0, 0, it.width, it.height).toBundle() }
         if (i == null || runCatching { startActivity(i, how) }.isFailure) Toast.makeText(this, "אין בטלפון אפליקציה שפותחת את זה", Toast.LENGTH_SHORT).show()

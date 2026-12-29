@@ -1,10 +1,2 @@
-// What this phone answers to without a permission: the quick actions of the shortcut widgets. App lab with from: <a run>, script: keys.cjs
-const {execFileSync}=require('child_process');const sh=c=>{try{return execFileSync('adb',['shell',c],{timeout:25000}).toString().trim()}catch(e){return 'ERR '+(e.stdout||'')+(e.stderr||'')}};
-const who=(n,a)=>console.log(n+': '+sh(`cmd package resolve-activity --brief ${a} 2>&1 | tail -1`));
-for(const [n,a] of Object.entries({search:'-a android.search.action.GLOBAL_SEARCH',web:'-a android.intent.action.WEB_SEARCH',voice:'-a android.speech.action.WEB_SEARCH',hands:'-a android.speech.action.VOICE_SEARCH_HANDS_FREE',command:'-a android.intent.action.VOICE_COMMAND',assist:'-a android.intent.action.ASSIST',
- lens:'-a android.intent.action.VIEW -d googleapp://lens',lens2:'-a android.intent.action.VIEW -d google://lens',camera:'-a android.media.action.STILL_IMAGE_CAMERA',video:'-a android.media.action.VIDEO_CAMERA',timer:'-a android.intent.action.SET_TIMER',timers:'-a android.intent.action.SHOW_TIMERS',alarm:'-a android.intent.action.SET_ALARM',
- event:'-a android.intent.action.INSERT -t vnd.android.cursor.dir/event',wifi:'-a android.settings.panel.action.INTERNET_CONNECTIVITY',volume:'-a android.settings.panel.action.VOLUME',bluetooth:'-a android.settings.BLUETOOTH_SETTINGS',hotspot:'-a android.settings.TETHER_SETTINGS',hotspot2:'-n com.android.settings/.TetherSettings',sound:'-a android.settings.SOUND_SETTINGS',note:'-a android.intent.action.CREATE_NOTE',
- qr:'-a com.google.zxing.client.android.SCAN',wa:'-a android.intent.action.VIEW -d https://wa.me/972500000000',dial:'-a android.intent.action.DIAL -d tel:123',sms:'-a android.intent.action.SENDTO -d smsto:123'}))who(n,a);
-console.log(sh('dumpsys media.camera | grep -iE "flash|torch" | head -20'));
-console.log(sh('dumpsys audio | grep -iE "ringer mode|mode_ringer|external|internal" | head -8'));
-console.log(sh('cmd package query-activities --brief -a android.intent.action.PICK -t vnd.android.cursor.dir/phone_v2 | tail -3'));
+// Only the quick actions and the people of phone.cjs: a widget of each is placed, and every place on it is touched. App lab with from: <a run>, script: keys.cjs
+process.env.PART='^ready|widget tab|quick actions|torch|ringer|five minutes|a touch opens (the internet|the search|a new alarm|the lens)|people|a touch (calls|writes|goes)';require('./phone.cjs');

@@ -64,6 +64,7 @@ class Scene(private val context: Context, private val dir: File, private val tre
 
     fun draw(scale: Float): Bitmap {
         photos = tree.optJSONObject("pics")?.let { Photos(context, dir.name, it, now.at, scale) }
+        folder?.scale = scale
         val out = Bitmap.createBitmap((w * scale).roundToInt(), (h * scale).roundToInt(), Bitmap.Config.ARGB_8888)
         val c = Canvas(out)
         c.scale(scale, scale)
@@ -127,7 +128,7 @@ class Scene(private val context: Context, private val dir: File, private val tre
             "ring" -> ring(c, n)
             "week" -> week(c, n)
             "curve" -> curve(c, n)
-            "vr", "vo", "vp", "va", "vl", "vt", "vw", "vk", "vg", "vf", "vi", "vh" -> vec.draw(c, n)
+            "vr", "vo", "vp", "va", "vl", "vt", "vw", "vk", "vg", "vf", "vi", "vh", "vq" -> vec.draw(c, n)
         }
     }
 

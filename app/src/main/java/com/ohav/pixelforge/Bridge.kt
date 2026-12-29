@@ -32,6 +32,7 @@ import com.ohav.pixelforge.watch.Trip
 import com.ohav.pixelforge.watch.WatchLink
 import com.ohav.pixelforge.widget.Weather
 import com.ohav.pixelforge.widget.Apps
+import com.ohav.pixelforge.widget.Keys
 import com.ohav.pixelforge.widget.Photos
 import com.ohav.pixelforge.widget.Widgets
 import com.ohav.pixelforge.wire.RoadLost
@@ -284,6 +285,7 @@ class Bridge(private val a: MainActivity) {
             JSONObject().put("l", JSONArray(taken)).put("lost", l.size - taken.size)
         }
         "photokeep" -> { withContext(Dispatchers.IO) { Photos.keep(a, Photos.list(q.getJSONArray("l"))) }; JSONObject() }
+        "keys" -> withContext(Dispatchers.IO) { JSONObject().put("gone", JSONArray(Keys.ALL.filter { !Keys.there(a, it) })) } // the quick actions this phone has no answer to
         "canlock" -> JSONObject().put("ok", a.getSystemService(KeyguardManager::class.java).isDeviceSecure)
         else -> error("unknown: $op")
     }

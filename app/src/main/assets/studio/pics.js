@@ -5,7 +5,7 @@
 // A picture is an ink: {pic: which one, counted from the one that is on now, x,y,w,h: the box it fills}, so a circle, a flower or the digits of the
 // hour can be made of it. widget/Photos.kt reads the same. Without pictures the samples of photos/ stand there, in the studio only.
 const PHS=[{i:'s1',w:1201,h:900,x:0.5,y:0.46,c:['#032536','#e6f0f7','#49bdfb','#ada7ee'],b:142},{i:'s2',w:1152,h:900,x:0.5,y:0.46,c:['#331726','#f6ebf0','#f587c3','#9cadf1'],b:78},{i:'s3',w:1350,h:900,x:0.66,y:0.62,c:['#06262c','#e4f1f4','#4fc3d7','#d99cba'],b:183},{i:'s4',w:1350,h:900,x:0.55,y:0.5,c:['#36180f','#f7ece8','#fa906e','#d89dbc'],b:71},{i:'s5',w:1350,h:900,x:0.3,y:0.62,c:['#2e1e01','#f4eee4','#dfa639','#84bbc9'],b:218},{i:'s6',w:1350,h:900,x:0.5,y:0.5,c:['#35180f','#f7ece8','#f79271','#c2a3d9'],b:94}];
-const PIC={q:{},on:0,from:0,im:{},
+const PIC={q:{},on:0,from:0,im:{},cv:new Map(),
  blank:q=>!(q&&q.l&&q.l.length),
  get l(){return this.blank(this.q)?this.samples():this.q.l},
  // every design begins with the sample that shows it best
@@ -17,16 +17,19 @@ const PIC={q:{},on:0,from:0,im:{},
  /* ---- a picture in a box: it covers all of it, and the point that matters comes as near to the middle as it can ---- */
  lay(q,x,y,w,h){const s=Math.max(w/q.w,h/q.h)*(q.z||1),W=q.w*s,H=q.h*s,put=(a,b,f)=>Math.min(0,Math.max(a-b,a/2-f*b));return [x+put(w,W,q.x),y+put(h,H,q.y),W,H]},
  box(p,e){return ['x','y','w','h'].map(k=>ex(p[k],e))},
- fill(el,p,e){const q=this.at(Math.round(ex(p.pic,e))),b=this.box(p,e),[x,y,w,h]=this.lay(q,...b),i=uid();return `<clipPath id="${i}">${el}</clipPath><image data-b="${b.map(F2).join(' ')}" href="${this.url(q.i)}" x="${F2(x)}" y="${F2(y)}" width="${F2(w)}" height="${F2(h)}" preserveAspectRatio="none" clip-path="url(#${i})"/>`},
+ // who: the photograph of a person of the widget (fold.js), not one of a list
+ one(p,e){return p.who!==undefined?(FOLD.items()[Math.round(ex(p.who,e))]||{}).p:this.at(Math.round(ex(p.pic,e)))},
+ fill(el,p,e){const q=this.one(p,e);return q?this.lie(el,q,this.box(p,e)):''},
+ lie(el,q,b){const [x,y,w,h]=this.lay(q,...b),i=uid();return `<clipPath id="${i}">${el}</clipPath><image data-b="${b.map(F2).join(' ')}" href="${this.url(q.i)}" x="${F2(x)}" y="${F2(y)}" width="${F2(w)}" height="${F2(h)}" preserveAspectRatio="none" clip-path="url(#${i})"/>`},
  // the mean colour of every place on a grid over the box
- cells(q,w,h,n,m){const im=this.im[q.i];if(!im){this.load(q.i).then(()=>this.again());return null}const k=[q.i,q.x,q.y,q.z,F2(w/h),n,m].join();if(this.ck===k)return this.cv;const s=8,c=Object.assign(document.createElement('canvas'),{width:n*s,height:m*s}),g=c.getContext('2d',{willReadFrequently:true}),r=this.lay(q,0,0,w,h),a=n*s/w,b=m*s/h;g.drawImage(im,r[0]*a,r[1]*b,r[2]*a,r[3]*b);
-  const d=g.getImageData(0,0,n*s,m*s).data,o=[];for(let j=0;j<m;j++)for(let i=0;i<n;i++){const t=[0,0,0];for(let v=0;v<s;v++)for(let u=0;u<s;u++){const p=((j*s+v)*n*s+i*s+u)*4;t[0]+=d[p];t[1]+=d[p+1];t[2]+=d[p+2]}o.push(t.map(v=>v/s/s))}this.ck=k;return this.cv=o},
+ cells(q,w,h,n,m){const im=this.im[q.i];if(!im){this.load(q.i).then(()=>this.again());return null}const k=[q.i,q.x,q.y,q.z,F2(w/h),n,m].join();const had=this.cv.get(k);if(had)return had;const s=8,c=Object.assign(document.createElement('canvas'),{width:n*s,height:m*s}),g=c.getContext('2d',{willReadFrequently:true}),r=this.lay(q,0,0,w,h),a=n*s/w,b=m*s/h;g.drawImage(im,r[0]*a,r[1]*b,r[2]*a,r[3]*b);
+  const d=g.getImageData(0,0,n*s,m*s).data,o=[];for(let j=0;j<m;j++)for(let i=0;i<n;i++){const t=[0,0,0];for(let v=0;v<s;v++)for(let u=0;u<s;u++){const p=((j*s+v)*n*s+i*s+u)*4;t[0]+=d[p];t[1]+=d[p+1];t[2]+=d[p+2]}o.push(t.map(v=>v/s/s))}if(this.cv.size>24)this.cv.clear();this.cv.set(k,o);return o},
  // how large the dot of each place is, 0 to 1, with the darkest places of the picture at 0 and the brightest at 1
  level(o,neg){const l=o.map(t=>t[0]*.3+t[1]*.59+t[2]*.11),s=[...l].sort((a,b)=>a-b),lo=s[Math.floor(s.length*.04)],hi=Math.max(lo+30,s[Math.floor(s.length*.96)]);return l.map(v=>{const t=Math.min(1,Math.max(0,(v-lo)/(hi-lo)));return Math.round((neg?1-t:t)*12)/12})},
  load(i){return this.im[i]?Promise.resolve():(this.wait=this.wait||{})[i]||(this.wait[i]=new Promise(r=>{const im=new Image();im.onload=()=>{this.im[i]=im;r()};im.onerror=()=>r();im.src=this.url(i)}).then(()=>{delete this.wait[i]}))},
  // before a still picture is made of a design that has to look into its photographs
  async stir(f){if(!f||!BY[f.d]||!BY[f.d].pics)return;const q=f.pics||{};this.from=BY[f.d].first;await Promise.all((this.blank(q)?this.samples():q.l).slice(0,4).map(p=>this.load(p.i)))},
- again(){const L=typeof DECK!=='undefined'&&DECK.live;if(L&&L.f&&BY[L.f.d].pics&&L.el.isConnected)L.paint(null,L.asleep?0:1)},
+ again(){const L=typeof DECK!=='undefined'&&DECK.live;if(L&&L.f&&(BY[L.f.d].pics||BY[L.f.d].fold)&&L.el.isConnected)L.paint(null,L.asleep?0:1)},
  /* ---- the colours a picture brings ---- */
  ok(r,g,b){const f=v=>(v/=255)<=.04045?v/12.92:((v+.055)/1.055)**2.4,R=f(r),G=f(g),B=f(b),l=Math.cbrt(.4122214708*R+.5363325363*G+.0514459929*B),m=Math.cbrt(.2119034982*R+.6806995451*G+.1073969566*B),s=Math.cbrt(.0883024619*R+.2817188376*G+.6299787005*B);
   return [.2104542553*l+.793617785*m-.0040720468*s,1.9779984951*l-2.428592205*m+.4505937099*s,.0259040371*l+.7827717662*m-.808675766*s]},
@@ -48,7 +51,7 @@ const PIC={q:{},on:0,from:0,im:{},
 Object.assign(EXV,{pix:()=>PIC.on,pno:()=>PIC.l.length});
 
 // a photograph as a grid of dots: n across, as many down as there is room for. neg: the dark places grow. own: every dot in the colour of its place
-NODE.vh=(n,e={})=>{const [x,y,w,h]=PIC.box(n,e),c=Math.max(2,Math.round(ex(n.n,e))),s=w/c,m=Math.max(1,Math.floor(h/s+.01)),o=PIC.cells(PIC.at(Math.round(ex(n.pic,e))),w,m*s,c,m);if(!o)return '';const y0=y+(h-m*s)/2,L=PIC.level(o,n.neg),at=i=>[F2(x+(i%c+.5)*s),F2(y0+((i/c|0)+.5)*s)];
+NODE.vh=(n,e={})=>{const [x,y,w,h]=PIC.box(n,e),c=Math.max(2,Math.round(ex(n.n,e))),s=w/c,m=Math.max(1,Math.floor(h/s+.01)),q=PIC.one(n,e),o=q&&PIC.cells(q,w,m*s,c,m);if(!o)return '';const y0=y+(h-m*s)/2,L=PIC.level(o,n.neg),at=i=>[F2(x+(i%c+.5)*s),F2(y0+((i/c|0)+.5)*s)];
  if(n.own)return o.map((t,i)=>{const [X,Y]=at(i);return `<circle cx="${X}" cy="${Y}" r="${F2(s*(.24+.22*L[i]))}" fill="rgb(${t.map(Math.round)})"/>`}).join('');
  const by={};L.forEach((v,i)=>{(by[v]=by[v]||[]).push('M'+at(i).join(' ')+'h.01')});return `<g fill="none" stroke="${VEC.ink(n.c,e)[0]}" stroke-linecap="round">${Object.entries(by).map(([v,l])=>`<path d="${l.join('')}" stroke-width="${F2(2*s*(.07+.41*v))}"/>`).join('')}</g>`};
 

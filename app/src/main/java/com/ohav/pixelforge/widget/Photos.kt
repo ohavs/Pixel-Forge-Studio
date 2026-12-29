@@ -31,9 +31,7 @@ import kotlin.math.roundToInt
 class Photos(private val context: Context, private val key: String, private val tree: JSONObject, at: LocalDateTime, private val scale: Float = 1f) {
     class One(val id: String, val w: Int, val h: Int, val x: Float, val y: Float, val z: Float)
 
-    val all: List<One> = tree.getJSONArray("l").let { l -> List(l.length()) { l.getJSONObject(it) } }.map {
-        One(it.getString("i"), it.getInt("w"), it.getInt("h"), it.optDouble("x", .5).toFloat(), it.optDouble("y", .5).toFloat(), it.optDouble("z", 1.0).toFloat())
-    }
+    val all: List<One> = tree.getJSONArray("l").let { l -> List(l.length()) { one(l.getJSONObject(it)) } }
     /** The place in the list of the one that is on. */
     val on = Math.floorMod(turn(tree.optInt("e", 60), at) - tree.optLong("s") + pushed(context, key, tree), all.size.toLong()).toInt()
     private val ground = tree.optString("bg").takeIf { it.isNotEmpty() }?.let { Scene.color(it) } ?: Color.DKGRAY
@@ -51,59 +49,62 @@ class Photos(private val context: Context, private val key: String, private val 
 
     fun aloud(): String = (tree.optString("t").ifEmpty { null } ?: if (rtl) "תמונה" else "Photo") + if (all.size > 1) ", ${on + 1} / ${all.size}" else ""
 
-    /** The place of a picture that covers a whole box, with the point that matters as near to the middle as it can come: left, top, width, height. */
-    private fun lay(p: One, x: Float, y: Float, w: Float, h: Float): FloatArray {
-        val s = max(w / p.w, h / p.h) * p.z
-        val a = p.w * s; val b = p.h * s
-        fun put(room: Float, size: Float, f: Float) = min(0f, max(room - size, room / 2 - f * size))
-        return floatArrayOf(x + put(w, a, p.x), y + put(h, b, p.y), a, b)
-    }
-
-    /** Dips the pen in a picture. The matrix is where the picture lies, for whoever draws on a canvas that was moved. */
-    fun ink(paint: Paint, k: Int, x: Float, y: Float, w: Float, h: Float): Matrix? {
-        val p = at(k)
-        val (l, t, a, b) = lay(p, x, y, w, h)
-        val image = read(context, p.id, (a * scale).roundToInt(), (b * scale).roundToInt())
-        paint.color = ground
-        if (image == null) return null
-        val m = Matrix().apply { setScale(a / image.width, b / image.height); postTranslate(l, t) }
-        paint.color = Color.BLACK
-        paint.isFilterBitmap = true
-        paint.shader = BitmapShader(image, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { setLocalMatrix(m) }
-        return m
-    }
-
-    /** A picture as dots, [cols] of them across and as many down as there is room for. */
-    fun dots(c: Canvas, paint: Paint, k: Int, x: Float, y: Float, w: Float, h: Float, cols: Int, neg: Boolean, own: Boolean) {
-        val s = w / cols
-        val rows = max(1, floor(h / s + .01f).toInt())
-        val p = at(k)
-        val side = 8
-        val (l, t, a, b) = lay(p, 0f, 0f, w, rows * s)
-        val z = side / s
-        val image = read(context, p.id, (a * z).roundToInt(), (b * z).roundToInt()) ?: return
-        val grid = Bitmap.createBitmap(cols * side, rows * side, Bitmap.Config.ARGB_8888)
-        Canvas(grid).drawBitmap(image, null, android.graphics.RectF(l * z, t * z, (l + a) * z, (t + b) * z), Paint(Paint.FILTER_BITMAP_FLAG))
-        val px = IntArray(grid.width * grid.height).also { grid.getPixels(it, 0, grid.width, 0, 0, grid.width, grid.height) }
-        val mean = Array(rows * cols) { i ->
-            val m = FloatArray(3)
-            for (v in 0 until side) for (u in 0 until side) px[(i / cols * side + v) * grid.width + i % cols * side + u].let { m[0] += Color.red(it); m[1] += Color.green(it); m[2] += Color.blue(it) }
-            for (n in m.indices) m[n] /= side * side.toFloat()
-            m
-        }
-        val light = FloatArray(mean.size) { mean[it][0] * .3f + mean[it][1] * .59f + mean[it][2] * .11f }
-        val order = light.sortedArray()
-        val lo = order[floor(order.size * .04).toInt()]
-        val hi = max(lo + 30, order[floor(order.size * .96).toInt()])
-        val top = y + (h - rows * s) / 2
-        for (i in light.indices) {
-            val v = ((light[i] - lo) / (hi - lo)).coerceIn(0f, 1f).let { ((if (neg) 1 - it else it) * 12).roundToInt() / 12f }
-            if (own) paint.color = Color.rgb(mean[i][0].roundToInt(), mean[i][1].roundToInt(), mean[i][2].roundToInt())
-            c.drawCircle(x + (i % cols + .5f) * s, top + (i / cols + .5f) * s, s * if (own) .24f + .22f * v else .07f + .41f * v, paint)
-        }
-    }
+    fun ink(paint: Paint, k: Int, x: Float, y: Float, w: Float, h: Float): Matrix? = dip(context, paint, at(k), x, y, w, h, scale, ground)
+    fun dots(c: Canvas, paint: Paint, k: Int, x: Float, y: Float, w: Float, h: Float, cols: Int, neg: Boolean, own: Boolean) = grid(context, c, paint, at(k), x, y, w, h, cols, neg, own)
 
     companion object {
+        fun one(j: JSONObject) = One(j.getString("i"), j.getInt("w"), j.getInt("h"), j.optDouble("x", .5).toFloat(), j.optDouble("y", .5).toFloat(), j.optDouble("z", 1.0).toFloat())
+
+        /** The place of a picture that covers a whole box, with the point that matters as near to the middle as it can come: left, top, width, height. */
+        private fun lay(p: One, x: Float, y: Float, w: Float, h: Float): FloatArray {
+            val s = max(w / p.w, h / p.h) * p.z
+            val a = p.w * s; val b = p.h * s
+            fun put(room: Float, size: Float, f: Float) = min(0f, max(room - size, room / 2 - f * size))
+            return floatArrayOf(x + put(w, a, p.x), y + put(h, b, p.y), a, b)
+        }
+
+        /** Dips the pen in a picture. The matrix is where the picture lies, for whoever draws on a canvas that was moved. */
+        fun dip(context: Context, paint: Paint, p: One, x: Float, y: Float, w: Float, h: Float, scale: Float, ground: Int): Matrix? {
+            val (l, t, a, b) = lay(p, x, y, w, h)
+            val image = read(context, p.id, (a * scale).roundToInt(), (b * scale).roundToInt())
+            paint.color = ground
+            if (image == null) return null
+            val m = Matrix().apply { setScale(a / image.width, b / image.height); postTranslate(l, t) }
+            paint.color = Color.BLACK
+            paint.isFilterBitmap = true
+            paint.shader = BitmapShader(image, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { setLocalMatrix(m) }
+            return m
+        }
+
+        /** A picture as dots, [cols] of them across and as many down as there is room for. */
+        fun grid(context: Context, c: Canvas, paint: Paint, p: One, x: Float, y: Float, w: Float, h: Float, cols: Int, neg: Boolean, own: Boolean) {
+            val s = w / cols
+            val rows = max(1, floor(h / s + .01f).toInt())
+            val side = 8
+            val (l, t, a, b) = lay(p, 0f, 0f, w, rows * s)
+            val z = side / s
+            val image = read(context, p.id, (a * z).roundToInt(), (b * z).roundToInt()) ?: return
+            val grid = Bitmap.createBitmap(cols * side, rows * side, Bitmap.Config.ARGB_8888)
+            Canvas(grid).drawBitmap(image, null, android.graphics.RectF(l * z, t * z, (l + a) * z, (t + b) * z), Paint(Paint.FILTER_BITMAP_FLAG))
+            val px = IntArray(grid.width * grid.height).also { grid.getPixels(it, 0, grid.width, 0, 0, grid.width, grid.height) }
+            val mean = Array(rows * cols) { i ->
+                val m = FloatArray(3)
+                for (v in 0 until side) for (u in 0 until side) px[(i / cols * side + v) * grid.width + i % cols * side + u].let { m[0] += Color.red(it); m[1] += Color.green(it); m[2] += Color.blue(it) }
+                for (n in m.indices) m[n] /= side * side.toFloat()
+                m
+            }
+            val light = FloatArray(mean.size) { mean[it][0] * .3f + mean[it][1] * .59f + mean[it][2] * .11f }
+            val order = light.sortedArray()
+            val lo = order[floor(order.size * .04).toInt()]
+            val hi = max(lo + 30, order[floor(order.size * .96).toInt()])
+            val top = y + (h - rows * s) / 2
+            for (i in light.indices) {
+                val v = ((light[i] - lo) / (hi - lo)).coerceIn(0f, 1f).let { ((if (neg) 1 - it else it) * 12).roundToInt() / 12f }
+                if (own) paint.color = Color.rgb(mean[i][0].roundToInt(), mean[i][1].roundToInt(), mean[i][2].roundToInt())
+                c.drawCircle(x + (i % cols + .5f) * s, top + (i / cols + .5f) * s, s * if (own) .24f + .22f * v else .07f + .41f * v, paint)
+            }
+        }
+
         private fun prefs(c: Context) = c.getSharedPreferences("photos", Context.MODE_PRIVATE)
         private fun dir(c: Context) = File(c.filesDir, "photos")
         private val NAME = Regex("ph[a-z0-9]{10}")

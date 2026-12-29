@@ -128,6 +128,62 @@ class WidgetPictureTest {
         shadowOf(context.getSystemService(ActivityManager::class.java)).setMemoryInfo(ActivityManager.MemoryInfo().apply { totalMem = 100; availMem = 52 })
     }
 
+    /** A phone that has an answer to every quick action, and a light that is on. */
+    private fun answers() {
+        val pm = shadowOf(context.packageManager)
+        pm.setSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_FLASH, true)
+        val lamp = org.robolectric.shadows.ShadowCameraCharacteristics.newCameraCharacteristics()
+        shadowOf(lamp).set(android.hardware.camera2.CameraCharacteristics.FLASH_INFO_AVAILABLE, true)
+        shadowOf(lamp).set(android.hardware.camera2.CameraCharacteristics.LENS_FACING, android.hardware.camera2.CameraCharacteristics.LENS_FACING_BACK)
+        shadowOf(context.getSystemService(android.hardware.camera2.CameraManager::class.java)).addCamera("0", lamp)
+        val any = android.content.pm.ResolveInfo().apply { activityInfo = android.content.pm.ActivityInfo().apply { packageName = "any"; name = "any.One" } }
+        for (v in Keys.ALL + "TIMER:5") for (i in Keys.ways(v)) @Suppress("DEPRECATION") pm.addResolveInfoForIntent(i, any)
+    }
+
+    /** People and quick actions: what a touch does, what is on, and what the phone cannot do is left out. */
+    @Test
+    fun peopleAndKeys() {
+        val dir = File(context.filesDir, "photos").apply { mkdirs() }
+        File(dir, "phaaaaaaaaaa").outputStream().use { Bitmap.createBitmap(40, 40, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.RED) }.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        fun scene(kind: String, l: String, nodes: String) = Scene(context, File("w3"), JSONObject("""{"w":300,"h":100,"back":"#ffffff","open":"FOLDER","fold":{"kind":"$kind","name":"n","l":[$l],"how":{"tel":"M0 0H24V24H0Z"}},"nodes":[$nodes]}"""), Now(context, true, LocalDateTime.of(2026, 10, 10, 10, 8)))
+        val people = """{"t":"wa","v":"+97250","n":"Noa","p":{"i":"phaaaaaaaaaa","w":40,"h":40}},{"t":"tel","v":"1","n":"Dan"}"""
+        val s = scene("people", people, """{"k":"vf","n":"cnt","kids":[{"k":"vk","i":"i","x":"50+100*i","y":50,"z":80,"as":"face","c":"#000000","f":"#00ff00"},{"k":"vq","i":"i","x":"100*i","y":0,"w":100,"h":"40+len(i)"}]},{"k":"vq","i":0,"t":"sms","x":200,"y":0,"w":50,"h":50},{"k":"vi","q":"pho(0)*(1-pho(1))","kids":[{"k":"vr","x":250,"y":0,"w":50,"h":50,"r":0,"f":"#0000ff"}]}""")
+        val b = s.draw(1f)
+        assertEquals(listOf(Color.RED, Color.GREEN, Color.BLUE), listOf(b.getPixel(50, 20), b.getPixel(150, 16), b.getPixel(275, 25)))
+        assertEquals(listOf("go:https://wa.me/97250", "go:tel:1", "go:smsto:+97250"), s.taps.map { it.second })
+        assertEquals("Noa, Dan", s.folder!!.aloud())
+        // before the phone has a light there is no torch
+        val keys = """{"t":"act","v":"TORCH","n":"Torch","d":"M0 0H24V24H0Z","off":"M0 0H4V4H0Z","w":["On","Off"]},{"t":"act","v":"SOUND","n":"Ringer","d":"M0 0H24V24H0Z","off":"M0 0H4V4H0Z","w":["Ring","Vibrate"]},{"t":"act","v":"TIMER:5","n":"5"}"""
+        fun folder() = scene("keys", keys, "").folder!!
+        assertEquals("Ringer", folder().items.joinToString { it.name })
+        answers()
+        assertEquals("Torch Off, Ringer Ring, 5 null", folder().items.joinToString { "${it.name} ${it.says}" })
+        assertEquals(listOf(0.0, 1.0, 0.0), (0..2).map { folder().num("lit", it) })
+        Keys.ring(context)
+        assertEquals("Vibrate", folder().items[1].says)
+        Keys.ring(context)
+        Torch.burns = true
+        assertEquals("On", folder().items[0].says)
+        Torch.burns = false
+        assertEquals("KEY:TIMER:5", folder().action(2))
+        val timer = Widgets.target(context, "KEY:TIMER:5")!!
+        assertEquals(300, timer.getIntExtra(android.provider.AlarmClock.EXTRA_LENGTH, 0))
+        assertTrue(Keys.ALL.all { Keys.there(context, it) })
+    }
+
+    /** The light goes on with one touch and out with the next, and the service ends with it. */
+    @Test
+    fun torch() {
+        answers()
+        Torch.burns = false
+        val light = shadowOf(context.getSystemService(android.hardware.camera2.CameraManager::class.java))
+        val s = Robolectric.buildService(Torch::class.java, Intent(context, Torch::class.java)).create().startCommand(0, 1).get()
+        assertTrue(light.getTorchMode("0") && shadowOf(s).lastForegroundNotification != null)
+        Torch.burns = true // the phone tells the service so
+        s.onStartCommand(Intent(context, Torch::class.java), 0, 2)
+        assertTrue(!light.getTorchMode("0") && shadowOf(s).isStoppedBySelf && !Torch.burns)
+    }
+
     /** Two photographs that change places: by the hour, by a touch, and from the first again when the studio wrote another list. */
     @Test
     fun photographs() {
@@ -334,6 +390,8 @@ class WidgetPictureTest {
     fun pictures() {
         calendar()
         device()
+        answers()
+        Torch.burns = true
         alarm(10, 17, 45)
         val input = System.getProperty("widgetIn").orEmpty().ifEmpty { return }
         val out = File(System.getProperty("widgetOut")!!).apply { mkdirs() }

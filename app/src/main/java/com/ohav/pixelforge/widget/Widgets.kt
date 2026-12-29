@@ -48,6 +48,7 @@ class WidgetTick : BroadcastReceiver() {
         val key = intent.getStringExtra("key")
         if (id != 0 && key != null) Widgets.bind(context, id, key)
         if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED || intent.action == Intent.ACTION_BOOT_COMPLETED) UpdateNews.start(context) // an update that nobody opened yet looks for the next one too
+        if (intent.hasExtra("flip")) return Widgets.updateAsync(this, context, Widgets.KEYS) { Keys.ring(context) }
         val line = intent.getStringExtra("tick")
         if (key != null && (line != null || intent.hasExtra("page") || intent.hasExtra("next"))) Widgets.updateAsync(this, context, key) {
             line?.let { Page.tick(context, Widgets.home(context, key), it) }
@@ -120,6 +121,10 @@ object Widgets {
         Bundle().apply { putParcelable(AppWidgetManager.EXTRA_APPWIDGET_PREVIEW, views) }
     }.getOrNull()
 
+    /** Instead of the name of one design: all that hold a quick action, for some of them say what is on. */
+    const val KEYS = "*keys"
+    fun updateKeys(c: Context) = updateAll(c, KEYS)
+
     /** [only] the widgets of one design, when nothing else has changed; [first] what has to happen before they are drawn. */
     fun updateAsync(r: BroadcastReceiver, context: Context, only: String? = null, first: () -> Unit = {}) {
         val pending = r.goAsync()
@@ -136,7 +141,8 @@ object Widgets {
     fun updateAll(c: Context, only: String? = null) {
         val every = all(c)
         schedule(c, every.isNotEmpty())
-        val list = if (only == null) every else every.filter { (id, k) -> keyOf(c, id, k) == only }
+        val holds = HashMap<String, Boolean>()
+        val list = if (only == null) every else every.filter { (id, k) -> val key = keyOf(c, id, k); if (only != KEYS) key == only else key != null && holds.getOrPut(key) { runCatching { "\"act\"" in File(home(c, key), "tree.json").readText() }.getOrDefault(false) } }
         val h24 = android.text.format.DateFormat.is24HourFormat(c)
         val m = AppWidgetManager.getInstance(c)
         val now = Now(c, h24)
@@ -158,7 +164,7 @@ object Widgets {
                 s to s.draw(k.coerceIn(.3f, 4f))
             }
             views.setImageViewBitmap(R.id.face, picture)
-            (scene.folder?.name() ?: scene.page?.aloud() ?: scene.photos?.aloud() ?: scene.name).takeIf { it.isNotEmpty() }?.let { views.setContentDescription(R.id.face, it) }
+            (scene.folder?.aloud() ?: scene.page?.aloud() ?: scene.photos?.aloud() ?: scene.name).takeIf { it.isNotEmpty() }?.let { views.setContentDescription(R.id.face, it) }
             views.setOnClickPendingIntent(R.id.face, press(c, scene.acts(scene.open), key) ?: press(c, "EDIT", key))
             areas(c, views, m.getAppWidgetOptions(id), scene, picture, key)
             m.updateAppWidget(id, views)
@@ -194,6 +200,7 @@ object Widgets {
         if (a.startsWith("TICK:")) return PendingIntent.getBroadcast(c, (a + key).hashCode(), Intent(c, WidgetTick::class.java).setAction("$a@$key").putExtra("key", key).putExtra("tick", a.substring(5)).addFlags(Intent.FLAG_RECEIVER_FOREGROUND), flags)
         // the next photograph takes its place at once, without opening anything
         if (a == "NEXT") return PendingIntent.getBroadcast(c, (a + key).hashCode(), Intent(c, WidgetTick::class.java).setAction("$a@$key").putExtra("key", key).putExtra("next", true).addFlags(Intent.FLAG_RECEIVER_FOREGROUND), flags)
+        if (a.startsWith("KEY:")) return Keys.press(c, a.substring(4), flags)
         if (a == "VIEW") return PendingIntent.getActivity(c, (a + key).hashCode(), Intent(c, PhotoActivity::class.java).putExtra("key", key).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags)
         if (a == "PAGE") return PendingIntent.getActivity(c, (a + key).hashCode(), Intent(c, PageActivity::class.java).putExtra("key", key).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
         if (a == "FOLDER" || a.startsWith("ITEM:")) {
@@ -210,6 +217,7 @@ object Widgets {
     fun studio(c: Context, key: String): Intent = Intent(c, MainActivity::class.java).putExtra("open", "widget:$key").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
     fun target(c: Context, a: String): Intent? {
+        if (a.startsWith("KEY:")) return Keys.target(c, a.substring(4))
         fun app(category: String) = Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, category)
         if (a.startsWith("app:")) {
             val part = ComponentName.unflattenFromString(a.substring(4)) ?: return null

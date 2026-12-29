@@ -6,14 +6,14 @@ const FUI={
  // one change to the folder is one step back
  edit(fn){const f=ED.face,q=clone(f.fold||{});if(fn(q)===false)return;for(const k in q)if(q[k]===undefined||q[k]===0||k==='not'&&!q.not.length)delete q[k];f.fold=q;ED.apply();ED.commit();ED.pane(true);FOLD.show()},
  // the list under the finger: of this part of the day, or of the folder. One that nobody touched begins as what it already shows
- list:q=>q.hours?q.hours[FOLD.part].l:q.l||(FOLD.apps&&FOLD.raw({})||[]).map(FUI.bare),
- bare:({t,v,n,g})=>({t,v,n,...g?{g}:{}}),
+ list:q=>FOLD.kind?(q.l||FOLD.raw({})||[]).map(FUI.bare):q.hours?q.hours[FOLD.part].l:q.l||(FOLD.apps&&FOLD.raw({})||[]).map(FUI.bare),
+ bare:({t,v,n,g,p,own})=>({t,v,...n&&own!==false?{n}:{},...g?{g}:{},...p?{p}:{}}),
  put(q,l){if(q.hours)q.hours[FOLD.part].l=l;else q.l=l},
  // a picture for a tile: the app's own icon, or the sign on its colour
- pic(x){if(x.t==='app')return ZONES.icon('app:'+x.v+'|'+x.n);const s=x.g&&FSIGNS[x.g];return `<span class="aic" style="background:${FTINT[x.t]}">${s?`<svg viewBox="0 0 24 24" aria-hidden="true">${s}</svg>`:esc(FOLD.letter(x))}</span>`},
+ pic(x){if(x.t==='app')return ZONES.icon('app:'+x.v+'|'+x.n);if(x.t==='act'&&!x.g)return `<span class="aic" style="background:${KEY.of(x.v).c}"><svg viewBox="0 0 24 24" aria-hidden="true">${KEY.sign(x.v)}</svg></span>`;const s=x.g&&FSIGNS[x.g];return `<span class="aic" style="background:${FTINT[x.t]}">${s?`<svg viewBox="0 0 24 24" aria-hidden="true">${s}</svg>`:esc(FOLD.letter(x))}</span>`},
  kinds(){const n={};for(const a of FOLD.apps||[])if(a.k)n[a.k]=(n[a.k]||0)+1;return Object.entries(FKINDS).filter(([k])=>n[k]).map(([k,t])=>[k,t,n[k]])},
- tap(d){const f=ED.face,q=f.fold||{};NATIVE.tick();if(d.fi!==undefined){this.item(+d.fi);return}const [k,v]=d.fd.split(':');
-  if(k==='name')this.name();else if(k==='add')this.add();else if(k==='back')this.edit(q=>{q.not=[]});
+ tap(d){const f=ED.face,q=f.fold||{};NATIVE.tick();FOLD.d=ED.a.fold;if(d.fi!==undefined){FOLD.kind?KUI.item(+d.fi):FOLD.items()[+d.fi]&&FOLD.items()[+d.fi].t==='act'?KUI.act(+d.fi,this.list(q)[+d.fi]):this.item(+d.fi);return}const [k,v]=d.fd.split(':');
+  if(k==='who')KUI.add();else if(k==='name')this.name();else if(k==='add')this.add();else if(k==='back')this.edit(q=>{q.not=[]});
   else if(k==='by'){FOLD.part=null;this.edit(q=>{if(v!=='hand')delete q.hours;q.by=v==='hand'?undefined:v==='new'?'new':'kind:'+((this.kinds()[0]||['social'])[0]);q.not=[]})}
   else if(k==='kind')this.edit(q=>{q.by='kind:'+v;q.not=[]});
   else if(k==='part'){FOLD.part=+v;ED.apply();ED.pane(true);FOLD.show()}
@@ -21,7 +21,7 @@ const FUI={
   else if(k==='hours'){const on=!q.hours,l=on?this.list(q):0;FOLD.part=null;this.edit(q=>{q.hours=on?[6,12,18].map(h=>({h,l:clone(l)})):undefined});}
   else if(k==='learn')this.edit(q=>{q.learn=q.learn?0:1});
   else if(k==='lock')(q.lock?Promise.resolve({ok:true}):NATIVE.call('canlock').catch(()=>({}))).then(r=>r.ok?this.edit(q=>{q.lock=q.lock?0:1}):toast('קודם צריך להגדיר נעילת מסך בטלפון',3200))},
- name(){const q=ED.face.fold||{};SHEET.open(`<h1>שם לתיקייה</h1><div class="card man"><label>מה כתוב עליה<input id="fo-n" maxlength="18" dir="auto" autocomplete="off" value="${esc(q.n||'')}" placeholder="${esc((FOLD.q=q,FOLD.name(true)))}"></label></div><div class="btns"><button class="cta" id="fo-ok">סיום</button></div>`);
+ name(){const q=ED.face.fold||{};SHEET.open(`<h1>${FOLD.kind?'שם לווידג׳ט':'שם לתיקייה'}</h1><div class="card man"><label>${FOLD.kind?'הכותרת כשהוא נפתח':'מה כתוב עליה'}<input id="fo-n" maxlength="18" dir="auto" autocomplete="off" value="${esc(q.n||'')}" placeholder="${esc((FOLD.q=q,FOLD.name(true)))}"></label></div><div class="btns"><button class="cta" id="fo-ok">סיום</button></div>`);
   const i=$('fo-n'),ok=()=>{const t=i.value.trim();SHEET.close();if(t!==(q.n||''))this.edit(q=>{q.n=t||undefined})};i.focus();i.select();$('fo-ok').onclick=()=>{NATIVE.tick('pop');ok()};i.onkeydown=e=>{if(e.key==='Enter')ok()}},
  // one thing that is inside
  item(i){const q=ED.face.fold||{},x=FOLD.items()[i];if(!x)return;const auto=!!q.by,own=x.t!=='app';
@@ -34,22 +34,22 @@ const FUI={
  /* ---- adding ---- */
  has:x=>FUI.list(ED.face.fold||{}).some(y=>FOLD.id(y)===FOLD.id(x)),
  push(x){this.edit(q=>{this.put(q,[...this.list(q),this.bare(x)])})},
- add(k='app'){SHEET.open(`<div class="phead"><b>מה להוסיף</b><button class="ib" id="fo-x" aria-label="סיום">${ic('check')}</button></div><div class="seg" id="fo-s">${[['app','אפליקציה'],['tel','איש קשר'],['url','אתר'],['geo','ניווט']].map(([v,n])=>`<button data-v="${v}">${n}</button>`).join('')}</div><div id="fo-b"></div>`,true);
+ add(k=FOLD.kind?'act':'app'){SHEET.open(`<div class="phead"><b>מה להוסיף</b><button class="ib" id="fo-x" aria-label="סיום">${ic('check')}</button></div><div class="seg" id="fo-s">${[...FOLD.kind?[['act','פעולה']]:[],['app','אפליקציה'],...FOLD.kind?[]:[['act','פעולה']],['tel','איש קשר'],['url','אתר'],['geo','ניווט']].map(([v,n])=>`<button data-v="${v}">${n}</button>`).join('')}</div><div id="fo-b"></div>`,true);
   $('fo-x').onclick=()=>{NATIVE.tick();SHEET.close()};const go=v=>{[...$('fo-s').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));this['add_'+v]($('fo-b'))};$('fo-s').onclick=e=>{const b=e.target.closest('button');if(b){NATIVE.tick();go(b.dataset.v)}};go(k)},
  // apps stay open for one touch after another; a second touch takes one back out
  async add_app(b){b.innerHTML='<label class="find2"><input id="fo-q" type="search" placeholder="חיפוש" autocomplete="off"></label><div class="g4 acts" id="fo-l"></div>';const apps=await ZONES.load();if(!SHEET.on||!$('fo-l'))return;
   const draw=()=>{const s=$('fo-q').value.trim().toLowerCase();$('fo-l').innerHTML=apps.filter(a=>!s||a.n.toLowerCase().includes(s)).map(a=>`<button class="tile act" data-p="${esc(a.p)}" ${press(this.has(FOLD.app(a)))}>${ZONES.icon('app:'+a.p+'|'+a.n)}<span>${esc(a.n)}</span></button>`).join('')||'<p class="hint">לא נמצאה אפליקציה בשם הזה</p>'};draw();$('fo-q').oninput=draw;
   $('fo-l').onclick=e=>{const t=e.target.closest('[data-p]');if(!t)return;const x=FOLD.app(apps.find(a=>a.p===t.dataset.p)),on=this.has(x);NATIVE.tick(on?'tick':'pop');if(on)this.edit(q=>{this.put(q,this.list(q).filter(y=>FOLD.id(y)!==FOLD.id(x)))});else this.push(x);t.setAttribute('aria-pressed',!on)}},
- add_tel(b){b.innerHTML=`<p class="hint">רק מי שבוחרים מגיע לתיקייה. לאפליקציה אין גישה לשאר אנשי הקשר.</p><button class="cta wide" id="fo-c">בחירה מאנשי הקשר</button><div id="fo-w"></div>`;
+ add_tel(b){b.innerHTML=`<p class="hint">רק מי שבוחרים מגיע לכאן. לאפליקציה אין גישה לשאר אנשי הקשר.</p><button class="cta wide" id="fo-c">בחירה מאנשי הקשר</button><div id="fo-w"></div>`;
   $('fo-c').onclick=async()=>{NATIVE.tick('pop');const r=await NATIVE.call('contact').catch(()=>({}));if(!r.v||!$('fo-w'))return;const x={t:'tel',v:r.v.replace(/[^\d+*#]/g,''),n:(r.n||r.v).trim()};
    $('fo-w').innerHTML=`<h2>מה קורה בנגיעה על ${esc(x.n)}</h2><div class="g3 acts">${[['tel','שיחה','phone'],['sms','הודעה','message'],['wa','WhatsApp','message']].map(([t,n,g])=>`<button class="tile act" data-t="${t}"><span class="aic" style="background:${FTINT[t]}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS.r[g][0]}</svg></span><span>${n}</span></button>`).join('')}</div>`;
    $('fo-w').onclick=e=>{const t=e.target.closest('[data-t]');if(!t)return;NATIVE.tick('pop');this.done({...x,t:t.dataset.t})}}},
- done(x){if(this.has(x)){toast('זה כבר בתיקייה');return}this.push(x);SHEET.close();toast(`${x.n} בתיקייה`)},
+ done(x){if(this.has(x)){toast(FOLD.kind?'זה כבר בווידג׳ט':'זה כבר בתיקייה');return}this.push(x);SHEET.close();toast(`${x.n} ${FOLD.kind?'בווידג׳ט':'בתיקייה'}`)},
  form(b,k,rows,make){const x={t:k,v:'',n:''};b.innerHTML=`<div class="card man">${rows}</div>${this.signs(x)}<div class="btns"><button class="cta" id="fo-ok">הוספה</button></div>`;this.signed(x);const L=()=>{x.n=$('fo-n').value.trim();const l=$('fo-g').querySelector('b');if(l)l.textContent=FOLD.letter({n:x.n||make(x,$('fo-v').value.trim()).n||'?'})};$('fo-n').oninput=$('fo-v').oninput=L;
   $('fo-ok').onclick=()=>{const y=make(x,$('fo-v').value.trim());if(!y.v){toast(y.why);$('fo-v').focus();return}NATIVE.tick('pop');this.done(y)}},
  add_url(b){this.form(b,'url','<label>כתובת<input id="fo-v" dir="ltr" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="example.com"></label><label>שם<input id="fo-n" maxlength="24" dir="auto" autocomplete="off"></label>',(x,s)=>{const v=/^https?:\/\//i.test(s)?s:'https://'+s;let u=null;try{u=new URL(v)}catch(e){}const ok=u&&/^[^.\s]+(\.[^.\s]+)+$/.test(u.hostname);return {...x,v:ok?u.href:'',n:x.n||(ok?u.hostname.replace(/^www\./,'').split('.')[0]:''),why:'הכתובת לא נראית כמו אתר'}})},
  add_geo(b){this.form(b,'geo','<label>כתובת או שם של מקום<input id="fo-v" dir="auto" autocomplete="off" placeholder="הרצל 10, תל אביב"></label><label>שם<input id="fo-n" maxlength="24" dir="auto" autocomplete="off" placeholder="הבית"></label>',(x,s)=>{const n=x.n||s.split(',')[0].slice(0,24);return {...x,v:s,n,g:x.g||(/בית|home/i.test(n)?'home':/עבודה|משרד|work|office/i.test(n)?'work':undefined),why:'חסרה כתובת'}})}};
-PANES.fold=f=>{const q=f.fold||{};if(q.hours&&FOLD.part===null){const p=FOLD.now(q);FOLD.part=q.hours.indexOf(p)}FOLD.q=q;const by=!q.by?'hand':q.by==='new'?'new':'kind',l=FOLD.items(),real=!!FOLD.apps||!!(q.l||q.hours),tog=(k,on,n,s)=>`<button class="tog" data-fd="${k}" ${press(on)}><span>${n}<small>${s}</small></span><i></i></button>`,hm=h=>h+':00';
+PANES.fold=(f,a)=>{const q=f.fold||{};FOLD.d=a.fold;if(FOLD.kind){FOLD.q=q;return KUI.pane(f,a)}if(q.hours&&FOLD.part===null){const p=FOLD.now(q);FOLD.part=q.hours.indexOf(p)}FOLD.q=q;const by=!q.by?'hand':q.by==='new'?'new':'kind',l=FOLD.items(),real=!!FOLD.apps||!!(q.l||q.hours),tog=(k,on,n,s)=>`<button class="tog" data-fd="${k}" ${press(on)}><span>${n}<small>${s}</small></span><i></i></button>`,hm=h=>h+':00';
  return `<div class="seg">${[['hand','בחירה שלי'],['kind','לפי סוג'],['new','חדשות']].map(([k,n])=>`<button data-fd="by:${k}" ${press(by===k)}>${n}</button>`).join('')}</div>
  ${by==='kind'?`<div class="chips">${FUI.kinds().map(([k,n,c])=>`<button data-fd="kind:${k}" ${press(q.by==='kind:'+k)}>${n}<small>${c}</small></button>`).join('')}</div>`:''}
  ${q.hours?`<div class="seg sm">${HOURN.map((n,i)=>`<button data-fd="part:${i}" ${press(FOLD.part===i)}>${n}</button>`).join('')}</div><div class="step"><span>החל משעה</span><button class="ib" data-fd="h:-1" aria-label="שעה אחת קודם">−</button><b>${hm(q.hours[FOLD.part].h)}</b><button class="ib" data-fd="h:1" aria-label="שעה אחת אחר כך">+</button></div>`:''}

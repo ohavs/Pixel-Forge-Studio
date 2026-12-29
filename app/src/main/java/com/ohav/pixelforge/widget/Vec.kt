@@ -30,7 +30,7 @@ class Vec(private val now: Now, private val w: Float, private val h: Float, priv
     private val paths = HashMap<String, Path>()
 
     override fun of(name: String): Double = steps[name] ?: when (name) { "W" -> w.toDouble(); "H" -> h.toDouble(); else -> folder?.num(name) ?: page?.num(name) ?: photos?.num(name) ?: now.num(name) }
-    override fun of(list: String, at: Int): Double = page?.num(list, at) ?: now.num(list, at)
+    override fun of(list: String, at: Int): Double = folder?.num(list, at) ?: page?.num(list, at) ?: now.num(list, at)
 
     fun num(v: Any?): Float = when (v) { is Number -> v.toFloat(); is String -> Sums.of(v, this).toFloat(); else -> 0f }
     private fun JSONObject.f(k: String) = num(opt(k))
@@ -43,7 +43,14 @@ class Vec(private val now: Now, private val w: Float, private val h: Float, priv
             "vt" -> text(c, n)
             "vw" -> fill(c, n)
             "vk" -> inside(c, n)
-            "vh" -> { fresh(); ink(n.opt("c")); photos?.dots(c, paint, n.f("pic").roundToInt(), n.f("x"), n.f("y"), n.f("w"), n.f("h"), max(2, n.f("n").roundToInt()), n.has("neg"), n.has("own")) }
+            "vh" -> {
+                fresh(); ink(n.opt("c"))
+                val cols = max(2, n.f("n").roundToInt())
+                if (n.has("who")) folder?.dots(c, paint, n.f("who").roundToInt(), n.f("x"), n.f("y"), n.f("w"), n.f("h"), cols, n.has("neg"), n.has("own"))
+                else photos?.dots(c, paint, n.f("pic").roundToInt(), n.f("x"), n.f("y"), n.f("w"), n.f("h"), cols, n.has("neg"), n.has("own"))
+            }
+            // another way to somebody: nothing is seen of it
+            "vq" -> folder?.action(n.f("i").roundToInt(), n.optString("t"))?.let { val x = n.f("x"); val y = n.f("y"); touch(RectF(x, y, x + n.f("w"), y + n.f("h")), it) }
             "vz" -> page?.shown?.getOrNull(n.f("i").roundToInt())?.let { val x = n.f("x"); val y = n.f("y"); touch(RectF(x, y, x + n.f("w"), y + n.f("h")), "TICK:" + it.id) }
             "vg" -> group(c, n)
             "vf" -> loop(c, n)
@@ -72,6 +79,7 @@ class Vec(private val now: Now, private val w: Float, private val h: Float, priv
             is String -> paint.color = Scene.color(v)
             is JSONObject -> when {
                 v.has("q") -> return ink(v.opt(if (num(v.get("q")) != 0f) "a" else "b"))
+                v.has("who") -> lies = (folder ?: return false).ink(paint, num(v.get("who")).roundToInt(), num(v.get("x")), num(v.get("y")), num(v.get("w")), num(v.get("h")))
                 v.has("pic") -> lies = (photos ?: return false).ink(paint, num(v.get("pic")).roundToInt(), num(v.get("x")), num(v.get("y")), num(v.get("w")), num(v.get("h")))
                 v.has("heat") -> paint.color = heat(num(v.get("heat")).roundToInt())
                 else -> {
@@ -177,7 +185,8 @@ class Vec(private val now: Now, private val w: Float, private val h: Float, priv
         fresh()
         val off = if (ink(n.opt("off"))) paint.color else null
         val colour = if (ink(n.opt("c"))) paint.color else -1
-        f.draw(c, i, x, y, n.f("z"), n.optString("as"), colour, off, n.optString("d").ifEmpty { null })
+        val under = if (ink(n.opt("f"))) paint.color else f.ground
+        f.draw(c, i, x, y, n.f("z"), n.optString("as"), colour, off, n.optString("d").ifEmpty { null }, under, n.optDouble("in", .5).toFloat())
         if (n.has("tw")) f.action(i)?.let { val w = n.f("tw") / 2; val h = n.f("th") / 2; touch(RectF(x - w, y - h, x + w, y + h), it) }
     }
 
