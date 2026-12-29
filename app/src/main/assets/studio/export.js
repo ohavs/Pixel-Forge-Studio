@@ -315,7 +315,7 @@ const build=async(f,opt={})=>{setCanvas(opt.canvas||WATCH);GLMS=0;U=opt.still?1:
   // on the phone every place opens what the person chose
   const T=still?ZONES.tree(f):null;if(T)nodes.push(...T.nodes);
   if(!still&&st.mem>95*MB&&FILMS.cap>8&&(opt.tight||1)>.4)return await build(f,{...opt,tight:(opt.tight||1)*.8});
-  await st.done();return {w:CANVAS.w,h:CANVAS.h,k:K0,...a.flex?{flex:true,heat:HEAT}:{},...a.bare?{bare:true}:{},...a.fold?{fold:FOLD.tree(f,a.fold(C))}:{},...a.page?{page:PAGE.tree(f,{kind:a.page,ink:C.ink,a:C.a,bg:a.bare?mix(C.bg,'#ffffff',.74):C.bg})}:{},...a.pics?{pics:PIC.tree(f,C)}:{},...a.world?{world:(WORLD.set(f.world,a.world),WORLD.tree(a.fit))}:{},...a.song?{song:a.song}:{},...a.view?{view:VISTA.tree(a.view)}:{},...a.glass?{glass:1}:{},nodes,open:T?T.open:'',images:st.l,mem:st.mem,bytes:st.bytes,back,glide:GLMS,amb:C2?'#000000':back,digital:kind!=='h'}
+  await st.done();return {w:CANVAS.w,h:CANVAS.h,k:K0,...a.flex?{flex:true,heat:HEAT}:{},...a.bare?{bare:true}:{},...a.fold?{fold:FOLD.tree(f,a.fold(C))}:{},...a.page?{page:PAGE.tree(f,{kind:a.page,ink:C.ink,a:C.a,bg:a.bare?mix(C.bg,'#ffffff',.74):C.bg,...a.open?a.open(C):{}})}:{},...a.pics?{pics:PIC.tree(f,C)}:{},...a.world?{world:(WORLD.set(f.world,a.world),WORLD.tree(a.fit))}:{},...a.song?{song:a.song}:{},...a.view?{view:VISTA.tree(a.view)}:{},...a.glass?{glass:1}:{},nodes,open:T?T.open:'',images:st.l,mem:st.mem,bytes:st.bytes,back,glide:GLMS,amb:C2?'#000000':back,digital:kind!=='h'}
  }finally{DG=keepDG;[HH,MM,AH,AM,AS,HR]=keepH}};
 const own1=p=>!!(p.res||p.blend||p.at||p.nm||p.halo||(p.L>=1&&p.nr));
 // designs whose lower row must stay on top (shadows and depth fall downwards)
