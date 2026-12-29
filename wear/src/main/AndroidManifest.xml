@@ -9,9 +9,6 @@
     <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
-    <!-- For its first minute a running stopwatch keeps the screen on. -->
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-
     <!-- A new version of this app comes from the phone too, and it puts itself in place. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
@@ -116,7 +113,6 @@
         </service>
 
         <receiver android:name=".ChronoReceiver" android:exported="false" />
-        <service android:name=".ChronoLight" android:exported="false" android:foregroundServiceType="shortService" />
 
         <receiver android:name=".RenewalReceiver" android:exported="false">
             <intent-filter>
