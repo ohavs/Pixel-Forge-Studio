@@ -44,7 +44,6 @@ const FUI={
   $('fo-c').onclick=async()=>{NATIVE.tick('pop');const r=await NATIVE.call('contact').catch(()=>({}));if(!r.v||!$('fo-w'))return;const x={t:'tel',v:r.v.replace(/[^\d+*#]/g,''),n:(r.n||r.v).trim()};
    $('fo-w').innerHTML=`<h2>מה קורה בנגיעה על ${esc(x.n)}</h2><div class="g3 acts">${[['tel','שיחה','phone'],['sms','הודעה','message'],['wa','WhatsApp','message']].map(([t,n,g])=>`<button class="tile act" data-t="${t}"><span class="aic" style="background:${FTINT[t]}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS.r[g][0]}</svg></span><span>${n}</span></button>`).join('')}</div>`;
    $('fo-w').onclick=e=>{const t=e.target.closest('[data-t]');if(!t)return;NATIVE.tick('pop');this.done({...x,t:t.dataset.t})}}},
- // people write WhatsApp numbers as they dial them; the link wants the country
  done(x){if(this.has(x)){toast('זה כבר בתיקייה');return}this.push(x);SHEET.close();toast(`${x.n} בתיקייה`)},
  form(b,k,rows,make){const x={t:k,v:'',n:''};b.innerHTML=`<div class="card man">${rows}</div>${this.signs(x)}<div class="btns"><button class="cta" id="fo-ok">הוספה</button></div>`;this.signed(x);const L=()=>{x.n=$('fo-n').value.trim();const l=$('fo-g').querySelector('b');if(l)l.textContent=FOLD.letter({n:x.n||make(x,$('fo-v').value.trim()).n||'?'})};$('fo-n').oninput=$('fo-v').oninput=L;
   $('fo-ok').onclick=()=>{const y=make(x,$('fo-v').value.trim());if(!y.v){toast(y.why);$('fo-v').focus();return}NATIVE.tick('pop');this.done(y)}},

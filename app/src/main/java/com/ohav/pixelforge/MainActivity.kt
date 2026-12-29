@@ -5,6 +5,8 @@ import android.graphics.Color
 import android.content.Intent
 import android.os.Bundle
 import android.provider.ContactsContract.CommonDataKinds.Phone
+import android.telephony.PhoneNumberUtils
+import android.telephony.TelephonyManager
 import android.view.ViewTreeObserver
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -43,10 +45,17 @@ class MainActivity : ComponentActivity() {
         contact?.complete(r.data?.data?.let { u ->
             runCatching {
                 contentResolver.query(u, arrayOf(Phone.DISPLAY_NAME, Phone.NORMALIZED_NUMBER, Phone.NUMBER), null, null, null)?.use { q ->
-                    if (q.moveToFirst()) JSONObject().put("n", q.getString(0).orEmpty()).put("v", q.getString(1) ?: q.getString(2)) else null
+                    if (q.moveToFirst()) JSONObject().put("n", q.getString(0).orEmpty()).put("v", q.getString(1) ?: abroad(q.getString(2).orEmpty())) else null
                 }
             }.getOrNull()
         })
+    }
+
+    /** A number as it is dialled at home, written as WhatsApp needs it: with the country of this phone. */
+    private fun abroad(n: String): String {
+        val t = getSystemService(TelephonyManager::class.java)
+        val here = listOf(t?.networkCountryIso, t?.simCountryIso, resources.configuration.locales[0].country).firstOrNull { !it.isNullOrEmpty() } ?: return n
+        return PhoneNumberUtils.formatNumberToE164(n, here.uppercase()) ?: n
     }
 
     suspend fun pickContact(): JSONObject? = CompletableDeferred<JSONObject?>().also { contact?.complete(null); contact = it; askContact.launch(Intent(Intent.ACTION_PICK, Phone.CONTENT_URI)) }.await()

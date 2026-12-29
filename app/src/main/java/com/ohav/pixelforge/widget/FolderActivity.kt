@@ -172,6 +172,9 @@ class FolderActivity : Activity() {
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() = if (card == null) finish() else leave()
 
+    /** Whoever goes somewhere else leaves it closed behind them, and locked if it was. While the lock itself asks, there is no card yet. */
+    override fun onStop() { super.onStop(); if (card != null && !isChangingConfigurations) finish() }
+
     private fun quiet() { if (Build.VERSION.SDK_INT >= 34) overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, 0, 0) else @Suppress("DEPRECATION") overridePendingTransition(0, 0) }
 
     private fun go(folder: Folder, it: Folder.Item, v: View?) {
