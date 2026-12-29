@@ -1,2 +1,3 @@
-chrono shop,kit=dayt,ch=1
-xgmt shop,kit=gmt
+xdisco dig~metal~shoulders~step~slash~ticks
+xneon dig~neon~tilt~row~plain~none
+xtide dig~duo~unbounded~stack~waves~none
