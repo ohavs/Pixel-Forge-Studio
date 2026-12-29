@@ -80,6 +80,14 @@ class WidgetPictureTest {
         Vista.forget(context, intArrayOf(7)); assertEquals(null, Vista.of(context, 7, 200 to 100))
     }
 
+    /** A sign that is drawn four times as large has a line four times as wide, as the studio shows it. */
+    @Test
+    fun signs() {
+        val tree = JSONObject("""{"w":100,"h":100,"back":"#ffffff","nodes":[{"k":"vp","d":"M-10 0H10","x":50,"y":50,"z":4,"s":"#ff0000","sw":3}]}""")
+        val b = Scene(context, File("."), tree, Now(context, true, LocalDateTime.of(2026, 10, 10, 10, 8))).draw(1f)
+        assertEquals(12, (0 until 100).count { b.getPixel(50, it) == Color.RED })
+    }
+
     @Test
     fun clockValues() {
         fun digits(h: Int, m: Int, h24: Boolean) = Now(context, h24, LocalDateTime.of(2026, 10, 10, h, m)).let { n -> listOf("h1", "h2", "m1", "m2").joinToString("") { "${n.value(it)}" } }

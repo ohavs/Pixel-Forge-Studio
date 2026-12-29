@@ -111,7 +111,7 @@ class Vec(private val now: Now, private val w: Float, private val h: Float, priv
 
     private fun stroke(n: JSONObject) {
         paint.style = Paint.Style.STROKE
-        paint.strokeWidth = n.f("sw")
+        paint.strokeWidth = n.f("sw") * if (n.optString("k") == "vp" && n.has("z")) n.f("z") else 1f // the line of a sign grows with it, as in the studio
         paint.strokeCap = when (n.optString("cap")) { "butt" -> Paint.Cap.BUTT; "square" -> Paint.Cap.SQUARE; else -> Paint.Cap.ROUND }
         paint.strokeJoin = Paint.Join.ROUND
     }
