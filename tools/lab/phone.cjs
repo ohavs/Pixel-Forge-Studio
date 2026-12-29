@@ -6,7 +6,7 @@ const PINS=['w-sky-wide','w-cfold-wide','w-clist-square','w-dwx-wide','w-meter-s
 const shot=n=>require('fs').writeFileSync(`shots/s-${n}.png`,adb('exec-out','screencap','-p'));
 // The graphics of the emulator sometimes stand still for seconds: the page runs, but no picture is drawn, and touches and movements wait for one. HB is the pulse of the pictures.
 // A step that fell while it stood still is done once more after it moves again; one that fell in front of a living screen has failed.
-// PART: only the steps with these names, for a look at one thing (photo.cjs).
+// PART: only the steps with these names, for a look at one thing (photo.cjs, keys.cjs, home.cjs).
 const PART=process.env.PART&&RegExp(process.env.PART);
 let bad=0,pulse=null;const step=async(n,f)=>{if(PART&&!PART.test(n))return;const t=Date.now();if(pulse)await pulse.start().catch(()=>{});try{let r;try{r=await f()}catch(e){const gap=pulse?await pulse.gap().catch(()=>0):0;if(gap<1500)throw e;console.log(`${n}: the emulator drew nothing for ${gap} ms (${String(e.message||e).slice(0,160)}), once more`);await pulse.back();r=await f()}console.log(`${n}: ok ${Date.now()-t} ms`,r===undefined?'':JSON.stringify(r).slice(0,600))}catch(e){bad++;console.log(`${n}: FAILED ${Date.now()-t} ms`,String(e.message||e).slice(0,900))}};
 // taps a button of the system by its text
