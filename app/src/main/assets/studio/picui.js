@@ -21,7 +21,7 @@ const PICUI={sel:0,busy:false,
   thumb({...f,pal,hue:0,cc:{}},SHAPES3[sh],at).then(u=>{if(Object.keys(this.seen).length>40)this.seen={};this.seen[k]=u;const e=ED.on&&ED.tab==='color'&&$('pane').querySelector(`[data-pal="${pal}"] img`);if(e)e.src=u}).catch(()=>{});return EMPTY},
  /* ---- what of the picture is seen ---- */
  // the pictures on the screen move under the finger without being drawn again
- move(){const L=ED.live,p=this.p,u=PIC.url(p.i),l=[...L.el.querySelectorAll('image[data-b]')].filter(e=>e.getAttribute('href')===u);if(!l.length){L.dirty=true;L.paint(null);return}for(const e of l){const r=PIC.lay(p,...e.dataset.b.split(' ').map(Number));['x','y','width','height'].forEach((k,i)=>e.setAttribute(k,F2(r[i])))}},
+ move(){const L=ED.live,p=this.p;L.dirty=true;const u=PIC.url(p.i),l=[...L.el.querySelectorAll('image[data-b]')].filter(e=>e.getAttribute('href')===u);if(!l.length){L.paint(null);return}for(const e of l){const r=PIC.lay(p,...e.dataset.b.split(' ').map(Number));['x','y','width','height'].forEach((k,i)=>e.setAttribute(k,F2(r[i])))}},
  near(v){const p=this.p;if(!p)return;if(v>1)p.z=v;else delete p.z;this.move();return this.far(v)},far:v=>'×'+v.toFixed(1),
  // where the point that matters can stand in the largest box the picture fills, so that a drag never pulls at nothing
  room(){const p=this.p;let b=null;for(const e of ED.live.el.querySelectorAll('image[data-b]'))if(e.getAttribute('href')===PIC.url(p.i)){const [,,w,h]=e.dataset.b.split(' ').map(Number);if(!b||w*h>b[0]*b[1])b=[w,h]}if(!b)b=[CANVAS.w,CANVAS.h];const [,,W,H]=PIC.lay(p,0,0,...b);return {W,H,x:Math.min(.5,b[0]/2/W),y:Math.min(.5,b[1]/2/H)}},
