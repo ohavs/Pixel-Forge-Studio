@@ -3,6 +3,7 @@ package com.ohav.pixelforge.widget
 import android.Manifest
 import android.content.ContentUris
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.CalendarContract
@@ -18,6 +19,8 @@ import java.time.temporal.ChronoUnit
 class Event(private val id: Long, val title: String, val place: String, val begin: LocalDateTime, private val end: LocalDateTime, val allDay: Boolean, val millis: Long) {
     val uri: Uri get() = ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, id)
 
+    fun open(): Intent = Intent(Intent.ACTION_VIEW, uri).putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, millis).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
     fun time() = "${begin.hour}:${begin.minute.toString().padStart(2, '0')}"
 
     fun day(today: LocalDate, he: Boolean): String = when (val n = ChronoUnit.DAYS.between(today, begin.toLocalDate())) {
@@ -25,6 +28,9 @@ class Event(private val id: Long, val title: String, val place: String, val begi
         1L -> if (he) "מחר" else "Tomorrow"
         else -> begin.dayOfWeek.value.rem(7).let { d -> if (n > 6) "${begin.dayOfMonth}.${begin.monthValue}" else if (he) "יום " + Now.HE_DAYS[d] else Now.DAYS[d] }
     }
+
+    /** When it starts; once it has begun, until when. */
+    fun hours(now: LocalDateTime, he: Boolean) = if (begin.isAfter(now) || end.toLocalDate() != now.toLocalDate()) time() else "${end.hour}:${end.minute.toString().padStart(2, '0')}".let { if (he) "עד $it" else "until $it" }
 
     /** How long until it starts, in the largest unit that still says something. */
     fun wait(now: LocalDateTime, he: Boolean): String {
@@ -43,8 +49,12 @@ class Event(private val id: Long, val title: String, val place: String, val begi
     }
 
     companion object {
-        fun next(c: Context, now: LocalDateTime): Event? = runCatching {
-            if (c.checkSelfPermission(Manifest.permission.READ_CALENDAR) != PackageManager.PERMISSION_GRANTED) return null
+        /** What has long begun gives way to what comes next; a whole day counts only when nothing has an hour. */
+        fun next(c: Context, now: LocalDateTime): Event? = coming(c, now).let { l -> l.firstOrNull { !it.allDay && ChronoUnit.MINUTES.between(it.begin, now) < 30 } ?: l.firstOrNull() }
+
+        /** Everything of the next two weeks that has not ended, in order. */
+        fun coming(c: Context, now: LocalDateTime): List<Event> = runCatching {
+            if (c.checkSelfPermission(Manifest.permission.READ_CALENDAR) != PackageManager.PERMISSION_GRANTED) return emptyList()
             val zone = ZoneId.systemDefault()
             val from = now.atZone(zone).toInstant().toEpochMilli()
             val uri = Instances.CONTENT_URI.buildUpon().let { ContentUris.appendId(it, from); ContentUris.appendId(it, from + 14L * 86_400_000); it.build() }
@@ -58,8 +68,7 @@ class Event(private val id: Long, val title: String, val place: String, val begi
                     list += Event(q.getLong(0), q.getString(1)?.trim().orEmpty(), q.getString(2)?.substringBefore(',')?.trim().orEmpty(), at(3), at(4), day, q.getLong(3))
                 }
             }
-            // what has long begun gives way to what comes next; a whole day counts only when nothing has an hour
-            list.firstOrNull { !it.allDay && it.end.isAfter(now) && ChronoUnit.MINUTES.between(it.begin, now) < 30 } ?: list.firstOrNull { it.end.isAfter(now) }
-        }.getOrNull()
+            list.filter { it.end.isAfter(now) }
+        }.getOrDefault(emptyList())
     }
 }

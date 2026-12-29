@@ -36,6 +36,10 @@ abstract class StudioWidget : AppWidgetProvider() {
 class WideWidget : StudioWidget()
 class SquareWidget : StudioWidget()
 class RoundWidget : StudioWidget()
+class StripWidget : StudioWidget()
+class MiniWidget : StudioWidget()
+class TallWidget : StudioWidget()
+class BigWidget : StudioWidget()
 
 /** Every minute, after a restart, an update or a clock change: draw all widgets again. */
 class WidgetTick : BroadcastReceiver() {
@@ -50,7 +54,7 @@ class WidgetTick : BroadcastReceiver() {
 
 /** Designs on the home screen: files/widgets/<key>/ holds a design, preferences say which widget shows which. */
 object Widgets {
-    private val KINDS = mapOf("wide" to WideWidget::class.java, "square" to SquareWidget::class.java, "round" to RoundWidget::class.java)
+    private val KINDS = mapOf("wide" to WideWidget::class.java, "square" to SquareWidget::class.java, "round" to RoundWidget::class.java, "strip" to StripWidget::class.java, "mini" to MiniWidget::class.java, "tall" to TallWidget::class.java, "big" to BigWidget::class.java)
     private val AREAS = intArrayOf(R.id.tap1, R.id.tap2, R.id.tap3, R.id.tap4, R.id.tap5, R.id.tap6, R.id.tap7, R.id.tap8, R.id.tap9, R.id.tap10)
     private fun prefs(c: Context) = c.getSharedPreferences("widgets", Context.MODE_PRIVATE)
     private fun home(c: Context, key: String) = File(c.filesDir, "widgets/" + key.filter { it.isLetterOrDigit() || it == '-' })
@@ -126,14 +130,21 @@ object Widgets {
         val m = AppWidgetManager.getInstance(c)
         val now = Now(c, h24)
         val done = HashMap<String, Pair<Scene, android.graphics.Bitmap>>()
+        val trees = HashMap<String, JSONObject>()
+        val density = c.resources.displayMetrics.density
         for ((id, kind) in list) {
             val key = keyOf(c, id, kind)
             val dir = key?.let { home(c, it) }
             val views = RemoteViews(c.packageName, R.layout.widget)
             if (dir == null || !File(dir, "tree.json").exists()) { views.setOnClickPendingIntent(R.id.face, press(c, "EDIT", "")); m.updateAppWidget(id, views); continue }
-            val (scene, picture) = done.getOrPut(dir.name) {
-                val tree = JSONObject(File(dir, "tree.json").readText())
-                Scene(c, dir, tree, now).let { it to it.draw(tree.optDouble("k", 1.0).toFloat()) }
+            val place = m.getAppWidgetOptions(id).let { it.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH) to it.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT) }
+            val tree = trees.getOrPut(dir.name) { JSONObject(File(dir, "tree.json").readText()) }
+            val (scene, picture) = done.getOrPut(dir.name + if (tree.optBoolean("flex")) "$place" else "") {
+                val (a, b) = place
+                val s = Scene(c, dir, tree, now, if (a > 0 && b > 0) a / b.toFloat() else 0f)
+                // one that is all lines and letters is drawn at the very pixels of its place
+                val k = if (tree.optBoolean("flex") && a > 0 && b > 0) min(a / s.width.toFloat(), b / s.height.toFloat()) * density else tree.optDouble("k", 1.0).toFloat()
+                s to s.draw(k.coerceIn(.3f, 4f))
             }
             views.setImageViewBitmap(R.id.face, picture)
             if (scene.name.isNotEmpty()) views.setContentDescription(R.id.face, scene.name)
@@ -182,18 +193,22 @@ object Widgets {
             return if (there) Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(part).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
             else c.packageManager.getLaunchIntentForPackage(part.packageName)
         }
+        // one of the list, by its place there when it was drawn
+        if (a.startsWith("EVENT:")) return Event.coming(c, LocalDateTime.now()).getOrNull(a.substring(6).toInt())?.open() ?: target(c, "CALENDAR")
         val i = when (a) {
             "MUSIC_PLAYER" -> app(Intent.CATEGORY_APP_MUSIC)
             "MESSAGE" -> app(Intent.CATEGORY_APP_MESSAGING)
             "PHONE" -> Intent(Intent.ACTION_DIAL)
             "ALARM" -> Intent(AlarmClock.ACTION_SHOW_ALARMS)
             "CALENDAR" -> Intent(Intent.ACTION_VIEW, CalendarContract.CONTENT_URI.buildUpon().appendPath("time").appendPath("${System.currentTimeMillis()}").build())
-            "EVENT" -> Event.next(c, LocalDateTime.now())?.let { Intent(Intent.ACTION_VIEW, it.uri).putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, it.millis) } ?: return target(c, "CALENDAR")
+            "EVENT" -> Event.next(c, LocalDateTime.now())?.open() ?: return target(c, "CALENDAR")
             "PLACE" -> Event.next(c, LocalDateTime.now())?.place?.takeIf { it.isNotBlank() }?.let { Intent(Intent.ACTION_VIEW, android.net.Uri.parse("geo:0,0?q=" + android.net.Uri.encode(it))) } ?: return target(c, "EVENT")
             "WEATHER" -> app("android.intent.category.APP_WEATHER").takeIf { c.packageManager.resolveActivity(it, 0) != null }
                 ?: c.packageManager.getLaunchIntentForPackage("com.sec.android.daemonapp") // Samsung's own weather, which does not say it is one
                 ?: return null
             "BATTERY_STATUS" -> Intent(Intent.ACTION_POWER_USAGE_SUMMARY)
+            "STORAGE" -> Intent(android.provider.Settings.ACTION_INTERNAL_STORAGE_SETTINGS)
+            "SETTINGS" -> Intent(android.provider.Settings.ACTION_SETTINGS)
             else -> return null
         }
         return i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

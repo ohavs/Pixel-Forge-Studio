@@ -45,6 +45,9 @@ object Weather {
         val low get() = daily("temperature_2m_min")
         val rain get() = daily("precipitation_probability_max")
         val uv get() = daily("uv_index_max")
+        val wind get() = current("wind_speed_10m")?.roundToInt()
+        val damp get() = current("relative_humidity_2m")?.roundToInt()
+        fun wet(i: Int) = hourly("precipitation_probability", i)?.roundToInt()
         fun hour(i: Int) = if (i == 0) temp else hourly("temperature_2m", i)?.roundToInt()
         fun hourIcon(i: Int) = icon(hourly("weather_code", i)?.toInt() ?: 1)
         fun day(i: Int): Day? {
@@ -98,7 +101,7 @@ object Weather {
         p.edit().putLong("tried", now).apply()
         runCatching {
             val url = "https://api.open-meteo.com/v1/forecast?latitude=${p.getFloat("lat", 0f)}&longitude=${p.getFloat("lon", 0f)}" +
-                "&current=temperature_2m,weather_code,pressure_msl&hourly=temperature_2m,weather_code,pressure_msl" +
+                "&current=temperature_2m,weather_code,pressure_msl,wind_speed_10m,relative_humidity_2m&hourly=temperature_2m,weather_code,pressure_msl,precipitation_probability" +
                 "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max,weather_code,sunrise,sunset&forecast_days=7&timezone=auto"
             val http = (URL(url).openConnection() as HttpURLConnection).apply { connectTimeout = 6000; readTimeout = 6000 }
             val text = try { http.inputStream.bufferedReader().readText() } finally { http.disconnect() }
