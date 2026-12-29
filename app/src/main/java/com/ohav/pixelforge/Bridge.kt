@@ -161,6 +161,7 @@ class Bridge(private val a: MainActivity) {
     private fun sorry(op: String) = when (op) {
         "push", "build", "begin", "files" -> "העיצוב לא הגיע לשעון. אפשר לנסות שוב"
         "pin", "widget", "widgets" -> "הווידג׳ט לא נוצר. אפשר לנסות שוב"
+        "wallhome", "walllock" -> "הרקע לא הוחלף. אפשר לנסות שוב"
         "update", "install" -> "העדכון לא הצליח. אפשר לנסות שוב"
         "linkfind", "linkinstall" -> "ההתקנה בשעון לא הצליחה. אפשר לנסות שוב"
         else -> "משהו לא עבד. אפשר לנסות שוב"
@@ -288,7 +289,9 @@ class Bridge(private val a: MainActivity) {
         }
         "song" -> JSONObject().put("ok", Music.allowed(a)) // may Rega see the player
         "songask" -> { Music.ask(a); JSONObject() }
-        "wall" -> JSONObject().put("ok", !q.optBoolean("go") || Wall.offer(a)).put("on", Wall.on(a)) // the live wallpaper: the phone's own preview of it, and whether it is there now
+        "wall" -> withContext(Dispatchers.IO) { JSONObject().put("on", Wall.on(a)).put("lock", Wall.locked(a)).put("both", Wall.both(a)) } // whose wallpaper is on the home screen, and which picture is on the lock screen
+        "wallhome" -> { val was = withContext(Dispatchers.IO) { Wall.on(a) }; val ok = Wall.home(a, q.getJSONObject("spec")); JSONObject().put("on", was).put("asked", !was && ok) }
+        "walllock" -> withContext(Dispatchers.Default) { JSONObject().put("id", Wall.lock(a, q.getJSONObject("spec"))) }
         "about" -> { Music.about(a); JSONObject() } // Rega in the settings of the phone
         "photokeep" -> { withContext(Dispatchers.IO) { Photos.keep(a, Photos.list(q.getJSONArray("l"))) }; JSONObject() }
         "keys" -> withContext(Dispatchers.IO) { JSONObject().put("gone", JSONArray(Keys.ALL.filter { !Keys.there(a, it) })) } // the quick actions this phone has no answer to

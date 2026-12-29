@@ -16,16 +16,17 @@ const catOf=(k,items)=>{const c=CATS[k],h=c?null:HOUSES[(items[0].id||'x')[0]]||
 // the watch that is not there yet: a dial with nothing on it but the way to begin
 const EMPTY="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="#1b1c20"/><circle cx="50" cy="50" r="39" fill="none" stroke="#fff" stroke-opacity=".42" stroke-width="2.4" stroke-dasharray="2.4 18.02" pathLength="245.04"/><circle cx="50" cy="50" r="21" fill="#ff5a2a"/><path d="M50 41v18M41 50h18" stroke="#fff" stroke-width="4.6" stroke-linecap="round"/></svg>');
 const NAV={ways:[['shelf','מדף'],['floors','קומות'],['wheel','גלגל']],
- get rows(){return APP.tab==='widget'?HALL.rows:DECK.rows},get row(){return APP.tab==='widget'?Math.max(0,HALL.row):DECK.row},rise(r){APP.tab==='widget'?HALL.go(r):DECK.rise(r)},
- // the watches and the widgets are each arranged in a way of their own
- kind:t=>t==='widget'?'widget':'watch',wayOf(t){return (S.navs||{})[this.kind(t)]||S.nav||'shelf'},get way(){return this.wayOf(APP.tab)},tab:null,
+ // the widgets and the wallpapers are pages that scroll, the watches are a deck
+ get page(){return APP.tab==='widget'?HALL:APP.tab==='wall'?WALLP:null},get rows(){return (this.page||DECK).rows},get row(){return this.page?Math.max(0,this.page.row):DECK.row},rise(r){this.page?this.page.go(r):DECK.rise(r)},
+ // the watches and the pages are each arranged in a way of their own
+ kind:t=>t==='widget'||t==='wall'?'widget':'watch',wayOf(t){return (S.navs||{})[this.kind(t)]||S.nav||'shelf'},get way(){return this.wayOf(APP.tab)},tab:null,
  set(w){const t=this.kind(this.tab||APP.tab);S.navs={watch:this.wayOf('watch'),widget:this.wayOf('widget'),[t]:w};save();NATIVE.tick();if(t===this.kind(APP.tab))this.apply()},
- apply(){document.body.dataset.nav=this.way;DECK.vert=this.way==='floors'&&APP.tab==='watch';APP.layout();if(!HALL.on&&DECK.rows.length)DECK.load(DECK.rows,DECK.row,DECK.to);this.mark()},
+ apply(){document.body.dataset.nav=this.way;DECK.vert=this.way==='floors'&&APP.tab==='watch';APP.layout();if((APP.tab==='watch'||HALL.one)&&DECK.rows.length)DECK.load(DECK.rows,DECK.row,DECK.to);this.mark()},
  // the open category, wherever it shows: the button beside the dock, the next floor, the rail
  mark(){const R=this.rows,c=R[this.row],n=R[this.row+1];if(!c)return;const u=`url("${c.cover}")`,i=$('catb').firstElementChild;if(i.style.backgroundImage!==u)i.style.backgroundImage=u;i.classList.toggle('sq',c.items[0].shape!=='round');i.classList.toggle('mk',this.marked(c));$('next').innerHTML=n?ic('chev')+`<span>${esc(n.n)}</span>`:'';RAIL.draw();this.fresh()},
  // a category with something new in it, other than the open one
  fresh(){const R=this.rows,on=R.map(c=>FRESH.cat(c));$('catb').classList.toggle('dotted',on.some((x,i)=>x&&i!==this.row));[...$('rail').children].forEach((e,i)=>e.classList.toggle('fr',!!on[i]))},
- go(k){if(APP.tab==='widget'){HALL.go(k);return}const r=DECK.rows.findIndex(c=>c.k===k);if(r>=0){DECK.land();DECK.rise(r)}},
+ go(k){if(this.page){this.page.go(k);return}const r=DECK.rows.findIndex(c=>c.k===k);if(r>=0){DECK.land();DECK.rise(r)}},
  // the plus on a cover, wherever a cover shows. The empty watch has one already
  marked:c=>c.make&&!c.items[0].isNew,coin:(c,x='')=>`<i class="${c.items[0].shape}${NAV.marked(c)?' mk':''}${x}" style="background-image:url('${c.cover}')"></i>`,
  say(c){const n=c.items.filter(i=>!i.isNew).length;return c.make?n?`${n===1?'שעון אחד':n+' שעונים'} שבנית`:'שעון משלך, מאפס':WHEEL.count(n)},
@@ -51,7 +52,7 @@ const RAIL={at:null,last:-1,
 
 /* ---------- the wheel ---------- */
 const WHEEL={step:22,on:false,p:0,v:0,to:0,coins:[],shown:-1,
- count(n){const w=APP.tab==='watch';return n===1?(w?'שעון אחד':'ווידג׳ט אחד'):n+(w?' שעונים':' ווידג׳טים')},
+ count(n){const w=APP.tab==='watch';if(APP.tab==='wall')return n+' רקעים';return n===1?(w?'שעון אחד':'ווידג׳ט אחד'):n+(w?' שעונים':' ווידג׳טים')},
  size(){const W=innerWidth,r=this.r=Math.min(W*.68,300);this.cy=r*.18-(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sb'))||0);const k=$('knurl').style;$('disc').style.setProperty('--cy',this.cy+'px');k.left=k.top=-r+'px';k.width=k.height=r*2+'px';$('wname').style.top=innerHeight+this.cy-r-96+'px'},
  open(){const R=NAV.rows;if(APP.tab==='watch')DECK.land();this.size();$('coins').innerHTML=R.map(c=>NAV.coin(c,FRESH.cat(c)?' dotted':'')).join('');this.coins=[...$('coins').children];this.p=this.to=NAV.row;this.v=0;this.shown=-1;this.on=true;DECK.hush=true;document.body.classList.add('wheeling');APP.place();this.draw()},
  close(){clearTimeout(this.t);if(!this.on)return;this.on=false;DECK.hush=false;document.body.classList.remove('wheeling');APP.place()},
