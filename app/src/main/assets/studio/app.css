@@ -255,3 +255,4 @@ body:not([data-hall="1"]) #hall{visibility:hidden;opacity:0;pointer-events:none;
 .tile.dg.fo{padding:0;height:66px;display:grid;place-items:center}.tile.dg.fo b{font-size:34px;line-height:1;color:#fff;direction:ltr}
 .sw3{padding:8px!important}.sw3 b{width:100%;aspect-ratio:1;border-radius:50%;background:var(--b);color:var(--i);display:grid;grid-auto-flow:column;place-content:center;align-items:center;font:800 25px/1 Outfit;direction:ltr;box-shadow:0 0 0 1px rgba(255,255,255,.12)}.sw3 i{font-style:normal;color:var(--a)}
 .seg.way{margin:0 0 14px}
+.seg.way button{position:relative}.seg.way .nw{top:50%;transform:translateY(-50%);inset-inline-start:12px;height:22px;line-height:22px;padding:0 8px;font-size:12.5px;box-shadow:none}

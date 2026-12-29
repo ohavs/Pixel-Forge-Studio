@@ -3,7 +3,7 @@
 // Something that was there and became better is written in BETTER, with the few words its tag says. A tag goes once its owner was really seen.
 const FRESH={
  // rows and places that are not in any list of the studio: a new one is added here and carries data-new="s:…"
- SPOTS:['s:nav','s:24','s:hands','s:work'],
+ SPOTS:['s:nav','s:24','s:hands','s:work','s:digits'],
  // only ever added to, at the end: [key, what the tag says]
  BETTER:[
   // 1.0.45: these are moved by the watch itself and not played as a film
@@ -36,6 +36,6 @@ const FRESH={
  sweep(el,but){el.querySelectorAll('.nw').forEach(e=>{const n=e.parentNode;if(n===but||this.has(n.dataset.k))return;e.remove()})},
  /* ---- a dot shows the way ---- */
  dots(){const d=k=>k.startsWith('d:'),home=k=>d(k)&&(BY[k.slice(2)]||{}).g==='home',set=(e,on)=>e&&e.classList.toggle('dotted',!!on),tab=k=>document.querySelector(`#dock [data-tab=${k}]`);
-  set(tab('watch'),APP.tab!=='watch'&&this.any(k=>d(k)&&!home(k)));set(tab('widget'),APP.tab!=='widget'&&this.any(home));set(tab('shop'),APP.tab!=='shop'&&this.has('s:work'));set($('b-set'),this.any(k=>k[0]==='s'&&k!=='s:work'));
+  set(tab('watch'),APP.tab!=='watch'&&this.any(k=>d(k)&&!home(k)));set(tab('widget'),APP.tab!=='widget'&&this.any(home));set(tab('shop'),APP.tab!=='shop'&&(this.has('s:work')||this.has('s:digits')));set($('b-new'),this.has('s:digits'));set($('b-set'),this.any(k=>k[0]==='s'&&!/^s:(work|digits)$/.test(k)));
   const tool={parts:k=>/^[pt]:/.test(k),motion:k=>k[0]==='m'};set($('b-edit'),APP.tab==='watch'&&this.any(k=>/^[ptm]:/.test(k)));for(const t in tool)set(document.querySelector(`#etabs [data-tool=${t}]`),this.any(tool[t]));NAV.fresh()}
 };

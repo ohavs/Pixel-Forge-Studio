@@ -131,9 +131,9 @@ const WRK={on:false,cat:'plate',sel:null,part:0,hk:'set',fn:'S',f:null,m:null,hi
  /* ---- a new watch ---- */
  // two kinds of watch: with hands, piece by piece, or with digits
  start(way){if(way){S.way=way;save()}const d=S.way==='d',card=(a,p,n,t)=>`<button class="card go" ${a}>${p}<b>${n}</b><small>${t}</small></button>`,none='<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2" stroke-dasharray="4 5"/><path d="M50 38v24M38 50h24" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>';
-  const h=`<h1>שעון חדש</h1><div class="seg way"><button data-kind="a" ${press(!d)}>מחוגים</button><button data-kind="d" ${press(d)}>ספרות</button></div><div class="wst">${card('data-w0="1"',none,'מאפס',d?'ספרות, רקע וכל התנועות':'לוח ריק, וכל החלקים')}${card('data-wr="1"',`<span class="dice">${d?[1,5,3].map(i=>`<img alt="" src="posters/dig-k-${i}.webp${BUST}">`).join(''):this.dice()}</span>`,'תפתיע אותי','שילוב שלא היה')}</div>
+  const h=`<h1>שעון חדש</h1><div class="seg way"><button data-kind="a" ${press(!d)}>מחוגים</button><button data-kind="d" data-new="s:digits" ${press(d)}>ספרות</button></div><div class="wst">${card('data-w0="1"',none,'מאפס',d?'ספרות, רקע וכל התנועות':'לוח ריק, וכל החלקים')}${card('data-wr="1"',`<span class="dice">${d?[1,5,3].map(i=>`<img alt="" src="posters/dig-k-${i}.webp${BUST}">`).join(''):this.dice()}</span>`,'תפתיע אותי','שילוב שלא היה')}</div>
    <h2>${d?'מנקודת התחלה':'משעון קיים'}</h2><div class="gridp">${d?DIG.READY.map(([n],i)=>`<button data-dk="${i}"><img loading="lazy" decoding="async" src="posters/dig-k-${i}.webp${BUST}" alt="">${n}</button>`).join(''):KITS.map((k,i)=>`<button data-kit="${i}"><img loading="lazy" decoding="async" src="shop/kit/${k.id}.webp" alt="">${esc(k.n)}</button>`).join('')}</div>`;
-  if(way&&SHEET.on)$('sheetc').innerHTML=h;else SHEET.open(h,true)},
+  if(way&&SHEET.on)$('sheetc').innerHTML=h;else SHEET.open(h,true);FRESH.watch($('sheetc'))},
  dice:()=>['r-sub','p-naut','o-aqua'].map(id=>`<img alt="" src="${posterOf(id,0)}">`).join('')};
 
 /* ---------- touch ---------- */
