@@ -1,8 +1,8 @@
 // Home: two decks (watches, widgets), collections, settings, sending to the watch.
-const SHAPES3={round:{w:450,h:450,round:true},square:{w:450,h:450,r:76},wide:{w:900,h:440,r:76}};
+const SHAPES3=Object.fromEntries(['round',...Object.keys(SHAPE_)].map(k=>[k,canvasOf(k)]));
 const HOME_T='10:08';
 let BUST='';
-const posterOf=(id,p,shape='round')=>BY[id].g==='lux'?`${BY[id].p[p][1].lx.dir}/p.webp`:`posters/${id}-${p}${shape==='round'?'':'-'+shape[0]}.webp${BUST}`;
+const posterOf=(id,p,shape='round')=>BY[id].g==='lux'?`${BY[id].p[p][1].lx.dir}/p.webp`:`posters/${id}-${p}${shape==='round'?'':'-'+SHAPEC[shape]}.webp${BUST}`;
 const accent=C=>{const c=[C.bg,...(C.ms||[]),...(C.g||[]),C.a,C.b,C.c,C.ink].filter(isHex).map(x=>[x,h2(x)]).map(([x,[h,s,l]])=>[x,s*(1-Math.abs(2*l-1))]).sort((a,b)=>b[1]-a[1]);return c[0]&&c[0][1]>.12?c[0][0]:C.bg};
 const APP={tab:'watch',cur:null,
  // the categories of the open tab, each with its designs. What the person made and liked comes first.
@@ -71,7 +71,7 @@ $('dots').onclick=e=>{const b=e.target.closest('button');if(!b)return;const it=A
 
 const SETS={
  // the open category as a whole
- grid(){const r=DECK.rows[DECK.row],c={...r,n:r.n,lx:r.lx,items:r.items.filter(i=>!i.isNew)};if(!c.items.length)return;const sh=c.items.every(i=>i.shape===c.items[0].shape)?c.items[0].shape:'';SHEET.open(`<h1${c.lx?' class="lx"':''}>${esc(c.n)}</h1><div class="gridp ${sh==='square'?'sq':sh==='wide'?'wd':''}">${c.items.map((it,i)=>`<button data-i="${i}" data-new="${FRESH.of(it)}" data-keep ${press(it===APP.cur)}><img class="${it.shape}" loading="lazy" decoding="async" src="${it.poster()}" alt="">${esc(it.name)}</button>`).join('')}</div>`,true);FRESH.watch($('sheetc'))},
+ grid(){const r=DECK.rows[DECK.row],c={...r,n:r.n,lx:r.lx,items:r.items.filter(i=>!i.isNew)};if(!c.items.length)return;const sh=c.items.every(i=>i.shape===c.items[0].shape)?c.items[0].shape:'';SHEET.open(`<h1${c.lx?' class="lx"':''}>${esc(c.n)}</h1><div class="gridp ${sh==='square'?'sq':sh==='wide'?'wd':''}">${c.items.map((it,i)=>`<button data-i="${i}" data-new="${FRESH.of(it)}" data-keep ${press(it===APP.cur)}><img class="${it.shape}${bareOf(it)}" loading="lazy" decoding="async" src="${it.poster()}" alt="">${esc(it.name)}</button>`).join('')}</div>`,true);FRESH.watch($('sheetc'))},
  async open(){const it=APP.cur;SHEET.open(`<h1>הגדרות</h1><div class="card setw"><img src="${it&&it.shape==='round'?it.poster():posterOf('papercut',0)}" alt=""><div class="line" style="flex:1"><div><b id="s-w">בודק חיבור…</b><small id="s-ws">השעון שלך</small></div></div></div>
   ${NAV.choice()}<button class="tog" id="s-24" data-new="s:24" ${press(S.h24)}><span>שעון 24 שעות<small>בשעונים שיישלחו מעכשיו</small></span><i></i></button><button class="tog" id="s-hd" data-new="s:hands" ${press(!!S.hands)}><span>שעה דיגיטלית על מחוגים<small>בכל השעונים האנלוגיים</small></span><i></i></button>
   <div class="card"><div class="line">${ic('down')}<div><b id="s-u">בדיקת עדכונים</b><small id="s-us">גרסה ${esc(ENV.version)}</small></div><button class="cta sm" id="s-ub">בדיקה</button></div><div class="bar" id="s-ubar" hidden><i></i></div><div class="man" id="s-key" hidden><label>מפתח לעדכונים<input id="s-kin" type="password" dir="ltr" autocomplete="off" spellcheck="false" placeholder="github_pat_"></label></div></div>

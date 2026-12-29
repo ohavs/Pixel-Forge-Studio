@@ -231,7 +231,8 @@ const build=async(f,opt={})=>{setCanvas(opt.canvas||WATCH);GLMS=0;U=opt.still?1:
    out.push({...img(n.flip||own?st.draw(c,.84):st.put(new Uint8Array(await (await fetch(n.src)).arrayBuffer()),im.width,im.height),B),...o})}
   else if(n.k==='sw'){const cases=[];for(const [v,k] of n.cases)cases.push([v,await homeNodes(k)]);out.push({...n,cases})}
   else if(n.k==='if')out.push({...n,kids:await homeNodes(n.kids),other:await homeNodes(n.other||[])});
-  else if(n.k==='g')out.push({...n,kids:await homeNodes(n.kids)});
+  else if(n.k==='g'||n.k==='vg'||n.k==='vf')out.push({...n,kids:await homeNodes(n.kids)});
+  else if(n.k==='vi')out.push({...n,kids:await homeNodes(n.kids),...n.other?{other:await homeNodes(n.other)}:{}});
   else if(n.k==='flap')out.push({...n,src:st.put(new Uint8Array(await (await fetch(n.src)).arrayBuffer()),CANVAS.w,CANVAS.h),ink:FLAPINK});
   else if(n.k==='hand'){const h=n.h,R=225,b=q=>[R+q[0],R-q[3],R+q[2],R-q[1]],one=async(src,q,m,i)=>{const im=await photo(src),w=Math.round(im.width/m),c=cv(w,im.height);c.getContext('2d').drawImage(im,-i*w,0);await st.room();return img(st.draw(c,.92),b(q))},turned=(l,dx,dy)=>grp([n.x-R+dx,n.y-R+dy,n.x+R+dx,n.y+R+dy],l,{rot:n.turn}),cases=[];
    for(let i=0;i<h.dirs;i++)cases.push([i,[await one(h.src+'.webp',h.box,h.dirs+1,i)]]);out.push(turned([await one(h.src+'-s.webp',h.sbox,1,0)],3,6),turned([{k:'sw',key:`ang:${n.turn}:${h.dirs}`,cases}],0,0))}
@@ -310,11 +311,11 @@ const build=async(f,opt={})=>{setCanvas(opt.canvas||WATCH);GLMS=0;U=opt.still?1:
  try{
   await layer(0,n0);nodes.push(...await ov());const PN=await partsAll();nodes.push(...PN.low);await layer(n0,P1.length);if(P1[0].t==='lux')nodes.push(...luxKeys(P1[0].L,P1[0].qt).map(([launch,...b])=>grp(b.map((v,i)=>rd((i%2?F.y:F.x)+v*F.z)),[],{launch})));nodes.push(...PN.top.filter(n=>n.k!=='slot'));const slots=PN.top.filter(n=>n.k==='slot').slice(0,8-chrono().length);nodes.push(...chrono());
   if(!still&&f.aod.dim)nodes.push({k:'dim',a:f.aod.dim});nodes.push(...slots);
-  const back=isHex(C.bg)&&kind!=='x'?C.bg:'#000000';
+  const back=a.bare?'#00000000':isHex(C.bg)&&kind!=='x'?C.bg:'#000000';
   // on the phone every place opens what the person chose
   const T=still?ZONES.tree(f):null;if(T)nodes.push(...T.nodes);
   if(!still&&st.mem>95*MB&&FILMS.cap>8&&(opt.tight||1)>.4)return await build(f,{...opt,tight:(opt.tight||1)*.8});
-  await st.done();return {w:CANVAS.w,h:CANVAS.h,k:K0,nodes,open:T?T.open:'',images:st.l,mem:st.mem,bytes:st.bytes,back,glide:GLMS,amb:C2?'#000000':back,digital:kind!=='h'}
+  await st.done();return {w:CANVAS.w,h:CANVAS.h,k:K0,...a.flex?{flex:true,heat:HEAT}:{},...a.bare?{bare:true}:{},nodes,open:T?T.open:'',images:st.l,mem:st.mem,bytes:st.bytes,back,glide:GLMS,amb:C2?'#000000':back,digital:kind!=='h'}
  }finally{DG=keepDG;[HH,MM,AH,AM,AS,HR]=keepH}};
 const own1=p=>!!(p.res||p.blend||p.at||p.nm||p.halo||(p.L>=1&&p.nr));
 // designs whose lower row must stay on top (shadows and depth fall downwards)
@@ -324,3 +325,5 @@ const SLOTW={round:70,gauge:64,pill:94,dial:80,mini:74,card:230,text:110};
 const LAUNCH={music:'MUSIC_PLAYER',phone:'PHONE',message:'MESSAGE',clock:'ALARM',calendar:'CALENDAR',pulse:'HEALTH_HEART_RATE',heart:'HEALTH_HEART_RATE',battery:'BATTERY_STATUS',date:'CALENDAR'};
 return {build,TTF};
 })();
+// what the phone keeps of a widget; widget/Scene.kt draws it
+const stillTree=(e,cv)=>({w:e.w,h:e.h,k:e.k,round:!!cv.round,r:cv.r||60,back:e.back,open:e.open,...e.flex?{flex:true,heat:e.heat}:{},...e.bare?{bare:true}:{},nodes:e.nodes});

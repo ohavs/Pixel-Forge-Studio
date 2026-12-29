@@ -1,6 +1,7 @@
 package com.ohav.pixelforge.widget
 
 import android.Manifest
+import android.app.ActivityManager
 import android.app.Application
 import android.content.ContentProvider
 import android.content.ContentValues
@@ -9,6 +10,7 @@ import android.database.Cursor
 import android.database.MatrixCursor
 import android.graphics.Bitmap
 import android.net.Uri
+import android.os.BatteryManager
 import android.provider.CalendarContract
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -20,6 +22,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowStatFs
 import java.io.File
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -27,7 +30,7 @@ import java.time.ZoneOffset
 
 /**
  * Draws baked widgets with the phone's own code. Without folders to draw it only checks the clock rules.
- * tools/studio/widgets.cjs writes the folders: widgetIn=<baked> widgetOut=<pictures> [widgetAt=2026-10-10T22:10] ./gradlew :app:testDebugUnitTest
+ * A folder named ...@1.5 is drawn stretched, half as wide again as it is high. tools/studio/widgets.cjs writes the folders: widgetIn=<baked> widgetOut=<pictures> [widgetAt=2026-10-10T22:10] ./gradlew :app:testDebugUnitTest
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class)
@@ -115,9 +118,38 @@ class WidgetPictureTest {
         near(Now.sunAt(51.51f, -.13f, 172, 60), 4 * 60 + 43, 21 * 60 + 21)
     }
 
+    /** The phone of the studio's samples: a battery of 78, 63 of the storage and 48 of the memory taken. */
+    private fun device() {
+        shadowOf(context.getSystemService(BatteryManager::class.java)).apply { setIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY, 78); setIsCharging(false) }
+        ShadowStatFs.registerStats(android.os.Environment.getDataDirectory().path, 100, 37, 37)
+        shadowOf(context.getSystemService(ActivityManager::class.java)).setMemoryInfo(ActivityManager.MemoryInfo().apply { totalMem = 100; availMem = 52 })
+    }
+
+    /** The sums of the nodes, and the values they ask for. */
+    @Test
+    fun sums() {
+        device()
+        val now = Now(context, true, LocalDateTime.of(2026, 10, 10, 10, 8))
+        val v = object : Values {
+            override fun of(name: String) = if (name == "W") 900.0 else if (name == "i") 2.0 else now.num(name)
+            override fun of(list: String, at: Int) = now.num(list, at)
+        }
+        fun near(want: Double, s: String) = assertEquals(s, want, Sums.of(s, v), 1e-6)
+        near(302.0, "(W-88)/3+i*(3.5-2)*(1)+28.333333333333333-0")
+        near(-1.0, "3-2-2")
+        near(1.0, "mod(-3,4)")
+        near(50.0, "pick(bat<=20,1,50)")
+        near(1.0, "(bat>=78)*(chg==0)")
+        near(5.0, "ceil((first+mlen)/7)") // October 2026 begins on a Thursday
+        near(63.0, "round(store)"); near(48.0, "round(mem)")
+        near(77.0, "floor(100*(yday-1+now/1440)/ylen)")
+        near(.5, "sin(30)"); near(10.0, "clamp(-4,10,W)"); near(1.5, "mix(1,2,.5)")
+    }
+
     @Test
     fun pictures() {
         calendar()
+        device()
         alarm(10, 17, 45)
         val input = System.getProperty("widgetIn").orEmpty().ifEmpty { return }
         val out = File(System.getProperty("widgetOut")!!).apply { mkdirs() }
@@ -126,7 +158,7 @@ class WidgetPictureTest {
         for (d in File(input).listFiles()!!.sorted()) {
             val tree = JSONObject(File(d, "tree.json").readText())
             val at = System.nanoTime()
-            val b = Scene(context, d, tree, Now(context, true, at0)).draw(tree.getDouble("k").toFloat())
+            val b = Scene(context, d, tree, Now(context, true, at0), d.name.substringAfter('@', "0").toFloat()).draw(tree.getDouble("k").toFloat())
             println("${d.name} ${(System.nanoTime() - at) / 1_000_000} ms ${b.width}x${b.height}")
             File(out, d.name + ".png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }

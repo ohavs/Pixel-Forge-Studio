@@ -1,5 +1,5 @@
 // A face the user owns: a design, its colours, its parts and how it moves. This file lays it out and paints it.
-const ALL=[...ARTS,...LUX,...INFO,...HOMES],
+const ALL=[...ARTS,...LUX,...INFO,...HOMES,...FAMS],
  // a digital watch made from nothing says in its name what it is made of (digi.js)
  BY=new Proxy(Object.fromEntries([...ALL,SHOPD].map(a=>[a.id,a])),{get:(t,k)=>t[k]||(typeof k==='string'&&k.startsWith('dig~')?t[k]=DIGI.art(k):undefined)});
 // not offered any more (the user's word: a flip clock is an old Android, 29.12.2026). Only a widget that already stands on a home screen still needs its drawing.
@@ -132,5 +132,5 @@ const seam=ps=>{let i=ps.findIndex(p=>p.t==='lh'&&!p.low);if(i<0)i=ps.findIndex(
 const bodySVG=(f,C,which)=>{const F=frameOf(f),ps=BY[f.d].x(C),n=seam(ps),l=which===undefined?ps:which?ps.slice(n):ps.slice(0,n);DR=F.R;const s=l.length?`<g style="isolation:isolate">${l.map(p=>F.wrap(p,drawPass(p))).join('')}</g>`:'';DR=227;return s};
 const partsSVG=(f,C,skip)=>f.parts.map(p=>p.id===skip?'':`<g data-p="${p.id}">${partSVG(f,p,C)}</g>`).join('');
 const frameClip=()=>CANVAS.round?'<circle cx="225" cy="225" r="225"/>':`<rect width="${CANVAS.w}" height="${CANVAS.h}" rx="${CANVAS.r||60}"/>`;
-const faceSVG=(f,o={})=>{if(o.canvas)setCanvas(o.canvas);const i=uid(),C=o.C||palOf(f),name=BY[f.d].n;return `<svg class="${o.cls||'face'}" viewBox="0 0 ${CANVAS.w} ${CANVAS.h}" direction="ltr" role="img" aria-label="${name}"><defs>${SOFT}<clipPath id="${i}">${frameClip()}</clipPath></defs><g clip-path="url(#${i})">${o.parts===false?bodySVG(f,C):bodySVG(f,C,0)+partsSVG(f,C)+bodySVG(f,C,1)}</g></svg>`};
+const faceSVG=(f,o={})=>{if(o.canvas)setCanvas(o.canvas);const i=uid(),C=o.C||palOf(f),name=BY[f.d].n;return `<svg class="${o.cls||'face'}" viewBox="0 0 ${CANVAS.w} ${CANVAS.h}" direction="ltr" role="img" aria-label="${name}"><defs>${SOFT}<clipPath id="${i}">${BY[f.d].bare?`<rect width="${CANVAS.w}" height="${CANVAS.h}"/>`:frameClip()}</clipPath></defs><g clip-path="url(#${i})">${o.parts===false?bodySVG(f,C):bodySVG(f,C,0)+partsSVG(f,C)+bodySVG(f,C,1)}</g></svg>`};
 const SOFT='<filter id="soft" filterUnits="userSpaceOnUse" x="-240" y="-240" width="480" height="480"><feDropShadow dx="2" dy="4" stdDeviation="3" flood-color="#000" flood-opacity=".45"/></filter>';

@@ -3,6 +3,10 @@
     <string name="widget_wide">Rega רחב</string>
     <string name="widget_square">Rega ריבוע</string>
     <string name="widget_round">Rega עגול</string>
+    <string name="widget_strip">Rega פס</string>
+    <string name="widget_mini">Rega קטן</string>
+    <string name="widget_tall">Rega גבוה</string>
+    <string name="widget_big">Rega גדול</string>
     <string name="widget_description">העיצוב האחרון ששלחת מהאפליקציה בצורה הזו</string>
     <string name="news_channel">עדכונים</string>
     <string name="news_title">גרסה %1$s של Rega מוכנה</string>

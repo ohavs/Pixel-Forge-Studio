@@ -37,7 +37,7 @@ const homeText=(k,h=hb())=>{const L=h?'he':'en',D=DAY0,i=+k.split(':')[1],full=(
  case 'al':{const m=(HNOW.alarm-hAt()+1440)%1440,t=m<60?m:clockOf(m);return {time:clockOf(HNOW.alarm),day:HNOW.alarm>hAt()?(h?'היום':'Today'):h?'מחר':'Tomorrow',in:h?`בעוד ${t} ${m<60?'דקות':'שעות'}`:`In ${t} ${m<60?'min':'h'}`}[k.slice(3)]}
  // the next thing in the calendar, as a sample
  case 'ev':return {title:h?'ארוחת ערב אצל ההורים':'Dinner with my parents',time:'19:30',when:h?'היום 19:30':'Today 19:30',place:h?'חיפה':'Haifa',in:h?'בעוד 9 שעות':'In 9 hours'}[k.slice(3)];
- }return TOK[k]?tokText(k):'--'};
+ }const m=MORE(k.split(':')[0],i||0,L,h);return m!==undefined?m:TOK[k]?tokText(k):'--'};
 
 /* ---------- the sky through the day ---------- */
 // moment, four colours from the top down, the light on the clouds, stars, the ground
