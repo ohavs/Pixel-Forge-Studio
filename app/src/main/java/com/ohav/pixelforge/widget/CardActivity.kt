@@ -78,7 +78,7 @@ abstract class CardActivity : Activity() {
     /** The name, and a pen that leads to the studio. */
     protected fun head(name: String, ink: Int, edit: String) = LinearLayout(this).apply {
         gravity = Gravity.CENTER_VERTICAL
-        addView(TextView(context).apply { text = name; textSize = 22f; typeface = face("heebo7"); setTextColor(ink); maxLines = 1; ellipsize = TextUtils.TruncateAt.END; setPadding(14.dp(), 0, 14.dp(), 0); isAccessibilityHeading = true }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+        addView(TextView(context).apply { text = name; textSize = 22f; typeface = face("heebo7"); setTextColor(ink); maxLines = 1; ellipsize = TextUtils.TruncateAt.END; textAlignment = View.TEXT_ALIGNMENT_VIEW_START; setPadding(14.dp(), 0, 14.dp(), 0); isAccessibilityHeading = true }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
         addView(ImageView(context).apply {
             setImageBitmap(sign("M5 19l1-4.200L15.800 5a2 2 0 0 1 2.900 0l.3.300a2 2 0 0 1 0 2.900L9.200 18 5 19z", ink)); scaleType = ImageView.ScaleType.CENTER; contentDescription = edit; background = ripple(ink, 24f)
             setOnClickListener { startActivity(Widgets.studio(this@CardActivity, key)); finish() }
