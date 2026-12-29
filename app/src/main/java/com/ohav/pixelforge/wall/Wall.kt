@@ -47,6 +47,7 @@ class Wall : WallpaperService() {
         /** Behind the mountain, or on its way up since [upAt]. */
         private var down = true
         private var upAt = 0L
+        private var toldAt = -9999L
         private var text = ""
         private var was = ""
         private var swapAt = 0L
@@ -81,7 +82,7 @@ class Wall : WallpaperService() {
         override fun onVisibilityChanged(visible: Boolean) {
             seen = visible; main.removeCallbacks(minute); main.removeCallbacks(opens)
             if (visible) {
-                Cost.on(); val shut = !isPreview && guard.isKeyguardLocked
+                Cost.on(); val shut = !isPreview && guard.isKeyguardLocked && SystemClock.uptimeMillis() - toldAt > 2000 // the guard may still be on its way out
                 if (shut) { down = true; note("seen on the lock screen, for ${flags()}", once = true); main.postDelayed(opens, 350) } else if (down) lift("seen")
                 tick()
             } else { Cost.off(this@Wall); recolour() }
@@ -96,7 +97,7 @@ class Wall : WallpaperService() {
         /** What the system says to a wallpaper. "keyguardgoingaway" comes when the finger has opened the phone, before the home screen is there. */
         override fun onCommand(action: String?, x: Int, y: Int, z: Int, extras: Bundle?, resultRequested: Boolean): Bundle? {
             if (action != null && action != WallpaperManager.COMMAND_TAP) note("told $action", once = true)
-            when (action) { "android.wallpaper.keyguardgoingaway" -> lift("told"); "android.wallpaper.goingtosleep" -> hide() }
+            when (action) { "android.wallpaper.keyguardgoingaway" -> { toldAt = SystemClock.uptimeMillis(); lift("told") }; "android.wallpaper.goingtosleep" -> hide() }
             return super.onCommand(action, x, y, z, extras, resultRequested)
         }
 
