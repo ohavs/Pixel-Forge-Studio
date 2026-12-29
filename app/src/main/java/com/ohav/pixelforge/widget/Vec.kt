@@ -24,13 +24,13 @@ import kotlin.math.roundToInt
  * The shapes of studio/vec.js. Every number may be a sum in the values of the moment and in W and H, the size the widget
  * has on this home screen; [other] draws the nodes that belong to the scene itself.
  */
-class Vec(private val now: Now, private val w: Float, private val h: Float, private val face: (String) -> Typeface, private val heat: (Int) -> Int, private val folder: Folder?, private val page: Page?, private val photos: Photos?, private val touch: (RectF, String) -> Unit, private val other: (Canvas, JSONObject) -> Unit) : Values {
+class Vec(private val now: Now, private val w: Float, private val h: Float, private val face: (String) -> Typeface, private val heat: (Int) -> Int, private val folder: Folder?, private val page: Page?, private val photos: Photos?, private val world: World?, private val touch: (RectF, String) -> Unit, private val other: (Canvas, JSONObject) -> Unit) : Values {
     private val steps = HashMap<String, Double>()
     private val paint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val paths = HashMap<String, Path>()
 
-    override fun of(name: String): Double = steps[name] ?: when (name) { "W" -> w.toDouble(); "H" -> h.toDouble(); else -> folder?.num(name) ?: page?.num(name) ?: photos?.num(name) ?: now.num(name) }
-    override fun of(list: String, at: Int): Double = folder?.num(list, at) ?: page?.num(list, at) ?: now.num(list, at)
+    override fun of(name: String): Double = steps[name] ?: when (name) { "W" -> w.toDouble(); "H" -> h.toDouble(); else -> folder?.num(name) ?: page?.num(name) ?: photos?.num(name) ?: world?.num(name) ?: now.num(name) }
+    override fun of(list: String, at: Int): Double = folder?.num(list, at) ?: page?.num(list, at) ?: world?.num(list, at) ?: now.num(list, at)
 
     fun num(v: Any?): Float = when (v) { is Number -> v.toFloat(); is String -> Sums.of(v, this).toFloat(); else -> 0f }
     private fun JSONObject.f(k: String) = num(opt(k))
@@ -190,7 +190,7 @@ class Vec(private val now: Now, private val w: Float, private val h: Float, priv
         if (n.has("tw")) f.action(i)?.let { val w = n.f("tw") / 2; val h = n.f("th") / 2; touch(RectF(x - w, y - h, x + w, y + h), it) }
     }
 
-    private fun word(key: String, he: Boolean) = folder?.text(key, he) ?: page?.text(key, he) ?: photos?.text(key, he, now) ?: now.text(key, he)
+    private fun word(key: String, he: Boolean) = folder?.text(key, he) ?: page?.text(key, he) ?: photos?.text(key, he, now) ?: world?.text(key, he) ?: now.text(key, he)
 
     private val mark = Regex("\\{(=?)([^}:]*):?([^}]*)\\}")
     private val plain = Regex("[a-z]+")

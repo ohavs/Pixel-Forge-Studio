@@ -85,6 +85,27 @@ class WidgetPictureTest {
         assertEquals("10" + "     תבש".takeLast(6), n.text("board:1", true)) // read from the left, a letter to a cell
     }
 
+    /** The hour elsewhere, at the same moments as in tools/studio/checks/world.cjs. */
+    @Test
+    fun worldClock() {
+        val home = java.util.TimeZone.getDefault()
+        java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("Asia/Jerusalem"))
+        try {
+            val all = listOf("New York|America/New_York|40.7|-74", "London|Europe/London|51.5|-.1", "Tokyo|Asia/Tokyo|35.7|139.7", "Mumbai|Asia/Kolkata|19.1|72.9", "Los Angeles|America/Los_Angeles|34|-118.2", "Sydney|Australia/Sydney|-33.9|151.2", "Jerusalem|Asia/Jerusalem|31.8|35.2", "Nowhere|Moon/Sea|0|0")
+            fun world(at: LocalDateTime, h24: Boolean, vararg names: String) = World(JSONObject(names.joinToString(",", "{\"l\":[", "]}") { n -> all.first { it.startsWith(n) }.split('|').let { (e, z, a, o) -> """{"n":"$e!","e":"$e","z":"$z","a":${a.toDouble()},"o":${o.toDouble()},"m":300}""" } }), Now(context, h24, at))
+            fun said(at: LocalDateTime, vararg names: String) = world(at, true, *names).let { w -> names.indices.map { "${w.text("zt:$it", true)}|${w.text("zg:$it", true)}|${w.num("zk", it)!!.toInt()}" } }
+            assertEquals(listOf("3:08|7 שעות אחורה|1", "8:08|שעתיים אחורה|0", "16:08|6 שעות קדימה|0", "12:38|2:30 שעות קדימה|0"), said(LocalDateTime.of(2026, 10, 10, 10, 8), "New York", "London", "Tokyo", "Mumbai"))
+            assertEquals(listOf("6:30|מחר, 7 שעות קדימה|1", "13:30|10 שעות אחורה|0", "8:30|מחר, 9 שעות קדימה|0"), said(LocalDateTime.of(2026, 12, 31, 23, 30), "Tokyo", "Los Angeles", "Sydney"))
+            assertEquals(listOf("22:00|אתמול, 9 שעות אחורה|1", "7:00|כמו כאן|0"), said(LocalDateTime.of(2026, 3, 20, 7, 0), "Los Angeles", "Jerusalem"))
+            // a zone this phone does not know keeps the hours that came with the widget
+            assertEquals(listOf("12:08|שעתיים קדימה|0"), said(LocalDateTime.of(2026, 10, 10, 10, 8), "Nowhere"))
+            val w = world(LocalDateTime.of(2026, 10, 10, 23, 58), false, "New York", "London")
+            assertEquals(listOf("4:58", "New York", "Here", "11:58", "", null), listOf("zt:0", "zc:0", "zc:-1", "zt:-1", "zc:5", "time").map { w.text(it, false) })
+            assertEquals("Good for all from 3:00", w.text("zb:2", false))
+            assertEquals("New York! 4:58, London! 9:58", w.aloud())
+        } finally { java.util.TimeZone.setDefault(home) }
+    }
+
     /** What a touch opens: a place of its own, and one thing for the rest. A widget from an older version opens the studio. */
     @Test
     fun places() {

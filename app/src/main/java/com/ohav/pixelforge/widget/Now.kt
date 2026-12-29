@@ -16,7 +16,7 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /** The live values a design can show, read once per picture. Keys are those of studio/export.js. */
-class Now(context: Context, private val h24: Boolean, at: LocalDateTime? = null) {
+class Now(context: Context, val h24: Boolean, at: LocalDateTime? = null) {
     /** False for a chosen moment (tests), which must not leave pictures behind for the real one. */
     val live = at == null
     private val t = at ?: LocalDateTime.now()

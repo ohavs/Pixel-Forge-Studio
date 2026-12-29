@@ -6,7 +6,7 @@ const ORDN=[['seq','ברצף'],['rev','מהסוף'],['rand','מעורב'],['all'
 const CURATED=['#ffffff','#ff5a36','#ff9f0a','#ffd21f','#9be15d','#30d158','#2fd6c4','#4aa8ff','#5b6cff','#a78bfa','#ff5c9e','#141414'];
 const ED={on:false,tab:'color',sel:null,mo:'wake',cp:null,
  get f(){return this.face},get a(){return BY[this.face.d]},get live(){return DECK.live},
- tools(){return this.a.dig?[...DTOOLS,...TOOLS]:APP.tab!=='widget'?TOOLS:this.a.pics?[PICT,TOOLS[0],['opts','אפשרויות','parts'],TAPT]:this.a.fold||this.a.page?[this.a.fold?FOLDT:PAGET,TOOLS[0],['opts','אפשרויות','parts']]:this.a.g==='home'?[TOOLS[0],['opts','אפשרויות','parts'],TAPT]:[...TOOLS.slice(0,2),TAPT]},
+ tools(){return this.a.dig?[...DTOOLS,...TOOLS]:APP.tab!=='widget'?TOOLS:this.a.pics||this.a.world?[this.a.pics?PICT:WORLDT,TOOLS[0],['opts','אפשרויות','parts'],TAPT]:this.a.fold||this.a.page?[this.a.fold?FOLDT:PAGET,TOOLS[0],['opts','אפשרויות','parts']]:this.a.g==='home'?[TOOLS[0],['opts','אפשרויות','parts'],TAPT]:[...TOOLS.slice(0,2),TAPT]},
  open(item){this.item=item;this.face=clone(item.face);this.hist=[JSON.stringify(this.face)];this.hi=0;this.on=true;this.tab=this.tools()[0][0];this.sel=this.cp=null;DECK.locked=true;DECK.lock=true;DECK.draw();this.h0=JSON.stringify(S.hands);document.body.dataset.mode='edit';APP.layout();this.live.set(this.face,item.canvas||WATCH);this.dock();this.pane();sendLabel();if(this.a.fold)FOLD.show()},
  async close(){if(this.a.fold)FOLD.part=null;if(this.a.pics)PICUI.leave();const changed=this.hi>0||this.hist.length>1&&this.hist[this.hi]!==this.hist[0];MINI.stop();this.sel=null;this.on=false;this.over();if(this.live.asleep)this.live.wake();document.body.dataset.mode='home';DECK.locked=false;DECK.lock=false;APP.layout();if(changed)await APP.keep(this.item,clone(this.face));else if(this.item.work&&this.item.work.raw){WORKS.drop(this.item.work);APP.reload('new','shop')}else{DECK.draw();if(this.h0!==JSON.stringify(S.hands))DECK.show(true);DECK.marks();if(APP.stale)APP.refresh()}},
  // every finished change is one undo step
@@ -100,7 +100,7 @@ const PANES={
 };
 $('pane').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,f=ED.face,L=ED.live;if(d.dg){DIG.put(...d.dg.split(':'));return}
  const redo=()=>{L.dirty=true;L.stop();ED.over();ED.commit();ED.pane(true)};
- if(d.fd||d.fi!==undefined){FUI.tap(d);return}if(d.ph!==undefined||d.pk){PICUI.tap(d);return}if(d.pd||d.pt!==undefined||d.pl!==undefined){PUI.tap(d);return}
+ if(d.fd||d.fi!==undefined){FUI.tap(d);return}if(d.wa||d.wl!==undefined){WUI.tap(d);return}if(d.ph!==undefined||d.pk){PICUI.tap(d);return}if(d.pd||d.pt!==undefined||d.pl!==undefined){PUI.tap(d);return}
  if(d.zone){NATIVE.tick();OPENS.pick(d.zone);return}
  if(d.one){const on=!(f.go&&f.go.all);ED.home();if(on)f.go={...f.go,all:ZONES.list(f)[0].a};else{f.go={...f.go};delete f.go.all}NATIVE.tick();ED.over();ED.commit();ED.pane(true);return}
  if(d.ch){if(f.ch)delete f.ch;else f.ch=1;CHR.run=false;CHR.sum=0;NATIVE.tick();ED.apply();ED.commit();ED.pane(true);return}
