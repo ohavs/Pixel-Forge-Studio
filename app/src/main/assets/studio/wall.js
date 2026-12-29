@@ -64,7 +64,8 @@ const WALL={
  // the small numbers of a font, at the size of 1000: how wide the digits are and how tall. The very files the phone draws with
  fonts:{},async font(f){if(this.fonts[f])return this.fonts[f];const F=new FontFace('Wall '+f,`url(ttf/${f}.ttf)`);await F.load();document.fonts.add(F);const g=(this.pen||=document.createElement('canvas').getContext('2d'));g.font=`1000px "Wall ${f}"`;const m=g.measureText('0'),w={};for(const c of '0123456789:')w[c]=g.measureText(c).width;
   return this.fonts[f]={w,wide:w[0]*4+w[':'],up:m.actualBoundingBoxAscent,down:m.actualBoundingBoxDescent,get tall(){return this.up+this.down}}},
- ready(){return this._r||=Promise.all([...new Set(this.list.map(w=>w.f))].map(f=>this.font(f)))},rest(){return Promise.all(FACES.map(([f])=>this.font(f)))},
+ // the fonts of the gallery, and those a person chose in the editor
+ ready(){return this._r||=Promise.all([...new Set([...this.list,...Object.values((S.walls||{}).home||{}),(S.wall||{}).home].map(w=>w&&w.f).filter(f=>FACES.some(x=>x[0]===f)))].map(f=>this.font(f)))},rest(){return Promise.all(FACES.map(([f])=>this.font(f)))},
  /* ---- what is chosen for one of them: home and lock each keep their own ---- */
  // sky: how light the picture is behind the digits, 0–255
  fresh(id,mode='home',v){const w=this.by[id],k=w.sky?v||(S.wallv||{})[id]||Object.keys(w.sky)[0]:'',key=k?id+'_'+k:id,F=this.fonts[w.f],l=w.l||1,size=this.size(F,w.s,l),h=this.high(F,size,l),e=WALLF[key]||{y:120};
