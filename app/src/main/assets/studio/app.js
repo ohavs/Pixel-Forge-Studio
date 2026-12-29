@@ -173,4 +173,4 @@ window.goBack=()=>{if(WHEEL.on){WHEEL.close();return true}if(SHEET.on){SHEET.clo
  FRESH.start();APP.layout();INTRO();BOOK.move();APP.reload(S.at.watch||'papercutround',S.row.watch);if(location.hash.startsWith('#widget')||location.hash==='#update')goOpen(location.hash.slice(1));else setTimeout(()=>NEWS.look(),5000);document.body.classList.add('ready');document.title='ready';NATIVE.call('ready');
  addEventListener('resize',()=>{APP.layout();WHEEL.close();if(HALL.on)HALL.measure();else{DECK.load(DECK.rows,DECK.row,DECK.to);if(ED.on)ED.apply();if(WRK.on)WRK.draw()}});
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!ED.on&&!WRK.on&&!HALL.on&&DECK.live.el.isConnected)DECK.live.run('wake')});
- TYPE.again=()=>{if(DECK.live.el.isConnected&&DECK.live.f&&!DECK.live.anim){DECK.live.dirty=true;DECK.live.paint(null,DECK.live.asleep?0:1)}if(ED.on)ED.pane(true)};TYPE.all()})();
+ TYPE.again=()=>{const L=DECK.live;if(L.el.isConnected&&L.f){L.dirty=true;if(!L.anim)L.paint(null,L.asleep?0:1)}if(ED.on)ED.pane(true)};TYPE.all()})();
