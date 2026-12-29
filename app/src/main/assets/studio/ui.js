@@ -80,3 +80,16 @@ const wireSliders=(root,onInput,onDone)=>root.querySelectorAll('.sl').forEach(e=
  e.onpointerup=ev=>{if(!on)return;on=false;if(Math.abs(ev.clientX-x0)<4&&Math.abs(ev.clientY-y0)<4){const r=e.getBoundingClientRect();put(a+(r.right-ev.clientX)/r.width*(b-a),true)}else put(last,true)};
  e.onpointercancel=()=>{if(on){on=false;put(v0,true)}};
  e.onkeydown=ev=>{const d={ArrowLeft:1,ArrowUp:1,ArrowRight:-1,ArrowDown:-1}[ev.key];if(d){ev.preventDefault();last=undefined;put(+e.getAttribute('aria-valuenow')+d*s*2,true)}}});
+// Things in the editor's panel that a finger puts in another order: a long press lifts one, a touch on its grip lifts it at once, and the
+// others make room as it moves. key: the data-… that holds the number of each. done: gets the numbers in their new order
+const carry=(key,{grip,can,done})=>{const p=$('pane'),sel=`[data-${key}]`;let t=0,d=null,moved=false;const cards=()=>[...p.querySelectorAll(sel)];
+ const lift=()=>{if(!d)return;const b=d.el,r=b.getBoundingClientRect();d.up=carry.on=true;d.ox=d.x-r.left;d.oy=d.y-r.top;b.classList.add('up');NATIVE.tick('pop')},
+  drop=ok=>{clearTimeout(t);const g=d;d=null;if(!g||!g.up)return;carry.on=false;g.el.classList.remove('up');g.el.style.transform='';const l=cards().map(e=>+e.dataset[key]);if(ok&&l.some((v,i)=>i&&v<l[i-1])){NATIVE.tick('pop');done(l)}else ED.pane(true)};
+ p.addEventListener('pointerdown',e=>{const b=e.target.closest(sel),g=grip&&e.target.closest(grip);if(!b||!can()||cards().length<2)return;d={el:b,id:e.pointerId,x:e.clientX,y:e.clientY};if(g)lift();else t=setTimeout(lift,300)});
+ p.addEventListener('pointermove',e=>{if(!d||e.pointerId!==d.id)return;if(!d.up){if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>9){clearTimeout(t);d=null}return}d.x=e.clientX;d.y=e.clientY;const all=cards(),i=all.indexOf(d.el),j=all.findIndex(c=>{if(c===d.el)return false;const r=c.getBoundingClientRect();return e.clientX>r.left&&e.clientX<r.right&&e.clientY>r.top&&e.clientY<r.bottom});
+  if(j>=0){const was=all.map(c=>c.getBoundingClientRect());(j>i?all[j].after(d.el):all[j].before(d.el));all.forEach((c,k)=>{if(c===d.el)return;const r=c.getBoundingClientRect(),x=was[k].left-r.left,y=was[k].top-r.top;if(x||y)c.animate([{transform:`translate(${x}px,${y}px)`},{transform:'none'}],{duration:220,easing:'cubic-bezier(.2,.8,.2,1)'})});NATIVE.tick()}
+  d.el.style.transform='';const r=d.el.getBoundingClientRect();d.el.style.transform=`translate(${grip?0:e.clientX-d.ox-r.left}px,${e.clientY-d.oy-r.top}px) scale(${grip?1.02:1.08})`});
+ p.addEventListener('touchmove',e=>{if(d&&d.up)e.preventDefault()},{passive:false});
+ // the click that ends a move is not a touch on what was moved
+ p.addEventListener('click',e=>{if(moved){moved=false;e.stopImmediatePropagation();e.preventDefault()}},true);
+ p.addEventListener('pointerup',()=>{if(d&&d.up){moved=true;setTimeout(()=>{moved=false},60)}drop(true)});p.addEventListener('pointercancel',()=>drop(false));p.addEventListener('contextmenu',e=>{if(e.target.closest(sel))e.preventDefault()})};

@@ -48,7 +48,8 @@ class WidgetTick : BroadcastReceiver() {
         val key = intent.getStringExtra("key")
         if (id != 0 && key != null) Widgets.bind(context, id, key)
         if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED || intent.action == Intent.ACTION_BOOT_COMPLETED) UpdateNews.start(context) // an update that nobody opened yet looks for the next one too
-        Widgets.updateAsync(this, context)
+        val line = intent.getStringExtra("tick")
+        if (key != null && (line != null || intent.hasExtra("page"))) Widgets.updateAsync(this, context, key) { line?.let { Page.tick(context, Widgets.home(context, key), it) } } else Widgets.updateAsync(this, context)
     }
 }
 
@@ -70,7 +71,10 @@ object Widgets {
 
     /** What is on the home screen, with the design each one was made from, so that the studio can open it again. */
     fun placed(c: Context): org.json.JSONArray = org.json.JSONArray().apply {
-        for (k in placedKeys(c)) put(JSONObject().put("key", k).put("meta", runCatching { JSONObject(File(home(c, k), "tree.json").readText()).optJSONObject("meta") }.getOrNull()))
+        for (k in placedKeys(c)) put(JSONObject().put("key", k).put("meta", runCatching {
+            val tree = JSONObject(File(home(c, k), "tree.json").readText())
+            tree.optJSONObject("meta")?.also { m -> tree.optJSONObject("page")?.let { Page.kept(c, home(c, k).name, it) }?.let { m.optJSONObject("face")?.put("page", it) } }
+        }.getOrNull()))
     }
 
     fun forget(c: Context, ids: IntArray) {
@@ -80,7 +84,7 @@ object Widgets {
 
     private fun tidy(c: Context) {
         val used = placedKeys(c) + KINDS.keys.mapNotNull { prefs(c).getString("last-$it", null) }
-        Folder.forget(c, used.map { home(c, it).name })
+        used.map { home(c, it).name }.let { Folder.forget(c, it); Page.forget(c, it) }
         File(c.filesDir, "widgets").listFiles()?.filter { it.name !in used.map { k -> home(c, k).name } }?.forEach { it.deleteRecursively() }
     }
 
@@ -113,20 +117,23 @@ object Widgets {
         Bundle().apply { putParcelable(AppWidgetManager.EXTRA_APPWIDGET_PREVIEW, views) }
     }.getOrNull()
 
-    fun updateAsync(r: BroadcastReceiver, context: Context) {
+    /** [only] the widgets of one design, when nothing else has changed; [first] what has to happen before they are drawn. */
+    fun updateAsync(r: BroadcastReceiver, context: Context, only: String? = null, first: () -> Unit = {}) {
         val pending = r.goAsync()
         CoroutineScope(Dispatchers.Default).launch {
             try {
-                updateAll(context)
-                if (Weather.refresh(context)) updateAll(context)
+                first()
+                updateAll(context, only)
+                if (only == null && Weather.refresh(context)) updateAll(context)
             } finally { pending.finish() }
         }
     }
 
     @Synchronized
-    fun updateAll(c: Context) {
-        val list = all(c)
-        schedule(c, list.isNotEmpty())
+    fun updateAll(c: Context, only: String? = null) {
+        val every = all(c)
+        schedule(c, every.isNotEmpty())
+        val list = if (only == null) every else every.filter { (id, k) -> keyOf(c, id, k) == only }
         val h24 = android.text.format.DateFormat.is24HourFormat(c)
         val m = AppWidgetManager.getInstance(c)
         val now = Now(c, h24)
@@ -148,7 +155,7 @@ object Widgets {
                 s to s.draw(k.coerceIn(.3f, 4f))
             }
             views.setImageViewBitmap(R.id.face, picture)
-            (scene.folder?.name() ?: scene.name).takeIf { it.isNotEmpty() }?.let { views.setContentDescription(R.id.face, it) }
+            (scene.folder?.name() ?: scene.page?.aloud() ?: scene.name).takeIf { it.isNotEmpty() }?.let { views.setContentDescription(R.id.face, it) }
             views.setOnClickPendingIntent(R.id.face, press(c, scene.open, key) ?: press(c, "EDIT", key))
             areas(c, views, m.getAppWidgetOptions(id), scene, picture, key)
             m.updateAppWidget(id, views)
@@ -181,6 +188,8 @@ object Widgets {
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         // "nothing" still has to take the touch, or the picture under it would
         if (a == "NONE") return PendingIntent.getBroadcast(c, 0, Intent(c, WidgetTick::class.java), flags)
+        if (a.startsWith("TICK:")) return PendingIntent.getBroadcast(c, (a + key).hashCode(), Intent(c, WidgetTick::class.java).setAction("$a@$key").putExtra("key", key).putExtra("tick", a.substring(5)).addFlags(Intent.FLAG_RECEIVER_FOREGROUND), flags)
+        if (a == "PAGE") return PendingIntent.getActivity(c, (a + key).hashCode(), Intent(c, PageActivity::class.java).putExtra("key", key).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
         if (a == "FOLDER" || a.startsWith("ITEM:")) {
             val i = Intent(c, FolderActivity::class.java).putExtra("key", key).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
             if (a != "FOLDER") i.putExtra(FolderActivity.ITEM, a.substring(5))

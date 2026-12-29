@@ -24,13 +24,13 @@ import kotlin.math.roundToInt
  * The shapes of studio/vec.js. Every number may be a sum in the values of the moment and in W and H, the size the widget
  * has on this home screen; [other] draws the nodes that belong to the scene itself.
  */
-class Vec(private val now: Now, private val w: Float, private val h: Float, private val face: (String) -> Typeface, private val heat: (Int) -> Int, private val folder: Folder?, private val touch: (RectF, String) -> Unit, private val other: (Canvas, JSONObject) -> Unit) : Values {
+class Vec(private val now: Now, private val w: Float, private val h: Float, private val face: (String) -> Typeface, private val heat: (Int) -> Int, private val folder: Folder?, private val page: Page?, private val touch: (RectF, String) -> Unit, private val other: (Canvas, JSONObject) -> Unit) : Values {
     private val steps = HashMap<String, Double>()
     private val paint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val paths = HashMap<String, Path>()
 
-    override fun of(name: String): Double = steps[name] ?: when (name) { "W" -> w.toDouble(); "H" -> h.toDouble(); else -> folder?.num(name) ?: now.num(name) }
-    override fun of(list: String, at: Int): Double = now.num(list, at)
+    override fun of(name: String): Double = steps[name] ?: when (name) { "W" -> w.toDouble(); "H" -> h.toDouble(); else -> folder?.num(name) ?: page?.num(name) ?: now.num(name) }
+    override fun of(list: String, at: Int): Double = page?.num(list, at) ?: now.num(list, at)
 
     fun num(v: Any?): Float = when (v) { is Number -> v.toFloat(); is String -> Sums.of(v, this).toFloat(); else -> 0f }
     private fun JSONObject.f(k: String) = num(opt(k))
@@ -43,6 +43,7 @@ class Vec(private val now: Now, private val w: Float, private val h: Float, priv
             "vt" -> text(c, n)
             "vw" -> fill(c, n)
             "vk" -> inside(c, n)
+            "vz" -> page?.shown?.getOrNull(n.f("i").roundToInt())?.let { val x = n.f("x"); val y = n.f("y"); touch(RectF(x, y, x + n.f("w"), y + n.f("h")), "TICK:" + it.id) }
             "vg" -> group(c, n)
             "vf" -> loop(c, n)
             "vi" -> each(c, if (num(n.get("q")) != 0f) n.getJSONArray("kids") else n.optJSONArray("other"))
@@ -174,7 +175,7 @@ class Vec(private val now: Now, private val w: Float, private val h: Float, priv
         if (n.has("tw")) f.action(i)?.let { val w = n.f("tw") / 2; val h = n.f("th") / 2; touch(RectF(x - w, y - h, x + w, y + h), it) }
     }
 
-    private fun word(key: String, he: Boolean) = folder?.text(key, he) ?: now.text(key, he)
+    private fun word(key: String, he: Boolean) = folder?.text(key, he) ?: page?.text(key, he) ?: now.text(key, he)
 
     private val mark = Regex("\\{(=?)([^}:]*):?([^}]*)\\}")
     private val plain = Regex("[a-z]+")
@@ -190,7 +191,7 @@ class Vec(private val now: Now, private val w: Float, private val h: Float, priv
     }
 
     private fun text(c: Canvas, n: JSONObject) {
-        val s = says(n)
+        val s = says(n).let { if (n.has("lines")) it.trim() else it.replace('\n', ' ') }
         if (s.isEmpty()) return
         fresh()
         if (!ink(n.opt("c"))) return
@@ -212,9 +213,9 @@ class Vec(private val now: Now, private val w: Float, private val h: Float, priv
         val most = n.getInt("lines")
         val least = z * n.optDouble("least", .6).toFloat()
         var l: MutableList<String>
-        fun wrap(w: Float) = mutableListOf("").also { l ->
-            for (q in s.split(' ')) (if (l.last().isEmpty()) q else l.last() + " " + q).let { if (l.last().isEmpty() || paint.measureText(it) <= w) l[l.size - 1] = it else l.add(q) }
-        }
+        fun wrap(w: Float) = s.split('\n').flatMap { part ->
+            mutableListOf("").also { l -> for (q in part.split(' ')) (if (l.last().isEmpty()) q else l.last() + " " + q).let { if (l.last().isEmpty() || paint.measureText(it) <= w) l[l.size - 1] = it else l.add(q) } }
+        }.toMutableList()
         fun fits(l: List<String>, w: Float) = l.all { paint.measureText(it) <= w }
         while (true) {
             paint.textSize = z
@@ -236,7 +237,7 @@ class Vec(private val now: Now, private val w: Float, private val h: Float, priv
     /** Words drawn out until their ink fills a box, the same way as vw in studio/vec.js. */
     private fun fill(c: Canvas, n: JSONObject) {
         val s = says(n)
-        var q = s.split(' ').filter { it.isNotEmpty() }
+        var q = s.split(' ', '\n').filter { it.isNotEmpty() }
         if (q.isEmpty()) return
         if (q.size > 10) q = q.take(9) + (q[9] + "…")
         fresh()

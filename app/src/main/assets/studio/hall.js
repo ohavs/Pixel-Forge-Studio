@@ -1,7 +1,7 @@
 // The widgets of the phone: one long page that shows many at once, by what they are about. A touch brings one to the front, in the
 // phone, with its shapes side by side. First of all stand the ones that are on the home screen now; a change to them goes there at once.
 // By what a widget shows. A clock that shows only the time stands with the clocks, by its look.
-const HALLS=[['weather',['w-sky','w-pwx','w-cwx','w-dwx','w-swx','w-dhr','w-week','w-baro']],['cal',['w-month','w-pnum','w-cmon','w-headline','w-dmon','w-sdate','w-pweek','w-folio','w-year','w-cyear']],['next',['w-next','w-pnext','w-snext','w-cnext','w-dnext','w-alarm']],['sky',['w-earth','w-dmoon','w-light','w-psun','w-csun','w-luna']],['power',['w-cdev','w-pbat','w-sbat','w-dbat','w-cbat','w-meter']],['folds',['w-sfold','w-cfold','w-pfold','w-dfold']]],
+const HALLS=[['weather',['w-sky','w-pwx','w-cwx','w-dwx','w-swx','w-dhr','w-week','w-baro']],['cal',['w-month','w-pnum','w-cmon','w-headline','w-dmon','w-sdate','w-pweek','w-folio','w-year','w-cyear']],['next',['w-next','w-pnext','w-snext','w-cnext','w-dnext','w-alarm']],['sky',['w-earth','w-dmoon','w-light','w-psun','w-csun','w-luna']],['power',['w-cdev','w-pbat','w-sbat','w-dbat','w-cbat','w-meter']],['folds',['w-sfold','w-cfold','w-pfold','w-dfold']],['lists',['w-slist','w-clist','w-plist','w-pnote','w-cnote','w-snote']],['habits',['w-shab','w-chab','w-dhab','w-scnt','w-pcnt','w-ccnt','w-dcnt']]],
  CLOCKS=[['art','cart',['w-sclock','w-pclk','w-nixie']],['quiet','cquiet',['w-cday','w-dclk']],['hand','chand'],['word','cword'],['info','cinfo']];
 // shapes that stand by themselves have no card under them
 const bareOf=it=>{const a=it.a||it.mine&&BY[it.mine.face.d];return a&&a.bare?' bare':''};
@@ -42,6 +42,8 @@ const HALL={rows:[],row:-1,on:false,one:null,tops:[],
  sync(){return this.last=(this.last||Promise.resolve()).then(()=>this.look()).catch(e=>fault('widgets',e))},
  async look(){const r=await NATIVE.call('widgets').catch(()=>null);if(!r||!r.list)return;let ch=false;const on=new Map(r.list.map(x=>[x.key,x.meta]));
   for(const [key,meta] of on){let m=S.wid.find(m=>m.key===key);if(!m&&meta&&BY[meta.face.d]){m={key,name:meta.name,shape:meta.shape,face:meta.face,th:await thumb(meta.face,SHAPES3[meta.shape])};S.wid.unshift(m);ch=true}if(m&&!m.on){m.on=1;ch=true}}
+  // what was written on the home screen comes back here, also into the editor that is open on it
+  for(const m of S.wid){const x=on.get(m.key),q=x&&x.face&&x.face.page,newer=f=>q&&q.v>((f.page||{}).v||0);if(!newer(m.face))continue;m.face.page=q;m.th=await thumb(m.face,SHAPES3[m.shape]);ch=true;if(ED.on&&ED.item.mine===m&&newer(ED.face)){ED.face.page=clone(q);ED.commit();ED.apply();ED.pane(true)}}
   for(const m of [...S.wid])if(m.on&&!on.has(m.key)){S.wid.splice(S.wid.indexOf(m),1);ch=true}
   if(!ch)return;save();if(this.on)this.build();else if(this.one&&!ED.on&&APP.cur&&APP.cur.mine){if(!S.wid.includes(APP.cur.mine))this.close();else APP.dots(APP.cur)}}};
 {const h=$('hall');let t=0;h.addEventListener('scroll',()=>{if(!t)t=requestAnimationFrame(()=>{t=0;if(HALL.on)HALL.head()})},{passive:true});

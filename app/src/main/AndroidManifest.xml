@@ -62,6 +62,16 @@
             android:taskAffinity=""
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|keyboard|keyboardHidden|locale|layoutDirection|fontScale"
             android:theme="@style/Folder" />
+        <!-- A list, habits or a note, opened over the home screen. -->
+        <activity
+            android:name=".widget.PageActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTask"
+            android:taskAffinity=""
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|keyboard|keyboardHidden|locale|layoutDirection|fontScale"
+            android:windowSoftInputMode="stateHidden|adjustResize"
+            android:theme="@style/Folder" />
         <!-- Designs are drawn and built in a process of their own, so that the screen never waits for them. -->
         <service android:name=".press.BakeService" android:process=":bake" android:exported="false" />
         <receiver android:name=".update.InstallResultReceiver" android:exported="false" />
