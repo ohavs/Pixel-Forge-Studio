@@ -29,7 +29,7 @@ const homeText=(k,h=hb())=>{const L=h?'he':'en',D=DAY0,i=+k.split(':')[1],full=(
  case 'wd':return HDAYS[L][D.getDay()];case 'mon':return HMON[L][D.getMonth()];case 'n':return ''+D.getDate();case 'dm':return h?`${D.getDate()} ב${HMON.he[D.getMonth()]}`:`${D.getDate()} ${HMON.en[D.getMonth()]}`;
  case 'moonname':return HMOON[L][moonName(HNOW.moon)];case 'moonpct':return Math.round((1-Math.cos(HNOW.moon/28*2*Math.PI))*50)+'%'+(h?' מואר':' lit');
  case 'moonfull':{const d=Math.round(full);return h?(d<1?'ירח מלא הלילה':d===1?'ירח מלא מחר':`ירח מלא בעוד ${d} ימים`):(d<1?'Full tonight':d===1?'Full tomorrow':`Full in ${d} days`)}
- case 'bat':return DATA.battery.v+'%';case 'batname':return h?'סוללה':'Battery';
+ case 'cap':return PIC.text(k.split(':')[1],h);case 'bat':return DATA.battery.v+'%';case 'batname':return h?'סוללה':'Battery';
  case 'year':return ''+D.getFullYear();case 'left':{const n=yearLen(D)-yearDay(D);return h?(n<1?'היום האחרון בשנה':n===1?'עוד יום אחד':`עוד ${n} ימים`):(n<1?'The last day':n===1?'1 day left':`${n} days left`)}
  case 'light':{const n=hAt(),up=n>=HNOW.rise&&n<HNOW.set,m=k==='light:len'?HNOW.set-HNOW.rise:up?HNOW.set-n:(HNOW.rise-n+1440)%1440,t=m<60?m:clockOf(m),u=h?(m<60?'דקות':'שעות'):(m<60?'min':'h');
   return k==='light:len'?(h?`${t} ${u} של אור היום`:`${t} ${u} of daylight`):up?(h?`עוד ${t} ${u} של אור`:`${t} ${u} of light left`):h?`זריחה בעוד ${t} ${u}`:`Sunrise in ${t} ${u}`}
@@ -118,7 +118,7 @@ const paper=(c,o=.05)=>({k:'pic',s:()=>{const i=uid();return `<rect width="${CAN
 const starry=(C,n=70)=>({k:'pic',s:()=>{const [u,d]=rad([[C.bg2,0],[C.bg,1]],'cx=".62" cy=".45" r=".8"');return d+`<rect width="${CANVAS.w}" height="${CANVAS.h}" fill="${u}"/>`+STARS.slice(0,n).map(([x,y,r,a])=>`<circle cx="${F2(x*CANVAS.w)}" cy="${F2(y/.78*CANVAS.h)}" r="${F2(r*.8)}" fill="${C.ink}" fill-opacity="${F2(a*.7)}"/>`).join('')}});
 // opt: what else can be chosen, as [key, title, [[value, name]…]]; the first value is the one it comes with. sky: shows the weather
 const LANGS=['lang','שפה',[['he','עברית'],['en','English']]];
-const home=(id,n,shapes,p,x,o={})=>{const opt=[...o.opt||[],LANGS],set=C=>{const c={...Object.fromEntries(opt.map(q=>[q[0],q[2][0][0]])),...C.o};HL=c.lang;if(o.fold)FOLD.q=C.fo||{};if(o.page){PAGE.q=C.pg||{};PAGE.kind=o.page}return c};
+const home=(id,n,shapes,p,x,o={})=>{const opt=[...o.opt||[],LANGS],set=C=>{const c={...Object.fromEntries(opt.map(q=>[q[0],q[2][0][0]])),...C.o};HL=c.lang;if(o.fold)FOLD.q=C.fo||{};if(o.page){PAGE.q=C.pg||{};PAGE.kind=o.page}if(o.pics){PIC.q=C.pi||{};PIC.from=o.first||0}return c};
  return {id:'w-'+id,n,g:'home',shapes,p,opt,sky:o.sky,cal:o.cal,flat:o.flat,x:C=>[{t:'home',n:()=>x(C,set(C)),s:()=>drawNodes(x(C,set(C)))}]}};
 const DIGITS=['font','ספרות',[['frank9','קלאסי'],['abril','מודעה'],['anton','גבוה'],['dela','כבד'],['bagel','בלון'],['unbounded9','רחב'],['climate','קרח'],['monoton','ניאון'],['outfit2','דק']]];
 // digits of a font at a real height, no wider than their box

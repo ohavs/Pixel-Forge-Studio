@@ -24,12 +24,12 @@ import kotlin.math.roundToInt
  * The shapes of studio/vec.js. Every number may be a sum in the values of the moment and in W and H, the size the widget
  * has on this home screen; [other] draws the nodes that belong to the scene itself.
  */
-class Vec(private val now: Now, private val w: Float, private val h: Float, private val face: (String) -> Typeface, private val heat: (Int) -> Int, private val folder: Folder?, private val page: Page?, private val touch: (RectF, String) -> Unit, private val other: (Canvas, JSONObject) -> Unit) : Values {
+class Vec(private val now: Now, private val w: Float, private val h: Float, private val face: (String) -> Typeface, private val heat: (Int) -> Int, private val folder: Folder?, private val page: Page?, private val photos: Photos?, private val touch: (RectF, String) -> Unit, private val other: (Canvas, JSONObject) -> Unit) : Values {
     private val steps = HashMap<String, Double>()
     private val paint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val paths = HashMap<String, Path>()
 
-    override fun of(name: String): Double = steps[name] ?: when (name) { "W" -> w.toDouble(); "H" -> h.toDouble(); else -> folder?.num(name) ?: page?.num(name) ?: now.num(name) }
+    override fun of(name: String): Double = steps[name] ?: when (name) { "W" -> w.toDouble(); "H" -> h.toDouble(); else -> folder?.num(name) ?: page?.num(name) ?: photos?.num(name) ?: now.num(name) }
     override fun of(list: String, at: Int): Double = page?.num(list, at) ?: now.num(list, at)
 
     fun num(v: Any?): Float = when (v) { is Number -> v.toFloat(); is String -> Sums.of(v, this).toFloat(); else -> 0f }
@@ -43,6 +43,7 @@ class Vec(private val now: Now, private val w: Float, private val h: Float, priv
             "vt" -> text(c, n)
             "vw" -> fill(c, n)
             "vk" -> inside(c, n)
+            "vh" -> { fresh(); ink(n.opt("c")); photos?.dots(c, paint, n.f("pic").roundToInt(), n.f("x"), n.f("y"), n.f("w"), n.f("h"), max(2, n.f("n").roundToInt()), n.has("neg"), n.has("own")) }
             "vz" -> page?.shown?.getOrNull(n.f("i").roundToInt())?.let { val x = n.f("x"); val y = n.f("y"); touch(RectF(x, y, x + n.f("w"), y + n.f("h")), "TICK:" + it.id) }
             "vg" -> group(c, n)
             "vf" -> loop(c, n)
@@ -60,13 +61,18 @@ class Vec(private val now: Now, private val w: Float, private val h: Float, priv
         if (was == null) steps.remove(v) else steps[v] = was
     }
 
-    /** Fills the pen with a colour, one of two, the colour of a temperature, or a gradient. False for nothing at all. */
+    /** Where the photograph in the pen lies, while there is one. */
+    private var lies: android.graphics.Matrix? = null
+
+    /** Fills the pen with a colour, one of two, the colour of a temperature, a gradient or a photograph. False for nothing at all. */
     private fun ink(v: Any?): Boolean {
         paint.shader = null
+        lies = null
         when (v) {
             is String -> paint.color = Scene.color(v)
             is JSONObject -> when {
                 v.has("q") -> return ink(v.opt(if (num(v.get("q")) != 0f) "a" else "b"))
+                v.has("pic") -> lies = (photos ?: return false).ink(paint, num(v.get("pic")).roundToInt(), num(v.get("x")), num(v.get("y")), num(v.get("w")), num(v.get("h")))
                 v.has("heat") -> paint.color = heat(num(v.get("heat")).roundToInt())
                 else -> {
                     val stops = v.getJSONArray("c")
@@ -175,7 +181,7 @@ class Vec(private val now: Now, private val w: Float, private val h: Float, priv
         if (n.has("tw")) f.action(i)?.let { val w = n.f("tw") / 2; val h = n.f("th") / 2; touch(RectF(x - w, y - h, x + w, y + h), it) }
     }
 
-    private fun word(key: String, he: Boolean) = folder?.text(key, he) ?: page?.text(key, he) ?: now.text(key, he)
+    private fun word(key: String, he: Boolean) = folder?.text(key, he) ?: page?.text(key, he) ?: photos?.text(key, he, now) ?: now.text(key, he)
 
     private val mark = Regex("\\{(=?)([^}:]*):?([^}]*)\\}")
     private val plain = Regex("[a-z]+")
@@ -268,8 +274,12 @@ class Vec(private val now: Now, private val w: Float, private val h: Float, priv
             if (sy < sx * lo) sx = sy / lo
             val room = w - m.width() * sx
             c.withSave {
-                translate(x + (when (n.optString("al")) { "c" -> room / 2; "e" -> room; else -> 0f }) - m.left * sx, y + i * (row + gap) + (row - m.height() * sy) / 2 - m.top * sy)
+                val left = x + (when (n.optString("al")) { "c" -> room / 2; "e" -> room; else -> 0f }) - m.left * sx
+                val base = y + i * (row + gap) + (row - m.height() * sy) / 2 - m.top * sy
+                translate(left, base)
                 scale(sx, sy)
+                // the words are drawn out, and the photograph they are made of is not
+                lies?.let { paint.shader.setLocalMatrix(android.graphics.Matrix(it).apply { postTranslate(-left, -base); postScale(1 / sx, 1 / sy) }) }
                 drawText(t, 0f, 0f, paint)
             }
         }

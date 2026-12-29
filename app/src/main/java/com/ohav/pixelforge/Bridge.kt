@@ -32,6 +32,7 @@ import com.ohav.pixelforge.watch.Trip
 import com.ohav.pixelforge.watch.WatchLink
 import com.ohav.pixelforge.widget.Weather
 import com.ohav.pixelforge.widget.Apps
+import com.ohav.pixelforge.widget.Photos
 import com.ohav.pixelforge.widget.Widgets
 import com.ohav.pixelforge.wire.RoadLost
 import com.ohav.pixelforge.wire.Stopped
@@ -277,6 +278,12 @@ class Bridge(private val a: MainActivity) {
         "apps" -> withContext(Dispatchers.IO) { JSONObject().put("list", Apps.list(a)) }
         "icons" -> withContext(Dispatchers.IO) { JSONObject().put("l", Apps.icons(a, q.getJSONArray("l"))) }
         "contact" -> a.pickContact() ?: JSONObject() // the person picks one; the app never sees the others
+        "photos" -> {
+            val l = a.pickPhotos(q.optInt("max", 1))
+            val taken = withContext(Dispatchers.IO) { l.mapNotNull { Photos.take(a, it) } }
+            JSONObject().put("l", JSONArray(taken)).put("lost", l.size - taken.size)
+        }
+        "photokeep" -> { withContext(Dispatchers.IO) { Photos.keep(a, Photos.list(q.getJSONArray("l"))) }; JSONObject() }
         "canlock" -> JSONObject().put("ok", a.getSystemService(KeyguardManager::class.java).isDeviceSecure)
         else -> error("unknown: $op")
     }

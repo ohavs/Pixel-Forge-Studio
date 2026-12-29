@@ -20,6 +20,7 @@ class Now(context: Context, private val h24: Boolean, at: LocalDateTime? = null)
     /** False for a chosen moment (tests), which must not leave pictures behind for the real one. */
     val live = at == null
     private val t = at ?: LocalDateTime.now()
+    val at: LocalDateTime get() = t
     private val zone = ZoneId.systemDefault()
     val utc: LocalDateTime = t.atZone(zone).withZoneSameInstant(ZoneOffset.UTC).toLocalDateTime()
 

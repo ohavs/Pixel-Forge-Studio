@@ -49,7 +49,10 @@ class WidgetTick : BroadcastReceiver() {
         if (id != 0 && key != null) Widgets.bind(context, id, key)
         if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED || intent.action == Intent.ACTION_BOOT_COMPLETED) UpdateNews.start(context) // an update that nobody opened yet looks for the next one too
         val line = intent.getStringExtra("tick")
-        if (key != null && (line != null || intent.hasExtra("page"))) Widgets.updateAsync(this, context, key) { line?.let { Page.tick(context, Widgets.home(context, key), it) } } else Widgets.updateAsync(this, context)
+        if (key != null && (line != null || intent.hasExtra("page") || intent.hasExtra("next"))) Widgets.updateAsync(this, context, key) {
+            line?.let { Page.tick(context, Widgets.home(context, key), it) }
+            if (intent.hasExtra("next")) Photos.push(context, Widgets.home(context, key))
+        } else Widgets.updateAsync(this, context)
     }
 }
 
@@ -84,7 +87,7 @@ object Widgets {
 
     private fun tidy(c: Context) {
         val used = placedKeys(c) + KINDS.keys.mapNotNull { prefs(c).getString("last-$it", null) }
-        used.map { home(c, it).name }.let { Folder.forget(c, it); Page.forget(c, it) }
+        used.map { home(c, it).name }.let { Folder.forget(c, it); Page.forget(c, it); Photos.forget(c, it) }
         File(c.filesDir, "widgets").listFiles()?.filter { it.name !in used.map { k -> home(c, k).name } }?.forEach { it.deleteRecursively() }
     }
 
@@ -155,8 +158,8 @@ object Widgets {
                 s to s.draw(k.coerceIn(.3f, 4f))
             }
             views.setImageViewBitmap(R.id.face, picture)
-            (scene.folder?.name() ?: scene.page?.aloud() ?: scene.name).takeIf { it.isNotEmpty() }?.let { views.setContentDescription(R.id.face, it) }
-            views.setOnClickPendingIntent(R.id.face, press(c, scene.open, key) ?: press(c, "EDIT", key))
+            (scene.folder?.name() ?: scene.page?.aloud() ?: scene.photos?.aloud() ?: scene.name).takeIf { it.isNotEmpty() }?.let { views.setContentDescription(R.id.face, it) }
+            views.setOnClickPendingIntent(R.id.face, press(c, scene.acts(scene.open), key) ?: press(c, "EDIT", key))
             areas(c, views, m.getAppWidgetOptions(id), scene, picture, key)
             m.updateAppWidget(id, views)
         }
@@ -166,7 +169,7 @@ object Widgets {
     private fun areas(c: Context, v: RemoteViews, o: Bundle, scene: Scene, p: android.graphics.Bitmap, key: String) {
         val w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH).toFloat()
         val h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT).toFloat()
-        val list = if (Build.VERSION.SDK_INT >= 31 && w > 0 && h > 0) scene.taps.mapNotNull { (r, a) -> press(c, a, key)?.let { r to it } } else emptyList()
+        val list = if (Build.VERSION.SDK_INT >= 31 && w > 0 && h > 0) scene.taps.mapNotNull { (r, a) -> press(c, scene.acts(a), key)?.let { r to it } } else emptyList()
         for ((i, area) in AREAS.withIndex()) {
             val t = list.getOrNull(i)
             v.setViewVisibility(area, if (t == null) View.GONE else View.VISIBLE)
@@ -189,6 +192,9 @@ object Widgets {
         // "nothing" still has to take the touch, or the picture under it would
         if (a == "NONE") return PendingIntent.getBroadcast(c, 0, Intent(c, WidgetTick::class.java), flags)
         if (a.startsWith("TICK:")) return PendingIntent.getBroadcast(c, (a + key).hashCode(), Intent(c, WidgetTick::class.java).setAction("$a@$key").putExtra("key", key).putExtra("tick", a.substring(5)).addFlags(Intent.FLAG_RECEIVER_FOREGROUND), flags)
+        // the next photograph takes its place at once, without opening anything
+        if (a == "NEXT") return PendingIntent.getBroadcast(c, (a + key).hashCode(), Intent(c, WidgetTick::class.java).setAction("$a@$key").putExtra("key", key).putExtra("next", true).addFlags(Intent.FLAG_RECEIVER_FOREGROUND), flags)
+        if (a == "VIEW") return PendingIntent.getActivity(c, (a + key).hashCode(), Intent(c, PhotoActivity::class.java).putExtra("key", key).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags)
         if (a == "PAGE") return PendingIntent.getActivity(c, (a + key).hashCode(), Intent(c, PageActivity::class.java).putExtra("key", key).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
         if (a == "FOLDER" || a.startsWith("ITEM:")) {
             val i = Intent(c, FolderActivity::class.java).putExtra("key", key).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)

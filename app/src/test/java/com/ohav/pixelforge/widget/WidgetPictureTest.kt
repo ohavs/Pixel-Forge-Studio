@@ -10,6 +10,7 @@ import android.content.Intent
 import android.database.Cursor
 import android.database.MatrixCursor
 import android.graphics.Bitmap
+import android.graphics.Color
 import android.net.Uri
 import android.os.BatteryManager
 import android.view.View
@@ -125,6 +126,50 @@ class WidgetPictureTest {
         shadowOf(context.getSystemService(BatteryManager::class.java)).apply { setIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY, 78); setIsCharging(false) }
         ShadowStatFs.registerStats(android.os.Environment.getDataDirectory().path, 100, 37, 37)
         shadowOf(context.getSystemService(ActivityManager::class.java)).setMemoryInfo(ActivityManager.MemoryInfo().apply { totalMem = 100; availMem = 52 })
+    }
+
+    /** Two photographs that change places: by the hour, by a touch, and from the first again when the studio wrote another list. */
+    @Test
+    fun photographs() {
+        val dir = File(context.filesDir, "photos").apply { mkdirs() }
+        fun put(id: String, c: Int, w: Int = 60, h: Int = 40) = File(dir, id).outputStream().use { Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).apply { eraseColor(c) }.compress(Bitmap.CompressFormat.JPEG, 95, it) }
+        val a = "ph0123456789"; val b = "phabcdefghij"; val lost = "phzzzzzzzzzz"
+        put(a, Color.RED); put(b, Color.BLUE); put("$a.s", Color.RED); put(lost, Color.GREEN)
+        val home = Widgets.home(context, "m1").apply { mkdirs() }
+        val turn = java.time.LocalDate.of(2026, 10, 10).toEpochDay() * 24 + 10
+        fun tree(v: Int, s: Long = turn, l: String = """{"i":"$a","w":60,"h":40},{"i":"$b","w":60,"h":40}""") = """{"w":90,"h":60,"r":0,"back":"#000000","open":"NEXT","pics":{"v":$v,"e":60,"s":$s,"t":"","bg":"#00ff00","l":[$l]},
+            "nodes":[{"k":"vr","x":0,"y":0,"w":"W","h":"H","r":0,"f":{"pic":0,"x":0,"y":0,"w":"W","h":"H"}},{"k":"vi","q":"pix==1","kids":[{"k":"vr","x":0,"y":0,"w":10,"h":10,"r":0,"f":"#ffffff"}]}]}""".also { File(home, "tree.json").writeText(it) }
+        fun look(tree: String, h: Int = 10): Pair<Scene, List<Int>> = Scene(context, home, JSONObject(tree), Now(context, true, LocalDateTime.of(2026, 10, 10, h, 8))).let { s -> s to s.draw(2f).let { i -> listOf(i.getPixel(100, 60), i.getPixel(5, 5)) } }
+        fun near(want: Int, got: Int) = assertTrue("$want $got", listOf<(Int) -> Int>(Color::red, Color::green, Color::blue).all { kotlin.math.abs(it(want) - it(got)) < 9 })
+        look(tree(1)).let { (s, p) -> near(Color.RED, p[0]); near(Color.RED, p[1]); assertEquals("NEXT", s.acts(s.open)); assertEquals("CALENDAR", s.acts("CALENDAR")) }
+        look(tree(1), 11).second.let { near(Color.BLUE, it[0]); near(Color.WHITE, it[1]) }
+        Photos.push(context, home)
+        near(Color.BLUE, look(tree(1)).second[0]); near(Color.RED, look(tree(1), 11).second[0])
+        near(Color.RED, look(tree(2)).second[0]) // another list begins from its first
+        val one = look(tree(3, l = """{"i":"$b","w":60,"h":40}""")).first
+        assertEquals("VIEW", one.acts("NEXT"))
+        assertEquals("EDIT", look(tree(4, l = """{"i":"s1","w":1201,"h":900}""")).first.acts("NEXT"))
+        near(Color.GREEN, look(tree(5, l = """{"i":"phnotthere00","w":60,"h":40}""")).second[0]) // the colour of the ground, when the file is gone
+        // words of one's own, or the day
+        val at = Now(context, true, LocalDateTime.of(2026, 10, 10, 10, 8))
+        fun words(t: String) = Photos(context, "m1", JSONObject("""{"e":0,"t":"$t","l":[{"i":"$a","w":60,"h":40}]}"""), at.at).text("cap:wd", true, at)
+        assertEquals(listOf("קיץ", at.text("wd", true)), listOf(words("קיץ"), words("")))
+        // what no design holds goes away, a day later
+        tree(1); for (f in dir.listFiles()!!) f.setLastModified(System.currentTimeMillis() - 48 * 3600_000L)
+        Photos.keep(context, emptySet())
+        assertEquals(setOf(a, "$a.s", b), dir.list()!!.toSet())
+        assertEquals(null, Photos.open(context, "../shared_prefs/widgets.xml"))
+    }
+
+    /** A picture comes in no larger than a screen needs, with a small copy for the studio. */
+    @Test
+    fun choosing() {
+        val f = File(context.cacheDir, "big.jpg").apply { outputStream().use { Bitmap.createBitmap(3000, 1000, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.CYAN) }.compress(Bitmap.CompressFormat.JPEG, 80, it) } }
+        val p = Photos.take(context, Uri.fromFile(f))!!
+        assertEquals(listOf(2400, 800, .5, .5), listOf(p.getInt("w"), p.getInt("h"), p.getDouble("x"), p.getDouble("y")))
+        fun wide(n: String) = Photos.open(context, n)!!.use { android.graphics.BitmapFactory.decodeStream(it).width }
+        assertEquals(2400 to 480, wide(p.getString("i")) to wide(p.getString("i") + ".s"))
+        assertEquals(null, Photos.take(context, Uri.fromFile(File(context.cacheDir, "none.jpg"))))
     }
 
     /** The sums of the nodes, and the values they ask for. */

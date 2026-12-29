@@ -55,11 +55,15 @@ class Scene(private val context: Context, private val dir: File, private val tre
     val folder: Folder? = tree.optJSONObject("fold")?.let { Folder(context, dir.name, it, now.hour, ::face) }
     /** What was written into the widget, when it is a list, a countdown or a note. */
     val page: Page? = tree.optJSONObject("page")?.let { Page(context, dir.name, it, now.date) }
+    /** The photographs it shows, when it shows any. */
+    var photos: Photos? = null
+        private set
     /** What a touch opens wherever no place of its own was marked. */
     val name: String = tree.optJSONObject("meta")?.optString("name").orEmpty()
     val open: String = tree.optString("open").ifEmpty { "EDIT" }
 
     fun draw(scale: Float): Bitmap {
+        photos = tree.optJSONObject("pics")?.let { Photos(context, dir.name, it, now.at, scale) }
         val out = Bitmap.createBitmap((w * scale).roundToInt(), (h * scale).roundToInt(), Bitmap.Config.ARGB_8888)
         val c = Canvas(out)
         c.scale(scale, scale)
@@ -79,9 +83,12 @@ class Scene(private val context: Context, private val dir: File, private val tre
         return out
     }
 
+    /** What a touch does on this very phone, now. */
+    fun acts(a: String) = photos?.action(a) ?: a
+
     private inline fun each(l: JSONArray?, f: (JSONObject) -> Unit) { if (l != null) for (i in 0 until l.length()) l.optJSONObject(i)?.let(f) }
     private fun JSONObject.f(k: String) = opt(k).let { if (it is Number) it.toFloat() else vec.num(it) }
-    private val vec: Vec by lazy { Vec(now, w.toFloat(), h.toFloat(), ::face, { heat(tree, it) }, folder, page, { r, a -> taps += r to a }) { c, n -> node(c, n) } }
+    private val vec: Vec by lazy { Vec(now, w.toFloat(), h.toFloat(), ::face, { heat(tree, it) }, folder, page, photos, { r, a -> taps += r to a }) { c, n -> node(c, n) } }
 
     private fun slide(n: JSONObject): Float {
         val l = n.optJSONArray("dx") ?: return 0f
@@ -120,7 +127,7 @@ class Scene(private val context: Context, private val dir: File, private val tre
             "ring" -> ring(c, n)
             "week" -> week(c, n)
             "curve" -> curve(c, n)
-            "vr", "vo", "vp", "va", "vl", "vt", "vw", "vk", "vg", "vf", "vi" -> vec.draw(c, n)
+            "vr", "vo", "vp", "va", "vl", "vt", "vw", "vk", "vg", "vf", "vi", "vh" -> vec.draw(c, n)
         }
     }
 

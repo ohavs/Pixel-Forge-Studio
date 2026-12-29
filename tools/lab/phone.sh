@@ -15,10 +15,12 @@ adb shell cmd location set-location-enabled true; adb shell appops set shell and
 adb shell "content insert --uri 'content://com.android.calendar/calendars?caller_is_syncadapter=true&account_name=lab&account_type=LOCAL' --bind account_name:s:lab --bind account_type:s:LOCAL --bind name:s:lab --bind calendar_displayName:s:Lab --bind calendar_access_level:i:700 --bind ownerAccount:s:lab --bind visible:i:1 --bind sync_events:i:1"
 CAL=$(adb shell content query --uri content://com.android.calendar/calendars --projection _id | grep -o '_id=[0-9]*' | tail -1 | cut -d= -f2); NOW=$(adb shell date +%s | tr -d '\r')
 adb shell "content insert --uri content://com.android.calendar/events --bind calendar_id:i:${CAL:-1} --bind title:s:'ארוחת ערב אצל ההורים' --bind eventLocation:s:חיפה --bind dtstart:l:$((NOW + 8100))000 --bind dtend:l:$((NOW + 15300))000 --bind eventTimezone:s:UTC"
-adb shell settings put global hide_error_dialogs 1; adb shell input keyevent KEYCODE_HOME; sleep 15; adb logcat -c; timeout 1000 adb logcat -v time > logcat.txt & LC=$!
+# and three pictures in the gallery
+adb shell mkdir -p /sdcard/DCIM/Camera; for n in 1 2 3; do ffmpeg -loglevel error -y -i app/src/main/assets/studio/photos/s$n.webp p$n.jpg; adb push -q p$n.jpg /sdcard/DCIM/Camera/p$n.jpg; done; adb shell content call --uri content://media --method scan_volume --arg external_primary > /dev/null
+adb shell settings put global hide_error_dialogs 1; adb shell input keyevent KEYCODE_HOME; sleep 15; adb logcat -c; timeout 1400 adb logcat -v time > logcat.txt & LC=$!
 timeout 20 adb shell screenrecord --time-limit 7 /sdcard/open.mp4 & SR=$!; sleep 1; timeout 30 adb shell am start -W -n $P/.MainActivity | grep -E "Time|Status"; wait $SR
 adb pull -q /sdcard/open.mp4 shots/ > /dev/null; ffmpeg -loglevel error -y -i shots/open.mp4 -vf "fps=5,scale=180:-1,tile=10x3" -frames:v 1 -q:v 70 shots/open.webp && emit shots/open.webp open.webp
-timeout 760 node tools/lab/phone.cjs; R=$?; date
+timeout 1080 node tools/lab/phone.cjs; R=$?; date
 # a cold emulator sometimes stalls the very first opening long enough for the system to close the app: say so, and open it again
 if [ $R = 1 ] && grep -q "ANR in $P" logcat.txt; then echo "== closed as not responding, opening again"; adb logcat -c; adb shell am start -W -n $P/.MainActivity | grep -E "Time|Status"; sleep 4; timeout 760 node tools/lab/phone.cjs; R=$?; echo "== second opening: $R"; fi
 if [ $R = 9 ]; then # the page did not answer at all: the system's view of it, and whether a second opening does the same

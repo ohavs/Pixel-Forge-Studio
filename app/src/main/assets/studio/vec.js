@@ -20,13 +20,15 @@ const LINKS={},lineInk=(s,f)=>{const k=s+'|'+f.ff+f.w;if(LINKS[k])return LINKS[k
 const hasHe=s=>/[\u0590-\u05ff]/.test(s);
 const VEC={
  // a colour, a choice between two, the colour of a temperature, or a gradient given in the numbers of the shape
- ink(c,e){if(c==null)return ['none',''];if(typeof c==='string')return [c,''];if(c.q!==undefined)return this.ink(ex(c.q,e)?c.a:c.b,e);if(c.heat!==undefined)return [heat(ex(c.heat,e)),''];const i=uid(),st=c.c.map(([o,k])=>`<stop offset="${o}" stop-color="${k}"/>`).join(''),n=(c.l||c.r).map(v=>F2(ex(v,e)));
+ // a photograph used as an ink (pics.js), also as one of two
+ pic(c,e){while(c&&c.q!==undefined)c=ex(c.q,e)?c.a:c.b;return c&&c.pic!==undefined?c:null},
+ ink(c,e){if(c==null||c.pic!==undefined)return ['none',''];if(typeof c==='string')return [c,''];if(c.q!==undefined)return this.ink(ex(c.q,e)?c.a:c.b,e);if(c.heat!==undefined)return [heat(ex(c.heat,e)),''];const i=uid(),st=c.c.map(([o,k])=>`<stop offset="${o}" stop-color="${k}"/>`).join(''),n=(c.l||c.r).map(v=>F2(ex(v,e)));
   return [`url(#${i})`,c.l?`<linearGradient id="${i}" gradientUnits="userSpaceOnUse" x1="${n[0]}" y1="${n[1]}" x2="${n[2]}" y2="${n[3]}">${st}</linearGradient>`:`<radialGradient id="${i}" gradientUnits="userSpaceOnUse" cx="${n[0]}" cy="${n[1]}" r="${n[2]}">${st}</radialGradient>`]},
  look(n,e){const [f,d]=this.ink(n.f,e),[s,d2]=this.ink(n.s,e),a=n.a===undefined?1:ex(n.a,e);return [d+d2,`fill="${f}"${n.s?` stroke="${s}" stroke-width="${F2(ex(n.sw,e))}" stroke-linecap="${n.cap||'round'}" stroke-linejoin="round"`:''}${a<1?` opacity="${F2(a)}"`:''}`]},
  shape(n,e){const v=k=>F2(ex(n[k],e));if(n.k==='vr')return [`<rect x="${v('x')}" y="${v('y')}" width="${F2(Math.max(0,ex(n.w,e)))}" height="${F2(Math.max(0,ex(n.h,e)))}" rx="${v('r')}"`,''];
   if(n.k==='vo')return [`<circle cx="${v('x')}" cy="${v('y')}" r="${F2(Math.max(0,ex(n.r,e)))}"`,''];const t=`transform="translate(${v('x')} ${v('y')})${n.rot?` rotate(${v('rot')})`:''}${n.z!==undefined?` scale(${ex(n.z,e).toFixed(4)})`:''}"`;return [`<path d="${n.d}" ${t}`,'']},
  draw(l,e){return l.map(n=>NODE[n.k](n,e)).join('')}};
-const vshape=(n,e={})=>{const [d,a]=VEC.look(n,e);return d+VEC.shape(n,e)[0]+' '+a+'/>'};
+const vshape=(n,e={})=>{const p=VEC.pic(n.f,e);if(p)return PIC.fill(VEC.shape(n,e)[0]+'/>',p,e);const [d,a]=VEC.look(n,e);return d+VEC.shape(n,e)[0]+' '+a+'/>'};
 const curveD=P=>{let s=`M${F2(P[0][0])} ${F2(P[0][1])}`;for(let i=0;i<P.length-1;i++){const a=P[Math.max(0,i-1)],b=P[i],c=P[i+1],d=P[Math.min(P.length-1,i+2)],k=1/6;s+=`C${F2(b[0]+(c[0]-a[0])*k)} ${F2(b[1]+(c[1]-a[1])*k)} ${F2(c[0]-(d[0]-b[0])*k)} ${F2(c[1]-(d[1]-b[1])*k)} ${F2(c[0])} ${F2(c[1])}`}return s};
 Object.assign(NODE,{vr:vshape,vo:vshape,vp:vshape,
  // degrees run from twelve o'clock, with the clock
@@ -35,7 +37,7 @@ Object.assign(NODE,{vr:vshape,vo:vshape,vp:vshape,
  // n points, each at (px(i), py(i)); to: closes the line down to that height and fills it
  vl(n,e={}){const c=Math.round(ex(n.n,e)),P=Array.from({length:c},(_,i)=>[ex(n.px,{...e,i}),ex(n.py,{...e,i})]);let d=n.hard?'M'+P.map(p=>p.map(F2).join(' ')).join('L'):curveD(P);if(n.to!==undefined){const y=F2(ex(n.to,e));d+=`L${F2(P[c-1][0])} ${y}L${F2(P[0][0])} ${y}Z`}const [q,s]=VEC.look(n,e);return q+`<path d="${d}" ${s}/>`},
  // the middle of the digits stands on y. w: no wider than that. lines: a title that breaks between words
- vt(n,e={}){const s=says(n.t,n.he,e),f=HF[hasHe(s)&&n.fh||n.fam],[c]=VEC.ink(n.c,e),x=ex(n.x,e),y=ex(n.y,e),w=n.w===undefined?1e9:ex(n.w,e),an={s:'start',c:'middle',e:'end'}[n.al||'s'],a=n.a===undefined?1:ex(n.a,e);let z=ex(n.z,e);if(!s.trim())return '';
+ vt(n,e={}){const p=VEC.pic(n.c,e);if(p)return PIC.fill(NODE.vt({...n,c:'#000'},e),p,e);const s=says(n.t,n.he,e),f=HF[hasHe(s)&&n.fh||n.fam],[c]=VEC.ink(n.c,e),x=ex(n.x,e),y=ex(n.y,e),w=n.w===undefined?1e9:ex(n.w,e),an={s:'start',c:'middle',e:'end'}[n.al||'s'],a=n.a===undefined?1:ex(n.a,e);let z=ex(n.z,e);if(!s.trim())return '';
   const put=(t,y,z)=>`<text x="${F2(x)}" y="${F2(y+z*met(f).k)}" font-size="${F2(z)}" fill="${c}"${a<1?` opacity="${F2(a)}"`:''} text-anchor="${an}" direction="ltr" font-family="${f.ff}" font-weight="${f.w}" style="unicode-bidi:plaintext${n.ls?`;letter-spacing:${F2(n.ls*z)}px`:''}">${t.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</text>`;
   if(!n.lines){const q=s.replace(/\n/g,' '),W=wid(q,f,n.ls||0)*z;return put(q,y,W>w?z*w/W:z)}
   const least=z*(n.least||.6);let L;const wrap=(z,w)=>s.split('\n').flatMap(s=>{const L=[''];for(const q of s.split(' ')){const t=L[L.length-1]?L[L.length-1]+' '+q:q;if(!L[L.length-1]||wid(t,f)*z<=w)L[L.length-1]=t;else L.push(q)}return L}),fits=(L,z,w)=>L.every(t=>wid(t,f)*z<=w);for(;;z*=.95){L=wrap(z,w);if(z<least||L.length<=n.lines&&fits(L,z,w))break}
@@ -45,7 +47,7 @@ Object.assign(NODE,{vr:vshape,vo:vshape,vp:vshape,
   const top=n.from==='mid'?y-lead*(L.length-1)/2:n.from==='end'?y-lead*(L.length-1):y;return L.map((t,i)=>put(t,top+i*lead,z)).join('')},
  // Words drawn out until their ink fills a box, like the wood type of a poster: up to 'lines' lines, broken where the letters keep nearest
  // to their own shape. A letter grows no taller than 'hi' times its width and no flatter than 'lo'; then it leaves room in the box
- vw(n,e={}){const s=says(n.t,n.he,e),f=HF[hasHe(s)&&n.fh||n.fam],[c]=VEC.ink(n.c,e),x=ex(n.x,e),y=ex(n.y,e),w=Math.max(1,ex(n.w,e)),h=Math.max(1,ex(n.h,e)),gap=ex(n.gap||0,e),a=n.a===undefined?1:ex(n.a,e),hi=n.hi||2.7,lo=n.lo||.8;if(!s)return '';
+ vw(n,e={}){const p=VEC.pic(n.c,e);if(p)return PIC.fill(NODE.vw({...n,c:'#000'},e),p,e);const s=says(n.t,n.he,e),f=HF[hasHe(s)&&n.fh||n.fam],[c]=VEC.ink(n.c,e),x=ex(n.x,e),y=ex(n.y,e),w=Math.max(1,ex(n.w,e)),h=Math.max(1,ex(n.h,e)),gap=ex(n.gap||0,e),a=n.a===undefined?1:ex(n.a,e),hi=n.hi||2.7,lo=n.lo||.8;if(!s)return '';
   let q=s.split(/\s+/).filter(Boolean);if(!q.length)return '';if(q.length>10)q=[...q.slice(0,9),q[9]+'…'];let best=null;
   const tall=(t,row)=>{const m=lineInk(t,f);return row/(m.t+m.b)/(w/m.w)},go=(L,from,left)=>{if(!left){const row=(h-gap*(L.length-1))/L.length,v=Math.max(...L.map(t=>Math.abs(Math.log(tall(t,row)/1.3))));if(!best||v<best.v-1e-3)best={v,L,row};return}for(let i=from+1;i<=q.length-left+1;i++)if(left>1||i===q.length)go([...L,q.slice(from,i).join(' ')],i,left-1)};
   for(let l=1;l<=Math.min(n.lines||1,q.length);l++)go([],0,l);

@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.graphics.Color
 import android.content.Intent
 import android.content.res.Configuration
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.ContactsContract.CommonDataKinds.Phone
@@ -18,12 +19,14 @@ import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.graphics.Insets
 import androidx.core.graphics.drawable.toDrawable
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.webkit.WebViewAssetLoader
+import com.ohav.pixelforge.widget.Photos
 import kotlinx.coroutines.CompletableDeferred
 import org.json.JSONObject
 
@@ -63,6 +66,20 @@ class MainActivity : ComponentActivity() {
 
     suspend fun pickContact(): JSONObject? = CompletableDeferred<JSONObject?>().also { contact?.complete(null); contact = it; askContact.launch(Intent(Intent.ACTION_PICK, Phone.CONTENT_URI)) }.await()
 
+    private var gallery: CompletableDeferred<List<Uri>>? = null
+    private var most = 1
+    private val askPhotos = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        val l = if (most == 1) listOfNotNull(ActivityResultContracts.PickVisualMedia().parseResult(r.resultCode, r.data)) else ActivityResultContracts.PickMultipleVisualMedia(most).parseResult(r.resultCode, r.data)
+        gallery?.complete(l.take(most))
+    }
+
+    /** The phone's own gallery, up to [max] pictures: the app gets those and never sees the others, so there is no permission to ask for. */
+    suspend fun pickPhotos(max: Int): List<Uri> = CompletableDeferred<List<Uri>>().also {
+        gallery?.complete(emptyList()); gallery = it; most = max.coerceIn(1, 20)
+        val what = PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+        askPhotos.launch(if (most == 1) ActivityResultContracts.PickVisualMedia().createIntent(this, what) else ActivityResultContracts.PickMultipleVisualMedia(most).createIntent(this, what))
+    }.await()
+
     /** The page has drawn its first watch: let the splash screen go. */
     fun pageReady() = runOnUiThread { ready = true; web.invalidate(); asked?.let { open(it) }; asked = null }
 
@@ -74,7 +91,8 @@ class MainActivity : ComponentActivity() {
         Journal.watch(applicationContext)
         enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
         WebView.setWebContentsDebuggingEnabled(BuildConfig.LAB)
-        val files = WebViewAssetLoader.Builder().addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this)).build()
+        val files = WebViewAssetLoader.Builder().addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
+            .addPathHandler("/photo/") { name -> Photos.open(this, name)?.let { WebResourceResponse("image/jpeg", null, 200, "OK", mapOf("Cache-Control" to "max-age=31536000, immutable"), it) } }.build()
         web = WebView(this).apply {
             setBackgroundColor(Color.BLACK)
             isVerticalScrollBarEnabled = false
