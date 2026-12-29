@@ -121,9 +121,9 @@ class MusicEar : NotificationListenerService() {
         follow(Music.players(this))
     }
 
-    /** The person took the permission back, and the widgets say so. */
-    override fun onListenerDisconnected() { still(); if (!work.isShutdown) work.execute { Widgets.updateAll(this, Widgets.SONG) } }
-    override fun onDestroy() { still(); work.shutdown(); super.onDestroy() }
+    /** The person took the permission back, and the widgets say so. Android tells it only from within the end of the service, so that is the last thing done here. */
+    override fun onListenerDisconnected() { still(); runCatching { val c = applicationContext; work.execute { Widgets.updateAll(c, Widgets.SONG) } } }
+    override fun onDestroy() { super.onDestroy(); still(); work.shutdown() }
     // none is meant to come; the lab looks for this line
     override fun onNotificationPosted(n: StatusBarNotification?) { if (BuildConfig.LAB) Log.w("Rega", "music: a notification came") }
     override fun onNotificationRemoved(n: StatusBarNotification?) = Unit

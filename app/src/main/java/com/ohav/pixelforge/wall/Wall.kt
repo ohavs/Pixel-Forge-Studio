@@ -14,6 +14,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.os.Process
 import android.os.SystemClock
 import android.service.wallpaper.WallpaperService
@@ -62,7 +63,7 @@ class Wall : WallpaperService() {
         private val hears = object : BroadcastReceiver() {
             override fun onReceive(c: Context, i: Intent) { when (i.action) {
                 Intent.ACTION_USER_PRESENT -> lift("present")
-                Intent.ACTION_SCREEN_OFF -> hide()
+                Intent.ACTION_SCREEN_OFF -> { hide(); recolour() }
                 else -> { where(); if (seen) tick() }
             } }
         }
@@ -102,11 +103,12 @@ class Wall : WallpaperService() {
         }
 
         override fun onComputeColors(): WallpaperColors {
-            val l = Cliff.light(LocalDateTime.now().let { it.hour * 60f + it.minute }, sun().first, sun().second)
+            val (r, s) = sun(); val night = dark(); phase = if (night) 0 else 1; val l = Cliff.light(if (night) 0f else (r + s) / 2f, r, s)
             return WallpaperColors(Color.valueOf(l.sky[1]), Color.valueOf(l.sky[2]), Color.valueOf(l.sky[0]))
         }
-        /** New colours reach every app of the phone at once, so they are told only while the screen is dark, a few times a day. */
-        private fun recolour() { val (r, s) = sun(); val n = LocalDateTime.now().let { it.hour * 60 + it.minute }; val p = when { n < r - 40 || n > s + 45 -> 0; n < r + 60 -> 1; n < s - 60 -> 2; else -> 3 }; if (p != phase) { val first = phase < 0; phase = p; if (!first) notifyColorsChanged() } }
+        private fun dark() = LocalDateTime.now().let { it.hour * 60 + it.minute }.let { it < sun().first - 30 || it > sun().second + 40 }
+        /** New colours reach every app of the phone at once, and may open them anew. So there are two sets, for the day and for the night, and they change only while the screen is dark. */
+        private fun recolour() { val p = if (dark()) 0 else 1; if (phase < 0) phase = p else if (p != phase && !getSystemService(PowerManager::class.java).isInteractive) { phase = p; notifyColorsChanged() } }
 
         private fun flags() = if (Build.VERSION.SDK_INT < 34) "?" else wallpaperFlags.let { f -> listOfNotNull("home".takeIf { f and WallpaperManager.FLAG_SYSTEM != 0 }, "lock".takeIf { f and WallpaperManager.FLAG_LOCK != 0 }).joinToString("+").ifEmpty { "nothing" } }
         private fun where() { place = Weather.place(this@Wall) ?: (25f to ZoneId.systemDefault().rules.getStandardOffset(java.time.Instant.now()).totalSeconds / 240f) }

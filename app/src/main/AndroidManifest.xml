@@ -63,7 +63,7 @@
             android:exported="true"
             android:launchMode="singleTask"
             android:screenOrientation="portrait"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|keyboard|keyboardHidden|locale|layoutDirection|fontScale"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|keyboard|keyboardHidden|locale|layoutDirection|fontScale|assetsPaths"
             android:windowSoftInputMode="adjustResize"
             tools:ignore="DiscouragedApi" />
         <!-- What the home screen shows. A name and an icon of its own: phones that knew the app under its first name kept showing the old picture. -->
@@ -85,7 +85,7 @@
             android:excludeFromRecents="true"
             android:launchMode="singleTask"
             android:taskAffinity=""
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|keyboard|keyboardHidden|locale|layoutDirection|fontScale"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|keyboard|keyboardHidden|locale|layoutDirection|fontScale|assetsPaths"
             android:theme="@style/Folder" />
         <!-- A list, habits or a note, opened over the home screen. -->
         <activity
@@ -94,7 +94,7 @@
             android:excludeFromRecents="true"
             android:launchMode="singleTask"
             android:taskAffinity=""
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|keyboard|keyboardHidden|locale|layoutDirection|fontScale"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|keyboard|keyboardHidden|locale|layoutDirection|fontScale|assetsPaths"
             android:windowSoftInputMode="stateHidden|adjustResize"
             android:theme="@style/Folder" />
         <!-- A touch on a window of the landscape passes here, and tells it where it stands. -->
@@ -111,7 +111,7 @@
             android:exported="false"
             android:excludeFromRecents="true"
             android:taskAffinity=""
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|keyboard|keyboardHidden|locale|layoutDirection|fontScale"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|keyboard|keyboardHidden|locale|layoutDirection|fontScale|assetsPaths"
             android:theme="@style/Folder" />
         <!-- Designs are drawn and built in a process of their own, so that the screen never waits for them. -->
         <service android:name=".press.BakeService" android:process=":bake" android:exported="false" />
