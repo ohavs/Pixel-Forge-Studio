@@ -1,11 +1,13 @@
 // The widgets of the phone: one long page that shows many at once, by what they are about. A touch brings one to the front, in the
 // phone, with its shapes side by side. First of all stand the ones that are on the home screen now; a change to them goes there at once.
-const HALLS=[['sky',['w-sky','w-earth','w-light','w-luna','w-week']],['things',['w-board','w-nixie','w-meter','w-baro']],['day',['w-next','w-alarm','w-month','w-headline','w-folio','w-year']]];
+// By what a widget shows. A clock that shows only the time stands with the clocks, by its look.
+const HALLS=[['weather',['w-sky','w-week','w-baro']],['cal',['w-month','w-headline','w-folio','w-year']],['next',['w-next','w-alarm']],['sky',['w-earth','w-light','w-luna']],['power',['w-meter']]],
+ CLOCKS=[['art','cart',['w-nixie']],['quiet','cquiet'],['hand','chand'],['word','cword'],['info','cinfo']];
 const HALL={rows:[],row:-1,on:false,one:null,tops:[],
  shapesOf:a=>a.g==='home'?a.shapes:a.g==='info'?['round']:a.g==='hand'?['round','square']:['wide','square','round'],
  own:m=>({key:m.key,sec:'mine',mine:m,name:m.name,get sub(){return m.on?'במסך הבית':'עוד לא במסך הבית'},shape:m.shape,canvas:SHAPES3[m.shape],get face(){return m.face},poster:()=>m.th}),
  cats(){const by=[],put=(k,l)=>l.length&&by.push(catOf(k,l)),of=(a,sec)=>APP.make(a,this.shapesOf(a)[0],sec);put('mine',S.wid.map(this.own));
-  put('liked',S.like.widget.map(l=>{const m=l.k.match(/^(.+?)(round|square|wide)$/);return m&&BY[m[1]]&&APP.make(BY[m[1]],m[2],'liked')}).filter(Boolean));for(const [k,l] of HALLS)put(k,l.map(id=>of(BY[id],k)));for(const g1 of ['art','word','quiet','info','hand'])put(g1,ALL.filter(a=>a.g===g1).map(a=>of(a,g1)));return by},
+  put('liked',S.like.widget.map(l=>{const m=l.k.match(/^(.+?)(round|square|wide)$/);return m&&BY[m[1]]&&APP.make(BY[m[1]],m[2],'liked')}).filter(Boolean));for(const [k,l] of HALLS)put(k,l.map(id=>of(BY[id],k)));for(const [g1,k,more=[]] of CLOCKS)put(k,[...ALL.filter(a=>a.g===g1),...more.map(i=>BY[i])].map(a=>of(a,k)));return by},
  // a home screen has a rhythm: a wide one across, then a wide one beside a small one, then the other way round
  lay(c){const l=[...c.items],out=[],W=it=>it.a&&!it.mine&&c.k!=='liked'?this.shapesOf(it.a).includes('wide'):it.shape==='wide',S1=it=>it.shape==='wide'?'square':it.shape,small=it=>!it.a||this.shapesOf(it.a).some(s=>s!=='wide'), // one that is only wide takes a wide place first
    put=(it,sh,n)=>out.push([it,sh,n]);if(c.k==='mine'||c.k==='liked'){l.forEach(it=>put(it,it.shape,it.shape==='wide'?4:2));return out}
