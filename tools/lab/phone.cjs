@@ -2,11 +2,15 @@
 const {execFileSync}=require('child_process');
 const adb=(...a)=>execFileSync('adb',a,{maxBuffer:1e8,timeout:25000}),sh=c=>adb('shell',c).toString(),wait=ms=>new Promise(r=>setTimeout(r,ms)),P='com.ohav.pixelforge';
 const shot=n=>require('fs').writeFileSync(`shots/s-${n}.png`,adb('exec-out','screencap','-p'));
-let bad=0;const step=async(n,f)=>{const t=Date.now();try{const r=await f();console.log(`${n}: ok ${Date.now()-t} ms`,r===undefined?'':JSON.stringify(r).slice(0,600))}catch(e){bad++;console.log(`${n}: FAILED ${Date.now()-t} ms`,String(e.message||e).slice(0,900))}};
+// The graphics of the emulator sometimes stand still for seconds: the page runs, but no picture is drawn, and touches and movements wait for one. HB is the pulse of the pictures.
+// A step that fell while it stood still is done once more after it moves again; one that fell in front of a living screen has failed.
+let bad=0,pulse=null;const step=async(n,f)=>{const t=Date.now();if(pulse)await pulse.start().catch(()=>{});try{let r;try{r=await f()}catch(e){const gap=pulse?await pulse.gap().catch(()=>0):0;if(gap<1500)throw e;console.log(`${n}: the emulator drew nothing for ${gap} ms (${String(e.message||e).slice(0,160)}), once more`);await pulse.back();r=await f()}console.log(`${n}: ok ${Date.now()-t} ms`,r===undefined?'':JSON.stringify(r).slice(0,600))}catch(e){bad++;console.log(`${n}: FAILED ${Date.now()-t} ms`,String(e.message||e).slice(0,900))}};
 // taps a button of the system by its text
 const press=async(re,tries=8,first)=>{for(let i=0;i<tries;i++){let x='';try{sh('uiautomator dump /sdcard/ui.xml >/dev/null 2>&1');x=sh('cat /sdcard/ui.xml')}catch(e){await wait(1500);continue}for(const m of x.matchAll(/<node [^>]*?text="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/g))if(re.test(m[1])){first&&first();sh(`input tap ${(+m[2]+ +m[4])/2|0} ${(+m[3]+ +m[5])/2|0}`);return m[1]}await wait(700)}throw new Error('no button '+re)};
 (async()=>{const pid=sh('pidof '+P).trim().split(' ')[0];adb('forward','tcp:9333','localabstract:webview_devtools_remote_'+pid);
  const p=await require('./page.cjs')(9333,()=>bad++).catch(e=>{console.log(e.message);process.exit(/timed out/.test(e.message)?9:1)});
+ pulse={start:()=>p.evaluate(()=>{const now=performance.now();if(!window.HB){window.HB={at:now,gap:0};const f=()=>{const n=performance.now();if(!document.hidden)HB.gap=Math.max(HB.gap,n-HB.at);HB.at=n;requestAnimationFrame(f)};requestAnimationFrame(f);document.addEventListener('visibilitychange',()=>{HB.at=performance.now()})}else HB.gap=0}),gap:()=>p.evaluate(()=>document.hidden?0:Math.max(HB.gap,performance.now()-HB.at)|0),
+  back:async()=>{for(let i=0;i<100;i++){await wait(400);if(await p.evaluate(()=>performance.now()-HB.at<200))break}await p.evaluate(()=>{HB.gap=0;SHEET.on&&SHEET.close()});await wait(900)}};
  await step('ready',async()=>{for(let i=0;i<60&&!await p.evaluate(()=>document.title==='ready');i++)await wait(400);return p.evaluate(()=>[ENV,innerWidth,innerHeight,devicePixelRatio,navigator.userAgent])});await wait(1500);shot('home');
  await step('watch',()=>p.evaluate(()=>NATIVE.call('watch')));// GitHub limits the shared addresses of its own runners: a clear message is a good answer there
  await step('update',()=>p.evaluate(()=>NATIVE.call('update').catch(e=>{if(/עמוס|אין חיבור/.test(e.message||e))return String(e.message||e);throw e})));
