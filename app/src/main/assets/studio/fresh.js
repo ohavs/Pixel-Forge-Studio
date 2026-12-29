@@ -8,7 +8,9 @@ const FRESH={
  BETTER:[
   // 1.0.45: these are moved by the watch itself and not played as a film
   ...['hop','jelly','wave','flip','magnet','swing','breath'].map(m=>['m:wake:'+m,'חלק יותר']),
-  ...['reverse','climate','deco','needle','hairline','instrument','fold','overprint','bits','neon'].map(d=>['d:'+d,'תנועה חלקה'])],
+  ...['reverse','climate','deco','needle','hairline','instrument','fold','overprint','bits','neon'].map(d=>['d:'+d,'תנועה חלקה']),
+  // 1.0.46: the counters of a running stopwatch stay in sight while the watch sleeps
+  ...['r-dayt','o-speed','i-por','b-nav'].map(d=>['d:'+d,'סטופר ב־AOD'])],
  // what version 1.0.43 brought. For those who had the app before the tags came
  FIRST:['d:v-pat','d:k-any','d:a-open','d:w-light','d:w-alarm'],
  // every key with a number that grows when the thing itself grew: the colours of a design

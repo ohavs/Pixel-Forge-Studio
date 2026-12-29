@@ -19,6 +19,9 @@ import com.ohav.pixelforge.link.Pairing
 import com.ohav.pixelforge.link.Place
 import com.ohav.pixelforge.link.WatchFinder
 import com.ohav.pixelforge.link.WatchInstaller
+import com.ohav.pixelforge.press.BakeRoom
+import com.ohav.pixelforge.press.BakeService
+import com.ohav.pixelforge.press.RoomGone
 import com.ohav.pixelforge.update.KeyException
 import com.ohav.pixelforge.update.Release
 import com.ohav.pixelforge.update.UpdateManager
@@ -55,6 +58,9 @@ import java.io.File
 class Bridge(private val a: MainActivity) {
     private var release: Release? = null
     private var finder: WatchFinder? = null
+    private val room = BakeRoom(a.applicationContext, a.lifecycleScope)
+    /** How long the last face took to draw and build, when that was done in the room. */
+    private var made = ""
     private var trip: Trip? = null
     private var sending: Job? = null
     private var renewing: Job? = null
@@ -141,8 +147,8 @@ class Bridge(private val a: MainActivity) {
             if (WatchLink.state(a).first == "none") error("השעון לא מחובר לטלפון")
             return WatchLink.push(a, face)
         } finally {
-            Journal.add(a, "trip", "drawn in ${q.optInt("drawn")} ms, built in $built ms (${FaceBuilder.laps}), ${face.apk.length() / 1024} KB, ${ms()} ms in all${t?.courier?.log ?: " | the slow way"}")
-            t?.end(); if (trip === t) trip = null
+            Journal.add(a, "trip", "${made.ifEmpty { "drawn in ${q.optInt("drawn")} ms, built in $built ms (${FaceBuilder.laps})" }}, ${face.apk.length() / 1024} KB, ${ms()} ms in all${t?.courier?.log ?: " | the slow way"}")
+            made = ""; t?.end(); if (trip === t) trip = null
             renew(4000)
         }
     }
@@ -167,14 +173,25 @@ class Bridge(private val a: MainActivity) {
         else -> "לא הצלחתי להגיע לשעון. הטלפון והשעון צריכים להיות באותה רשת Wi-Fi"
     }
 
-    /** Files the page sends (pictures of a face or a widget) wait here until the call that uses them. */
-    private fun inbox() = File(a.cacheDir, "inbox")
+    /** Pictures of a face or a widget wait here until the call that uses them: what the page sends by itself, or what the room drew. */
+    private fun inbox() = if (fromRoom) room.at else File(a.cacheDir, "inbox")
+    private var fromRoom = false
+
+    /** Draws a design away from the screen, and builds it when it has a "key". Without a room the page is told, and does it by itself. */
+    private suspend fun bake(q: JSONObject): JSONObject = try {
+        val log = room.run(q, q.optBoolean("gentle")) { event("bake", it) }
+        fromRoom = true
+        if (q.has("key")) { made = log; if (q.optBoolean("gentle")) Journal.add(a, "ahead", log); JSONObject() }
+        else JSONObject().put("tree", withContext(Dispatchers.IO) { JSONObject(File(room.at, BakeService.TREE).readText()) })
+    } catch (e: RoomGone) { Journal.add(a, "room", e.message ?: "gone"); JSONObject().put("gone", true) }
+
+    fun close() = room.shut()
 
     private suspend fun run(op: String, q: JSONObject): JSONObject = when (op) {
         "init" -> {
             val i = withTimeoutOrNull(1200) { a.insets.await() }
             val d = a.resources.displayMetrics.density
-            JSONObject().put("version", BuildConfig.VERSION_NAME).put("name", a.getString(R.string.app_name)).put("ukey", UpdateManager.key(a).isNotEmpty()).put("h24", DateFormat.is24HourFormat(a))
+            JSONObject().put("version", BuildConfig.VERSION_NAME).put("name", a.getString(R.string.app_name)).put("ukey", UpdateManager.key(a).isNotEmpty()).put("h24", DateFormat.is24HourFormat(a)).put("room", true)
                 .put("st", ((i?.top ?: 0) / d).toInt()).put("sb", ((i?.bottom ?: 0) / d).toInt())
         }
         "ready" -> { a.pageReady(); renew(6000); a.lifecycleScope.launch(Dispatchers.Default) { delay(2500); runCatching { FaceBuilder.identity() } }
@@ -206,7 +223,10 @@ class Bridge(private val a: MainActivity) {
             JSONObject()
         }
         "updkey" -> withContext(Dispatchers.IO) { UpdateManager.setKey(a, q.getString("key")); release = null; JSONObject() }
-        "begin" -> withContext(Dispatchers.IO) { inbox().deleteRecursively(); inbox().mkdirs(); JSONObject() }
+        "bake" -> bake(q)
+        "haste" -> { room.haste(); JSONObject() }
+        "bakestop" -> { room.stop(); JSONObject() }
+        "begin" -> withContext(Dispatchers.IO) { fromRoom = false; inbox().deleteRecursively(); inbox().mkdirs(); JSONObject() }
         "files" -> withContext(Dispatchers.IO) {
             val l: JSONArray = q.getJSONArray("l")
             for (i in 0 until l.length()) l.getJSONArray(i).let {
@@ -219,9 +239,9 @@ class Bridge(private val a: MainActivity) {
             val job = a.lifecycleScope.async { send(q) }.also { sending = it }
             try { JSONObject().put("msg", job.await()) } catch (e: Unsaid) { JSONObject().put("unsaid", true) } catch (e: CancellationException) { if (job.isCancelled && currentCoroutineContext().isActive) throw Stopped() else throw e }
         }
-        "hello" -> { renewing?.cancelAndJoin(); trip?.end(); trip = null; trip = WatchLink.hello(a) { p, on -> event("trip", "[$p,$on]") }; JSONObject() }
+        "hello" -> { room.haste(); renewing?.cancelAndJoin(); trip?.end(); trip = null; trip = WatchLink.hello(a) { p, on -> event("trip", "[$p,$on]") }; JSONObject() }
         "known" -> JSONObject().put("known", withContext(Dispatchers.IO) { FaceBuilder.kept(a, q.getString("key")) } != null)
-        "stop" -> { trip?.run { courier.stop(); end() }; trip = null; sending?.cancel(); JSONObject() }
+        "stop" -> { trip?.run { courier.stop(); end() }; trip = null; sending?.cancel(); room.stop(); JSONObject() }
         "ahead" -> { // the design on the screen, built before anyone asked for it
             val t0 = System.nanoTime(); val key = q.getString("key")
             val face = withContext(Dispatchers.Default) { FaceBuilder.kept(a, key) ?: FaceBuilder.keep(a, key, FaceBuilder.build(a, q.getString("xml"), inbox())) }
@@ -229,8 +249,8 @@ class Bridge(private val a: MainActivity) {
         }
         "build" -> { // lab only: everything "push" does except the trip to the watch
             check(BuildConfig.LAB)
-            val face = withContext(Dispatchers.Default) { FaceBuilder.build(a, q.getString("xml"), inbox()) }
-            java.io.File(a.cacheDir, "face.token").writeText(face.token)
+            val face = withContext(Dispatchers.Default) { q.optString("key").takeIf { it.isNotEmpty() }?.let { FaceBuilder.kept(a, it) } ?: FaceBuilder.build(a, q.getString("xml"), inbox()) }
+            face.apk.copyTo(File(a.cacheDir, "face.apk"), overwrite = true); File(a.cacheDir, "face.token").writeText(face.token)
             JSONObject().put("bytes", face.apk.length()).put("token", face.token.length)
         }
         "log" -> { Journal.add(a, q.optString("where"), q.optString("what")); JSONObject() } // faults of the page itself

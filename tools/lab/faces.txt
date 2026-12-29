@@ -1,3 +1,1 @@
-xjelly reverse,wake=jelly,tap=ripple 225,225
-xbitsjelly bits,wake=jelly 150,170
-xhop reverse,wake=hop 150,170
+chrono r-dayt,ch=1 sleep

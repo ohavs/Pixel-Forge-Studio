@@ -6,7 +6,7 @@ const SIM=async(e,o)=>{const im={};await Promise.all(e.images.map(async x=>{im[x
  const slide=dx=>(dx||[]).reduce((t,[k,w])=>t+w[val(k)],0);
  const mk=(w,hh)=>{const c=document.createElement('canvas');c.width=Math.max(1,w);c.height=Math.max(1,hh);return c};
  const list=(x,l)=>{for(const n of l)draw(x,n)};
- const draw=(x,n)=>{if(n.vis==='act'&&o.amb||n.vis==='amb'&&!o.amb)return;if(!n.gy&&(n.a0===0&&!o.amb||o.amb&&(n.vr||[]).some(v=>v.t==='alpha'&&v.to===0)))return;x.save();x.globalCompositeOperation={DST_OUT:'destination-out',MULTIPLY:'multiply',SCREEN:'screen'}[n.blend]||'source-over';
+ const draw=(x,n)=>{if(n.when)return;if(n.vis==='act'&&o.amb||n.vis==='amb'&&!o.amb)return;if(!n.gy&&(n.a0===0&&!o.amb||o.amb&&(n.vr||[]).some(v=>v.t==='alpha'&&v.to===0)))return;x.save();x.globalCompositeOperation={DST_OUT:'destination-out',MULTIPLY:'multiply',SCREEN:'screen'}[n.blend]||'source-over';
   if(n.gy&&n.gy.alpha){const [a,b,q]=n.gy.alpha;x.globalAlpha=Math.max(0,Math.min(1,(q*(o.tl||0)-a)/(b-a)))}
   // what glides is drawn straight on the sheet: nothing that leaves its group is cut
   if(n.gl){const g=n.gl,w=o.w??1e9,v=k=>g.w&&g.w[k]&&w<g.ms?GLIDE.at(g.w[k],w):GLIDE.REST[k],X=n.x+slide(n.dx),px=(g.px||0)*n.w,py=(g.py||0)*n.h;if(g.gate&&(g.gate==='way')!==w<g.ms){x.restore();return}
