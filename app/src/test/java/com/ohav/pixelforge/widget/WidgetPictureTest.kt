@@ -232,6 +232,8 @@ class WidgetPictureTest {
             android.graphics.Canvas(b).apply { drawColor(0xff6a7f9c.toInt()) }.let { v.draw(it) }
             File(out, "open-${d.name}.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
             if (add != null) assertTrue(d.name, Page.kept(context, key, JSONObject(File(d, "tree.json").readText()).getJSONObject("page"))!!.toString().contains("לקנות מתנה") && add.text.isEmpty())
+            // words that were typed and never confirmed are kept too, whichever way the person leaves
+            if (add != null) { add.setText("בלי אנטר"); (a as android.app.Activity).onBackPressed(); org.robolectric.shadows.ShadowLooper.idleMainLooper(2, java.util.concurrent.TimeUnit.SECONDS); assertTrue(d.name, Page.kept(context, key, JSONObject(File(d, "tree.json").readText()).getJSONObject("page"))!!.toString().contains("בלי אנטר")) }
         }
     }
     private fun all(v: View): List<View> = listOf(v) + if (v is android.view.ViewGroup) (0 until v.childCount).flatMap { all(v.getChildAt(it)) } else emptyList()
