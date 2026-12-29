@@ -41,10 +41,10 @@ const X=(s,x,y,f,h,cc,o={})=>{const ls=o.ls||0,ids=ROW[s];let z=h/met(f).h;
  const A=adv(f,ls),worst=ids.reduce((t,i)=>t+(i===4?A[':']:A.max),0)*z;if(o.w&&worst>o.w)z*=o.w/worst;
  const ch=ids.map(i=>i===4?':':DG[i]),W=ch.map(c=>A[c]*z),hh=z*met(f).h;let px=x-W.reduce((a,b)=>a+b,0)/2;
  const mk=Q&&Q.row?ids.map((i,j)=>Q.row(i,{ids,j,x,y,z,h:hh,A})||'').join(''):'';
- return mk+ids.map((i,j)=>{const cx=px+W[j]/2;px+=W[j];return dgw(i,cx,y,hh,k=>{const c=ch[j],q=k&&i!==4?String((+c-k%10+10)%10):c;return T(q,cx,y,F2(z),cc,f,{num:1,ls:0,x:o.x,st:o.st})})}).join('')};
+ return mk+ids.map((i,j)=>{const cx=px+W[j]/2;px+=W[j];return dgw(i,cx,y,hh,k=>{const c=ch[j],q=k&&i!==4?String((+c-k%10+10)%10):c;return T(q,cx,y,F2(z),o.c2&&(i===2||i===3)?o.c2:cc,f,{num:1,ls:0,x:o.x,st:o.st})})}).join('')};
 // Hours over minutes on a watch or a square widget, side by side on a wide one.
-let WIDE=false;
-const both=(f,h,gap,c,o={})=>{const c2=o.c2||c;if(!WIDE)return X('H',o.dx?-o.dx:0,-(h+gap)/2,f,h,c,o)+X('M',o.dx||0,(h+gap)/2,f,h,c2,o);
+let WIDE=false,OWN=null; // OWN: letters and places of a watch made from nothing (digi.js)
+const both=(f,h,gap,c,o={})=>{if(OWN)return OWN(f,h,gap,c,o);const c2=o.c2||c;if(!WIDE)return X('H',o.dx?-o.dx:0,-(h+gap)/2,f,h,c,o)+X('M',o.dx||0,(h+gap)/2,f,h,c2,o);
  const A=adv(f,o.ls||0);let z=h/met(f).h,w=A.max*2*z;if(o.w&&w>o.w){z*=o.w/w;w=o.w}const d=w/2+gap*.9;return X('H',-d,0,f,z*met(f).h,c,{...o,w:0})+X('M',d,0,f,z*met(f).h,c2,{...o,w:0})};
 const clipT=(inner,body)=>{const i=uid();return `<clipPath id="${i}">${inner}</clipPath><g clip-path="url(#${i})">${body}</g>`};
 let DR=227;const disk=f=>circ(F2(DR),f);

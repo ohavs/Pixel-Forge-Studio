@@ -112,8 +112,8 @@ const overlay=(o,C,st)=>{const u=cl(o.t),f=Math.sin(Math.PI*Math.min(1,u*1.02));
 const kind=a=>kindOf(a);
 // layered paper has a wake of its own; digits that mix with each other's ink only get light on touch
 const PAPER={papercut:1},INKS={papercut:1,overprint:1};
-const list=(set,a)=>[...(SIG[a.id]&&set===WAKE?[['sig',{...SIG[a.id],u:SIGUSE[a.id],sig:1}]]:[]),...Object.entries(set).filter(([,e])=>set===TAP&&INKS[a.id]?e.over:set===WAKE&&PAPER[a.id]?e.g==='p':e.g.includes(kind(a))||a.g==='lux'&&e.g==='l')].map(([id,e])=>({id,n:e.n,sig:e.sig,u:(e.u+(e.v?'':' sp')).split(' ').filter(k=>k!=='lg'||LAYERED[a.id])}));
+const list=(set,a)=>[...(SIG[a.as||a.id]&&set===WAKE?[['sig',{...SIG[a.as||a.id],u:SIGUSE[a.as||a.id],sig:1}]]:[]),...Object.entries(set).filter(([,e])=>set===TAP&&INKS[a.as||a.id]?e.over:set===WAKE&&PAPER[a.as||a.id]?e.g==='p':e.g.includes(kind(a))||a.g==='lux'&&e.g==='l')].map(([id,e])=>({id,n:e.n,sig:e.sig,u:(e.u+(e.v?'':' sp')).split(' ').filter(k=>k!=='lg'||LAYERED[a.id])}));
 // rings of the echo design stay with the dial while its digits move
-const get=(set,a,id)=>{const e=id==='sig'?SIG[a.id]:set[id];if(!e||a.id!=='echo'||e.v)return e;return {...e,b:(...q)=>{const r=e.b(...q);return r.m?{...r,m:(i,L,...z)=>L?null:r.m(i,L,...z)}:r}}};
+const get=(set,a,id)=>{const e=id==='sig'?SIG[a.as||a.id]:set[id];if(!e||(a.as||a.id)!=='echo'||e.v)return e;return {...e,b:(...q)=>{const r=e.b(...q);return r.m?{...r,m:(i,L,...z)=>L?null:r.m(i,L,...z)}:r}}};
 return {SIG,WAKE,TAP,beam,list,get,base,io,kind,LAYERED,overlay,curve,TW};
 })();
