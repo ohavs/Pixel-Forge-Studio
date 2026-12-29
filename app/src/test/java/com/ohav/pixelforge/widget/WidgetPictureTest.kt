@@ -161,6 +161,31 @@ class WidgetPictureTest {
         assertEquals(null, Photos.open(context, "../shared_prefs/widgets.xml"))
     }
 
+    /** The whole screen: the one that is on comes first, a swipe brings the next, a touch closes. */
+    @Test
+    fun lookingCloser() {
+        val home = Widgets.home(context, "m2").apply { mkdirs() }
+        File(home, "tree.json").writeText("""{"pics":{"v":1,"e":0,"s":0,"rtl":true,"l":[{"i":"s1","w":1201,"h":900},{"i":"s2","w":1152,"h":900},{"i":"s3","w":1350,"h":900}]}}""")
+        val a = Robolectric.buildActivity(PhotoActivity::class.java, Intent(context, PhotoActivity::class.java).putExtra("key", "m2")).setup().get()
+        fun rest() = org.robolectric.shadows.ShadowLooper.idleMainLooper(1, java.util.concurrent.TimeUnit.SECONDS)
+        rest()
+        val v = a.findViewById<android.view.ViewGroup>(android.R.id.content).getChildAt(0)
+        fun drag(dx: Float) {
+            val t = android.os.SystemClock.uptimeMillis(); val y = v.height / 2f; val x = v.width / 2f
+            fun send(what: Int, at: Float, ms: Long) = android.view.MotionEvent.obtain(t, t + ms, what, at, y, 0).let { v.dispatchTouchEvent(it); it.recycle() }
+            send(0, x, 0); for (i in 1..5) send(2, x + dx * i / 5, i * 16L); send(1, x + dx, 96)
+            rest()
+        }
+        assertEquals("תמונה 1 מתוך 3", v.contentDescription)
+        drag(v.width * .4f); assertEquals("תמונה 2 מתוך 3", v.contentDescription) // the next one stands on the left
+        drag(v.width * -.4f); drag(v.width * -.4f); assertEquals("תמונה 3 מתוך 3", v.contentDescription)
+        v.draw(android.graphics.Canvas(Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)))
+        assertTrue(!a.isFinishing)
+        v.performClick(); rest(); assertTrue(a.isFinishing)
+        // a design that is gone closes at once
+        assertTrue(Robolectric.buildActivity(PhotoActivity::class.java, Intent(context, PhotoActivity::class.java).putExtra("key", "gone")).setup().get().isFinishing)
+    }
+
     /** A picture comes in no larger than a screen needs, with a small copy for the studio. */
     @Test
     fun choosing() {
