@@ -56,7 +56,9 @@ $('sheetc').addEventListener('mousedown',e=>{if(!e.target.closest('input,textare
  const end=e=>{const last=mine(e.changedTouches);if(!last)return;id=null;if(!mode&&SHEET.on&&e.type==='touchend'&&last.clientY-y0>30)grip(e,last.clientX-x0,last.clientY-y0);if(mode!=='pull')return;mode='';const z=last.clientY,l=hist[hist.length-1];if(e.type==='touchend'&&Math.abs(z-l[1])>1){hist.push([e.timeStamp,z]);if(hist.length>6)hist.shift();if(SHEET.on)place(sc-(z-y0))}const a=hist[0],b=hist[hist.length-1],v=e.type==='touchcancel'||e.timeStamp-b[0]>90||b[0]===a[0]?0:(b[1]-a[1])/(b[0]-a[0]);
   if(!SHEET.on)return;
   if(dy>8&&dy+v*200>Math.min(H*.25,120)){NATIVE.tick();SHEET.close(Math.max(.22,Math.min(.42,(H-dy)/Math.max(v,.9)/760)))}else{SHEET.free();if(!dy&&Math.abs(v)>.12)coast(-v)}};
- s.addEventListener('touchend',end);s.addEventListener('touchcancel',end);$('scrim').onclick=()=>SHEET.close()})();
+ s.addEventListener('touchend',end);s.addEventListener('touchcancel',end);
+ // The click that ends the very touch which opened the sheet falls on the scrim too: only a touch that began on it closes the sheet.
+ let on=false;$('scrim').onpointerdown=()=>{on=true};$('scrim').onclick=e=>{const mine=on||!e.detail;on=false;if(mine)SHEET.close()}})();
 
 /* ---------- slider: the whole bar is the handle ---------- */
 const slider=(id,[n,a,b,st,f],v,cls='')=>`<div class="sl ${cls}" role="slider" tabindex="0" aria-label="${n}" aria-valuemin="${a}" aria-valuemax="${b}" aria-valuenow="${v}" data-sl="${id}" data-a="${a}" data-b="${b}" data-s="${st}" style="--v:${(v-a)/(b-a)}"><i></i><b>${n}</b><span>${f(v)}</span></div>`;
