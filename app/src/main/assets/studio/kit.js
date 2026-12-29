@@ -34,9 +34,15 @@ const DAY0=new Date(2026,9,10);
 const DATE=()=>{const d=DAY0;return he()?{d:'יום '+HED[d.getDay()],ms:HEM[d.getMonth()],n:String(d.getDate()),i:d.getDay(),w:HED.map(x=>x[0])}:{d:END[d.getDay()],ms:ENM[d.getMonth()],n:String(d.getDate()),i:d.getDay(),w:['S','M','T','W','T','F','S']}};
 let HH='10',MM='08',SS='36',AH=304.3,AM=51.6,AS=216;
 const setTime=(h,m,x)=>{HH=String(h).padStart(2,'0');MM=String(m).padStart(2,'0');SS=String(x).padStart(2,'0');AS=x*6;AM=m*6+x/10;AH=(h%12)*30+m/2};
+// A letter is measured only when its own font is there. What was taken from the stand-in font is used once and never kept: kept, it left a watch stretched until the app was closed.
+const TYPE={on:false,miss:new Set(),gone:new Set(),late:false,has(f){if(this.on)return true;const k=`${f.w||400} 20px ${f.ff.split(',')[0]}`;try{if(this.gone.has(k)||document.fonts.check(k,'0'))return true}catch(e){return true}this.miss.add(k);this.late=true;return false},
+ // every font of the studio; what was drawn before they came is drawn again
+ all(){return this.p=this.p||document.fonts.ready.then(()=>Promise.allSettled([...document.fonts].map(f=>f.load()))).then(()=>{this.on=true;if(this.late&&this.again)this.again()})},
+ // the fonts a drawing still waits for: null when it can be shown as it is
+ wait(draw){if(this.on)return null;const was=this.late;this.miss.clear();draw();this.late=was;return this.miss.size?Promise.race([this.all(),Promise.allSettled([...this.miss].map(k=>document.fonts.load(k,'0').finally(()=>this.gone.add(k))))]):null}};
 // Real digit height and centre of each font, so every typeface sits optically centred.
 const MET={};let MCV;
-const met=f=>{const key=f.ff+'|'+f.w;if(MET[key])return MET[key];MCV=MCV||document.createElement('canvas').getContext('2d');MCV.font=`${f.w} 200px ${f.ff}`;const m=MCV.measureText('8');return MET[key]={h:(m.actualBoundingBoxAscent+m.actualBoundingBoxDescent)/200,k:(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/400}};
+const met=f=>{const key=f.ff+'|'+f.w;if(MET[key])return MET[key];MCV=MCV||document.createElement('canvas').getContext('2d');MCV.font=`${f.w} 200px ${f.ff}`;const m=MCV.measureText('8');const r={h:(m.actualBoundingBoxAscent+m.actualBoundingBoxDescent)/200,k:(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/400};return TYPE.has(f)?MET[key]=r:r};
 
 /* ---------- primitives ---------- */
 let g=(x,y,s,o='')=>`<g transform="translate(${F2(x)} ${F2(y)})"${o}>${s}</g>`;
