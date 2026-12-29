@@ -1,8 +1,8 @@
 // The wallpapers in the studio: a page with all of them, one of them on the whole screen, and its editor. The home screen and the lock screen
 // are chosen apart, each with a clock of its own inside the picture. The phone has a clock on its lock screen too, and no app can take it away: hide() tells how.
 // A lock screen without our clock can also be a picture alone, which the phone takes without asking.
-const WALLC={mount:['#33526e','#ffffff'],sand:['#d9642a','#2a0f00'],space:['#141b38','#ffffff'],alive:['#4f7d4a','#ffffff'],town:['#4a4668','#ffffff'],drawn:['#c56b9a','#2c0719']};
-const WALLP={on:false,rows:WALLS.map(([k,n,l])=>({k:'g-'+k,n,b:WALLC[k][0],f:WALLC[k][1],items:l.map(x=>({shape:'square',name:x[1]})),cover:`walls/g-${k}.webp`,make:false,lx:false})),row:-1,tops:[],home:null,lock:null,
+const WALLC={mine:['#e4572e','#ffffff'],mount:['#33526e','#ffffff'],sand:['#d9642a','#2a0f00'],space:['#141b38','#ffffff'],alive:['#4f7d4a','#ffffff'],town:['#4a4668','#ffffff'],drawn:['#c56b9a','#2c0719']};
+const WALLP={on:false,rows:[['mine','התמונות שלך',[['my','']]],...WALLS].map(([k,n,l])=>({k:'g-'+k,n,b:WALLC[k][0],f:WALLC[k][1],items:l.map(x=>({shape:'square',name:x[1]})),cover:`walls/g-${k}.webp`,make:false,lx:false})),row:-1,tops:[],home:null,lock:null,
  /* ---- the page ---- */
  card(id){const w=WALL.by[id],o=WALL.of(id);return `<button class="wq" data-w="${id}" aria-label="${esc(w.n)}">${WALL.html(o)}${w.sky?`<span class="wq-d">${Object.keys(w.sky).map(v=>`<i style="background:${this.dot(id,v)}"${v===o.v?' class="on"':''}></i>`).join('')}</span>`:''}</button>`},
  // a drawn one by its colours: the sky and what stands before it
@@ -10,13 +10,13 @@ const WALLP={on:false,rows:WALLS.map(([k,n,l])=>({k:'g-'+k,n,b:WALLC[k][0],f:WAL
  mini(){const e=$('walls').querySelector('.wnow');if(!e)return;e.innerHTML=[['home','מסך הבית'],['lock','מסך הנעילה']].map(([m,n])=>{const o=this[m]||m==='lock'&&this.both&&this.home&&{...this.home,clock:0};return `<button class="wq-n" data-now="${m}"><span class="wq${o?'':' none'}">${o?WALL.html(o)+(m==='lock'&&(!o.clock||o===this.home)?this.hour(o):''):ic('plus')}</span><b>${n}</b><small>${o?esc(WALL.by[o.id].n):'עוד לא נבחר'}</small></button>`}).join('')},
  // the phone's own clock, as it stands on the lock screen
  hour(o){const d=new Date(),h=S.h24!==false?d.getHours():(d.getHours()+11)%12+1;return `<span class="wq-h${o&&o.sky>168&&!o.day?' dk':''}"><small>${esc(WALL.say(d))}</small><b>${h}:${String(d.getMinutes()).padStart(2,'0')}</b></span>`},
- build(){const h=$('walls'),y=h.scrollTop;h.innerHTML='<div class="wnow"></div>'+WALLS.map(([k,n,l])=>`<section data-k="g-${k}"><h2>${n}</h2><div class="wgrid">${l.map(x=>this.card(x[0])).join('')}</div></section>`).join('');this.mini();h.scrollTop=y;this.measure()},
+ build(){const h=$('walls'),y=h.scrollTop;h.innerHTML='<div class="wnow"></div>'+MYPIC.sect()+WALLS.map(([k,n,l])=>`<section data-k="g-${k}"><h2>${n}</h2><div class="wgrid">${l.map(x=>this.card(x[0])).join('')}</div></section>`).join('');this.mini();h.scrollTop=y;this.measure()},
  redo(id){const e=$('walls').querySelector(`.wq[data-w="${id}"]`);if(e)e.outerHTML=this.card(id)},
  measure(){this.tops=[...$('walls').querySelectorAll('section')].map(s=>s.offsetTop);this.head(true)},
  get pad(){return parseFloat(getComputedStyle($('walls')).paddingTop)-52},
  head(quiet){const y=$('walls').scrollTop+this.pad+20;let r=-1;this.tops.forEach((t,i)=>{if(t<=y)r=i});if(!quiet&&r===this.row)return;const d=r>this.row?1:-1;this.row=r;if(this.on)APP.head(r<0?{n:'רקעים'}:this.rows[r],quiet?0:d);NAV.mark()},
  go(k){const i=typeof k==='number'?k:this.rows.findIndex(c=>c.k===k);if(i<0)return;const h=$('walls'),d=i>this.row?1:-1;h.scrollTop=this.tops[i]-this.pad+2;this.head();h.animate([{opacity:.2,transform:`translateY(${d*34}px)`},{opacity:1,transform:'none'}],{duration:320,easing:'cubic-bezier(.2,.8,.2,1)'})},
- async show(){this.on=true;document.body.dataset.hall=1;FRESH.see('s:walls');await WALL.ready();if(!this.on)return;this.row=-1;this.build();this.beat();this.sync()},
+ async show(){this.on=true;if(!this.kept){this.kept=true;MYPIC.keep()}document.body.dataset.hall=1;FRESH.see('s:walls');await WALL.ready();if(!this.on)return;this.row=-1;this.build();this.beat();this.sync()},
  hide(){this.on=false;clearTimeout(this.t);WV.on&&WV.close(true)},
  // the clocks in the pictures are right, always
  beat(){clearTimeout(this.t);this.t=setTimeout(()=>{if(!this.on)return;if(!document.hidden)this.tick();this.beat()},60020-Date.now()%60000)},
@@ -32,7 +32,7 @@ const WALLP={on:false,rows:WALLS.map(([k,n,l])=>({k:'g-'+k,n,b:WALLC[k][0],f:WAL
   this.on&&this.mini();return !this.wait}
 };
 $('walls').addEventListener('scroll',()=>WALLP.on&&WALLP.head(),{passive:true});
-$('walls').onclick=e=>{const b=e.target.closest('button');if(!b)return;NATIVE.tick('pop');if(b.dataset.now){const m=b.dataset.now,o=WALLP[m];WV.open(o?o.id:WALLS[0][2][m==='lock'?1:0][0],m,b.querySelector('.wq'))}else WV.open(b.dataset.w,'home',b)};
+$('walls').onclick=e=>{const b=e.target.closest('button');if(!b)return;NATIVE.tick('pop');if(b.dataset.add)MYPIC.add();else if(b.dataset.now){const m=b.dataset.now,o=WALLP[m];WV.open(o?o.id:WALL.base[m==='lock'?1:0].id,m,b.querySelector('.wq'))}else WV.open(b.dataset.w,'home',b)};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&WALLP.on){WALLP.sync();WALLP.tick();WALLP.beat()}});
 
 /* ---------- one of them, on the whole screen. Sideways are the others ---------- */
@@ -69,7 +69,7 @@ const WV={on:false,mode:'home',i:0,o:null,ed:false,tab:'time',hist:[],at:0,
  // no app may touch the clock of the phone, but a person can make it clear as glass
  hide(){const o=S.wall&&S.wall.lock||this.o||WALL.of('cliff','lock');SHEET.open(`<h1>השעון של סמסונג</h1><div class="wh"><span class="wq">${WALL.html({...o,clock:0})}${WALLP.hour(o)}</span><div class="wh-b"><small>שקיפות</small><i></i><b></b></div></div><ol class="steps"><li>נועלים את הטלפון, ולוחצים לחיצה ארוכה על מקום ריק במסך הנעילה.</li><li>נוגעים בשעון, ובוחרים סגנון <b>בצבע אחד</b>. אם יש ברשימה "ללא שעון", בוחרים בו וזהו.</li><li>בצבעים פותחים את <b>בורר הצבעים</b> ומורידים את השקיפות ל־<b>0%</b>.</li><li>מקטינים את השעון, גוררים אותו לפינה, ולוחצים <b>סיום</b>.</li></ol><p class="hint">עושים את זה פעם אחת. הוא נשאר מוסתר גם כשמחליפים כאן רקע ושעון.</p><button class="cta wide" id="wh-ok">הבנתי</button>`);$('wh-ok').onclick=()=>{S.wall&&(S.wall.hid=1);save();SHEET.close()}},
  /* ---- the editor ---- */
- tabs(){return [['time','שעון','clock'],['ink','צבע','color'],['pic','תמונה','image']]},
+ tabs(){return [...this.w.own?[['deep','עומק','layers']]:[],['time','שעון','clock'],['ink','צבע','color'],['pic','תמונה','image']]},
  edit(){if(!this.on||this.ed)return;NATIVE.tick('pop');this.ed=true;this.hist=[JSON.stringify(this.o)];this.at=0;this.tab=this.tabs()[0][0];$('wv').classList.add('ed');this.room();this.bar();this.pane();WALL.rest();if(this.slide().dataset.k.includes('+'))0;else this.big(this.i)},
  room(){const s=getComputedStyle(document.documentElement),st=parseFloat(s.getPropertyValue('--st'))||0,H=innerHeight,ph=Math.max(290,Math.min(H*.43,400)),top=st+66,k=(H-ph-top-14)/H;$('wv').style.setProperty('--wedh',ph+'px');for(const e of ['wtrack','wlock'])$(e).style.transform=this.ed?`translateY(${top}px) scale(${k.toFixed(4)})`:''},
  done(){if(!this.ed)return;this.ed=false;$('wv').classList.remove('ed');this.room();const o=this.o,m=this.mode;if(WALL.same(o,WALL.fresh(o.id,m,o.v)))WALL.drop(o.id,m);else WALL.keep(o,m);if(m==='home')WALLP.redo(o.id);const now=WALLP[m];if(this.hist.length>1&&now&&now.id===o.id&&!WALL.same(now,o))this.send(clone(o),m,true);if(this.on)this.foot()},
@@ -83,6 +83,7 @@ const WV={on:false,mode:'home',i:0,o:null,ed:false,tab:'time',hist:[],at:0,
   n.innerHTML=`<i style="width:calc((100% - 10px)/${T.length});transform:translateX(${-i*100}%)"></i>`+T.map(([k,t,c])=>`<button data-t="${k}" ${press(k===this.tab)}>${ic(c)}${t}</button>`).join('');
   p.innerHTML=this[this.tab](o,w);[...p.children].forEach((e,j)=>e.style.setProperty('--i',Math.min(j,6)));p.classList.toggle('still',!!still);p.scrollTop=still?y:0;[...p.querySelectorAll('.rowx')].forEach((e,j)=>{if(still&&x[j]!==undefined)e.scrollLeft=x[j];else{const a=e.querySelector('[aria-pressed=true]');a&&(e.scrollLeft=a.offsetLeft-e.clientWidth/2+a.offsetWidth/2)}});
   p.querySelectorAll('.sl').forEach(e=>this.cp&&pickBg(e,this.cp));wireSliders(p,(k,v)=>this.slideTo(k,v),()=>this.push())},
+ deep(o,w){return MYPIC.deep(o,w)},
  seg:(k,l,v)=>`<div class="seg">${l.map(([x,n])=>`<button data-set="${k}:${x}" ${press(x===v)}>${n}</button>`).join('')}</div>`,
  time(o){const on=`<button class="tog" data-flip="clock" ${press(o.clock)}><span>שעון בתוך הרקע</span><i></i></button>`;if(!o.clock)return on;const pc=v=>Math.round(v*100)+'%';
   return `${this.mode==='lock'&&ENV.sam!==false?'<button class="tog go" id="we-hide"><span>להסתיר את השעון של סמסונג<small>פעם אחת, בהגדרות של הטלפון</small></span>'+ic('back')+'</button>':''}<div class="rowx fnt">${FACES.map(([f,n])=>`<button class="tile" data-font="${f}" ${press(o.f===f)}><span class="pv" style="font-family:'Wall ${f}'">12</span>${n}</button>`).join('')}</div>${this.seg('l',[[1,'שורה אחת'],[2,'שתי שורות']],o.l)}${this.seg('z',[[0,'מאחורי הנוף'],[1,'לפני הנוף']],o.z)}${slider('s',['גודל',.25,.96,.01,pc],o.s)}<button class="tog" data-flip="date" ${press(o.date)}><span>תאריך מעל השעה</span><i></i></button>${on}<p class="hint">אפשר גם לגרור את השעון על התמונה, ולהגדיל אותו בשתי אצבעות</p>`},
@@ -90,7 +91,7 @@ const WV={on:false,mode:'home',i:0,o:null,ed:false,tab:'time',hist:[],at:0,
  ink(o){const l=this.inks(o),c=o.c||'#ffffff';this.cp=h2(c);return `<div class="rowx inks">${l.map(c=>`<button class="sw" data-ink="${c}" ${press(c===o.c)} style="background:${c||'linear-gradient(135deg,#ffb48a,#fff 50%,#5a9bdc)'}" aria-label="${c?'צבע':'לפי השעה'}"></button>`).join('')}</div><h2>צבע משלך</h2>${slider('c:h',['גוון',0,359,1,()=>''],Math.round(this.cp[0]),'hue pick')}${slider('c:s',['עוצמת צבע',0,1,.01,()=>''],+this.cp[1].toFixed(2),'sat pick')}${slider('c:l',['בהירות',0,1,.01,()=>''],+this.cp[2].toFixed(2),'lum pick')}${slider('a',['אטימות',.2,1,.01,v=>Math.round(v*100)+'%'],o.a)}`},
  pic(o,w){const p=v=>Math.round(v*100)+'%';return (w.sky?`<div class="sws">${Object.entries(w.sky).map(([v,[n]])=>`<label><button class="sw" data-v="${v}" ${press(v===o.v)} style="background:${WALLP.dot(w.id,v)}" aria-label="${n}"></button>${n}</label>`).join('')}</div>`:'')
   +(w.day&&!w.sun?`<button class="tog" data-flip="day" ${press(o.day)}><span>האור משתנה עם היום<small>זריחה, צהריים, שקיעה ולילה</small></span><i></i></button>`:'')
-  +slider('warm',['חמימות',-1,1,.05,v=>v?(v>0?'+':'')+Math.round(v*100):'0'],o.warm)+slider('dim',['עמעום',0,.8,.02,p],o.dim)+slider('shade',[this.mode==='lock'?'הצללה למטה':'הצללה מתחת לאפליקציות',0,.8,.02,p],o.shade)},
+  +slider('warm',['חמימות',-1,1,.05,v=>v?(v>0?'+':'')+Math.round(v*100):'0'],o.warm)+slider('dim',['עמעום',0,.8,.02,p],o.dim)+slider('shade',[this.mode==='lock'?'הצללה למטה':'הצללה מתחת לאפליקציות',0,.8,.02,p],o.shade)+(w.own?'<button class="tog go" id="own-del"><span>למחוק את הרקע הזה</span>'+ic('trash')+'</button>':'')},
  slideTo(k,v){const o=this.o;if(k.startsWith('c:')){this.cp['hsl'.indexOf(k[2])]=v;o.c=h3(...this.cp);$('wedp').querySelectorAll('.sl').forEach(e=>pickBg(e,this.cp));$('wedp').querySelectorAll('[data-ink]').forEach(b=>b.setAttribute('aria-pressed','false'))}else{o[k]=+(+v).toFixed(3);if(k==='s')WALL.hold(o)}this.draw();const e=$('wedp').querySelector(`[data-sl="${k}"]`);return this.text(k,v)},
  text(k,v){return k.startsWith('c:')?'':k==='warm'?(v?(v>0?'+':'')+Math.round(v*100):'0'):Math.round(v*100)+'%'},
  reset(){NATIVE.tick('pop');this.o=WALL.fresh(this.o.id,this.mode,this.o.v);this.did()},
@@ -111,7 +112,7 @@ $('wv-back').innerHTML=ic('back');$('wv-undo').innerHTML=ic('undo');$('wv-redo')
 $('wv-back').onclick=()=>{NATIVE.tick();WV.ed?WV.done():WV.close()};$('wv-edit').onclick=()=>WV.edit();$('wv-set').onclick=()=>WV.set();$('wv-undo').onclick=()=>WV.go(-1);$('wv-redo').onclick=()=>WV.go(1);$('wv-dice').onclick=()=>WV.dice();$('wv-reset').onclick=()=>WV.reset();
 $('wv-mode').onclick=e=>{const b=e.target.closest('button');b&&WV.way(b.dataset.m)};$('wv-sky').onclick=e=>{const b=e.target.closest('button');b&&WV.sky(b.dataset.v)};
 $('wedt').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.t===WV.tab)return;NATIVE.tick();WV.tab=b.dataset.t;WV.pane()};
-$('wedp').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,o=WV.o;NATIVE.tick();if(b.id==='we-hide')return WV.hide();if(d.font){await WALL.font(d.font);const F=WALL.fonts,a=WALL.high(F[o.f],WALL.size(F[o.f],o.s,o.l),o.l),z=WALL.high(F[d.font],WALL.size(F[d.font],o.s,o.l),o.l);o.y+=(a-z)/2/WAH;o.f=d.font;WV.did()}
+$('wedp').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,o=WV.o;NATIVE.tick();if(b.id==='we-hide')return WV.hide();if(b.id==='own-del')return MYPIC.drop();if(d.cut)return MYPIC.cut(+d.cut);if(d.font){await WALL.font(d.font);const F=WALL.fonts,a=WALL.high(F[o.f],WALL.size(F[o.f],o.s,o.l),o.l),z=WALL.high(F[d.font],WALL.size(F[d.font],o.s,o.l),o.l);o.y+=(a-z)/2/WAH;o.f=d.font;WV.did()}
  else if(d.flip){o[d.flip]=o[d.flip]?0:1;WV.did()}else if(d.set){const [k,v]=d.set.split(':');if(o[k]===+v)return;if(k==='l'){const F=WALL.fonts[o.f],feet=o.y+WALL.high(F,WALL.size(F,o.s,o.l),o.l)/2/WAH;o.l=+v;o.s=WALL.room(o.f,o.l,o.l===2?o.s*.62:Math.min(.9,o.s/.62),feet);WALL.stand(o,feet)}else o[k]=+v;WV.did()}
  else if(d.ink!==undefined){o.c=d.ink;WV.did()}else if(d.v)WV.sky(d.v)};
 {const t=$('wtrack');let s=0;

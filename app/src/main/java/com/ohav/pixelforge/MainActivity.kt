@@ -26,6 +26,7 @@ import androidx.core.graphics.drawable.toDrawable
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.webkit.WebViewAssetLoader
+import com.ohav.pixelforge.wall.Own
 import com.ohav.pixelforge.widget.Photos
 import kotlinx.coroutines.CompletableDeferred
 import org.json.JSONObject
@@ -92,7 +93,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
         WebView.setWebContentsDebuggingEnabled(BuildConfig.LAB)
         val files = WebViewAssetLoader.Builder().addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
-            .addPathHandler("/photo/") { name -> Photos.open(this, name)?.let { WebResourceResponse("image/jpeg", null, 200, "OK", mapOf("Cache-Control" to "max-age=31536000, immutable"), it) } }.build()
+            .addPathHandler("/photo/") { name -> Photos.open(this, name)?.let { WebResourceResponse("image/jpeg", null, 200, "OK", mapOf("Cache-Control" to "max-age=31536000, immutable"), it) } }
+            .addPathHandler("/own/") { name -> Own.open(this, name)?.let { (kind, s) -> WebResourceResponse(kind, null, 200, "OK", mapOf("Cache-Control" to "no-store"), s) } }.build()
         web = WebView(this).apply {
             setBackgroundColor(Color.BLACK)
             isVerticalScrollBarEnabled = false

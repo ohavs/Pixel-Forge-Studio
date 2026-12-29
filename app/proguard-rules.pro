@@ -18,4 +18,7 @@
 -keep class android.aapt.pb.** { *; }
 -keep class com.android.apksig.** { *; }
 -dontwarn **
+-keep class com.ohav.pixelforge.wall.Cut { *; }
+-keep interface com.ohav.pixelforge.wall.Cut$Told { *; }
+-keepclassmembers class * implements com.ohav.pixelforge.wall.Cut$Told { boolean at(float); }
 -keepclassmembers class com.ohav.pixelforge.** { @android.webkit.JavascriptInterface <methods>; }

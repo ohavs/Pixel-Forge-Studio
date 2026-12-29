@@ -30,6 +30,7 @@ import com.ohav.pixelforge.update.UpdateNews
 import com.ohav.pixelforge.watch.FaceBuilder
 import com.ohav.pixelforge.watch.Trip
 import com.ohav.pixelforge.watch.WatchLink
+import com.ohav.pixelforge.wall.Own
 import com.ohav.pixelforge.wall.Wall
 import com.ohav.pixelforge.widget.Weather
 import com.ohav.pixelforge.widget.Apps
@@ -112,6 +113,8 @@ class Bridge(private val a: MainActivity) {
         }
     }
 
+    /** The picture that is being looked at is not wanted any more. */
+    @Volatile private var halt = false
     private fun event(name: String, value: Any) = a.runOnUiThread { a.web.evaluateJavascript("__native('$name',$value)", null) }
 
     private fun tellPlaces() = finder?.let { f ->
@@ -161,6 +164,7 @@ class Bridge(private val a: MainActivity) {
     private fun sorry(op: String) = when (op) {
         "push", "build", "begin", "files" -> "העיצוב לא הגיע לשעון. אפשר לנסות שוב"
         "pin", "widget", "widgets" -> "הווידג׳ט לא נוצר. אפשר לנסות שוב"
+        "ownpick", "owncut", "ownfront" -> "התמונה לא נפתחה. אפשר לנסות תמונה אחרת"
         "wallhome", "walllock" -> "הרקע לא הוחלף. אפשר לנסות שוב"
         "update", "install" -> "העדכון לא הצליח. אפשר לנסות שוב"
         "linkfind", "linkinstall" -> "ההתקנה בשעון לא הצליחה. אפשר לנסות שוב"
@@ -293,6 +297,13 @@ class Bridge(private val a: MainActivity) {
         "wallhome" -> { val was = withContext(Dispatchers.IO) { Wall.on(a) }; val ok = Wall.home(a, q.getJSONObject("spec")); JSONObject().put("on", was).put("asked", !was && ok) }
         // how: live, with its clock, if the phone agrees without asking; ask, through the screen of the phone; pic, a picture under the clock of the phone
         "walllock" -> { val s = q.getJSONObject("spec"); when (q.optString("how")) { "live" -> JSONObject().put("live", withContext(Dispatchers.IO) { Wall.gate(a, s) }); "ask" -> JSONObject().put("asked", Wall.ask(a, s)); else -> withContext(Dispatchers.Default) { JSONObject().put("id", Wall.lock(a, s)) } } }
+        // a wallpaper out of a picture of the person's own: chosen, looked at, cut
+        "ownpick" -> { val l = a.pickPhotos(1); if (l.isEmpty()) JSONObject().put("none", true) else withContext(Dispatchers.IO) { Own.take(a, l[0]) } }
+        "owncut" -> withContext(Dispatchers.Default) { halt = false; var said = 0f
+            Own.cut(a, q.getDouble("x"), q.getDouble("y"), q.getDouble("w"), q.getDouble("h")) { p -> if (p - said > .015f) { said = p; event("own", (p * 100).toInt()) }; !halt } ?: JSONObject().put("stopped", true) }
+        "ownstop" -> { halt = true; JSONObject() }
+        "ownfront" -> withContext(Dispatchers.Default) { Own.front(a, q.getString("id"), q.getInt("c"), q.optDouble("up", 0.0).toFloat()) }
+        "ownkeep" -> { withContext(Dispatchers.IO) { Own.keep(a, q.getJSONArray("l").let { l -> List(l.length()) { l.getString(it) } }) }; JSONObject() }
         "lockset" -> JSONObject().put("ok", listOf("android.settings.LOCK_SCREEN_SETTINGS", "com.samsung.settings.LOCKSCREEN_SETTINGS", android.provider.Settings.ACTION_DISPLAY_SETTINGS).any { runCatching { a.startActivity(android.content.Intent(it)) }.isSuccess })
         "about" -> { Music.about(a); JSONObject() } // Rega in the settings of the phone
         "photokeep" -> { withContext(Dispatchers.IO) { Photos.keep(a, Photos.list(q.getJSONArray("l"))) }; JSONObject() }

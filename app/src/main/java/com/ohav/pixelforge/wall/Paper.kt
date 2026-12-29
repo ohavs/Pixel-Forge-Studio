@@ -76,6 +76,8 @@ class Paper(private val context: Context, private val q: JSONObject, private val
 
     private val at = q.optJSONArray("at").let { a -> FloatArray(4) { i -> a?.optDouble(i)?.toFloat() ?: if (i < 2) 0f else 1f } }
     private val place = RectF(at[0] * WIDE, at[1] * HIGH, at[2] * WIDE, at[3] * HIGH)
+    /** Cut through the middle of something: then its layers do not move apart. */
+    private val near = if (q.optInt("one") == 1) FAR else NEAR
     private val name = q.optString("key").filter { it.isLetterOrDigit() || it == '_' }
     private val back: Bitmap? = if (sun) null else load("b", WIDE)
     private val front: Bitmap = load("f", place.width())
@@ -85,7 +87,7 @@ class Paper(private val context: Context, private val q: JSONObject, private val
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { isDither = true }
 
     /** Never larger than the screen needs. */
-    private fun load(part: String, wide: Float): Bitmap = ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.assets, "wall/$name-$part.webp")) { d, i, _ ->
+    private fun load(part: String, wide: Float): Bitmap = ImageDecoder.decodeBitmap(if (name.startsWith("my")) ImageDecoder.createSource(Own.file(context, "$name-$part.webp")) else ImageDecoder.createSource(context.assets, "wall/$name-$part.webp")) { d, i, _ ->
         val need = ceil(wide * k).toInt()
         if (need < i.size.width) d.setTargetSize(need, max(1, (i.size.height * need / i.size.width.toFloat()).roundToInt()))
         d.allocator = if (hard) ImageDecoder.ALLOCATOR_HARDWARE else ImageDecoder.ALLOCATOR_SOFTWARE
@@ -97,7 +99,7 @@ class Paper(private val context: Context, private val q: JSONObject, private val
         val filter = if (day || warm != 0f || dim != 0f) ColorMatrixColorFilter(matrix(l)) else null
         if (back == null) sky(c, l, now, up, down, pan) else { paint.colorFilter = filter; c.drawBitmap(back, null, RectF(0f, 0f, WIDE, HIGH).apply { offset(pan * FAR, 0f) }, paint) }
         if (!before && face != null) time(c, l, pan, face)
-        paint.colorFilter = filter; c.drawBitmap(front, null, RectF(place).apply { offset(pan * NEAR, 0f) }, paint); paint.colorFilter = null
+        paint.colorFilter = filter; c.drawBitmap(front, null, RectF(place).apply { offset(pan * near, 0f) }, paint); paint.colorFilter = null
         c.restore()
         if (shade > .01f) { paint.shader = LinearGradient(0f, h * .66f, 0f, h.toFloat(), Color.TRANSPARENT.let { alpha(SHADE, 0f) }, alpha(SHADE, shade), Shader.TileMode.CLAMP); c.drawRect(0f, h * .66f, w.toFloat(), h.toFloat(), paint); paint.shader = null } // names of apps are read on the snow too
         if (before && face != null) { c.save(); c.translate((w - WIDE * k) / 2, top); c.scale(k, k); time(c, l, pan, face); c.restore() }

@@ -60,6 +60,7 @@ android {
         debug {
             signingConfig = signingConfigs.getByName("release")
             buildConfigField("boolean", "LAB", "true")
+            ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
             if (project.hasProperty("shrunk")) { // the labs: exactly what R8 makes of the release, with a page they can still drive
                 isDebuggable = false
                 isMinifyEnabled = true
@@ -70,7 +71,11 @@ android {
     }
 
     // Pages and fonts of the studio are read straight from the package; dev pages stay out of it.
-    androidResources { noCompress += listOf("ttf", "woff2"); ignoreAssetsPatterns += listOf("dev.html") }
+    androidResources { noCompress += listOf("ttf", "woff2", "bin"); ignoreAssetsPatterns += listOf("dev.html") }
+
+    // the sums that cut a person's own pictures (wall/Cut.kt)
+    ndkVersion = "27.2.12479018"
+    externalNativeBuild { cmake { path = file("src/main/cpp/CMakeLists.txt"); version = "3.22.1" } }
 
     testOptions.unitTests.isIncludeAndroidResources = true
     testOptions.unitTests.all {

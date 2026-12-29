@@ -91,7 +91,7 @@ class Wall : WallpaperService() {
         }
 
         override fun onCreate(holder: SurfaceHolder) {
-            super.onCreate(holder); setOffsetNotificationsEnabled(true); where(); met = Paper.met(this@Wall)
+            super.onCreate(holder); setOffsetNotificationsEnabled(true); where(); met = Paper.met(this@Wall); meet(true)
             val l = IntentFilter(Intent.ACTION_USER_PRESENT).apply { addAction(Intent.ACTION_SCREEN_OFF); addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_TIME_TICK); addAction(Intent.ACTION_TIME_CHANGED); addAction(Intent.ACTION_TIMEZONE_CHANGED); addAction(CHANGED) }
             if (Build.VERSION.SDK_INT >= 33) registerReceiver(hears, l, RECEIVER_NOT_EXPORTED) else registerReceiver(hears, l)
             note("made: preview $isPreview, for ${flags()}")
@@ -108,7 +108,9 @@ class Wall : WallpaperService() {
         private fun mine() = if (isPreview && Paper.asks(this@Wall)) Paper.gate(this@Wall) ?: Paper.kept(this@Wall) else Paper.kept(this@Wall)
         /** What the lock screen shows, if this one is there at all: a wallpaper of the home screen alone has nothing to do with it. */
         private fun theirs() = if (isPreview || !met && if (Build.VERSION.SDK_INT >= 34) wallpaperFlags and WallpaperManager.FLAG_LOCK == 0 else locked(this@Wall) != 0) null else Paper.gate(this@Wall)
-        override fun onWallpaperFlagsChanged(which: Int) { super.onWallpaperFlagsChanged(which); note("now for ${flags()}"); refit() }
+        override fun onWallpaperFlagsChanged(which: Int) { super.onWallpaperFlagsChanged(which); note("now for ${flags()}"); meet(false); refit() }
+        /** The phone itself says for which screens this one is. Once it is written down, the studio knows too: it lives in another process. */
+        private fun meet(first: Boolean) { if (isPreview || Build.VERSION.SDK_INT < 34) return; val yes = wallpaperFlags and WallpaperManager.FLAG_LOCK != 0; if (yes != met && (yes || !first)) { met = yes; Paper.met(this@Wall, yes) } }
         /** The one that stands in front now. */
         private fun front() = if (down || lone()) gate ?: paper else paper
         /** The one that was chosen, or the first of all when it cannot be drawn. */
@@ -248,7 +250,7 @@ class Wall : WallpaperService() {
          */
         fun gate(a: Activity, q: JSONObject): Boolean {
             Paper.gate(a, q); if (!on(a)) return false
-            if (!both(a)) { runCatching { WallpaperManager.getInstance(a).clear(WallpaperManager.FLAG_LOCK) }.onFailure { Notes.add(a, "the lock screen was not cleared: $it") }; for (i in 0 until 10) { if (both(a)) break; Thread.sleep(150) } }
+            if (!both(a)) { runCatching { WallpaperManager.getInstance(a).clear(WallpaperManager.FLAG_LOCK) }.onFailure { Notes.add(a, "the lock screen was not cleared: $it") }; for (i in 0 until 20) { if (both(a)) break; Thread.sleep(150) } }
             return both(a).also { if (it) a.sendBroadcast(Intent(CHANGED).setPackage(a.packageName)); Notes.add(a, "for the lock screen, without asking: $it") }
         }
         /** Opens the screen of the phone where a person puts it on both. False: there is no such screen. */

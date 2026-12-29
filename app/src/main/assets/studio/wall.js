@@ -68,9 +68,9 @@ const WALL={
  ready(){return this._r||=Promise.all([...new Set([...this.list,...['home','lock'].flatMap(m=>[...Object.values((S.walls||{})[m]||{}),(S.wall||{})[m]])].map(w=>w&&w.f).filter(f=>FACES.some(x=>x[0]===f)))].map(f=>this.font(f)))},rest(){return Promise.all(FACES.map(([f])=>this.font(f)))},
  /* ---- what is chosen for one of them: home and lock each keep their own ---- */
  // sky: how light the picture is behind the digits, 0–255
- fresh(id,mode='home',v){const w=this.by[id],k=w.sky?v||(S.wallv||{})[id]||Object.keys(w.sky)[0]:'',key=k?id+'_'+k:id,F=this.fonts[w.f],l=w.l||1,size=this.size(F,w.s,l),h=this.high(F,size,l),e=WALLF[key]||{y:120};
+ fresh(id,mode='home',v){const w=this.by[id];if(w.own)return MYPIC.fresh(w,v);const k=w.sky?v||(S.wallv||{})[id]||Object.keys(w.sky)[0]:'',key=k?id+'_'+k:id,F=this.fonts[w.f],l=w.l||1,size=this.size(F,w.s,l),h=this.high(F,size,l),e=WALLF[key]||{y:120};
   const o={id,v:k,shade:.2,warm:0,dim:0,day:w.sun?1:0,sky:e.y};return {...o,clock:1,f:w.f,s:w.s,l,x:w.x??.5,y:+Math.max(w.b-h/2/WAH,h/2/WAH+.078).toFixed(4),z:0,a:1,c:k?w.sky[k][1]:w.c,date:1}},
- of(id,mode='home',v){const w=this.by[id],o=((S.walls||{})[mode]||{})[id];v=w.sky?v||(o&&o.v)||(S.wallv||{})[id]||Object.keys(w.sky)[0]:'';if(!o)return this.fresh(id,mode,v);if(o.clock===undefined)return {...this.fresh(id,mode,v),warm:o.warm||0,dim:o.dim||0,shade:o.shade};if(o.v===v)return clone(o);const a=this.fresh(id,mode,o.v),b=this.fresh(id,mode,v);return {...clone(o),v,sky:b.sky,...o.c===a.c&&{c:b.c}}},
+ of(id,mode='home',v){const w=this.by[id],o=((S.walls||{})[mode]||{})[id];v=w.own?v||(o&&w.own.at[o.v]&&o.v)||String(w.own.v):w.sky?v||(o&&o.v)||(S.wallv||{})[id]||Object.keys(w.sky)[0]:'';if(!o)return this.fresh(id,mode,v);if(o.clock===undefined)return {...this.fresh(id,mode,v),warm:o.warm||0,dim:o.dim||0,shade:o.shade};if(o.v===v)return clone(o);const a=this.fresh(id,mode,o.v),b=this.fresh(id,mode,v);return {...clone(o),v,sky:b.sky,...o.c===a.c&&{c:b.c}}},
  keep(o,mode){S.walls||={};(S.walls[mode]||={})[o.id]=clone(o);save()},drop(id,mode){if((S.walls||{})[mode]){delete S.walls[mode][id];save()}},
  same:(a,b)=>!!a&&!!b&&JSON.stringify(Object.entries(a).sort())===JSON.stringify(Object.entries(b).sort()),
  key:o=>o.v?o.id+'_'+o.v:o.id,
@@ -88,7 +88,7 @@ const WALL={
  light(o,m){return DAYL.at(m)},
  matrix(o,L){const t=o.day?L.tint:[1,1,1],s=o.day?L.sat:1,w=o.warm,k=1-o.dim*.75,r=[t[0]*(1+.14*w)*k,t[1]*(1+.01*w)*k,t[2]*(1-.2*w)*k],a=[.213,.715,.072];return [0,1,2].map(i=>[0,1,2].map(j=>((a[j]*(1-s)+(i===j?s:0))*r[i]).toFixed(4)).join(' ')+' 0 0').join(' ')+' 0 0 0 1 0'},
  plain:o=>!o.day&&!o.warm&&!o.dim,n:0,
- src:(k,p,big)=>`${big?'../wall/':'walls/'}${k}-${p}.webp`,
+ src:(k,p,big)=>k.startsWith('my')?MYPIC.src(k+'-'+p+(big?'':'s')+'.webp'):`${big?'../wall/':'walls/'}${k}-${p}.webp`,
  back(o,L,m,{big,still,fx=''}={}){const w=this.by[o.id];return w.sun?`<svg class="wp-b" viewBox="0 0 ${WAW} ${WAH}"><defs><linearGradient id="wg${++this.n}" x2="0" y2="1"><stop stop-color="${L.sky[0]}"/><stop offset=".378" stop-color="${L.sky[1]}"/><stop offset=".675" stop-color="${L.sky[2]}"/></linearGradient><radialGradient id="ws${this.n}" gradientUnits="userSpaceOnUse" ${this.sun(m)} r="${WAS*.78}"><stop stop-color="${L.sun}" stop-opacity="${L.glow}"/><stop offset=".36" stop-color="${L.sun}" stop-opacity="${L.glow*.34}"/><stop offset="1" stop-color="${L.sun}" stop-opacity="0"/></radialGradient></defs><rect width="100%" height="100%" fill="url(#wg${this.n})"/>${L.stars>.02?`<g fill="#fff" opacity="${L.stars.toFixed(2)}">${this.stars}</g>`:''}${L.glow>.02?`<rect width="100%" height="100%" fill="url(#ws${this.n})"/>`:''}</svg>`:`<img class="wp-b" alt="" decoding="${still?'sync':'async'}"${still?'':' loading="lazy"'} src="${this.src(this.key(o),'b',big)}" style="${fx}">`},
  when:(o,d)=>o.m??d.getHours()*60+d.getMinutes(),
  // fx: with room for its light to change; still: it is in front of the person, and does not wait to be seen
@@ -99,5 +99,5 @@ const WALL={
  sun(m,rise=390,set=1010){const d=Math.max(-.04,Math.min(1.04,(m-rise)/(set-rise)));return `cx="${((WAW-WAS)/2+WAS*(.06+.88*d)).toFixed()}" cy="${(1615+WAS*.2-Math.sin(Math.max(0,Math.min(1,d))*Math.PI)*WAS*.95).toFixed()}"`},
  get stars(){if(this._s)return this._s;let r=7;const n=()=>(r=r*16807%2147483647)/2147483647;return this._s=Array.from({length:130},()=>`<circle cx="${(n()*WAW).toFixed()}" cy="${(n()*n()*2050).toFixed()}" r="${(.8+n()*2.2).toFixed(1)}" opacity="${(.25+n()*.75).toFixed(2)}"/>`).join('')},
  /* ---- what the phone is told: everything it needs to draw it by itself ---- */
- spec(o){const k=this.key(o),w=this.by[o.id];const e=w.sun?{at:CLIFF,g:.65}:WALLF[k];return {...o,key:k,at:e.at,g:e.g||0,sun:w.sun?1:0}}
+ spec(o){const k=this.key(o),w=this.by[o.id];const e=w.sun?{at:CLIFF,g:.65}:WALLF[k];return {...o,key:k,at:e.at,g:e.g||0,sun:w.sun?1:0,...e.one&&{one:1}}}
 };
