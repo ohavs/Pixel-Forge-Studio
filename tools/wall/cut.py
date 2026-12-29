@@ -1,4 +1,4 @@
-"""Makes the front of a live wallpaper for a phone out of a photo of noon: only what stands before the sky, with a see-through edge of its own.
+"""Makes the front of the cliff, the wallpaper whose sky is painted by the phone (the others: make.py), out of a photo of noon: only what stands before the sky, with a see-through edge of its own.
 
 usage: cut.py PACK OUT.webp CENTRE [WIDTH]    CENTRE: which part of the photo is the middle of the screen, 0..1
 needs: pip install pymatting opencv-python-headless pillow
@@ -6,7 +6,7 @@ A pack is what noon keeps (tools/backgrounds/pack.py there): a photo, its front 
 guess here: it has teeth that nobody sees on a desktop and everybody on a phone, so the edge is found again in the photo itself.
 Nothing is made bigger: a pixel of the photo is a pixel of a screen 1440 wide, and the sky is painted by the phone, so it has no end.
 WIDTH has room on both sides for the picture to move a little.
-assets/wall/cliff.webp: dolomites .40, a photo by Benjamin Voros, published as CC0 (through https://github.com/pop-os/wallpapers).
+assets/wall/cliff-f.webp: dolomites .40, a photo by Benjamin Voros, published as CC0 (through https://github.com/pop-os/wallpapers).
 """
 import io, struct, sys
 import cv2, numpy as np
