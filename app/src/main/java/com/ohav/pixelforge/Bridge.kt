@@ -192,9 +192,10 @@ class Bridge(private val a: MainActivity) {
         "init" -> {
             val i = withTimeoutOrNull(1200) { a.insets.await() }
             val d = a.resources.displayMetrics.density
-            JSONObject().put("version", BuildConfig.VERSION_NAME).put("name", a.getString(R.string.app_name)).put("ukey", UpdateManager.key(a).isNotEmpty()).put("h24", DateFormat.is24HourFormat(a)).put("room", true)
+            JSONObject().put("version", BuildConfig.VERSION_NAME).put("name", a.getString(R.string.app_name)).put("ukey", UpdateManager.key(a).isNotEmpty()).put("h24", DateFormat.is24HourFormat(a)).put("room", true).put("night", a.night())
                 .put("st", ((i?.top ?: 0) / d).toInt()).put("sb", ((i?.bottom ?: 0) / d).toInt())
         }
+        "look" -> { a.look(q.optBoolean("light")); JSONObject() }
         "ready" -> { a.pageReady(); renew(6000); a.lifecycleScope.launch(Dispatchers.Default) { delay(2500); runCatching { FaceBuilder.identity() } }
             UpdateNews.start(a); a.lifecycleScope.launch { delay(3500); if (UpdateNews.askNow(a)) a.request(Manifest.permission.POST_NOTIFICATIONS) }; JSONObject() }
         "watch" -> WatchLink.state(a).let { (state, name) -> JSONObject().put("state", state).put("name", name ?: "").apply { if (state == "ok") runCatching { WatchLink.renews(a) }.onSuccess { put("renews", it) } } }

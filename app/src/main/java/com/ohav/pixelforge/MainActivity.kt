@@ -3,6 +3,8 @@ package com.ohav.pixelforge
 import android.annotation.SuppressLint
 import android.graphics.Color
 import android.content.Intent
+import android.content.res.Configuration
+import android.os.Build
 import android.os.Bundle
 import android.provider.ContactsContract.CommonDataKinds.Phone
 import android.telephony.PhoneNumberUtils
@@ -18,6 +20,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.graphics.Insets
+import androidx.core.graphics.drawable.toDrawable
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.webkit.WebViewAssetLoader
@@ -121,6 +124,23 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         val key = intent.getStringExtra("open")?.filter { it.isLetterOrDigit() || it == ':' || it == '-' } ?: return
         if (ready) open(key) else asked = key
+    }
+
+    /** Whether the phone itself is in its dark look now. */
+    fun night() = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+
+    /** The look the studio is in: the clock and the battery on top are written in the other colour, and the next opening begins in it. */
+    fun look(light: Boolean) = runOnUiThread {
+        val paper = getColor(if (light) R.color.paper else android.R.color.black)
+        enableEdgeToEdge(SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { !light }, SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { !light })
+        window.setBackgroundDrawable(paper.toDrawable())
+        web.setBackgroundColor(paper)
+        if (Build.VERSION.SDK_INT >= 31) splashScreen.setSplashScreenTheme(if (light) R.style.App_Light else R.style.App)
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        web.evaluateJavascript("window.__native&&__native('night',${night()})", null)
     }
 
     override fun onResume() { super.onResume(); web.onResume() }

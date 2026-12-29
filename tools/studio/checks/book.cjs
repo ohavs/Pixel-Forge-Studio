@@ -6,7 +6,7 @@ await p.goto(s.url+'index.html');await p.waitForFunction(()=>document.title==='r
 // a design of the old kind needs a real face inside
 await E(()=>{const f=newFace('hebrew');f.hue=40;S.mine=[{key:'m'+(Date.now()-864e5).toString(36),name:'ישן',shape:'round',face:f,th:'data:,x'}];S.recent=[];localStorage.studio=JSON.stringify(S)});await p.reload();await p.waitForFunction(()=>document.title==='ready');await wait(1500);
 const st=()=>E(()=>({rows:DECK.rows.map(c=>c.k),row:DECK.rows[DECK.row].k,key:APP.cur.key,sub:document.querySelector('#name div:not(.out) span').textContent,vers:S.recent.map(r=>[r.d,r.v.length,!!r.draft]),dots:document.querySelectorAll('#dots .dot').length,like:document.querySelector('#b-like').getAttribute('aria-pressed'),live:DECK.live.el.isConnected,mine:S.mine.length,toast:document.querySelector('#toast').textContent}));
-let a=await st();ck('an old design became a version',a.rows[0]==='recent'&&a.mine===0&&a.vers[0][0]==='hebrew'&&a.vers[0][1]===1,a);
+let a=await st();ck('an old design became a version',a.rows[1]==='recent'&&a.mine===0&&a.vers[0][0]==='hebrew'&&a.vers[0][1]===1,a);
 const send=async()=>{await p.click('#b-send');await p.waitForFunction(()=>SEND.txt&&/על השעון|לא הצליח/.test(SEND.txt[0]),null,{timeout:45000});await p.waitForFunction(()=>!SEND.busy,null,{timeout:9000});await wait(500)};
 await E(()=>APP.find(i=>i.id==='gridnik'||i.id==='hairline'));await wait(1500);a=await st();const d=a.key.replace(/round$/,'');
 await send();a=await st();ck('sending keeps a version, the watch in front stays',a.vers[0][0]===d&&a.vers[0][1]===1&&a.key===d+'round'&&a.live,a);
@@ -17,7 +17,7 @@ await p.click('#b-edit');await wait(900);await E(()=>{ED.face.hue=200;ED.commit(
 await send();a=await st();ck('a sent draft becomes a version',a.vers[0][1]===3&&!a.vers[0][2]&&a.dots===3&&/נשלח היום/.test(a.sub),a);await shot('recent');
 await p.click('#dots .dot:nth-child(3)');await wait(500);a=await st();const o=await E(()=>BOOK.cur(S.recent[0]).k===S.recent[0].v[2].k);ck('choosing an older version',o,a);await send();a=await st();ck('sending an old version brings it first',a.vers[0][1]===3&&await E(()=>document.querySelector('#dots .dot').getAttribute('aria-pressed')==='true'),a);
 await p.click('#dots [data-rm]');await wait(700);a=await st();ck('one version deleted',a.vers[0][1]===2&&a.dots===2,a);await p.click('#toast button');await wait(900);a=await st();ck('and brought back',a.vers[0][1]===3&&a.dots===3,a);
-await p.click('#b-like');await wait(700);a=await st();ck('liked',a.like==='true'&&a.rows[1]==='liked'&&a.row==='recent',a);
+await p.click('#b-like');await wait(700);a=await st();ck('liked',a.like==='true'&&a.rows[2]==='liked'&&a.row==='recent',a);
 await E(()=>APP.find(i=>i.id==='papercut'));await wait(1500);await p.click('#b-like');await wait(600);await E(()=>NAV.go('liked'));await wait(1500);a=await st();ck('two in liked',a.row==='liked'&&await E(()=>DECK.items.length)===2,a);await shot('liked');
 await p.click('#b-like');await wait(700);a=await st();ck('unliked inside liked: the neighbour comes',a.row==='liked'&&await E(()=>DECK.items.length)===1&&a.live,a);await p.click('#toast button');await wait(700);ck('and back',await E(()=>DECK.items.length)===2);
 await p.click('#b-like');await wait(500);await p.click('#b-like');await wait(900);a=await st();ck('the last one unliked: the row is gone and a watch is there',!a.rows.includes('liked')&&a.live,a);
