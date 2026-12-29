@@ -10,9 +10,12 @@ const ic=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</sv
 const press=on=>`aria-pressed="${!!on}"`;
 
 /* ---------- phone bridge ---------- */
-const MOCK={placed:[]};
+const MOCK={placed:[],
+ // the apps of a phone that is not there: a colour and a letter each
+ apps:()=>[['Calculator','work'],['Camera','photo'],['Chrome'],['Gmail','social'],['Maps','way'],['Notes','work'],['Spotify','media'],['WhatsApp','social'],['YouTube','media'],['מצלמה','photo']].map(([n,k],i)=>({p:'com.x/'+n,n,i:'',t:i*1000,...k?{k}:{},...i<6?{b:i}:{}})),
+ icon(v,i){const p=(c,f)=>{const k=Object.assign(document.createElement('canvas'),{width:96,height:96}),g=k.getContext('2d');if(f){g.fillStyle=f;g.fillRect(0,0,96,96)}g.fillStyle=c;g.font='700 84px Heebo';g.textAlign='center';g.fillText(v.split('/')[1][0],48,78);return k.toDataURL()};return [v,p('#fff',`hsl(${v.length*67%360} 70% 45%)`),p('#fff')]}};
 const NATIVE=(()=>{const w=new Map();let n=0;const on={};window.__native=(id,o)=>{if(typeof id==='string'){on[id]&&on[id](o);return}const f=w.get(id);if(f){w.delete(id);o&&o.error?f[1](Object.assign(new Error(o.error),{why:o.why,log:!!o.log,said:true})):f[0](o)}};
- const real=()=>window.Phone,mock={init:()=>({version:'1.0.0',h24:true}),watch:()=>({state:'ok',name:'Galaxy Watch Ultra'}),update:()=>({latest:false}),push:()=>({ok:true}),file:()=>({}),widget:()=>({ok:true}),pin:()=>({ok:true}),widgets:()=>({list:MOCK.placed}),apps:()=>({list:['Calculator','Camera','Chrome','Gmail','Maps','Notes','Spotify','WhatsApp','YouTube','מצלמה'].map(n=>({p:'com.x/'+n,n,i:''}))}),weather:()=>({ok:true}),begin:()=>({}),files:()=>({}),ready:()=>({}),ahead:()=>({}),known:()=>({known:false}),hello:()=>({}),stop:()=>({})};
+ const real=()=>window.Phone,mock={init:()=>({version:'1.0.0',h24:true}),watch:()=>({state:'ok',name:'Galaxy Watch Ultra'}),update:()=>({latest:false}),push:()=>({ok:true}),file:()=>({}),widget:()=>({ok:true}),pin:()=>({ok:true}),widgets:()=>({list:MOCK.placed}),apps:()=>({list:MOCK.apps()}),icons:q=>({l:q.l.map(MOCK.icon)}),canlock:()=>({ok:true}),contact:()=>({n:'נועה',v:'+972 50-123-4567'}),weather:()=>({ok:true}),begin:()=>({}),files:()=>({}),ready:()=>({}),ahead:()=>({}),known:()=>({known:false}),hello:()=>({}),stop:()=>({})};
  return {on,real:()=>!!real(),call(op,a={}){if(!real())return new Promise(r=>setTimeout(()=>r((mock[op]||(()=>({})))(a)),op==='push'?1200:60));const id=++n;return new Promise((a1,b)=>{w.set(id,[a1,b]);real().post(id,op,JSON.stringify(a))})},
  tick(k='tick'){try{real()?real().haptic(k):navigator.vibrate&&navigator.userActivation?.hasBeenActive&&navigator.vibrate(k==='tick'?6:14)}catch(e){}}}})();
 

@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.graphics.Color
 import android.content.Intent
 import android.os.Bundle
+import android.provider.ContactsContract.CommonDataKinds.Phone
 import android.view.ViewTreeObserver
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -19,6 +20,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.webkit.WebViewAssetLoader
 import kotlinx.coroutines.CompletableDeferred
+import org.json.JSONObject
 
 /** One full-screen page: the studio in assets/studio. Everything the page cannot do itself goes through [Bridge]. */
 class MainActivity : ComponentActivity() {
@@ -34,6 +36,20 @@ class MainActivity : ComponentActivity() {
     private val askPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { permission?.complete(it) }
 
     suspend fun request(name: String): Boolean = CompletableDeferred<Boolean>().also { permission = it; askPermission.launch(name) }.await()
+
+    private var contact: CompletableDeferred<JSONObject?>? = null
+    private val askContact = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        // whoever was picked may be read through this one address, without a permission for the whole book
+        contact?.complete(r.data?.data?.let { u ->
+            runCatching {
+                contentResolver.query(u, arrayOf(Phone.DISPLAY_NAME, Phone.NORMALIZED_NUMBER, Phone.NUMBER), null, null, null)?.use { q ->
+                    if (q.moveToFirst()) JSONObject().put("n", q.getString(0).orEmpty()).put("v", q.getString(1) ?: q.getString(2)) else null
+                }
+            }.getOrNull()
+        })
+    }
+
+    suspend fun pickContact(): JSONObject? = CompletableDeferred<JSONObject?>().also { contact?.complete(null); contact = it; askContact.launch(Intent(Intent.ACTION_PICK, Phone.CONTENT_URI)) }.await()
 
     /** The page has drawn its first watch: let the splash screen go. */
     fun pageReady() = runOnUiThread { ready = true; web.invalidate(); asked?.let { open(it) }; asked = null }

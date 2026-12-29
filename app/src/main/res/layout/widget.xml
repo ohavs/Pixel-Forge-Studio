@@ -11,4 +11,14 @@
     <ImageView android:id="@+id/tap8" style="@style/WidgetArea" />
     <ImageView android:id="@+id/tap9" style="@style/WidgetArea" />
     <ImageView android:id="@+id/tap10" style="@style/WidgetArea" />
+    <ImageView android:id="@+id/tap11" style="@style/WidgetArea" />
+    <ImageView android:id="@+id/tap12" style="@style/WidgetArea" />
+    <ImageView android:id="@+id/tap13" style="@style/WidgetArea" />
+    <ImageView android:id="@+id/tap14" style="@style/WidgetArea" />
+    <ImageView android:id="@+id/tap15" style="@style/WidgetArea" />
+    <ImageView android:id="@+id/tap16" style="@style/WidgetArea" />
+    <ImageView android:id="@+id/tap17" style="@style/WidgetArea" />
+    <ImageView android:id="@+id/tap18" style="@style/WidgetArea" />
+    <ImageView android:id="@+id/tap19" style="@style/WidgetArea" />
+    <ImageView android:id="@+id/tap20" style="@style/WidgetArea" />
 </FrameLayout>

@@ -24,12 +24,12 @@ import kotlin.math.roundToInt
  * The shapes of studio/vec.js. Every number may be a sum in the values of the moment and in W and H, the size the widget
  * has on this home screen; [other] draws the nodes that belong to the scene itself.
  */
-class Vec(private val now: Now, private val w: Float, private val h: Float, private val face: (String) -> Typeface, private val heat: (Int) -> Int, private val other: (Canvas, JSONObject) -> Unit) : Values {
+class Vec(private val now: Now, private val w: Float, private val h: Float, private val face: (String) -> Typeface, private val heat: (Int) -> Int, private val folder: Folder?, private val touch: (RectF, String) -> Unit, private val other: (Canvas, JSONObject) -> Unit) : Values {
     private val steps = HashMap<String, Double>()
     private val paint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val paths = HashMap<String, Path>()
 
-    override fun of(name: String): Double = steps[name] ?: when (name) { "W" -> w.toDouble(); "H" -> h.toDouble(); else -> now.num(name) }
+    override fun of(name: String): Double = steps[name] ?: when (name) { "W" -> w.toDouble(); "H" -> h.toDouble(); else -> folder?.num(name) ?: now.num(name) }
     override fun of(list: String, at: Int): Double = now.num(list, at)
 
     fun num(v: Any?): Float = when (v) { is Number -> v.toFloat(); is String -> Sums.of(v, this).toFloat(); else -> 0f }
@@ -42,6 +42,7 @@ class Vec(private val now: Now, private val w: Float, private val h: Float, priv
             "vl" -> look(c, n) { line(n) }
             "vt" -> text(c, n)
             "vw" -> fill(c, n)
+            "vk" -> inside(c, n)
             "vg" -> group(c, n)
             "vf" -> loop(c, n)
             "vi" -> each(c, if (num(n.get("q")) != 0f) n.getJSONArray("kids") else n.optJSONArray("other"))
@@ -160,16 +161,31 @@ class Vec(private val now: Now, private val w: Float, private val h: Float, priv
         }
     }
 
+    /** One of the things in a folder. The place around it opens it, unless the whole widget is one touch. */
+    private fun inside(c: Canvas, n: JSONObject) {
+        val f = folder ?: return
+        val i = n.f("i").roundToInt()
+        if (i >= f.items.size) return
+        val x = n.f("x"); val y = n.f("y")
+        fresh()
+        val off = if (ink(n.opt("off"))) paint.color else null
+        val colour = if (ink(n.opt("c"))) paint.color else -1
+        f.draw(c, i, x, y, n.f("z"), n.optString("as"), colour, off, n.optString("d").ifEmpty { null })
+        if (n.has("tw")) f.action(i)?.let { val w = n.f("tw") / 2; val h = n.f("th") / 2; touch(RectF(x - w, y - h, x + w, y + h), it) }
+    }
+
+    private fun word(key: String, he: Boolean) = folder?.text(key, he) ?: now.text(key, he)
+
     private val mark = Regex("\\{(=?)([^}:]*):?([^}]*)\\}")
-    private val word = Regex("[a-z]+")
+    private val plain = Regex("[a-z]+")
 
     private fun says(n: JSONObject): String = mark.replace(n.getString("t")) { m ->
         val (sum, k, i) = m.destructured
         when {
             sum == "=" -> kotlin.math.floor(num(if (i.isEmpty()) k else "$k:$i") + .5).toInt().toString()
-            i.isEmpty() -> now.text(k, n.optBoolean("he"))
-            word.matches(i) && i !in LOOPS -> now.text("$k:$i", n.optBoolean("he"))
-            else -> now.text("$k:${num(i).roundToInt()}", n.optBoolean("he"))
+            i.isEmpty() -> word(k, n.optBoolean("he"))
+            plain.matches(i) && i !in LOOPS -> word("$k:$i", n.optBoolean("he"))
+            else -> word("$k:${num(i).roundToInt()}", n.optBoolean("he"))
         }
     }
 

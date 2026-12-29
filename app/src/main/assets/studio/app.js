@@ -48,7 +48,7 @@ const APP={tab:'watch',cur:null,
   let m=item.mine;if(m)m.face=f;else{m={key:'m'+Date.now().toString(36),name:item.name,shape:item.shape,face:f};S.wid.unshift(m)}m.th=await thumb(f,item.canvas);save();const y=HALL.one&&HALL.one.y;HALL.build();HALL.mine(m.key);HALL.one.y=y||0;m.on?WIDGET.refresh(m):toast('נשמר ב״הווידג׳טים שלי״')}
 };
 const swatch=(a,C)=>{const l=C.ms?`linear-gradient(150deg,${C.ms.slice(0,3).join(',')})`:null;if(l)return l;const x=[C.a,C.b,C.c,C.ink].filter(isHex).find(c=>Math.abs(lumOf(c)-lumOf(C.bg))>40)||C.ink;const second=a.id==='chrome'?C.ink:x;return `linear-gradient(135deg,${C.bg} 50%,${second} 50.5%)`};
-const thumb=async(f,cv)=>{await TYPE.all();const s=faceSVG(f,{canvas:cv}),k=360/cv.w,c=await RASTER.canvas(s,360,Math.round(cv.h*k));setCanvas(DECK.live.cv||WATCH);return c.toDataURL('image/webp',.86)};
+const thumb=async(f,cv)=>{await TYPE.all();if(BY[f.d].fold)await FOLD.stir(f);const s=faceSVG(f,{canvas:cv}),k=360/cv.w,c=await RASTER.canvas(s,360,Math.round(cv.h*k));setCanvas(DECK.live.cv||WATCH);return c.toDataURL('image/webp',.86)};
 
 /* ---------- wiring ---------- */
 $('b-like').innerHTML=ic('heart');$('b-set').innerHTML=ic('gear');$('b-back').innerHTML=ic('back');$('b-back').onclick=()=>{NATIVE.tick();HALL.close()};$('e-back').innerHTML=ic('back');$('e-undo').innerHTML=ic('undo');$('e-redo').innerHTML=ic('redo');$('case').innerHTML=CASE();

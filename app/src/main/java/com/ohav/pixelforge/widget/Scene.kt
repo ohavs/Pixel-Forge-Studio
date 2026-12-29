@@ -51,6 +51,8 @@ class Scene(private val context: Context, private val dir: File, private val tre
 
     /** Areas that open another app, in tree pixels. */
     val taps = mutableListOf<Pair<RectF, String>>()
+    /** What the widget holds, when it is a folder. */
+    val folder: Folder? = tree.optJSONObject("fold")?.let { Folder(context, dir.name, it, now.hour, ::face) }
     /** What a touch opens wherever no place of its own was marked. */
     val name: String = tree.optJSONObject("meta")?.optString("name").orEmpty()
     val open: String = tree.optString("open").ifEmpty { "EDIT" }
@@ -77,7 +79,7 @@ class Scene(private val context: Context, private val dir: File, private val tre
 
     private inline fun each(l: JSONArray?, f: (JSONObject) -> Unit) { if (l != null) for (i in 0 until l.length()) l.optJSONObject(i)?.let(f) }
     private fun JSONObject.f(k: String) = opt(k).let { if (it is Number) it.toFloat() else vec.num(it) }
-    private val vec: Vec by lazy { Vec(now, w.toFloat(), h.toFloat(), ::face, { heat(tree, it) }) { c, n -> node(c, n) } }
+    private val vec: Vec by lazy { Vec(now, w.toFloat(), h.toFloat(), ::face, { heat(tree, it) }, folder, { r, a -> taps += r to a }) { c, n -> node(c, n) } }
 
     private fun slide(n: JSONObject): Float {
         val l = n.optJSONArray("dx") ?: return 0f
@@ -116,7 +118,7 @@ class Scene(private val context: Context, private val dir: File, private val tre
             "ring" -> ring(c, n)
             "week" -> week(c, n)
             "curve" -> curve(c, n)
-            "vr", "vo", "vp", "va", "vl", "vt", "vw", "vg", "vf", "vi" -> vec.draw(c, n)
+            "vr", "vo", "vp", "va", "vl", "vt", "vw", "vk", "vg", "vf", "vi" -> vec.draw(c, n)
         }
     }
 
@@ -177,7 +179,7 @@ class Scene(private val context: Context, private val dir: File, private val tre
         paint.letterSpacing = n.f("ls")
     }
 
-    private fun face(name: String): Typeface = FONTS.getOrPut(name) { Typeface.createFromAsset(context.assets, "studio/ttf/$name.ttf") }
+    private fun face(name: String): Typeface = face(context, name)
 
     private fun text(c: Canvas, n: JSONObject) {
         val s = now.text(n.getString("key"), n.optBoolean("he"))
@@ -483,7 +485,8 @@ class Scene(private val context: Context, private val dir: File, private val tre
     }
 
     companion object {
-        private val FONTS = HashMap<String, Typeface>()
+        private val FONTS = java.util.concurrent.ConcurrentHashMap<String, Typeface>()
+        fun face(c: Context, name: String): Typeface = FONTS.getOrPut(name) { Typeface.createFromAsset(c.assets, "studio/ttf/$name.ttf") }
 
         /** #RRGGBB, or #RRGGBBAA as the page writes it. */
         fun color(s: String): Int = if (s.length == 9) Color.parseColor("#" + s.substring(7) + s.substring(1, 7)) else Color.parseColor(s)

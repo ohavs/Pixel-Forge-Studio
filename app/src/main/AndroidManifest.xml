@@ -12,6 +12,8 @@
     <!-- Asked for only when a widget shows the weather. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <!-- a folder that opens to a finger only -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
 
     <queries>
         <!-- the list of apps a widget can open -->
@@ -51,6 +53,15 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>
+        <!-- A folder widget, opened over the home screen. -->
+        <activity
+            android:name=".widget.FolderActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTask"
+            android:taskAffinity=""
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|keyboard|keyboardHidden|locale|layoutDirection|fontScale"
+            android:theme="@style/Folder" />
         <!-- Designs are drawn and built in a process of their own, so that the screen never waits for them. -->
         <service android:name=".press.BakeService" android:process=":bake" android:exported="false" />
         <receiver android:name=".update.InstallResultReceiver" android:exported="false" />

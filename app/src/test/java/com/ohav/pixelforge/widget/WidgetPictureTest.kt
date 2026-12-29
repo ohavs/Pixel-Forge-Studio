@@ -6,6 +6,7 @@ import android.app.Application
 import android.content.ContentProvider
 import android.content.ContentValues
 import android.content.Context
+import android.content.Intent
 import android.database.Cursor
 import android.database.MatrixCursor
 import android.graphics.Bitmap
@@ -144,6 +145,58 @@ class WidgetPictureTest {
         near(63.0, "round(store)"); near(48.0, "round(mem)")
         near(77.0, "floor(100*(yday-1+now/1440)/ylen)")
         near(.5, "sin(30)"); near(10.0, "clamp(-4,10,W)"); near(1.5, "mix(1,2,.5)")
+    }
+
+    /** A folder: another content by the hour, what is opened most first, and what a touch does. */
+    @Test
+    fun folders() {
+        fun item(t: String, v: String, n: String) = """{"t":"$t","v":"$v","n":"$n"}"""
+        fun folder(more: String, hour: Int = 10) = Folder(context, "w1", JSONObject("""{"l":[${item("tel", "+97250", "Noa")},${item("url", "https://a.b/", "Site")},${item("geo", "הרצל 10", "Home")}]$more}"""), hour) { android.graphics.Typeface.DEFAULT }
+        fun names(f: Folder) = f.items.joinToString("") { it.name.take(1) }
+        val parts = ""","hours":[{"h":18,"l":[${item("wa", "+972 50-1", "Eve")}]},{"h":6,"l":[]}]"""
+        assertEquals(listOf("NSH", "NSH", "E", "E"), listOf(folder(""), folder(parts, 7), folder(parts, 20), folder(parts, 2)).map(::names))
+        val f = folder("")
+        assertEquals(listOf("go:tel:+97250", "go:https://a.b/", "go:geo:0,0?q=" + Uri.encode("הרצל 10"), null), (0..3).map(f::action))
+        assertEquals("go:https://wa.me/972501", folder(parts, 20).action(0))
+        assertEquals("כל יום", f.text("fold", true))
+        // two weeks later an old habit weighs half
+        val day = 86_400_000L
+        f.opened("geo:הרצל 10", 0); f.opened("geo:הרצל 10", 0); f.opened("url:https://a.b/", System.currentTimeMillis()); f.opened("tel:+97250", System.currentTimeMillis() - 20 * day)
+        val learned = folder(""","learn":1""")
+        assertEquals("SNH", names(learned))
+        assertEquals("ITEM:url:https://a.b/", learned.action(0))
+        val shut = folder(""","lock":1""")
+        assertTrue(shut.action(0) == null && shut.text("it:0", true) == "" && shut.num("more") == 0.0)
+        Folder.forget(context, listOf("other"))
+        assertEquals("NSH", names(folder(""","learn":1""")))
+        // on the widget every place opens its own thing, and the rest of it the whole folder
+        val tree = """{"w":400,"h":200,"back":"#ffffff","open":"FOLDER","fold":{"l":[${item("tel", "1", "A")},${item("tel", "2", "B")}]},"nodes":[{"k":"vf","n":"4","kids":[{"k":"vi","q":"i<cnt","kids":[{"k":"vk","i":"i","x":"50+100*i","y":100,"z":80,"as":"ink","c":"#000000","tw":"100","th":200}]}]}]}"""
+        val s = Scene(context, File("w2"), JSONObject(tree), Now(context, true, LocalDateTime.of(2026, 10, 10, 10, 8))).apply { draw(1f) }
+        assertEquals("FOLDER", s.open)
+        assertEquals(listOf("go:tel:1" to 0f, "go:tel:2" to 100f), s.taps.map { (r, a) -> a to r.left })
+        assertEquals(Intent.ACTION_DIAL, Widgets.target(context, s.taps[0].second)!!.action)
+    }
+
+    /** The open folder over the home screen, once for every folder that was baked: widgetOut/open-<name>.png. */
+    @Test
+    @Config(qualifiers = "w412dp-h915dp-xhdpi")
+    fun openFolders() {
+        val input = System.getProperty("widgetIn").orEmpty().ifEmpty { return }
+        val out = File(System.getProperty("widgetOut")!!).apply { mkdirs() }
+        for (d in File(input).listFiles()!!.filter { it.name.startsWith("square") && !it.name.contains('@') }.sorted()) {
+            val fold = JSONObject(File(d, "tree.json").readText())
+            if (!fold.has("fold")) continue
+            d.copyRecursively(Widgets.home(context, d.name.filter { it.isLetter() }).apply { mkdirs() }, overwrite = true)
+            val go = Intent(context, FolderActivity::class.java).putExtra("key", d.name.filter { it.isLetter() })
+            go.sourceBounds = android.graphics.Rect(60, 900, 400, 1240)
+            val a = Robolectric.buildActivity(FolderActivity::class.java, go).setup().get()
+            org.robolectric.shadows.ShadowLooper.idleMainLooper(2, java.util.concurrent.TimeUnit.SECONDS)
+            val v = a.window.decorView
+            val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
+            android.graphics.Canvas(b).apply { drawColor(0xff6a7f9c.toInt()) }.let { v.draw(it) }
+            File(out, "open-${d.name}.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            a.finish()
+        }
     }
 
     @Test

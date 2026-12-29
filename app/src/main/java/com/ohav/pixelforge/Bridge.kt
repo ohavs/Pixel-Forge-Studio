@@ -2,6 +2,7 @@ package com.ohav.pixelforge
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.app.KeyguardManager
 import android.content.ClipData
 import android.content.Intent
 import android.provider.Settings
@@ -273,6 +274,9 @@ class Bridge(private val a: MainActivity) {
         }
         "widgets" -> withContext(Dispatchers.IO) { JSONObject().put("list", Widgets.placed(a)) }
         "apps" -> withContext(Dispatchers.IO) { JSONObject().put("list", Apps.list(a)) }
+        "icons" -> withContext(Dispatchers.IO) { JSONObject().put("l", Apps.icons(a, q.getJSONArray("l"))) }
+        "contact" -> a.pickContact() ?: JSONObject() // the person picks one; the app never sees the others
+        "canlock" -> JSONObject().put("ok", a.getSystemService(KeyguardManager::class.java).isDeviceSecure)
         else -> error("unknown: $op")
     }
 }
