@@ -1,5 +1,7 @@
 // A face the user owns: a design, its colours, its parts and how it moves. This file lays it out and paints it.
 const ALL=[...ARTS,...LUX,...INFO,...HOMES],BY=Object.fromEntries(ALL.map(a=>[a.id,a]));
+// not offered any more (the user's word: a flip clock is an old Android, 29.12.2026). Only a widget that already stands on a home screen still needs its drawing.
+const GONE=['w-board'];
 const kindOf=a=>a.g==='hand'||a.g==='lux'?'h':a.g==='word'?'w':a.g==='info'?a.kind:a.g==='home'?'home':'d';
 const isInfo=a=>a.g==='info';
 let PID=0;

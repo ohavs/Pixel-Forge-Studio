@@ -14,7 +14,7 @@ const FRESH={
  // what version 1.0.43 brought. For those who had the app before the tags came
  FIRST:['d:v-pat','d:k-any','d:a-open','d:w-light','d:w-alarm'],
  // every key with a number that grows when the thing itself grew: the colours of a design
- all(){const k={};for(const a of ALL)k['d:'+a.id]=a.p.length;for(const p in DATA)k['p:'+p]=1;for(const t of FORMS.time)k['t:'+t]=1;for(const [s,n] of [['wake',MOTION.WAKE],['tap',MOTION.TAP]])for(const m in n)k[`m:${s}:${m}`]=1;for(const s of this.SPOTS)k[s]=1;return k},
+ all(){const k={};for(const a of ALL)if(!GONE.includes(a.id))k['d:'+a.id]=a.p.length;for(const p in DATA)k['p:'+p]=1;for(const t of FORMS.time)k['t:'+t]=1;for(const [s,n] of [['wake',MOTION.WAKE],['tap',MOTION.TAP]])for(const m in n)k[`m:${s}:${m}`]=1;for(const s of this.SPOTS)k[s]=1;return k},
  // before the first screen. A phone that opens Rega for the first time has nothing to catch up with
  start(){const all=this.all(),old=S.known,had=!!(S.at.watch||S.recent.length||S.wid.length);S.fresh=S.fresh||{};
   if(old){for(const k in all)if(!old[k])S.fresh[k]='חדש';else if(all[k]>old[k])S.fresh[k]='צבע חדש';for(const [k,t] of this.BETTER.slice(S.better||0))if(!S.fresh[k])S.fresh[k]=t||'מעודכן'}
