@@ -2,11 +2,12 @@
 // Every widget here is written once for all its shapes, in the nodes of vec.js, and stretches to the place the launcher gives it.
 const HEV=[{he:['ארוחת ערב אצל ההורים','היום','19:30','חיפה'],en:['Dinner with my parents','Today','19:30','Haifa']},{he:['פגישת צוות','מחר','9:00','משרד'],en:['Team meeting','Tomorrow','9:00','Office']},{he:['רופא שיניים','יום שני','16:15','רמת גן'],en:['Dentist','Monday','16:15','Ramat Gan']},{he:['אימון','יום שלישי','18:00',''],en:['Training','Tuesday','18:00','']},{he:['יום הולדת לנועה','יום חמישי','כל היום',''],en:["Noa's birthday",'Thursday','All day','']},{he:['טיסה לרומא','יום שישי','7:40','נתב״ג'],en:['Flight to Rome','Friday','7:40','TLV']}];
 Object.assign(HNOW,{wet:[0,0,5,10,20,45,60,40,20,10,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0],wind:14,hum:58,store:63,mem:48});
-Object.assign(HF,{geist5:fn('Geist',500),geist6:fn('Geist',600),flex7:fn('Google Sans Flex',700),flex8:fn('Google Sans Flex',800)});
+Object.assign(HF,{doto:fn('Doto',900),geist5:fn('Geist',500),geist6:fn('Geist',600),flex7:fn('Google Sans Flex',700),flex8:fn('Google Sans Flex',800)});
 // words of the moment that came with the families; Now.kt says the same
 const MORE=(k,i,L,h)=>{const wd=(DAY0.getDay()+i)%7,d=HNOW.days[i];switch(k){
  case 'et':return HEV[i]?HEV[i][L][0]:'';case 'ed':return HEV[i]?HEV[i][L][1]:'';case 'eh':return HEV[i]?HEV[i][L][2]:'';case 'ep':return HEV[i]?HEV[i][L][3]:'';
  case 'dn':return i?HDAYS[L][wd]:h?'היום':'Today';case 'dl':return h?'אבגדהוש'[wd]:HDAYS.en[wd][0];case 'lt':return h?'אבגדהוש'[i%7]:HDAYS.en[i%7][0];
+ case 'skw':{const w=homeVal('wxh:0');return h?['שמש','מעונן','עננים','גשם','לילה'][w]:['SUN','FAIR','CLOUD','RAIN','NIGHT'][w]}
  case 'h2d':return HH;case 'm2d':return MM;
  case 'dh':return d?d[0]+'°':'--°';case 'dw':return d?d[1]+'°':'--°';case 'hh':return ''+(HR+i)%24;
  case 'power':return DATA.battery.v<=20?(h?'כדאי לטעון':'Running low'):h?'הסוללה':'Battery';case 'free':return h?'94 GB פנויים':'94 GB free';case 'wind':return HNOW.wind+(h?' קמ״ש':' km/h');case 'hum':return HNOW.hum+'%'}};

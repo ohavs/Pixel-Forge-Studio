@@ -116,7 +116,7 @@ class Scene(private val context: Context, private val dir: File, private val tre
             "ring" -> ring(c, n)
             "week" -> week(c, n)
             "curve" -> curve(c, n)
-            "vr", "vo", "vp", "va", "vl", "vt", "vg", "vf", "vi" -> vec.draw(c, n)
+            "vr", "vo", "vp", "va", "vl", "vt", "vw", "vg", "vf", "vi" -> vec.draw(c, n)
         }
     }
 

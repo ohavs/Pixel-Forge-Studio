@@ -1,0 +1,43 @@
+// The poster family: flat grounds, and one word or number drawn out until it fills them, like wood type on a street wall.
+const PP=[['Riso',{bg:'#8fc3ff',ink:'#0a0a0a',a:'#ffdd33',b:'#f4401f',c:'#ffb3cf'}],['Fiesta',{bg:'#ff7a1a',ink:'#1a0b3d',a:'#ffd9f0',b:'#3fd0a4',c:'#fff04d'}],['Swiss',{bg:'#e5261f',ink:'#111111',a:'#ffffff',b:'#f5c400',c:'#d9d9d9'}],['Cobalt',{bg:'#1f3dff',ink:'#f6f1ff',a:'#ff6b9a',b:'#0b1038',c:'#c8ff4d'}]];
+// on: what is written on a ground is the ink, or its opposite where the ink would drown
+const PO=C=>({...C,on:k=>{const l=lumOf(k),i=lumOf(C.ink),o=i>128?'#0a0a12':'#ffffff';return Math.abs(l-i)>=Math.abs(l-lumOf(o))?C.ink:o}});
+const poster=(id,n,sh,x,o={})=>fam(id,n,sh,o.pals||PP,(C,s,q)=>x(PO(C),s,q),{fam:'poster',rn:{bg:'רקע 1',a:'רקע 2',b:'רקע 3',c:'רקע 4',ink:'כתב'},...o});
+// W_: words that fill a box. B_: a flat ground
+const W_=(t,x,y,w,h,c,o={})=>({k:'vw',t,x,y,w,h,fam:'anton',fh:'karantina7',c,he:hb(),...o,al:o.al==='c'?'c':(o.al==='e')===hb()?'s':'e'}),B_=(x,y,w,h,f)=>R_(x,y,w,h,0,f);
+// a number written across a ground that rises: the part under the line changes its colour
+const twoWay=(lv,back,front,word)=>[B_(0,0,'W','H',back),word(front),G_(0,0,[B_(0,0,'W','H',front),word(back)],{clip:R_(0,lv,'W','H',0,null)})];
+const F0=(n,f)=>Array.from({length:n},(_,i)=>f(i)),wedge=(r,a)=>`M0 0L${F2(r*Math.sin(-a*RAD))} ${F2(-r*Math.cos(a*RAD))}L${F2(r*Math.sin(a*RAD))} ${F2(-r*Math.cos(a*RAD))}Z`;
+// the sky, cut out of paper: about 200 wide
+const skyCut=(x,y,z,c)=>G_(x,y,[I_('ic(0)<2',[O_(0,0,100,c.a)]),I_('ic(0)==1',[P_(CLOUD,30,46,5.4,c.on(c.bg)==='#ffffff'||lumOf(c.ink)>128?c.ink:'#ffffff')]),I_('ic(0)==2',[P_(CLOUD,30,-20,4.6,c.c),P_(CLOUD,-10,30,5.8,c.a)]),I_('ic(0)==3',[P_(CLOUD,0,-10,6,c.a),F_(4,[G_('i*38-49',94,[R_(-7,-26,14,52,7,c.on(c.bg))],{rot:18})])]),I_('ic(0)==4',[P_(MOON,0,0,6.4,c.a)])],{z});
+FAMS.push(
+poster('pwx','Billboard',['wide','square','strip','mini','tall','big'],(c,sh)=>{const g=B_(0,0,'W','H',c.bg),k=c.on(c.bg);
+ if(sh==='mini')return [B_(0,0,'W','H',c.bg),W_('{temp}',26,48,'W-52','H-96',k,{al:'c',hi:2})];
+ if(sh==='strip')return [g,B_(EB(0,'W*.36'),0,'W*.36','H',c.a),W_('{skw}',SB(32,'W*.64-64'),30,'W*.64-64','H-60',k),W_('{temp}',EB(32,'W*.36-64'),40,'W*.36-64','H-80',c.on(c.a),{al:'c',hi:2})];
+ if(sh==='square')return [g,skyCut(E_(96),'H-104',.92,c),W_('{skw}',28,30,'W-56','H*.5-20',k),W_('{temp}',SB(30,'W*.44'),'H*.5+34','W*.44','H*.5-66',k,{hi:2})];
+ if(sh==='wide')return [g,skyCut(E_('W*.17'),'H*.3',1.12,c),W_('{skw}',SB(32,'W*.62-32'),32,'W*.62-32','H-64',k),W_('{temp}',EB(32,'W*.3-32'),'H*.62','W*.3-32','H*.38-32',k,{al:'c',hi:2})];
+ if(sh==='tall')return [g,skyCut('W/2','H*.24',1.65,c),W_('{temp}',28,'H*.5-18','W-56','H*.2',k,{hi:2}),W_('{skw}',28,'H*.7+10','W-56','H*.3-40',k)];
+ const u='(W/5)',y='H*.58';return [g,skyCut(E_(196),'H*.27',1.6,c),W_('{temp}',SB(36,'W*.5'),36,'W*.5','H*.2',k,{hi:2}),W_('{skw}',SB(36,'W*.5'),'H*.2+62','W*.5','H*.38-94',k),
+  F_(5,[B_(SB(u+'*i',u),y,u+'+1',`H-${y}`,{q:'mod(i,2)==0',a:c.a,b:c.b}),T_('{dl:i}',S_(u+'*(i+.5)'),`${y}+48`,44,'anton',{q:'mod(i,2)==0',a:c.on(c.a),b:c.on(c.b)},{fh:'karantina7',al:'c'}),W_('{dh:i}',SB(`${u}*i+22`,u+'-44'),`${y}+92`,u+'-44',`H-${y}-126`,{q:'mod(i,2)==0',a:c.on(c.a),b:c.on(c.b)},{al:'c'})])]},{sky:1,look:'wide',z:sh=>sh==='big'?[['now','עכשיו','WEATHER',0,0,'W','H*.58'],['days','הימים','WEATHER',0,'H*.58','W','H*.42']]:[['now','מזג האוויר','WEATHER']]}),
+poster('pclk','Full page',['wide','square','strip','mini','tall'],(c,sh)=>{const A=c.ink,on=c.on(A),h=lumOf(A)>128?c.b:c.a,m=lumOf(A)>128?c.bg:c.bg;
+ if(sh==='strip')return [B_(0,0,'W/2','H',c.a),B_('W/2',0,'W/2','H',c.b),W_('{h2d}',36,28,'W/2-72','H-56',c.on(c.a),{al:'c',lo:.6}),W_('{m2d}','W/2+36',28,'W/2-72','H-56',c.on(c.b),{al:'c',lo:.6})];
+ if(sh==='wide')return [B_(0,0,'W','H',A),W_('{h2d}',34,34,'W/2-48','H-68',h),W_('{m2d}','W/2+14',34,'W/2-48','H-68',m)];
+ const p=sh==='mini'?24:32,q=sh==='mini'?12:22;return [B_(0,0,'W','H',A),W_('{h2d}',p,p,`W-${2*p}`,`H/2-${p+q/2}`,h,{lo:.55}),W_('{m2d}',p,`H/2+${q/2}`,`W-${2*p}`,`H/2-${p+q/2}`,m,{lo:.55})]},{look:'square',z:sh=>sh==='wide'||sh==='strip'?[['h','השעות','ALARM',0,0,'W/2','H'],['m','הדקות','ALARM','W/2',0,'W/2','H']]:sh==='mini'?[['time','השעה','ALARM']]:[['h','השעות','ALARM',0,0,'W','H/2'],['m','הדקות','ALARM',0,'H/2','W','H/2']]}),
+poster('pnum','Numeral',['square','wide','strip','mini','tall'],(c,sh)=>{const k=c.on(c.b),tape=(x,y,w,h,r,t,z)=>G_(x,y,[B_(-w/2,-h/2,w,h,c.a),T_(t,0,2,z,'anton',c.on(c.a),{fh:'karantina7',al:'c',w:372})],{rot:r});
+ if(sh==='mini')return [B_(0,0,'W','H',c.b),W_('{n}',34,30,'W-68','H-60',k,{al:'c'})];
+ if(sh==='strip')return [B_(0,0,'W','H',c.b),B_(SB('W*.4','W*.2'),0,'W*.2','H',c.a),B_(SB('W*.6','W*.4'),0,'W*.4','H',c.bg),W_('{wd}',SB(32,'W*.4-60'),34,'W*.4-60','H-68',k,{al:'c'}),W_('{n}',SB('W*.4+26','W*.2-52'),34,'W*.2-52','H-68',c.on(c.a),{al:'c'}),W_('{mon}',SB('W*.6+28','W*.4-60'),34,'W*.4-60','H-68',c.on(c.bg),{al:'c'})];
+ if(sh==='wide')return [B_(0,0,'W','H',c.b),B_(SB('W*.44','W*.56'),0,'W*.56','H/2',c.a),B_(SB('W*.44','W*.56'),'H/2','W*.56','H/2',c.bg),W_('{n}',SB(34,'W*.44-66'),32,'W*.44-66','H-64',k,{al:'c'}),W_('{wd}',SB('W*.44+30','W*.56-62'),30,'W*.56-62','H/2-56',c.on(c.a)),W_('{mon}',SB('W*.44+30','W*.56-62'),'H/2+26','W*.56-62','H/2-56',c.on(c.bg))];
+ if(sh==='tall')return [B_(0,0,'W','H*.56',c.b),B_(0,'H*.56','W','H*.22',c.a),B_(0,'H*.78','W','H*.22+1',c.bg),W_('{n}',34,34,'W-68','H*.56-64',k),W_('{wd}',34,'H*.56+24','W-68','H*.22-48',c.on(c.a)),W_('{mon}',34,'H*.78+24','W-68','H*.22-54',c.on(c.bg))];
+ return [B_(0,0,'W','H',c.b),W_('{n}',44,34,'W-88','H-68',k,{al:'c'}),tape('W/2','H-116',760,104,hb()?-9:-9,'{wd} · {mon}',58)]},{look:'square',z:()=>[['date','התאריך','CALENDAR']]}),
+poster('pbat','Level',['square','wide','strip','mini','tall'],(c,sh)=>{const low0=lumOf(c.ink)>128?c.b:c.ink,f={q:'(bat<=20)*(chg==0)',a:c.b===low0?c.a:c.b,b:c.c},p=sh==='mini'?28:36,w=sh==='mini'?'{=bat}':'{=bat}%';
+ if(sh==='strip'||sh==='wide')return [B_(0,0,'W','H',low0),W_(w,'W*.14',p,'W*.72',`H-${2*p}`,f,{al:'c'}),G_(0,0,[B_(0,0,'W','H',f),W_(w,'W*.14',p,'W*.72',`H-${2*p}`,low0,{al:'c'})],{clip:R_(hb()?'W-W*bat/100':0,0,'W*bat/100','H',0,null)})];
+ return twoWay('H-H*bat/100',low0,f,k=>W_('{=bat}',p,p,`W-${2*p}`,`H-${2*p}`,k,{al:'c'}))},{look:'square',z:()=>[['bat','הסוללה','BATTERY_STATUS']]}),
+poster('pnext','Notice',['square','wide','strip','tall','big'],(c,sh)=>{const g=B_(0,0,'W','H',c.b),k=c.on(c.b);
+ if(sh==='strip')return [g,I_('ev(0)',[B_(EB(0,250),0,250,'H',c.a),W_('{ev:time}',EB(30,190),54,190,'H-108',c.on(c.a),{al:'c',hi:2})]),W_('{ev:title}',SB(32,'W-314'),34,'W-314','H-68',k,{lines:2,gap:14})];
+ const foot=sh==='square'?92:sh==='wide'?96:132,z=sh==='square'?54:sh==='wide'?60:80;return [g,W_('{ev:title}',32,32,'W-64',`H-${foot}-52`,k,{lines:sh==='wide'?2:sh==='square'?3:5,gap:sh==='big'||sh==='tall'?24:15}),B_(0,`H-${foot}`,'W',foot,c.a),T_('{ev:time}',S_(36),`H-${foot/2}`,z,'anton',c.on(c.a),{fh:'karantina7',w:'W*.42'}),T_('{ev:in}',E_(36),`H-${foot/2}`,z,'anton',c.on(c.a),{fh:'karantina7',al:'e',w:'W*.44'})]},{cal:1,look:'wide',z:()=>[['ev','האירוע הבא','EVENT']]}),
+poster('psun','Sunburst',['wide','square','tall'],(c,sh)=>{const wide=sh==='wide',cx='W/2',cy=wide?'H+20':sh==='tall'?'H*.62':'H-60',r=wide?150:118,k=c.on(c.c);
+ return [B_(0,0,'W','H',c.c),G_(cx,cy,F0(12,i=>P_(wedge(1500,7.5),0,0,1,{q:'dark',a:c.ink,b:c.bg},{rot:`${i*30}+MA/6`}))),O_(cx,cy,r,c.a),
+  ...wide?[B_(SB(0,'W*.25'),'H-116','W*.25',116,c.ink),B_(EB(0,'W*.25'),'H-116','W*.25',116,c.ink),W_('{rise}',SB(34,'W*.25-62'),'H-90','W*.25-62',62,c.on(c.ink),{al:'c'}),W_('{set}',EB(34,'W*.25-62'),'H-90','W*.25-62',62,c.on(c.ink),{al:'c'})]:[B_(0,'H-110','W',110,c.ink),W_('{rise}',SB(38,'W/2-70'),'H-84','W/2-70',56,c.on(c.ink),{al:'c'}),W_('{set}',EB(38,'W/2-70'),'H-84','W/2-70',56,c.on(c.ink),{al:'c'})]]},{sky:1,look:'square',pals:PP.map((p,i)=>i===2?['Swiss',{...p[1],bg:'#f5c400',a:'#111111',c:'#ffffff'}]:p),z:()=>[['sun','השמש','WEATHER']]}),
+poster('pweek','Seven days',['wide','strip'],(c,sh)=>{const u='(W/9)',x=`${u}*(i+2*(i>dow))`,w=`${u}*(1+2*(i==dow))`,f={q:'i==dow',a:c.b,b:{q:'mod(i,3)==0',a:c.bg,b:{q:'mod(i,3)==1',a:c.a,b:c.c}}},t={q:'i==dow',a:c.on(c.b),b:{q:'mod(i,3)==0',a:c.on(c.bg),b:{q:'mod(i,3)==1',a:c.on(c.a),b:c.on(c.c)}}},p=20,top=sh==='strip'?36:44;
+ return [F_(7,[B_(SB(x,w),0,w+'+1','H',f),I_('i==dow',[W_('{n}',SB(x+'+26',w+'-52'),top,w+'-52',`H-${2*top}`,t,{al:'c'})],[W_('{lt:i}',SB(`${x}+${p}`,`${w}-${2*p}`),top,`${w}-${2*p}`,`H-${2*top}`,t,{al:'c',hi:6})])])]},{look:'strip',z:()=>[['week','השבוע','CALENDAR']]})
+);

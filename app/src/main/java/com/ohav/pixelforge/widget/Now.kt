@@ -65,6 +65,7 @@ class Now(context: Context, private val h24: Boolean, at: LocalDateTime? = null)
         "temp" -> (sky?.temp ?: 0).toDouble(); "wx" -> value("wx").toDouble(); "rain" -> (sky?.rain ?: 0).toDouble(); "uv" -> (sky?.uv ?: 0).toDouble()
         "wind" -> (sky?.wind ?: 0).toDouble(); "hum" -> (sky?.damp ?: 0).toDouble(); "moon" -> moon
         "rise" -> rise.toDouble(); "set" -> set.toDouble(); "wait" -> (wait ?: -1).toDouble()
+        "till" -> (events.firstOrNull { it.begin.isAfter(t) }?.let { ChronoUnit.MINUTES.between(t, it.begin) } ?: -1).toDouble()
         "store" -> (1 - disk.first / disk.second.toDouble()) * 100; "mem" -> memory.let { (1 - it.availMem / it.totalMem.coerceAtLeast(1).toDouble()) * 100 }
         else -> error("no value $name")
     }
@@ -197,6 +198,7 @@ class Now(context: Context, private val h24: Boolean, at: LocalDateTime? = null)
             "free" -> return (disk.first / 1e9).let { g -> if (he) "${g.roundToInt()} GB פנויים" else "${g.roundToInt()} GB free" }
             "wind" -> return sky?.wind.or() + if (he) " קמ״ש" else " km/h"
             "hum" -> return sky?.damp.or() + "%"
+            "skw" -> return if (sky == null) "--" else (if (he) HE_SIGN else EN_SIGN)[value("wxh:0")]
             "h2d" -> return "$shown".padStart(2, '0')
             "m2d" -> return "$minute".padStart(2, '0')
             "time" -> return "$shown:${minute.toString().padStart(2, '0')}"
@@ -249,6 +251,8 @@ class Now(context: Context, private val h24: Boolean, at: LocalDateTime? = null)
         val DAYS = listOf("Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday")
         val MONTHS = listOf("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
         val EN_SKY = listOf("Clear", "Partly cloudy", "Cloudy", "Rain")
+        val HE_SIGN = listOf("שמש", "מעונן", "עננים", "גשם", "לילה")
+        val EN_SIGN = listOf("SUN", "FAIR", "CLOUD", "RAIN", "NIGHT")
         val HE_SKY = listOf("בהיר", "מעונן חלקית", "מעונן", "גשום")
         val EN_MOON = listOf("New moon", "Young crescent", "First quarter", "Growing moon", "Full moon", "Waning moon", "Last quarter", "Thin crescent")
         val HE_MOON = listOf("מולד הירח", "סהר גדל", "רבע ראשון", "ירח מתמלא", "ירח מלא", "ירח מתמעט", "רבע אחרון", "סהר דק")

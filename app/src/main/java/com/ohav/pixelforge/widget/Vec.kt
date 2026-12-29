@@ -14,6 +14,8 @@ import androidx.core.graphics.PathParser
 import androidx.core.graphics.withSave
 import org.json.JSONArray
 import org.json.JSONObject
+import kotlin.math.abs
+import kotlin.math.ln
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -39,6 +41,7 @@ class Vec(private val now: Now, private val w: Float, private val h: Float, priv
             "va" -> arc(c, n)
             "vl" -> look(c, n) { line(n) }
             "vt" -> text(c, n)
+            "vw" -> fill(c, n)
             "vg" -> group(c, n)
             "vf" -> loop(c, n)
             "vi" -> each(c, if (num(n.get("q")) != 0f) n.getJSONArray("kids") else n.optJSONArray("other"))
@@ -212,6 +215,47 @@ class Vec(private val now: Now, private val w: Float, private val h: Float, priv
         val lead = z * n.optDouble("lead", 1.12).toFloat()
         val top = when (n.optString("from")) { "mid" -> y - lead * (l.size - 1) / 2; "end" -> y - lead * (l.size - 1); else -> y }
         for ((i, t) in l.withIndex()) put(if (paint.measureText(t) <= wide) t else cut(t, wide), top + i * lead)
+    }
+
+    /** Words drawn out until their ink fills a box, the same way as vw in studio/vec.js. */
+    private fun fill(c: Canvas, n: JSONObject) {
+        val s = says(n)
+        var q = s.split(' ').filter { it.isNotEmpty() }
+        if (q.isEmpty()) return
+        if (q.size > 10) q = q.take(9) + (q[9] + "…")
+        fresh()
+        if (!ink(n.opt("c"))) return
+        faint(n)
+        paint.typeface = face(if (n.has("fh") && s.any { it in '\u0590'..'\u05ff' }) n.getString("fh") else n.getString("fam"))
+        paint.textAlign = Paint.Align.LEFT
+        paint.textSize = 400f
+        val x = n.f("x"); val y = n.f("y"); val w = max(1f, n.f("w")); val h = max(1f, n.f("h")); val gap = n.f("gap")
+        val hi = n.optDouble("hi", 2.7).toFloat(); val lo = n.optDouble("lo", .8).toFloat()
+        val inks = HashMap<String, Rect>()
+        fun ink(t: String) = inks.getOrPut(t) { Rect().also { paint.getTextBounds(t, 0, t.length, it) } }
+        var best: List<String> = emptyList(); var least = Double.MAX_VALUE; var row = h
+        fun go(l: List<String>, from: Int, left: Int) {
+            if (left == 0) {
+                val r = (h - gap * (l.size - 1)) / l.size
+                val v = l.maxOf { t -> ink(t).let { abs(ln(r / it.height() / (w / it.width()) / 1.3)) } }
+                if (v < least - 1e-3) { least = v; best = l; row = r }
+                return
+            }
+            for (i in from + 1..q.size - left + 1) if (left > 1 || i == q.size) go(l + q.subList(from, i).joinToString(" "), i, left - 1)
+        }
+        for (l in 1..min(n.optInt("lines", 1), q.size)) go(emptyList(), 0, l)
+        for ((i, t) in best.withIndex()) {
+            val m = ink(t)
+            var sx = w / m.width(); var sy = row / m.height()
+            if (sy > sx * hi) sy = sx * hi
+            if (sy < sx * lo) sx = sy / lo
+            val room = w - m.width() * sx
+            c.withSave {
+                translate(x + (when (n.optString("al")) { "c" -> room / 2; "e" -> room; else -> 0f }) - m.left * sx, y + i * (row + gap) + (row - m.height() * sy) / 2 - m.top * sy)
+                scale(sx, sy)
+                drawText(t, 0f, 0f, paint)
+            }
+        }
     }
 
     private fun cut(t: String, wide: Float): String {

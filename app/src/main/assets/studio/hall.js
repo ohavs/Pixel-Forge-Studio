@@ -1,8 +1,8 @@
 // The widgets of the phone: one long page that shows many at once, by what they are about. A touch brings one to the front, in the
 // phone, with its shapes side by side. First of all stand the ones that are on the home screen now; a change to them goes there at once.
 // By what a widget shows. A clock that shows only the time stands with the clocks, by its look.
-const HALLS=[['weather',['w-sky','w-cwx','w-swx','w-week','w-baro']],['cal',['w-month','w-headline','w-cmon','w-sdate','w-folio','w-year','w-cyear']],['next',['w-next','w-snext','w-cnext','w-alarm']],['sky',['w-earth','w-light','w-csun','w-luna']],['power',['w-cdev','w-sbat','w-cbat','w-meter']]],
- CLOCKS=[['art','cart',['w-sclock','w-nixie']],['quiet','cquiet',['w-cday']],['hand','chand'],['word','cword'],['info','cinfo']];
+const HALLS=[['weather',['w-sky','w-pwx','w-cwx','w-dwx','w-swx','w-dhr','w-week','w-baro']],['cal',['w-month','w-pnum','w-cmon','w-headline','w-dmon','w-sdate','w-pweek','w-folio','w-year','w-cyear']],['next',['w-next','w-pnext','w-snext','w-cnext','w-dnext','w-alarm']],['sky',['w-earth','w-dmoon','w-light','w-psun','w-csun','w-luna']],['power',['w-cdev','w-pbat','w-sbat','w-dbat','w-cbat','w-meter']]],
+ CLOCKS=[['art','cart',['w-sclock','w-pclk','w-nixie']],['quiet','cquiet',['w-cday','w-dclk']],['hand','chand'],['word','cword'],['info','cinfo']];
 // shapes that stand by themselves have no card under them
 const bareOf=it=>{const a=it.a||it.mine&&BY[it.mine.face.d];return a&&a.bare?' bare':''};
 const HALL={rows:[],row:-1,on:false,one:null,tops:[],
@@ -15,7 +15,7 @@ const HALL={rows:[],row:-1,on:false,one:null,tops:[],
   const l=[...c.items],out=[],look=it=>c.k!=='liked'&&it.a&&it.a.look,W=it=>look(it)?look(it)==='wide':it.a&&!it.mine&&c.k!=='liked'?this.shapesOf(it.a).includes('wide'):it.shape==='wide',S1=it=>look(it)&&look(it)!=='wide'?look(it):it.shape==='wide'?'square':it.shape,small=it=>!it.a||this.shapesOf(it.a).some(s=>s!=='wide'), // one that is only wide takes a wide place first
    put=(it,sh,n)=>out.push([it,sh,n]);if(c.k==='mine'||c.k==='liked'){l.forEach(it=>put(it,it.shape,['wide','strip','big'].includes(it.shape)?4:2));return out}
   const take=wide=>{const i=l.findIndex(it=>W(it)===wide),j=i<0?0:i;return l.splice(j,1)[0]};if(l.some(W))put(take(true),'wide',6);else for(const it of l.splice(0,2))put(it,it.shape,3);
-  for(let i=0;l.length;i++){if(l.length===1&&W(l[0])){put(l.pop(),'wide',6);break}const w=l.some(it=>!small(it))?l.findIndex(it=>!small(it)):l.findIndex(W);if(w>=0&&l.length>1&&i%3<2){const a=l.splice(w,1)[0],n=l.findIndex(it=>!W(it)),k=n<0?l.findIndex(small):n;if(k<0){put(a,'wide',6);continue}const b=l.splice(k,1)[0];i%3?(put(b,S1(b),2),put(a,'wide',4)):(put(a,'wide',4),put(b,S1(b),2))}else{const n=l.length===2?3:2;for(const it of l.splice(0,3))put(it,S1(it),n)}}return out},
+  for(let i=0;l.length;i++){if(l.length===1&&W(l[0])){put(l.pop(),'wide',6);break}const w=l.some(it=>!small(it))?l.findIndex(it=>!small(it)):l.findIndex(W);if(w>=0&&l.length>1&&i%3<2){const a=l.splice(w,1)[0],n=l.findIndex(it=>!W(it)),k=n<0?l.findIndex(small):n;if(k<0){put(a,'wide',6);continue}const b=l.splice(k,1)[0];i%3?(put(b,S1(b),2),put(a,'wide',4)):(put(a,'wide',4),put(b,S1(b),2))}else{const s=l.filter(small).slice(0,3),n=l.length===2&&s.length===2?3:2;if(!s.length)put(l.shift(),'wide',6);for(const it of s){l.splice(l.indexOf(it),1);put(it,S1(it),n)}}}return out},
  // the flat ones go right across, between the rows
  strips(l,thin){const out=[];let n=0;for(const x of l){out.push(x);n+=x[2];if(n%6===0&&thin.length)out.push([thin.shift(),'strip',6])}return [...out,...thin.map(it=>[it,'strip',6])]},
  pic(it,sh){return it.a?posterOf(it.a.id,it.pal,sh==='round'&&(it.a.g==='info'||it.a.g==='hand')?'phone':sh):it.poster()},

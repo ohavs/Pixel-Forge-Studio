@@ -1,20 +1,22 @@
 // A small language of shapes for the widgets of the phone. A widget is a list of nodes, and every number in a node may be a sum in the
 // values of the moment: 'W-40', '300*bat/100', 't(i)'. widget/Vec.kt reads the very same nodes on the home screen, so one description
 // draws both. W and H are the size the widget really has there, which the launcher decides.
-// Nodes: vr rect · vo circle · vp path · va arc · vl line through points · vt text · vg group (moved, turned, cut) · vf loop · vi condition
+// Nodes: vr rect · vo circle · vp path · va arc · vl line through points · vt text · vw words that fill a box · vg group (moved, turned, cut) · vf loop · vi condition
 const EXF={pick:(c,a,b)=>c?a:b,min:Math.min,max:Math.max,abs:Math.abs,floor:Math.floor,round:Math.round,ceil:Math.ceil,sin:a=>Math.sin(a*Math.PI/180),cos:a=>Math.cos(a*Math.PI/180),sqrt:Math.sqrt,clamp:(v,a,b)=>Math.min(b,Math.max(a,v)),mix:(a,b,t)=>a+(b-a)*t,mod:(a,b)=>((a%b)+b)%b,
  // lists of the moment: the coming hours, the coming days
  t:i=>HNOW.hours[i]??0,ic:i=>homeVal('wxh:'+i),wet:i=>HNOW.wet[i]??0,hi:i=>HNOW.days[i][0],lo:i=>HNOW.days[i][1],di:i=>HNOW.days[i][2],
  tmin:n=>Math.min(...HNOW.hours.slice(0,n)),tmax:n=>Math.max(...HNOW.hours.slice(0,n)),wmin:n=>Math.min(...HNOW.days.slice(0,n).map(d=>d[1])),wmax:n=>Math.max(...HNOW.days.slice(0,n).map(d=>d[0])),
  ev:i=>i<HEV.length?1:0};
 const EXV={W:()=>CANVAS.w,H:()=>CANVAS.h,bat:()=>DATA.battery.v,chg:()=>0,hr:()=>HR,mn:()=>+MM,now:()=>hAt(),HA:()=>hAt()%720/2,MA:()=>+MM*6,dom:()=>DAY0.getDate(),dow:()=>DAY0.getDay(),mon:()=>DAY0.getMonth()+1,first:()=>new Date(DAY0.getFullYear(),DAY0.getMonth(),1).getDay(),
- mlen:()=>new Date(DAY0.getFullYear(),DAY0.getMonth()+1,0).getDate(),yday:()=>yearDay(DAY0),ylen:()=>yearLen(DAY0),sun:()=>dayAt(),dark:()=>+inDark(),temp:()=>HNOW.temp,wx:()=>HNOW.wx,rain:()=>HNOW.rain,uv:()=>HNOW.uv,wind:()=>HNOW.wind,hum:()=>HNOW.hum,moon:()=>HNOW.moon,rise:()=>HNOW.rise,set:()=>HNOW.set,store:()=>HNOW.store,mem:()=>HNOW.mem,wait:()=>(HNOW.alarm-hAt()+1440)%1440};
+ mlen:()=>new Date(DAY0.getFullYear(),DAY0.getMonth()+1,0).getDate(),yday:()=>yearDay(DAY0),ylen:()=>yearLen(DAY0),sun:()=>dayAt(),dark:()=>+inDark(),temp:()=>HNOW.temp,wx:()=>HNOW.wx,rain:()=>HNOW.rain,uv:()=>HNOW.uv,wind:()=>HNOW.wind,hum:()=>HNOW.hum,moon:()=>HNOW.moon,rise:()=>HNOW.rise,set:()=>HNOW.set,store:()=>HNOW.store,mem:()=>HNOW.mem,till:()=>HEV.length?562:-1,wait:()=>(HNOW.alarm-hAt()+1440)%1440};
 // a sum becomes a function once; what is not in the language stops it at once, here and not on somebody's phone
 const EXC=new Map(),exOf=s=>{let f=EXC.get(s);if(f)return f;const names=[...new Set(s.match(/[A-Za-z]\w*/g)||[])],vars=names.filter(n=>!EXF[n]);if(/[^\w\s.,()+\-*/%<>=!]/.test(s))throw new Error('sum: '+s);
  for(const n of vars)if(!EXV[n]&&!/^[ijk]$/.test(n))throw new Error('no value '+n+' in '+s);const g=new Function('F','V','E',`${names.map(n=>EXF[n]?`const ${n}=F.${n};`:`const ${n}=${EXV[n]?`V.${n}()`:`E.${n}`};`).join('')}return +(${s})`);f=e=>g(EXF,EXV,e);EXC.set(s,f);return f};
 const ex=(v,e={})=>typeof v==='string'?exOf(v)(e):v??0;
 // what stands in a text: {key} is a word of the moment, {key:sum} one of a list, {=sum} a number
 const says=(s,he,e)=>s.replace(/\{(=?)([^}:]*):?([^}]*)\}/g,(_,q,k,i)=>q?String(Math.round(ex(k+(i?':'+i:''),e))):homeText(i?`${k}:${/^[a-z]+$/.test(i)&&!/^[ijk]$/.test(i)?i:Math.round(ex(i,e))}`:k,he));
+// the ink of a line at 1px: where it begins, how wide it is, how far above and below the line it reaches
+const LINKS={},lineInk=(s,f)=>{const k=s+'|'+f.ff+f.w;if(LINKS[k])return LINKS[k];MCV=MCV||document.createElement('canvas').getContext('2d');MCV.font=`${f.w} 400px ${f.ff}`;const m=MCV.measureText(s),r={l:-m.actualBoundingBoxLeft/400,w:(m.actualBoundingBoxLeft+m.actualBoundingBoxRight)/400||.01,t:m.actualBoundingBoxAscent/400,b:m.actualBoundingBoxDescent/400};return TYPE.has(f)?LINKS[k]=r:r};
 const hasHe=s=>/[\u0590-\u05ff]/.test(s);
 const VEC={
  // a colour, a choice between two, the colour of a temperature, or a gradient given in the numbers of the shape
@@ -41,6 +43,14 @@ Object.assign(NODE,{vr:vshape,vo:vshape,vp:vshape,
   if(L.length<=n.lines)for(let q=w*.95;L.length>1;q*=.95){const M=wrap(z,q);if(M.length>L.length||!fits(M,z,q))break;L=M}
   const lead=z*(n.lead||1.12);if(L.length>n.lines){L[n.lines-1]=L.slice(n.lines-1).join(' ');L.length=n.lines}L=L.map(t=>{if(wid(t,f)*z<=w)return t;while(t.length>1&&wid(t+'…',f)*z>w)t=t.slice(0,-1).trimEnd();return t+'…'});
   const top=n.from==='mid'?y-lead*(L.length-1)/2:n.from==='end'?y-lead*(L.length-1):y;return L.map((t,i)=>put(t,top+i*lead,z)).join('')},
+ // Words drawn out until their ink fills a box, like the wood type of a poster: up to 'lines' lines, broken where the letters keep nearest
+ // to their own shape. A letter grows no taller than 'hi' times its width and no flatter than 'lo'; then it leaves room in the box
+ vw(n,e={}){const s=says(n.t,n.he,e),f=HF[hasHe(s)&&n.fh||n.fam],[c]=VEC.ink(n.c,e),x=ex(n.x,e),y=ex(n.y,e),w=Math.max(1,ex(n.w,e)),h=Math.max(1,ex(n.h,e)),gap=ex(n.gap||0,e),a=n.a===undefined?1:ex(n.a,e),hi=n.hi||2.7,lo=n.lo||.8;if(!s)return '';
+  let q=s.split(' ').filter(Boolean);if(q.length>10)q=[...q.slice(0,9),q[9]+'…'];let best=null;
+  const tall=(t,row)=>{const m=lineInk(t,f);return row/(m.t+m.b)/(w/m.w)},go=(L,from,left)=>{if(!left){const row=(h-gap*(L.length-1))/L.length,v=Math.max(...L.map(t=>Math.abs(Math.log(tall(t,row)/1.3))));if(!best||v<best.v-1e-3)best={v,L,row};return}for(let i=from+1;i<=q.length-left+1;i++)if(left>1||i===q.length)go([...L,q.slice(from,i).join(' ')],i,left-1)};
+  for(let l=1;l<=Math.min(n.lines||1,q.length);l++)go([],0,l);
+  return best.L.map((t,i)=>{const m=lineInk(t,f);let sx=w/m.w,sy=best.row/(m.t+m.b);if(sy>sx*hi)sy=sx*hi;if(sy<sx*lo)sx=sy/lo;const W=m.w*sx,H=(m.t+m.b)*sy,X=x+(n.al==='c'?(w-W)/2:n.al==='e'?w-W:0)-m.l*sx,Y=y+i*(best.row+gap)+(best.row-H)/2+m.t*sy;
+   return `<text transform="translate(${F2(X)} ${F2(Y)}) scale(${(sx/100).toFixed(5)} ${(sy/100).toFixed(5)})" font-size="100" fill="${c}"${a<1?` opacity="${F2(a)}"`:''} text-anchor="start" direction="ltr" font-family="${f.ff}" font-weight="${f.w}" style="unicode-bidi:plaintext">${t.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</text>`}).join('')},
  vg(n,e={}){const v=(k,d=0)=>n[k]===undefined?d:ex(n[k],e),a=v('a',1),t=`translate(${F2(v('x'))} ${F2(v('y'))})${n.rot!==undefined?` rotate(${F2(v('rot'))})`:''}${n.z!==undefined?` scale(${v('z').toFixed(4)})`:''}`,s=VEC.draw(n.kids,e);if(!n.clip)return `<g transform="${t}"${a<1?` opacity="${F2(a)}"`:''}>${s}</g>`;const i=uid();
   return `<g transform="${t}"${a<1?` opacity="${F2(a)}"`:''}><clipPath id="${i}">${VEC.shape(n.clip,e)[0]}/></clipPath><g clip-path="url(#${i})">${s}</g></g>`},
  vf(n,e={}){let s='';const c=Math.round(ex(n.n,e));for(let i=0;i<c;i++)s+=VEC.draw(n.kids,{...e,[n.v||'i']:i});return s},
