@@ -134,7 +134,7 @@ class Wall : WallpaperService() {
             if (Build.VERSION.SDK_INT >= 33) registerReceiver(hears, l, RECEIVER_NOT_EXPORTED) else registerReceiver(hears, l)
             note("made: preview $isPreview, for ${flags()}")
         }
-        override fun onDestroy() { live = false; if (flame) runCatching { cameras.unregisterTorchCallback(burns) }; Finger.asks -= pads; Tape.asks -= tape; runCatching { unregisterReceiver(hears) }; main.removeCallbacksAndMessages(null); Choreographer.getInstance().removeFrameCallback(frame); note("gone"); super.onDestroy() }
+        override fun onDestroy() { live = false; listen(); if (flame) runCatching { cameras.unregisterTorchCallback(burns) }; Finger.asks -= pads; Tape.asks -= tape; runCatching { unregisterReceiver(hears) }; main.removeCallbacksAndMessages(null); Choreographer.getInstance().removeFrameCallback(frame); note("gone"); super.onDestroy() }
 
         override fun onSurfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
             super.onSurfaceChanged(holder, format, width, height); val s = mine(); val g = theirs()
@@ -159,7 +159,7 @@ class Wall : WallpaperService() {
         } } } }
         /** The same for the lock screen. */
         private fun refit() { val g = theirs(); if (g == gated || w == 0) return; gated = g; thread(name = "gate") { val p = g?.let { make(it) }; main.post { if (live && g == gated) {
-            gate = p; feel(); wrist(); airAt = 0; air(); pads(); if (down || lone()) { text = ""; was = ""; tick(); paint() }; note("lock screen: ${if (g == null) "none of its own" else JSONObject(g).let { it.optString("key") + if (it.optInt("clock") == 1) ", with a clock" else "" }}")
+            gate = p; feel(); wrist(); listen(); airAt = 0; air(); pads(); if (down || lone()) { text = ""; was = ""; tick(); paint() }; note("lock screen: ${if (g == null) "none of its own" else JSONObject(g).let { it.optString("key") + if (it.optInt("clock") == 1) ", with a clock" else "" }}")
         } } } }
         override fun onSurfaceRedrawNeeded(holder: SurfaceHolder) { super.onSurfaceRedrawNeeded(holder); paint() }
 
@@ -167,7 +167,7 @@ class Wall : WallpaperService() {
             seen = visible; finger.seen(visible, SystemClock.uptimeMillis()); if (!visible) call(null); main.removeCallbacks(minute); main.removeCallbacks(opens)
             if (visible) {
                 Cost.on(); val shut = !isPreview && guard.isKeyguardLocked && SystemClock.uptimeMillis() - toldAt > 2000 // the guard may still be on its way out
-                polls = 0; if (shut) { down = true; note("seen on the lock screen, for ${flags()}", once = true); watch(); wrist(); air(); pads() } else if (down) lift("seen") else if (owed) upAt = SystemClock.uptimeMillis()
+                polls = 0; if (shut) { down = true; note("seen on the lock screen, for ${flags()}", once = true); watch(); wrist(); listen(); air(); pads() } else if (down) lift("seen") else if (owed) upAt = SystemClock.uptimeMillis()
                 owed = false; tick()
             } else { Finger.clear(); Cost.off(this@Wall); recolour() }
         }
@@ -241,10 +241,18 @@ class Wall : WallpaperService() {
         /** A recording began or ended: the microphone tells it, and counts the seconds. */
         private val tape: () -> Unit = { main.post { if (live && gate?.bits?.has("mic") == true) { tick(); if (!seen) fresh(); if (Tape.since == 0L) main.postDelayed({ if (live) ask() }, KEPT + 30) } } }
         private fun wrist() { if (gate?.bits?.has("watch") == true && Wrist.due(this@Wall)) Wrist.ask(this@Wall) { main.post { if (live) { note("the watch answers", once = true); if (down || lone()) { if (seen) ask() else fresh() } } } } }
+        /** The earphones, as long as the battery stands there and the phone lets us know. The sign and the number change the moment they come or go, also while somebody looks. */
+        private var ears: Ears? = null
+        private var worn: Int? = null
+        private fun listen() {
+            val want = live && gate?.bits?.has("watch") == true && Ears.may(this@Wall); val e = ears
+            if (want && e == null) { note("listens to the earphones, reads a level: ${Ears.reads}", once = true); ears = Ears(this@Wall) { main.post { heardEars() } } } else if (!want && e != null) { ears = null; e.stop() } else if (e != null) thread(name = "ears") { e.look(); main.post { heardEars() } }
+        }
+        private fun heardEars() { val e = ears; val v = e?.now; if (!live || v == worn) return; worn = v; note("the earphones: ${v?.let { "$it%" } ?: if (e?.any == true) "connected, and how full is not known" else "gone"}"); if (down || lone()) { if (seen) ask() else fresh() } }
         private fun say(): Bits.Say {
             val t = LocalDateTime.now(); val l = Locale.getDefault(); val a = getSystemService(AlarmManager::class.java).nextAlarmClock?.let { Instant.ofEpochMilli(it.triggerTime).atZone(ZoneId.systemDefault()).toLocalDateTime() }
             return Bits.Say(a?.let(::hour).orEmpty(), t.format(DateTimeFormatter.ofPattern("EEE", l)), "${t.dayOfMonth}", date(), Wrist.kept(this@Wall), if (Tape.since > 0) Tape.time(SystemClock.elapsedRealtime() - Tape.since) else null, SystemClock.uptimeMillis() - Tape.keptAt < KEPT, a?.takeIf { it.isAfter(t.plusDays(1)) }?.format(DateTimeFormatter.ofPattern("EEE", l)).orEmpty(),
-                t.format(DateTimeFormatter.ofPattern("EEEE", l)), lit, air)
+                t.format(DateTimeFormatter.ofPattern("EEEE", l)), lit, air, worn)
         }
         /** A short touch on one of them. Anything longer or farther belongs to the lock screen itself. */
         override fun onTouchEvent(e: MotionEvent) {
@@ -261,7 +269,7 @@ class Wall : WallpaperService() {
             if (k == "mic" && gate?.bits?.more(k) != true) Tape.press(this@Wall)
             // this process lives as long as the wallpaper does, and the light with it: nothing has to be opened, and the phone stays locked
             else if (k == "torch") runCatching { cameras.setTorchMode(lamp!!, !lit) }.onFailure { note("no light: $it") }
-            else if (k == "watch") Wrist.ask(this@Wall) { main.post { if (live) ask() } } else Door.open(this@Wall, k, gate?.bits?.app(k)).onFailure { note("the door is shut: $it") }
+            else if (k == "watch") { listen(); Wrist.ask(this@Wall) { main.post { if (live) ask() } } } else Door.open(this@Wall, k, gate?.bits?.app(k)).onFailure { note("the door is shut: $it") }
         }
 
         override fun onComputeColors(): WallpaperColors {

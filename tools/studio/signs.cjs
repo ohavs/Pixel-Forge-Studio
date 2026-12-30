@@ -4,7 +4,7 @@ const svgpath=require(find('svgpath')),M=find('material-symbols'),P=find('phosph
 // name: [Material Symbols Rounded, Phosphor, Pixelarticons]
 const L={mic:['mic','microphone','mic'],wave:['graphic_eq','waveform','audio-waveform'],rec:['radio_button_checked','record',''],
  alarm:['alarm','alarm','alarm-clock'],bell:['notifications','bell','bell'],clock:['schedule','clock','clock'],
- watch:['watch','watch','watch'],battery:['battery_full_alt','battery-high','battery-full'],page:['calendar_today','calendar-blank','calendar'],
+ watch:['watch','watch','watch'],buds:['headphones','headphones','headphone'],battery:['battery_full_alt','battery-high','battery-full'],page:['calendar_today','calendar-blank','calendar'],
  torch:['flashlight_on','flashlight',''],bulb:['lightbulb','lightbulb','lightbulb'],zap:['bolt','lightning','zap'],
  wallet:['account_balance_wallet','wallet','wallet'],card:['credit_card','credit-card','credit-card'],pin:['location_on','map-pin','map-pin'],nav:['explore','compass','compass'],car:['directions_car','car','car'],chat:['chat_bubble','chat-circle','message'],
  phone:['call','phone','phone'],camera:['photo_camera','camera','camera'],music:['music_note','music-note','music'],play:['play_circle','play-circle','play'],heart:['favorite','heart','heart'],star:['star','star','star'],

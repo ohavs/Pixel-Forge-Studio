@@ -109,6 +109,18 @@ class PaperPictureTest {
         val p = paper(spec("bits" to l), w, h); assertEquals("no alarm, no clock", l.length() - 1, p.bits.spots(say(alarm = "")).size); assertEquals("app:com.ohav.pixelforge/.MainActivity", p.bits.app("app2")); assertTrue(p.bits.has("sky"))
     }
 
+    /** The earphones come before the watch: their sign, their number and their ring, in every family of signs, round and wide. */
+    @Test fun theEarphonesComeBeforeTheWatch() {
+        val w = 720; val h = 1560; val l = JSONArray(javaClass.getResource("/ears.json")!!.readText()); val sheet = Bitmap.createBitmap(w, 900, Bitmap.Config.ARGB_8888)
+        fun drawn(ears: Int?, wrist: Int?, wide: Boolean = false) = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { b ->
+            val q = JSONArray(l.toString()).also { if (wide) for (i in 0 until it.length()) it.getJSONObject(i).put("w", 1).put("x", if (i % 2 == 0) .3 else .7).put("y", .26 + i / 2 * .055) }
+            paper(spec("day" to 0, "bits" to q), w, h).draw(Canvas(b), 642f, 390, 1010, 0f, null, Bits.Shown(Bits.Say("", "ד׳", "30", "", wrist, ears = ears))) }
+        val watch = drawn(null, 64); val both = drawn(37, 64); val wide = drawn(37, 64, true)
+        listOf(watch to 390, both to 390, wide to 370).forEachIndexed { i, (b, y) -> Canvas(sheet).drawBitmap(Bitmap.createBitmap(b, 0, y, w, 300), 0f, i * 300f, null) }
+        File("build/pictures").apply { mkdirs() }.resolve("ears.png").outputStream().use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        assertTrue("they change it", !both.sameAs(watch)); assertTrue("the watch does not matter as long as they are there", both.sameAs(drawn(37, null))); assertTrue("the watch is back", drawn(null, 64).sameAs(watch))
+    }
+
     /** The alarm clock tells the hour of the next alarm, large and inside its circle; the day of a far one; and that there is none. */
     @Test fun theAlarmTellsItsHour() {
         val sign = "M12 22a9 9 0 1 1 0-18 9 9 0 0 1 0 18m0-9V8"; val w = 720; val h = 1560; val all = Bitmap.createBitmap(w * 5, 400, Bitmap.Config.ARGB_8888); val widths = ArrayList<Int>()

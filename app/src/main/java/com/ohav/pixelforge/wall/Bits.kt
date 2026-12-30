@@ -22,12 +22,12 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * What stands on the lock screen beside the clock and answers a touch: a microphone, the alarm clock, the day, the battery of the watch, the light, the weather, and apps.
+ * What stands on the lock screen beside the clock and answers a touch: a microphone, the alarm clock, the day, the battery of the watch or of the earphones, the light, the weather, and apps.
  * studio/bits.js places them and draws the same; its spec brings the signs and the words of each. All lengths are in the points of the picture, see [Paper].
  */
 class Bits(context: Context, l: JSONArray?) {
-    /** What they tell now: the next alarm or nothing, the short name of the day and its number, the whole date, the battery of the watch while it is known, how long it records already, whether a recording was kept a moment ago, the day of the alarm when it is further than a day away, the long name of the day, whether the light burns, and the weather. */
-    class Say(val alarm: String, val day: String, val number: String, val date: String, val wrist: Int?, val tape: String? = null, val kept: Boolean = false, val far: String = "", val week: String = "", val lit: Boolean = false, val sky: Air? = null)
+    /** What they tell now: the next alarm or nothing, the short name of the day and its number, the whole date, the battery of the watch while it is known, how long it records already, whether a recording was kept a moment ago, the day of the alarm when it is further than a day away, the long name of the day, whether the light burns, the weather, and the battery of the earphones while they are connected: they come before the watch. */
+    class Say(val alarm: String, val day: String, val number: String, val date: String, val wrist: Int?, val tape: String? = null, val kept: Boolean = false, val far: String = "", val week: String = "", val lit: Boolean = false, val sky: Air? = null, val ears: Int? = null) { val power get() = ears ?: wrist }
     /** What is over the head now: its name in the signs of the spec, the degrees, and the high and the low of the day. */
     class Air(val state: String, val now: Int, val high: Int?, val low: Int?)
     /** [on]: how much of them is there; [hit]: the one under the finger, and how far its answer has gone. */
@@ -49,9 +49,9 @@ class Bits(context: Context, l: JSONArray?) {
         val plate = q.optInt("p", 1)
         val own: Int? = q.optString("c").takeIf { it.length == 7 }?.let(Color::parseColor)
         private val sign = Mark(q.optString("d"), q.optString("e")).takeIf { it.full != null }
-        /** One for every weather. */
+        /** One for every weather; and for a watch, that of the earphones. */
         private val signs = q.optJSONObject("m")?.let { m -> m.keys().asSequence().associateWith { m.getJSONArray(it).let { l -> Mark(l.getString(0), l.optString(1)) } } }
-        fun mark(s: Say) = if (signs == null) sign else signs[s.sky?.state] ?: signs["partly"]
+        fun mark(s: Say) = if (signs == null) sign else if (kind == "watch") signs["buds"].takeIf { s.ears != null } ?: sign else signs[s.sky?.state] ?: signs["partly"]
         /** A calendar with the number of the day in it. */
         val page = q.optInt("n") == 1
         /** What it opens, app:package/screen. */
@@ -79,7 +79,7 @@ class Bits(context: Context, l: JSONArray?) {
     private fun range(s: Say) = s.sky?.let { a -> a.high?.let { h -> a.low?.let { l -> "$h°/$l°" } } }.orEmpty()
     private fun warm(s: Say) = s.sky?.let { "${it.now}°" } ?: "–"
     private fun words(b: Bit, s: Say) = when (b.kind) { "alarm" -> if (s.alarm.isEmpty()) none(b) else listOf(s.far, s.alarm).filter { it.isNotEmpty() }.joinToString(" "); "day" -> if (b.page) s.week else s.date; "watch" -> level(s); "sky" -> if (b.more && range(s).isNotEmpty()) warm(s) + "  " + range(s) else warm(s); else -> s.tape.takeIf { b.k == "mic" } ?: b.name }
-    private fun level(s: Say) = s.wrist?.let { "$it%" } ?: "–"
+    private fun level(s: Say) = s.power?.let { "$it%" } ?: "–"
     private fun long(b: Bit, s: Say): Float { pen.typeface = thin; pen.textSize = b.d * TEXT; return pen.measureText(words(b, s)).let { if (b.k == "mic") max(it, pen.measureText(b.name)) else it } }
     /** How large the sign of a wide one is, or nothing. */
     private fun sign(b: Bit, s: Say) = if (b.page || b.whole != null) b.d * PAGE else if (b.lone != null || b.mark(s) != null) b.d * SIGN else 0f
@@ -128,7 +128,7 @@ class Bits(context: Context, l: JSONArray?) {
             "watch" -> {
                 val t = d * RING; val o = RectF(r).apply { inset(t / 2 + if (b.plate > 0) d * .045f else 0f, t / 2 + if (b.plate > 0) d * .045f else 0f) }
                 fill(on, .24f); pen.style = Paint.Style.STROKE; pen.strokeWidth = t; c.drawOval(o, pen)
-                q.say.wrist?.let { fill(on, 1f); pen.style = Paint.Style.STROKE; pen.strokeCap = Paint.Cap.ROUND; c.drawArc(o, -90f, 360 * it.coerceIn(2, 100) / 100f, false, pen); pen.strokeCap = Paint.Cap.BUTT }
+                q.say.power?.let { fill(on, 1f); pen.style = Paint.Style.STROKE; pen.strokeCap = Paint.Cap.ROUND; c.drawArc(o, -90f, 360 * it.coerceIn(2, 100) / 100f, false, pen); pen.strokeCap = Paint.Cap.BUTT }
                 sign(b.x, b.y - d * .13f, d * .28f); say(level(q.say), b.x, b.y + d * .24f, d * .23f, true)
             }
             // the hour is what one looks for: as large as fits, under a small sign that tells what it is
