@@ -3,6 +3,7 @@ package com.ohav.pixelforge.wall
 import android.app.Activity
 import android.app.AlarmManager
 import android.app.KeyguardManager
+import android.app.PendingIntent
 import android.app.WallpaperColors
 import android.app.WallpaperManager
 import android.content.BroadcastReceiver
@@ -14,6 +15,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.hardware.camera2.CameraManager
+import android.hardware.display.DisplayManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -27,6 +29,7 @@ import android.service.wallpaper.WallpaperService
 import android.text.format.DateFormat
 import android.util.Log
 import android.view.Choreographer
+import android.view.Display
 import android.view.MotionEvent
 import android.view.SurfaceHolder
 import android.view.ViewConfiguration
@@ -53,6 +56,7 @@ import kotlin.math.pow
  * The live wallpaper: draws once a minute, and only while somebody sees it. The home screen and the lock screen each have a picture and a clock of
  * their own ([Paper.kept], [Paper.gate]), chosen in the studio and changed at once; when the phone opens, one turns into the other: the clock
  * rises from behind the landscape, goes down behind it and rises again, or travels to its other place ([Paper.after]). With nothing chosen for the lock screen the picture of the home screen stands there alone.
+ * On the display that is always on it is one still picture a minute: nothing moves there, and no sensor is read ([Peak.doze]).
  * It lives in a process of its own, so that the studio is not kept in memory for its sake.
  */
 class Wall : WallpaperService() {
@@ -108,6 +112,65 @@ class Wall : WallpaperService() {
         /** The lab plays the weather it needs. */
         private fun outside() = (if (BuildConfig.LAB) runCatching { File(filesDir, "wall/out").readText().trim() }.getOrNull() else null) ?: air?.state
 
+        /** The phone sleeps. What still stands on its display, when that is always on, is a still picture. */
+        private var dozes = false
+        private var shone = false
+        private var dozedAt = 0L
+        private var dims = 0
+        private var late = 0L
+        private val screens = getSystemService(DisplayManager::class.java)
+        /** Heard only while the phone sleeps: its display comes on dimly and goes off again, and then the phone wakes. */
+        private val display = object : DisplayManager.DisplayListener {
+            override fun onDisplayAdded(id: Int) {}
+            override fun onDisplayRemoved(id: Int) {}
+            override fun onDisplayChanged(id: Int) { if (id == Display.DEFAULT_DISPLAY) doze() }
+        }
+        /** The lab plays a display that is always on and a phone that calls the wallpaper seen there. */
+        private fun always() = BuildConfig.LAB && File(filesDir, "wall/aod").exists()
+        private fun shines() = screens.getDisplay(Display.DEFAULT_DISPLAY)?.state.let { it != null && it != Display.STATE_OFF } || always()
+        /**
+         * Asks the phone whether it sleeps. A wallpaper is not told: on some phones it is "seen" all night on the display that is always on, and everything that
+         * moves would go on moving there. The clock is then turned by an alarm, for the handler and the pictures of the screen both stand still when the phone sleeps.
+         */
+        private fun doze() {
+            if (isPreview || !live) return; val now = !awake()
+            if (now != dozes) {
+                dozes = now; asked = false; Choreographer.getInstance().removeFrameCallback(frame); main.removeCallbacks(falls); main.removeCallbacks(minute); hold()
+                if (now) { shone = false; armed = 0; dims = 0; late = 0; dozedAt = SystemClock.elapsedRealtime(); Cost.off(this@Wall); screens.registerDisplayListener(display, main); if (seen && counts()) main.post(minute) }
+                else {
+                    screens.unregisterDisplayListener(display); alarms.cancel(turn); val m = (SystemClock.elapsedRealtime() - dozedAt) / 60_000; if (m >= 10) note("slept for $m min, $dims pictures, the latest ${late / 1000} s late")
+                    if (seen) Cost.on(); fellAt = SystemClock.uptimeMillis(); if (seen) tick(); Widgets.woke(this@Wall)
+                }
+            }
+            if (!dozes) return; val on = shines(); if (on && !shone) note("on the display that is always on, seen $seen", once = true)
+            // whatever comes by while it sleeps finds the clock right, also when the alarm is late
+            if (on && lasts() > 0 && (!shone || lasts() == 1 && text != say(front(), now()))) dim()
+            shone = on; arm()
+        }
+        private val alarms = getSystemService(AlarmManager::class.java)
+        private val turn by lazy { PendingIntent.getBroadcast(this@Wall, System.identityHashCode(this), Intent(MINUTE).setPackage(packageName).addFlags(Intent.FLAG_RECEIVER_FOREGROUND), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE) }
+        /** How many minutes a picture of the sleeping screen stays right. 0: nothing in it changes. */
+        private fun lasts() = if (!down && !lone()) 0 else if (gate?.clock == true) 1 else if (gate?.bits?.any == true) 15 else 0
+        /** The next turn of the clock. The phone wakes at that moment anyway, for the display is its own; with the display off nothing is asked for. */
+        private fun arm() {
+            val step = lasts() * 60_000L; if (!shone || step == 0L) { armed = 0; return alarms.cancel(turn) }
+            val n = System.currentTimeMillis(); if (armed - n in 0 until step) return // asked for already, and asking again may only put it off
+            val at = ((n + EARLY) / step + 1) * step - LEAD; armed = at
+            if (at - n < 5000) main.postDelayed(dimmed, at - n) // nearer than an alarm can be, and the phone has only just gone to sleep
+            if (Build.VERSION.SDK_INT < 31 || alarms.canScheduleExactAlarms()) alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, turn) else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, turn)
+        }
+        private var armed = 0L
+        private val dimmed = Runnable { dim() }
+        private val wake by lazy { getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "rega:minute").apply { setReferenceCounted(false) } }
+        /** One picture of the sleeping screen, at once: a display that sleeps does not call for pictures. The phone stays awake until it is there. */
+        private fun dim() {
+            main.removeCallbacks(dimmed); if (!dozes || lasts() == 0 || !shines()) return
+            runCatching { wake.acquire(300) }
+            text = say(front(), now()); was = ""; air(); paint(); dims++; if (BuildConfig.LAB) note("asleep, shows ${text.replace('\n', ':')}")
+        }
+        /** The time to show. A picture of the sleeping screen is made a moment before its minute begins, to be there when the display is lit for it. */
+        private fun now(): LocalDateTime = LocalDateTime.now().let { if (dozes) it.plusNanos(EARLY * 1_000_000) else it }
+
         private val minute = Runnable { tick() }
         private val opens = object : Runnable { override fun run() { if (seen && down && awake()) { if (guard.isKeyguardLocked) { if (++polls == 4 && !met) { met = true; Paper.met(this@Wall, true); note("it really is on the lock screen"); refit() }; main.postDelayed(this, 350) } else lift("poll") } } }
         /** As long as the lock screen is drawn before somebody's eyes, it is looked after: whatever the phone told, and in whatever order, it goes when the lock goes. */
@@ -121,32 +184,34 @@ class Wall : WallpaperService() {
         }
         private val frame = Choreographer.FrameCallback { asked = false; if (seen) paint() }
         private val hears = object : BroadcastReceiver() {
-            override fun onReceive(c: Context, i: Intent) { when (i.action) {
+            override fun onReceive(c: Context, i: Intent) { if (i.action == MINUTE) armed = 0; doze(); when (i.action) {
+                // the clock is right by now ([doze])
+                MINUTE -> if (dozes) { late = max(late, (System.currentTimeMillis() + LEAD + 50) % 60_000 - 50); if (lasts() > 1) dim() }
                 Intent.ACTION_USER_PRESENT -> lift("present")
                 // a word that waited until the phone was in use again says nothing about now
                 Intent.ACTION_SCREEN_OFF -> if (awake()) { note("a late word: the screen is lit", once = true); truth("the screen went off a while ago") } else { hide(); recolour() }
                 // some phones do not tell a wallpaper that their lock screen is lit, or tell it late: the hour there is right all the same
                 Intent.ACTION_SCREEN_ON -> { litAt = SystemClock.uptimeMillis(); polls = 0; truth("the screen is lit"); if (down) fresh(); wrist(); air(); pads() }
                 Intent.ACTION_TIME_TICK -> { truth("a minute went by"); if (down && !seen) fresh() }
-                AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED -> if (gate?.bits?.has("alarm") == true) ask()
+                AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED -> if (gate?.bits?.has("alarm") == true) { if (dozes) fresh() else ask() }
                 CHANGED -> change()
-                else -> { where(); if (seen) tick() }
+                else -> { where(); if (dozes) fresh() else if (seen) tick() }
             } }
         }
 
         override fun onCreate(holder: SurfaceHolder) {
             super.onCreate(holder); setOffsetNotificationsEnabled(true); where(); met = Paper.met(this@Wall); meet(true); Finger.asks += pads; Tape.asks += tape
-            val l = IntentFilter(Intent.ACTION_USER_PRESENT).apply { addAction(Intent.ACTION_SCREEN_OFF); addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_TIME_TICK); addAction(Intent.ACTION_TIME_CHANGED); addAction(Intent.ACTION_TIMEZONE_CHANGED); addAction(AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED); addAction(CHANGED) }
+            val l = IntentFilter(Intent.ACTION_USER_PRESENT).apply { addAction(Intent.ACTION_SCREEN_OFF); addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_TIME_TICK); addAction(Intent.ACTION_TIME_CHANGED); addAction(Intent.ACTION_TIMEZONE_CHANGED); addAction(AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED); addAction(CHANGED); addAction(MINUTE) }
             if (Build.VERSION.SDK_INT >= 33) registerReceiver(hears, l, RECEIVER_NOT_EXPORTED) else registerReceiver(hears, l)
             note("made: preview $isPreview, for ${flags()}")
         }
-        override fun onDestroy() { live = false; hand.stop(); listen(); if (flame) runCatching { cameras.unregisterTorchCallback(burns) }; Finger.asks -= pads; Tape.asks -= tape; runCatching { unregisterReceiver(hears) }; main.removeCallbacksAndMessages(null); Choreographer.getInstance().removeFrameCallback(frame); note("gone"); super.onDestroy() }
+        override fun onDestroy() { live = false; hand.stop(); if (dozes) screens.unregisterDisplayListener(display); if (!isPreview) alarms.cancel(turn); listen(); if (flame) runCatching { cameras.unregisterTorchCallback(burns) }; Finger.asks -= pads; Tape.asks -= tape; runCatching { unregisterReceiver(hears) }; main.removeCallbacksAndMessages(null); Choreographer.getInstance().removeFrameCallback(frame); note("gone"); super.onDestroy() }
 
         override fun onSurfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
             super.onSurfaceChanged(holder, format, width, height); val s = mine(); val g = theirs()
             if (width != w || height != h) { w = width; h = height; paper = null; gate = null }
             if (s != spec || paper == null) { spec = s; paper = make(s) }; if (g != gated || gate == null) { gated = g; gate = g?.let { make(it) } }; feel(); air(); hold()
-            note("surface $width×$height", once = true); text = ""; paint()
+            note("surface $width×$height", once = true); text = ""; doze(); paint()
         }
         private fun lone() = !isPreview && Build.VERSION.SDK_INT >= 34 && wallpaperFlags == WallpaperManager.FLAG_LOCK
         private fun mine() = if (isPreview && Paper.asks(this@Wall)) Paper.gate(this@Wall) ?: Paper.kept(this@Wall) else Paper.kept(this@Wall)
@@ -169,11 +234,11 @@ class Wall : WallpaperService() {
         } } } }
         override fun onSurfaceRedrawNeeded(holder: SurfaceHolder) { super.onSurfaceRedrawNeeded(holder); paint() }
 
-        override fun onVisibilityChanged(visible: Boolean) {
-            seen = visible; finger.seen(visible, SystemClock.uptimeMillis()); if (!visible) call(null); fellAt = SystemClock.uptimeMillis(); hold(); main.removeCallbacks(minute); main.removeCallbacks(opens)
+        override fun onVisibilityChanged(shown: Boolean) {
+            val visible = shown || always(); seen = visible; doze(); finger.seen(visible, SystemClock.uptimeMillis()); if (!visible) call(null); fellAt = SystemClock.uptimeMillis(); hold(); main.removeCallbacks(minute); main.removeCallbacks(opens)
             if (visible) {
-                Cost.on(); val shut = !isPreview && guard.isKeyguardLocked && SystemClock.uptimeMillis() - toldAt > 2000 // the guard may still be on its way out
-                polls = 0; if (shut) { down = true; note("seen on the lock screen, for ${flags()}", once = true); watch(); wrist(); listen(); air(); pads() } else if (down) lift("seen") else if (owed) upAt = SystemClock.uptimeMillis()
+                if (!dozes) Cost.on(); val shut = !isPreview && (dozes || guard.isKeyguardLocked && SystemClock.uptimeMillis() - toldAt > 2000) // the guard may still be on its way out
+                polls = 0; if (shut) { down = true; note("seen on the lock screen, for ${flags()}", once = true); watch(); if (!dozes) wrist(); listen(); air(); pads() } else if (down) lift("seen") else if (owed) upAt = SystemClock.uptimeMillis()
                 owed = false; tick()
             } else { Finger.clear(); Cost.off(this@Wall); recolour() }
         }
@@ -186,7 +251,7 @@ class Wall : WallpaperService() {
 
         /** What the system says to a wallpaper. "keyguardgoingaway" comes when the finger has opened the phone, before the home screen is there. */
         override fun onCommand(action: String?, x: Int, y: Int, z: Int, extras: Bundle?, resultRequested: Boolean): Bundle? {
-            if (action != null && action != WallpaperManager.COMMAND_TAP) note("told $action", once = true)
+            doze(); if (action != null && action != WallpaperManager.COMMAND_TAP) note("told $action", once = true)
             if (action != null && "tap" in action.lowercase() && locked()) gate?.bit(x.toFloat(), y.toFloat(), say())?.let { press(it, "a word of the phone") }
             if (action == WallpaperManager.COMMAND_TAP) poke(x.toFloat(), y.toFloat())
             when (action) { "android.wallpaper.keyguardgoingaway" -> { toldAt = SystemClock.uptimeMillis(); lift("told") }; "android.wallpaper.goingtosleep" -> hide(); "android.wallpaper.wakingup" -> watch() }
@@ -239,8 +304,8 @@ class Wall : WallpaperService() {
         private fun feel() { light(); val on = !isPreview && (gate?.bits?.any == true || !tells && !lone() && paper?.hears == true); if (on != felt) { felt = on; main.post { if (live) runCatching { setTouchEventsEnabled(felt) } } } }
         private var felt = false
         private fun light() { val on = !isPreview && gate?.bits?.has("torch") == true; if (on != flame) { flame = on; lit = false; runCatching { if (on) cameras.registerTorchCallback(burns, main) else cameras.unregisterTorchCallback(burns) } } }
-        /** Read once a minute at most; an old one is fetched again, but only when somebody looks. */
-        private fun air() { if (gate?.bits?.has("sky") != true && paper?.air != true && gate?.air != true) return; val n = SystemClock.uptimeMillis(); if (airAt > 0 && n - airAt < 50_000) return; airAt = n
+        /** Read once a minute at most, and twice an hour while the phone sleeps; an old one is fetched again, but only when somebody looks. */
+        private fun air() { if (gate?.bits?.has("sky") != true && paper?.air != true && gate?.air != true) return; val n = SystemClock.elapsedRealtime(); if (airAt > 0 && n - airAt < if (dozes) 30 * 60_000 else 50_000) return; airAt = n
             thread(name = "air") { val c = applicationContext; fun read() { val s = Weather.saved(c); val a = s?.temp?.let { Bits.Air(s.state, it, s.high, s.low) }; main.post { if (live && (a?.state != air?.state || a?.now != air?.now || a?.high != air?.high)) { val was = air?.state; air = a; if (a?.state != was) note("the weather: ${a?.state}", once = true); if (seen) ask() else if (down || lone()) fresh() } } }
                 read(); if (runCatching { runBlocking { Weather.refresh(c) } }.getOrDefault(false)) read() } }
         /** On most phones it is [Finger] that hears them. An app that stands over the lock screen, a call or an alarm, hides the wallpaper, and then nothing is laid over it. */
@@ -257,7 +322,7 @@ class Wall : WallpaperService() {
         }
         private fun heardEars() { val e = ears; val v = e?.now; if (!live || v == worn) return; worn = v; note("the earphones: ${v?.let { "$it%" } ?: if (e?.any == true) "connected, and how full is not known" else "gone"}"); if (down || lone()) { if (seen) ask() else fresh() } }
         private fun say(): Bits.Say {
-            val t = LocalDateTime.now(); val l = Locale.getDefault(); val a = getSystemService(AlarmManager::class.java).nextAlarmClock?.let { Instant.ofEpochMilli(it.triggerTime).atZone(ZoneId.systemDefault()).toLocalDateTime() }
+            val t = now(); val l = Locale.getDefault(); val a = getSystemService(AlarmManager::class.java).nextAlarmClock?.let { Instant.ofEpochMilli(it.triggerTime).atZone(ZoneId.systemDefault()).toLocalDateTime() }
             return Bits.Say(a?.let(::hour).orEmpty(), t.format(DateTimeFormatter.ofPattern("EEE", l)), "${t.dayOfMonth}", date(), Wrist.kept(this@Wall), if (Tape.since > 0) Tape.time(SystemClock.elapsedRealtime() - Tape.since) else null, SystemClock.uptimeMillis() - Tape.keptAt < KEPT, a?.takeIf { it.isAfter(t.plusDays(1)) }?.format(DateTimeFormatter.ofPattern("EEE", l)).orEmpty(),
                 t.format(DateTimeFormatter.ofPattern("EEEE", l)), lit, air, worn)
         }
@@ -296,38 +361,41 @@ class Wall : WallpaperService() {
         private fun where() { place = Weather.place(this@Wall) ?: (25f to ZoneId.systemDefault().rules.getStandardOffset(java.time.Instant.now()).totalSeconds / 240f) }
         private fun sun() = LocalDateTime.now().let { Now.sunAt(place.first, place.second, it.dayOfYear, ZoneId.systemDefault().rules.getOffset(it).totalSeconds / 60) }
 
-        private fun hide() { Finger.clear(); if (!isPreview) { down = true; hold(); text = ""; was = ""; if (seen || gate != null) paint(); watch() } }
+        private fun hide() { Finger.clear(); if (!isPreview) { down = true; doze(); hold(); text = ""; was = ""; if (seen || gate != null) paint(); watch() } }
         private fun lift(why: String) { if (down && (seen || why == "told")) {
             // the lock screen was lit for a while and showed something else
             if (met && !seen && litAt > 0 && SystemClock.uptimeMillis() - litAt > 2500 && polls == 0) { met = false; Paper.met(this@Wall, false); note("it is not on the lock screen") }
             Finger.clear(); down = false; owed = !seen; if (gate != null) { text = ""; was = "" }; way = paper?.after(gate) ?: Paper.Way.FADE; upAt = SystemClock.uptimeMillis(); note("rose: $why, ${way.name.lowercase()}", once = true); hold(); tick()
         } }
         /** Draws the lock screen as it is now, also when nobody said that it is seen. */
-        private fun fresh() { if ((gate?.clock == true || gate?.bits?.any == true) && guard.isKeyguardLocked && getSystemService(PowerManager::class.java).isInteractive) { tick(); if (!seen) paint() } }
+        private fun fresh() { if (dozes) { main.removeCallbacks(dimmed); main.post(dimmed) } else if ((gate?.clock == true || gate?.bits?.any == true) && guard.isKeyguardLocked && getSystemService(PowerManager::class.java).isInteractive) { tick(); if (!seen) paint() } }
 
         private fun say(p: Paper?, t: LocalDateTime) = (if (p?.two == true) "%02d\n%02d" else "%d:%02d").format(Locale.ROOT, if (DateFormat.is24HourFormat(this@Wall)) t.hour else (t.hour + 11) % 12 + 1, t.minute)
         private fun hour(t: LocalDateTime) = say(null, t)
         private fun tick() {
-            val s = say(front(), LocalDateTime.now())
-            if (s != text) { if (text.isNotEmpty() && seen && standing() && s.length == text.length) { was = text; swapAt = SystemClock.uptimeMillis() }; text = s }
-            air(); ask(); main.removeCallbacks(minute); if (seen) main.postDelayed(minute, if (Tape.since > 0 && (down || lone()) && gate?.bits?.has("mic") == true) 1000 - (SystemClock.elapsedRealtime() - Tape.since) % 1000 + 15 else 60_000L - System.currentTimeMillis() % 60_000 + 20)
+            val s = say(front(), now())
+            if (s != text) { if (text.isNotEmpty() && seen && !dozes && standing() && s.length == text.length) { was = text; swapAt = SystemClock.uptimeMillis() }; text = s }
+            air(); ask(); main.removeCallbacks(minute); if (seen && (counts() || !dozes)) main.postDelayed(minute, if (counts()) 1000 - (SystemClock.elapsedRealtime() - Tape.since) % 1000 + 15 else 60_000L - System.currentTimeMillis() % 60_000 + 20)
         }
+
+        /** A recording goes on, and its seconds are on the screen. */
+        private fun counts() = Tape.since > 0 && (down || lone()) && gate?.bits?.has("mic") == true
 
         /** Whether a clock is to be seen: that of the home screen, or that of a lock screen which has one. */
         private fun standing() = !down && !lone() || gate?.clock == true
 
         private val falls = Runnable { ask() }
-        private fun ask() { if (!asked && seen) { asked = true; Choreographer.getInstance().postFrameCallback(frame) } }
+        private fun ask() { if (dozes) { if (seen) fresh() } else if (!asked && seen) { asked = true; Choreographer.getInstance().postFrameCallback(frame) } }
 
-        /** The hand is felt only while somebody looks at a picture that moves with it, and never when the phone saves its battery. */
-        private fun hold() { if (seen && front()?.tilt == true && !saves()) hand.start() else hand.stop() }
+        /** The hand is felt only while the screen is lit and somebody looks at a picture that moves with it, and never when the phone saves its battery. */
+        private fun hold() { if (seen && !dozes && front()?.tilt == true && !saves()) hand.start() else hand.stop() }
         private fun saves() = getSystemService(PowerManager::class.java).isPowerSaveMode
 
         private fun paint() {
             val c = front() ?: return; val n = SystemClock.uptimeMillis(); val up = n - upAt; val swap = n - swapAt; val shut = down || lone()
-            val rising = !shut && up < UP + 5 * STEP + if (way == Paper.Way.WAVE) SINK else 0L; val swapping = standing() && was.isNotEmpty() && swap < SWAP; if (!swapping) was = ""
+            val rising = !shut && !dozes && up < UP + 5 * STEP + if (way == Paper.Way.WAVE) SINK else 0L; val swapping = !dozes && standing() && was.isNotEmpty() && swap < SWAP; if (!swapping) was = ""
             val leaves = if (rising && way == Paper.Way.FADE && up < FADE) gate else null // the lock screen on its way out
-            if (text.isEmpty()) tick()
+            if (text.isEmpty()) { if (dozes) text = say(c, now()) else tick() }
             val shown = if (swapping && swap < SWAP * TURN) was else text
             fun since(i: Int) = up - i * STEP
             val face = if (!standing()) null else Paper.Face(shown, date(), if (rising) ease((up - UP * .55f) / (UP * .5f)) else 1f, gate.takeIf { rising && way != Paper.Way.FADE }, { if (way == Paper.Way.WAVE) since(it) / SINK.toFloat() else glide(since(it) / UP.toFloat()) }) { i ->
@@ -338,12 +406,12 @@ class Wall : WallpaperService() {
                 }
                 else if (swapping && was.getOrNull(i) != text.getOrNull(i)) { val p = swap / SWAP.toFloat(); if (p < TURN) 1 - (p / TURN).pow(3) else ease((p - TURN) / (1 - TURN)) } else 1f
             }
-            val t = LocalDateTime.now(); val (r, s) = sun()
+            val t = now(); val (r, s) = sun()
             val on = runCatching { surfaceHolder.lockHardwareCanvas() }.getOrNull() ?: return
-            val m = t.hour * 60 + t.minute + t.second / 60f; val beat = n - hitAt; val pieces = gate?.takeIf { it.bits.any && (shut || rising && up < GONE) }; val say = pieces?.let { say() }
+            val m = t.hour * 60 + t.minute + t.second / 60f; val beat = if (dozes) BEAT else n - hitAt; val pieces = gate?.takeIf { it.bits.any && (shut || rising && up < GONE) }; val say = pieces?.let { say() }
             // the snow on the digits comes down once they stand
             val sky = outside(); val k = c.kind(sky); if (k != out) { out = k; fellAt = n; if (k != null) note("it shows $k", once = true) }
-            val stood = max(if (shut) 0L else upAt + UP + 5 * STEP + if (way == Paper.Way.WAVE) SINK else 0L, if (swapAt > 0) swapAt + SWAP else 0L); val still = saves(); val since = if (still) Air.ALL else (n - fellAt) / 1000f
+            val stood = max(if (shut) 0L else upAt + UP + 5 * STEP + if (way == Paper.Way.WAVE) SINK else 0L, if (swapAt > 0) swapAt + SWAP else 0L); val still = dozes || saves(); val since = if (still) Air.ALL else (n - fellAt) / 1000f
             val grow = if (rising || swapping) 0f else if (still || shut && swapAt == 0L) 1f else ((n - stood) / SETTLE).coerceIn(0f, 1f).let { 1 - (1 - it) * (1 - it) }
             fun weather(p: Paper) = p.kind(sky)?.let { Paper.Out(it, since, if (p === c) grow else 1f) }
             val x = ((if (shut) 0f else pan) + if (c.tilt) hand.x else 0f).coerceIn(-1.1f, 1.1f); val y = if (c.tilt) hand.y else 0f
@@ -352,10 +420,10 @@ class Wall : WallpaperService() {
                 if (leaves != null) { on.saveLayerAlpha(0f, 0f, w.toFloat(), h.toFloat(), (255 * (1 - ease(up / FADE.toFloat()))).toInt()); leaves.draw(on, m, r, s, if (leaves.tilt) hand.x else 0f, if (leaves.clock) Paper.Face(say(leaves, t), date(), 1f) { 1f } else null, null, weather(leaves), if (leaves.tilt) hand.y else 0f); on.restore() }
                 if (!shut && pieces != null && say != null) pieces.bits(on, m, r, s, Bits.Shown(say, 1 - up / GONE.toFloat()), pieces.kind(sky))
             } finally { runCatching { surfaceHolder.unlockCanvasAndPost(on) } }
-            Cost.frame(); if (rising || swapping || shut && beat < BEAT) ask() else if (k != null && seen && (since < Air.ALL || grow < 1)) { main.removeCallbacks(falls); main.postDelayed(falls, 12) } // half as often as a fast screen could
+            Cost.frame(); if (dozes) return; if (rising || swapping || shut && beat < BEAT) ask() else if (k != null && seen && (since < Air.ALL || grow < 1)) { main.removeCallbacks(falls); main.postDelayed(falls, 12) } // half as often as a fast screen could
         }
 
-        private fun date() = LocalDateTime.now().format(DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEEdMMMM"), Locale.getDefault()))
+        private fun date() = now().format(DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEEdMMMM"), Locale.getDefault()))
         private fun ease(p: Float) = 1 - (1 - p.coerceIn(0f, 1f)).pow(4)
         /** Leaves softly and arrives softly. */
         private fun glide(p: Float): Float { val t = p.coerceIn(0f, 1f); return 1 - (1 - t).pow(3) * (1 + 2.1f * t) }
@@ -384,6 +452,10 @@ class Wall : WallpaperService() {
 
     companion object {
         private const val CHANGED = "com.ohav.pixelforge.WALL"
+        private const val MINUTE = "com.ohav.pixelforge.WALL_MINUTE"
+        /** How long before its minute a picture of the sleeping screen is made, and what is taken for the same minute already. */
+        private const val LEAD = 350L
+        private const val EARLY = 600L
         private const val UP = 900L
         private const val STEP = 55L
         /** How long the microphone says that a recording was kept. */

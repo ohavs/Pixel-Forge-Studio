@@ -5,9 +5,10 @@
     <!-- A new version is looked for once an hour and told in a notification. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- Clock widgets turn exactly with the minute. -->
+    <!-- Clock widgets turn exactly with the minute, and so does the clock of the wallpaper on a display that is always on. -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.SET_WALLPAPER" />
     <!-- a piece of the lock screen is felt under the finger -->

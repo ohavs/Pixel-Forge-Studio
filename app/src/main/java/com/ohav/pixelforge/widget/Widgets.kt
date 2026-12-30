@@ -11,6 +11,7 @@ import android.content.Intent
 import android.graphics.RectF
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
 import android.provider.AlarmClock
 import android.provider.CalendarContract
 import android.util.SizeF
@@ -52,6 +53,7 @@ class WidgetTick : BroadcastReceiver() {
         // whatever has a name of its own here comes from a finger, and not from the clock or the phone
         if (intent.action == "NONE" || FINGER.any(intent::hasExtra)) Wall.took(context)
         if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED || intent.action == Intent.ACTION_BOOT_COMPLETED) UpdateNews.start(context) // an update that nobody opened yet looks for the next one too
+        if (intent.action == null && key == null && FINGER.none(intent::hasExtra) && Widgets.sleeps(context)) return
         if (intent.hasExtra("flip")) return Widgets.updateAsync(this, context, Widgets.KEYS) { Keys.ring(context) }
         intent.getStringExtra("song")?.let { return Widgets.updateAsync(this, context, Widgets.SONG) { Music.press(context, it) } }
         // the first touch on a window of the landscape tells it where it stands; later ones pass through VistaActivity
@@ -157,6 +159,7 @@ object Widgets {
     @Synchronized
     fun updateAll(c: Context, only: String? = null) {
         val every = all(c)
+        if (only == null) due(c).delete()
         schedule(c, every.isNotEmpty())
         val holds = HashMap<String, Boolean>()
         val list = if (only == null) every else every.filter { (id, k) -> val key = keyOf(c, id, k); val mark = MARKS[only]; if (mark == null) key == only else key != null && holds.getOrPut(key) { runCatching { mark in File(home(c, key), "tree.json").readText() }.getOrDefault(false) } }
@@ -280,6 +283,17 @@ object Widgets {
         }
         return i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
+
+    private fun due(c: Context) = File(c.filesDir, "wall/due")
+    /**
+     * A minute that goes by while the phone sleeps. A display that is always on wakes the phone every minute, and nobody sees a widget there: it is drawn when
+     * the screen is lit, and the wallpaper tells when ([woke]). Without our wallpaper nobody would, and then it is drawn as ever.
+     */
+    fun sleeps(c: Context): Boolean {
+        if (c.getSystemService(PowerManager::class.java).isInteractive || !Wall.on(c)) return false
+        return runCatching { due(c).run { parentFile!!.mkdirs(); createNewFile(); exists() } }.getOrDefault(false).also { if (it) schedule(c, true) }
+    }
+    fun woke(c: Context) { if (due(c).exists()) c.sendBroadcast(Intent(c, WidgetTick::class.java).addFlags(Intent.FLAG_RECEIVER_FOREGROUND)) }
 
     /** The next redraw at the turn of the minute. It never wakes a sleeping phone; it runs when the screen comes on. */
     private fun schedule(c: Context, on: Boolean) {
