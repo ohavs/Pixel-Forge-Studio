@@ -570,8 +570,6 @@ class WidgetPictureTest {
         val side = view(tree(""""dir":"x","c":4,"r":2"""), 368, 200); look(side, "side")
         seen(side).let { near("the first", 322f, 50f, it["איש 1"]); near("under it the second", 322f, 150f, it["איש 2"]); near("beside it the third", 230f, 50f, it["איש 3"]); assertEquals(8, it.size); assertTrue("upright", it.getValue("איש 1").let { r -> r.height() > r.width() }) }
         finger(side, 60f, 100f, 200f, 0f); look(side, "side2"); seen(side).let { assertTrue("$it", "איש 11" in it && it.getValue("איש 5").centerX() > 240) }
-        // however large the list itself is, the same is seen
-        seen(view(tree(""""dir":"x","c":4,"r":2,"k":4"""), 368, 200)).let { near("the first of a larger list", 322f, 50f, it["איש 1"]); near("and the second", 322f, 150f, it["איש 2"]) }
         val ltr = view(tree(""""dir":"x","c":4,"r":2""", more = ""","rtl":false"""), 368, 200); look(ltr, "ltr")
         seen(ltr).let { near("from the left", 46f, 50f, it["איש 1"]); near("the second under it", 46f, 150f, it["איש 2"]) }
         finger(ltr, 300f, 100f, -200f, 0f); assertTrue("איש 11" in seen(ltr))

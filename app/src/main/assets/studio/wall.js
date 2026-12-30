@@ -17,7 +17,7 @@ const WALLS=[
   ['wedge','פסגות','saira7',.86,.42,0,{sky:{wNoon:['יום','#ffffff'],wLime:['ליים','#0e5a33'],wPlum:['שזיף','#ffffff']}}],
   ['arches','קשתות','abril',.84,.27,0,{out:1,sky:{aClay:['חימר','#ffffff'],aSand:['חול','#fff4e6'],aNight:['לילה','#dbe5ff']}}]]],
  ['cloth','בד ומתכת',[
-  ['pleats','קפלים','geist6',.86,.36,0,{sky:{pInk:['דיו','#e3e9ff'],pSilver:['כסף','#33405e'],pRose:['ורד','#6a2433']}}],
+  ['pleats','קפלים','geist6',.86,.36,0,{z:1,sky:{pInk:['דיו','#e3e9ff'],pSilver:['כסף','#33405e'],pRose:['ורד','#6a2433']}}],
   ['flux','סרט זכוכית','jost5',.62,.575,0,{x:.355,sky:{xIce:['קרח','#33425f'],xSmoke:['עשן','#e6ddff'],xHoney:['דבש','#7a3d10']}}],
   ['satin','סאטן','marcellus',.84,.42,0,{sky:{sRed:['אדום','#ffe6e0'],sNavy:['כחול','#dfe8ff'],sIvory:['שנהב','#5f4a35']}}],
   ['leaves','יריעות','marcellus',.84,.4,0,{sky:{lPine:['אורן','#ffe7bf'],lOnyx:['אוניקס','#ffe2b8'],lPlum:['שזיף','#ffdcd0']}}]]],
@@ -100,7 +100,7 @@ const WALL={
  /* ---- what is chosen for one of them: home and lock each keep their own ---- */
  // sky: how light the picture is behind the digits, 0–255
  fresh(id,mode='home',v){const w=this.by[id];if(w.own)return MYPIC.fresh(w,v);const k=w.sky?v||(S.wallv||{})[id]||Object.keys(w.sky)[0]:'',key=k?id+'_'+k:id,F=this.fonts[w.f],l=w.l||1,size=this.size(F,w.s,l),h=this.high(F,size,l),e=WALLF[key]||{y:120};
-  const o={id,v:k,shade:.2,warm:0,dim:0,day:w.sun?1:0,sky:e.y,...w.sun&&{air:1,tilt:1}};return {...o,clock:1,f:w.f,s:w.s,l,x:w.x??.5,y:+Math.max(w.b-h/2/WAH,h/2/WAH+.078).toFixed(4),z:0,a:1,c:k?w.sky[k][1]:w.c,date:1}},
+  const o={id,v:k,shade:.2,warm:0,dim:0,day:w.sun?1:0,sky:e.y,...w.sun&&{air:1,tilt:1}};return {...o,clock:1,f:w.f,s:w.s,l,x:w.x??.5,y:+Math.max(w.b-h/2/WAH,h/2/WAH+.078).toFixed(4),z:w.z||0,a:1,c:k?w.sky[k][1]:w.c,date:1}},
  of(id,mode='home',v){const w=this.by[id],o=((S.walls||{})[mode]||{})[id];v=w.own?v||(o&&w.own.at[o.v]&&o.v)||String(w.own.v):w.sky?v||(o&&o.v)||(S.wallv||{})[id]||Object.keys(w.sky)[0]:'';if(!o)return this.fresh(id,mode,v);if(o.clock===undefined)return {...this.fresh(id,mode,v),warm:o.warm||0,dim:o.dim||0,shade:o.shade};if(o.v===v)return clone(o);const a=this.fresh(id,mode,o.v),b=this.fresh(id,mode,v);return {...clone(o),v,sky:b.sky,...o.c===a.c&&{c:b.c}}},
  keep(o,mode){S.walls||={};(S.walls[mode]||={})[o.id]=clone(o);save()},drop(id,mode){if((S.walls||{})[mode]){delete S.walls[mode][id];save()}},
  same:(a,b)=>!!a&&!!b&&JSON.stringify(Object.entries(a).sort())===JSON.stringify(Object.entries(b).sort()),
