@@ -1,7 +1,7 @@
 // The wallpapers in the studio: a page with all of them, one of them on the whole screen, and its editor. The home screen and the lock screen
 // are chosen apart, each with a clock of its own inside the picture. The phone has a clock on its lock screen too, and no app can take it away: hide() tells how.
 // A lock screen without our clock can also be a picture alone, which the phone takes without asking.
-const WALLC={mine:['#e4572e','#ffffff'],mount:['#33526e','#ffffff'],sand:['#d9642a','#2a0f00'],space:['#141b38','#ffffff'],alive:['#4f7d4a','#ffffff'],town:['#4a4668','#ffffff'],drawn:['#c56b9a','#2c0719']};
+const WALLC={mine:['#e4572e','#ffffff'],glass:['#2b6fd6','#ffffff'],build:['#e2702f','#2a0f00'],cloth:['#26305c','#e3e9ff'],cutp:['#ef8a3a','#3a1400'],mount:['#33526e','#ffffff'],sand:['#d9642a','#2a0f00'],space:['#141b38','#ffffff'],alive:['#4f7d4a','#ffffff'],town:['#4a4668','#ffffff'],drawn:['#c56b9a','#2c0719']};
 const WALLP={on:false,rows:[['mine','התמונות שלך',[['my','']]],...WALLS].map(([k,n,l])=>({k:'g-'+k,n,b:WALLC[k][0],f:WALLC[k][1],items:l.map(x=>({shape:'square',name:x[1]})),cover:`walls/g-${k}.webp`,make:false,lx:false})),row:-1,tops:[],home:null,lock:null,
  /* ---- the page ---- */
  card(id){const w=WALL.by[id],o=WALL.of(id);return `<button class="wq" data-w="${id}" aria-label="${esc(w.n)}">${WALL.html(o)}${w.sky?`<span class="wq-d">${Object.keys(w.sky).map(v=>`<i style="background:${this.dot(id,v)}"${v===o.v?' class="on"':''}></i>`).join('')}</span>`:''}</button>`},

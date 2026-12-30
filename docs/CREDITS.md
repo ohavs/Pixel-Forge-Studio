@@ -12,6 +12,7 @@
 | המזח | [elementary/wallpapers](https://github.com/elementary/wallpapers) | CC0 |
 | פסגה בשקיעה (Luca Bravo), הר ושמי טורקיז (Ryan Schroeder), צבעונים (Leigh Kendell), לוטרה (Oakland Zoo) | noon, `tools/backgrounds` | כמו שרשום שם |
 | כל המצוירים | noon, `examples/scene.rs` | שלך |
+| זכוכית, אדריכלות, בד ומתכת, נייר חתוך | נוצרו כאן, `tools/wall/sets/` | שלך |
 
 ## זיהוי העומק בתמונות
 `app/src/main/assets/deep.bin`: המספרים של [Depth Anything V2 Small](https://github.com/DepthAnything/Depth-Anything-V2) (Apache 2.0), ארוזים עם `tools/deep/pack.py`. הרישיון המלא נוסע עם האפליקציה: `assets/deep-licence.txt`. את החישוב עצמו עושה קוד שלנו: `app/src/main/cpp`.

@@ -164,7 +164,7 @@ def ground(n, a):
     if n == 'cliff': y = 1 - 1505 / 3120 * (1 - y)
     return round(y, 3) if whole > .985 and y < .82 else 0
 
-COVERS = {'glass': ('bubbles_bSea', .3), 'build': ('casa_cNoon', .42), 'cloth': ('pleats_pInk', .4), 'cutp': ('ridges_rFire', .38), 'mount': ('valley', .1), 'sand': ('dune', .38), 'space': ('fullmoon', .32), 'alive': ('tulips', .42), 'town': ('skyline', .12), 'drawn': ('hills_hPlum', .1)}
+COVERS = {'glass': ('bubbles_bPink', .3), 'build': ('casa_cNoon', .42), 'cloth': ('pleats_pInk', .4), 'cutp': ('ridges_rFire', .38), 'mount': ('valley', .1), 'sand': ('dune', .38), 'space': ('fullmoon', .32), 'alive': ('tulips', .42), 'town': ('skyline', .12), 'drawn': ('hills_hPlum', .1)}
 def covers():
     for g, (n, top) in COVERS.items():
         b = Image.open(APP + n + '-b.webp').convert('RGBA'); b.alpha_composite(Image.open(APP + n + '-f.webp').convert('RGBA')); y = int(b.height * top); b.convert('RGB').crop((0, y, b.width, y + b.width)).resize((240, 240), Image.LANCZOS).save(APP + 'g-' + g + '.webp', 'WEBP', quality=80, method=6)
