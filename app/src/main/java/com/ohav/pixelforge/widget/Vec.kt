@@ -118,7 +118,7 @@ class Vec(private val now: Now, private val w: Float, private val h: Float, priv
     private fun matter(c: Canvas, n: JSONObject) {
         val b = android.graphics.Bitmap.createBitmap(max(1, (w * scale).roundToInt()), max(1, (h * scale).roundToInt()), android.graphics.Bitmap.Config.ARGB_8888)
         stamp = true; Canvas(b).let { it.scale(scale, scale); each(it, n.getJSONArray("kids")) }; stamp = false
-        val p = Matter.picture(b, scale, Matter.Of(n.getString("m"), Scene.color(n.getString("wall")), Scene.color(n.getString("dark")), n.optDouble("far", 1.0).toFloat()), Matter.Sun.at(of("now"), of("rise"), of("set")))
+        val p = Matter.picture(b, scale, Matter.Of(n.getString("m"), n.getJSONArray("c").let { l -> List(l.length()) { Scene.color(l.getString(it)) } }, n.getJSONArray("v").let { l -> List(l.length()) { (num(l.get(it)) * 1000).roundToInt() / 1000f } }), Matter.Sun.at(of("now"), of("rise"), of("set")))
         fresh(); paint.isFilterBitmap = true; c.drawBitmap(p, null, RectF(0f, 0f, w, h), paint)
     }
 

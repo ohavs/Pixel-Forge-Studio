@@ -1,7 +1,7 @@
 // Matter: widgets made of a material instead of flat ink. What stands out is drawn first as a mask, in the ordinary nodes of vec.js, and then every point
 // of the picture is reckoned out of it: light, shadow, the body of the thing. widget/Matter.kt does the very same sums on the phone, once for every
 // picture that is really new. So a new hour, a new size or another colour needs nothing baked beforehand.
-// Node: vx, m: which matter, kids: the mask (a node with cut takes away instead), and what the matter asks for.
+// Node: vx, m: which matter, c: its colours and v: its numbers, as that matter reads them, kids: the mask (a node with cut takes away instead).
 // U: one unit of the sketches (368 across a wide one) in the units of the widgets (900 across)
 const MATTER={U:900/368,q:1,kept:new Map(),
  rgb:h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),
@@ -20,17 +20,62 @@ const MATTER={U:900/368,q:1,kept:new Map(),
  row(t,w,h,y,o){const v=(y-.5)/2,a=Math.min(h-1,Math.max(0,Math.floor(v))),b=Math.min(h-1,a+1),k=Math.min(1,Math.max(0,v-a));for(let x=0;x<w;x++){const p=t[a*w+x];o[x]=p+(t[b*w+x]-p)*k}},
  // where the sun stands now, in steps of ten minutes: the way of the shadow, its length, how warm, how much of it is the moon, and how deep it is while the one takes the place of the other
  sun(){const t=Math.floor(ex('now')/10)*10,R=ex('rise'),S=ex('set'),moon=Math.min(1,Math.max(0,(Math.max(R-t,t-S)+20)/40)),day=Math.min(1,Math.max(0,(t-R)/Math.max(1,S-R))),up=Math.sin(day*Math.PI),night=moon>.5;return {dx:night?.8:1-2*day,dy:.62,len:night?20:44-31*up,warm:1-up,moon,force:.3+.7*Math.abs(2*moon-1)}},
- // a smooth wall and what stands out of it, told by its shadow. far: how far it stands out. The shadow is soft, and is reckoned at half the size
- shade(a,W,H,q,n){const s=this.sun(),g=q*this.U,{mix}=this,w0=this.rgb(n.wall),s0=this.rgb(n.dark),base=mix(mix(w0,[250,196,150],s.warm*.38),mix(w0,[34,42,78],.62),s.moon),sh=mix(mix(s0,[128,72,96],s.warm*.5),[24,27,48],s.moon),top=mix(base,[255,255,255],.35),l=Math.hypot(s.dx,s.dy),ux=s.dx/l,uy=s.dy/l,
-   {t,w,h}=this.half(a,W,H);this.sweep(t,w,h,ux,uy,s.len*(n.far||1)*g/2);const near=this.blur(t,w,h,.35*g),far=this.blur(t,w,h,1.5*g);for(let i=0;i<t.length;i++)t[i]=(near[i]*.62+far[i]*.38)*.74*s.force;
+ // a smooth wall and what stands out of it, told by its shadow. c: the wall, the shadow. v: how far it stands out. The shadow is soft, and is reckoned at half the size
+ shade(a,W,H,q,n){const s=this.sun(),g=q*this.U,{mix}=this,[w0,s0]=n.c.map(this.rgb),base=mix(mix(w0,[250,196,150],s.warm*.38),mix(w0,[34,42,78],.62),s.moon),sh=mix(mix(s0,[128,72,96],s.warm*.5),[24,27,48],s.moon),top=mix(base,[255,255,255],.35),l=Math.hypot(s.dx,s.dy),ux=s.dx/l,uy=s.dy/l,
+   {t,w,h}=this.half(a,W,H);this.sweep(t,w,h,ux,uy,s.len*n.v[0]*g/2);const near=this.blur(t,w,h,.35*g),far=this.blur(t,w,h,1.5*g);for(let i=0;i<t.length;i++)t[i]=(near[i]*.62+far[i]*.38)*.74*s.force;
   const r=new Float32Array(w),out=new Uint32Array(W*H),x1=Math.round(ux*1.4*g),y1=Math.round(uy*1.4*g),x2=Math.round(ux*.7*g),y2=Math.round(uy*.7*g),at=(x,y)=>x<0||y<0||x>=W||y>=H?0:a[y*W+x],F=this.rows(W,.9/g),C=this.rows(W,1/40/g),[br,bg,bb]=base,[dr,dg,db]=sh,[tr,tg,tb]=top,B=v=>v<0?0:v>254.5?255:v+.5|0;
   for(let y=0,i=0;y<H;y++){this.row(t,w,h,y,r);const f=F(y),c=C(y),down=1-.0175-.025-(y/H-.5)*.05+.025*s.dx,across=.05*s.dx/W;for(let x=0;x<W;x++,i++){const v=a[i],e=x?x-1:0,o=e>>1,d=x?r[o]+(r[o+1<w?o+1:w-1]-r[o])*(e&1?.75:.25):r[0],m=down+f[x]*.035+c[x]*.05-x*across;let R=br*m,G=bg*m,L=bb*m;R+=(dr-R)*d;G+=(dg-G)*d;L+=(db-L)*d;
    if(v>0){const j=(1-(at(x-x1,y-y1)+at(x-x2,y-y2))/2)*.85,k=1-.12*(1-(at(x+x1,y+y1)+at(x+x2,y+y2))/2);R+=((tr+(255-tr)*j)*k-R)*v;G+=((tg+(255-tg)*j)*k-G)*v;L+=((tb+(255-tb)*j)*k-L)*v}
    out[i]=(255<<24|B(L)<<16|B(G)<<8|B(R))>>>0}}
   return new Uint8ClampedArray(out.buffer)},
+ // how far every point inside is from the edge, in points. The edge is where a passes a half, somewhere between two points: first down the columns, then along the rows
+ dist(a,w,h){const I=1e9,f=new Float32Array(w*h),n=2*w+2,v=new Float32Array(n),u=new Float32Array(n),z=new Float32Array(n+1);
+  for(let x=0;x<w;x++){let d=I;for(let y=0,i=x;y<h;y++,i+=w){const c=a[i];d=c<=.5?0:d?d+1:(c-.5)/(c-a[i-w]);f[i]=d}d=I;for(let y=h-1,i=x+y*w;y>=0;y--,i-=w){const c=a[i];d=c<=.5?0:d?d+1:(c-.5)/(c-a[i+w]);if(d<f[i])f[i]=d}}
+  for(let y=0;y<h;y++){const o=y*w;let j=-1;const put=(p,q)=>{let s=-I;while(j>=0){s=(q+p*p-u[j]-v[j]*v[j])/(2*(p-v[j]));if(s>z[j])break;j--}if(j<0)s=-I;j++;v[j]=p;u[j]=q;z[j]=s};
+   for(let x=0;x<w;x++){const c=a[o+x];if(c>.5){const d=f[o+x];if(d<3e4)put(x,d*d);continue}const l=x?a[o+x-1]:0,r=x+1<w?a[o+x+1]:0;if(l>.5)put(x-Math.min(.98,(.5-c)/(l-c)),0);if(r>.5)put(x+Math.min(.98,(.5-c)/(r-c)),0)}
+   if(j<0)continue;z[j+1]=I;for(let x=0,k=0;x<w;x++){if(a[o+x]<=.5)continue;while(z[k+1]<x)k++;f[o+x]=Math.sqrt((x-v[k])**2+u[k])}}return f},
+ // a body with round edges out of a flat shape, at half the size: s its edge, z how high it is, x and y how steep. R: how round, melt: how much neighbours run into each other
+ body(a,W,H,g,R,melt){const {t,w,h}=this.half(a,W,H),s=melt?this.blur(t,w,h,melt*g/2):t,d=this.dist(s,w,h),k=2/g;for(let i=0;i<d.length;i++){const e=1-Math.min(R,d[i]*k)/R;d[i]=R*Math.sqrt(1-e*e)}const z=this.blur(d,w,h,g/2),x=new Float32Array(w*h),y=new Float32Array(w*h);
+  for(let j=0,i=0;j<h;j++)for(let c=0;c<w;c++,i++){x[i]=((c?z[i-1]:0)-(c+1<w?z[i+1]:0))*g/4;y[i]=((j?z[i-w]:0)-(j+1<h?z[i+w]:0))*g/4}return {s,z,x,y,w,h}},
+ // a row of what was reckoned at half the size, as wide as the picture
+ full(t,w,h,y,r,W,o){this.row(t,w,h,y,r);o[0]=r[0];for(let x=1;x<W;x++){const e=x-1,i=e>>1,p=r[i];o[x]=p+(r[i+1<w?i+1:w-1]-p)*(e&1?.75:.25)}return o},
+ sm(a,b,v){v=(v-a)/(b-a);return v<=0?0:v>=1?1:v*v*(3-2*v)},
+ wave:Float32Array.from({length:1024},(_,i)=>.5+.5*Math.cos(i/512*Math.PI)),
+ // quicksilver over a dark lake: a round body that mirrors a bright sky and a dark ground, under a thin film of colour. c: the lake, two lights over it, the metal. v: how much film, how round, how much it melts
+ quick(a,W,H,q,n){const g=q*this.U,[bg,la,lb,T]=n.c.map(this.rgb),[film,R,melt]=n.v,{sm,mix,wave}=this,B=this.body(a,W,H,g,R,melt),{w,h}=B,sh=this.blur(B.s,w,h,3.5*g),lum=(bg[0]*.3+bg[1]*.6+bg[2]*.1)/255,rim=.2*(1-lum),glad=Math.min(1,Math.max(0,(lum-.35)/.35))*.42,c0=mix(bg,la,.15),c1=bg.map(v=>v*(.62+.28*lum)),r=new Float32Array(w),N=()=>new Float32Array(W),S=N(),Z=N(),X=N(),Y=N(),D=N(),F=this.rows(W,1.7/g),out=new Uint32Array(W*H),b8=v=>v<0?0:v>254.5?255:v+.5|0,off=Math.round(7*g),
+   gx=.342*W,gy=.94*H,gl=1/(gx*gx+gy*gy),ra=1/Math.max(W*.55,H*.45),rb=1/Math.max(W*.5,H*.42);
+  for(let y=0,i=0;y<H;y++){this.full(B.s,w,h,y,r,W,S);this.full(B.z,w,h,y,r,W,Z);this.full(B.x,w,h,y,r,W,X);this.full(B.y,w,h,y,r,W,Y);if(y>=off)this.full(sh,w,h,y-off,r,W,D);const f=F(y),v=y/H,fl=.22+.16*(1-v);
+   for(let x=0;x<W;x++,i++){let k=((x-W/2)*gx+(y-H/2)*gy)*gl+.5,e=1-Math.hypot(x-W*.8,y)*ra,u=1-Math.hypot(x-W*.1,y-H)*rb,m=1-.6*D[x];k=k<0?0:k>1?1:k;e=e>0?e*e*.34:0;u=u>0?u*u*.26:0;const gr=(f[x]-.5)*1.6;let P=c0[0]+(c1[0]-c0[0])*k,G=c0[1]+(c1[1]-c0[1])*k,L=c0[2]+(c1[2]-c0[2])*k;P+=(la[0]-P)*e;G+=(la[1]-G)*e;L+=(la[2]-L)*e;P+=(lb[0]-P)*u;G+=(lb[1]-G)*u;L+=(lb[2]-L)*u;P=P*m+gr;G=G*m+gr;L=L*m+gr;
+    const c=sm(.44,.56,S[x]);
+    if(c>0){const j=1/Math.sqrt(1+X[x]*X[x]+Y[x]*Y[x]),nx=X[x]*j,ny=Y[x]*j,rx=2*j*nx,vv=-2*j*ny,l=fl*sm(.7,1,j)+.05+rim*(1-j)+glad*sm(.96,1,Z[x]/R)+sm(-.12,.8,vv)*.78+sm(.14,0,Math.abs(vv-.4+rx*.3))*.8+sm(-.1,-.95,vv)*.5,ph=j*1.7+rx*.35+v*.35+8,q=film*(1-j*.45);let s=-nx*.5-ny*.62+j*.6;s=s>0?s:0;const s2=s*s,s4=s2*s2,s8=s4*s4,s32=s8*s8*s8*s8,p=s32*s8*s4*s2*220;
+     const o=t=>{const z=l*(1+(wave[(ph+t)*1024&1023]*1.35-1)*q);return z>1?1:z};P+=(T[0]*o(.12)+p-P)*c;G+=(T[1]*o(.43)+p-G)*c;L+=(T[2]*o(.74)+p-L)*c}
+    out[i]=(255<<24|b8(L)<<16|b8(G)<<8|b8(P))>>>0}}
+  return new Uint8ClampedArray(out.buffer)},
+ // the hue of a colour, and the bright colour of a hue
+ hue([r,g,b]){const m=Math.max(r,g,b),d=m-Math.min(r,g,b);return d?60*(m===r?((g-b)/d+6)%6:m===g?(b-r)/d+2:(r-g)/d+4):0},
+ pure(h,l){const a=Math.min(l,1-l),f=n=>{const k=((n+h/30)%12+12)%12;return 255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))};return [f(0),f(8),f(4)]},
+ // white light in the dark: only the edges of the mask are lit, and what goes on behind them is taken apart into its colours. c: the dark, the light, the first and the last colour, which run up the wheel.
+ // v: how far the colours are dragged (x, y), how bright they are, how thick the edge is; then 1 for a fan (from x, y, between two angles, how far), 2 for a ring (round x, y, from one radius to another, how many degrees) or 3 for a bar (x, y, width, height, and how long all the colours are, below zero from the right), 0 for none
+ prism(a,W,H,q,n){const [bg,ink,ca,cb]=n.c.map(this.rgb),[dx,dy,B,sw,kind,fx,fy,p,o,far]=n.v,{sm}=this,h0=this.hue(ca),h1=h0+((this.hue(cb)-h0)%360+360)%360,T=Array.from({length:64},(_,i)=>this.pure(h0+(h1-h0)*i/63,.58+.06*i/63)),
+   d=this.dist(a,W,H),e=new Float32Array(W*H),k0=sw*q+.5;for(let i=0;i<e.length;i++){const v=a[i];if(v>0){const k=k0-d[i];e[i]=k>=1?v:k>0?v*k:0}}
+  const {t,w,h}=this.half(e,W,H),L=[0,1,2].map(()=>new Float32Array(w*h)),way=Math.hypot(dx,dy),N=way?Math.min(48,Math.max(8,Math.ceil(way*q/2))):0,at=[],lead=.12+.2*Math.min(1,Math.max(0,(40-way)/24));for(let i=0;i<t.length;i++)if(t[i]>.02)at.push(i);
+  for(let s=0;s<N;s++){const u=(s+.5)/N,c=T[u*63+.5|0],k=B*way/(sw*N),x=(u-lead)*dx*q/2,y=(u-lead)*dy*q/2,X=Math.floor(x),Y=Math.floor(y),fu=x-X,fv=y-Y,W4=[(1-fu)*(1-fv)*k,fu*(1-fv)*k,(1-fu)*fv*k,fu*fv*k];
+   for(const i of at){const v=t[i],cx=i%w+X,cy=(i/w|0)+Y;for(let j=0;j<4;j++){const xx=cx+(j&1),yy=cy+(j>>1);if(xx<0||yy<0||xx>=w||yy>=h)continue;const b=yy*w+xx,g=v*W4[j];L[0][b]+=c[0]*g;L[1][b]+=c[1]*g;L[2][b]+=c[2]*g}}}
+  const out=new Uint32Array(W*H),r=new Float32Array(w),R=[0,1,2].map(()=>new Float32Array(W)),F=this.rows(W,.9/q/this.U),b8=v=>v<0?0:v>254.5?255:v+.5|0,light=(bg[0]*.3+bg[1]*.6+bg[2]*.1)>140,rad=Math.PI/180,ux=Math.cos((p+o)/2*rad),uy=Math.sin((p+o)/2*rad),near=Math.cos((o-p)/2*rad),gx=W*.5,gy=H*.55,gr=1/(W*.6);
+  for(let y=0,i=0;y<H;y++){for(let j=0;j<3;j++)this.full(L[j],w,h,y,r,W,R[j]);const f=F(y),Y=(y+.5)/q-fy;
+   for(let x=0;x<W;x++,i++){let l0=R[0][x],l1=R[1][x],l2=R[2][x];
+    if(kind){const X=(x+.5)/q-fx,m=Math.sqrt(X*X+Y*Y);let u=-1,k=0;
+     if(kind===1){if(m>.5&&(X*ux+Y*uy)>=near*m){const g=Math.atan2(Y,X)/rad-(p+o)/2;u=.5+(g-360*Math.floor(g/360+.5))/(o-p);k=sm(0,.07,u)*sm(1,.93,u)*(.85-.73*Math.min(1,m/far))*sm(0,15,m)*sm(far*1.7,far,m)}}
+     else if(kind===3){if(X>-1&&Y>-1&&X<p+1&&Y<o+1&&p>0){const c=v=>v<0?0:v>1?1:v;u=far>0?X/far:(X-p)/far;k=c(X*q+.5)*c((p-X)*q+.5)*c(Y*q+.5)*c((o-Y)*q+.5)}}
+     else if(m>p-1&&m<o+1&&far>0){let g=Math.atan2(X,-Y)/rad;if(g<0)g+=360;const edge=Math.min(1,Math.max(0,(m-p)*q+.5))*Math.min(1,Math.max(0,(o-m)*q+.5));u=(m-p)/(o-p);k=far>=359.9?edge:edge*Math.min(1,Math.max(0,(far-g)*rad*m*q+.5))*Math.min(1,g*rad*m*q+.5)}
+     if(k>0){const s=Math.min(62.999,Math.max(0,u*63)),i=s|0,f=s-i,c=T[i],d=T[i+1];l0+=(c[0]+(d[0]-c[0])*f)*k;l1+=(c[1]+(d[1]-c[1])*f)*k;l2+=(c[2]+(d[2]-c[2])*f)*k}}
+    const m=1-Math.hypot(x-gx,y-gy)*gr,z=(m>0?m*m*.075:0),v=(f[x]-.5)*2.4;let P=bg[0]+(ink[0]-bg[0])*z+v,G=bg[1]+(ink[1]-bg[1])*z+v,K=bg[2]+(ink[2]-bg[2])*z+v;
+    if(light){const t=Math.max(l0,l1,l2);P-=t-l0;G-=t-l1;K-=t-l2}else{P+=l0;G+=l1;K+=l2}
+    P=P<0?0:P>255?255:P;G=G<0?0:G>255?255:G;K=K<0?0:K>255?255:K;const s=e[i];out[i]=(255<<24|b8(K+(ink[2]-K)*s)<<16|b8(G+(ink[1]-G)*s)<<8|b8(P+(ink[0]-P)*s))>>>0}}
+  return new Uint8ClampedArray(out.buffer)},
  // the mask of some nodes, q points to a unit
  mask(kids,e,q){const c=document.createElement('canvas'),W=c.width=Math.round(CANVAS.w*q),H=c.height=Math.round(CANVAS.h*q),g=c.getContext('2d',{willReadFrequently:true});g.scale(q,q);STAMP.draw(g,kids,e);const p=g.getImageData(0,0,W,H).data,a=new Float32Array(W*H);for(let i=0;i<a.length;i++)a[i]=p[i*4+3]/255;return {a,W,H}},
- picture(n,e){const q=this.q,{a,W,H}=this.mask(n.kids,e,q);let h=5381;for(let i=0;i<a.length;i++)h=Math.imul(h,33)^a[i]*255;const k=[n.m,h>>>0,W,H,n.wall,n.dark,n.far,JSON.stringify(this.sun())].join(),was=this.kept.get(k);if(was)return was;
+ picture(o,e){const q=this.q,{a,W,H}=this.mask(o.kids,e,q),n={...o,v:o.v.map(v=>Math.round(ex(v,e)*1e3)/1e3)};let h=5381;for(let i=0;i<a.length;i++)h=Math.imul(h,33)^a[i]*255;const k=[n.m,h>>>0,W,H,n.c,n.v,n.m==='shade'?JSON.stringify(this.sun()):''].join(),was=this.kept.get(k);if(was)return was;
   const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').putImageData(new ImageData(this[n.m](a,W,H,q,n),W,H),0,0);const u=c.toDataURL('image/jpeg',.95);this.kept.set(k,u);if(this.kept.size>40)this.kept.delete(this.kept.keys().next().value);return u}};
 // the nodes of vec.js on a canvas, as far as a mask asks for them: only where there is ink, never which
 const STAMP={draw(g,l,e){for(const n of l)this[n.k](g,n,e)},
@@ -47,4 +92,4 @@ const STAMP={draw(g,l,e){for(const n of l)this[n.k](g,n,e)},
 // what only feels a finger, or stands for somebody's face, leaves no mark
 for(const k of ['vq','vz','vm','vk','vh'])STAMP[k]=()=>{};
 // flat: the mask as it is, for the checks that read the words
-Object.assign(NODE,{vx:(n,e={})=>MATTER.flat?`<rect width="${CANVAS.w}" height="${CANVAS.h}" fill="${n.wall}"/>`+VEC.draw(n.kids,e):`<image x="0" y="0" width="${CANVAS.w}" height="${CANVAS.h}" preserveAspectRatio="none" href="${MATTER.picture(n,e)}"/>`});
+Object.assign(NODE,{vx:(n,e={})=>MATTER.flat?`<rect width="${CANVAS.w}" height="${CANVAS.h}" fill="${n.c[0]}"/>`+VEC.draw(n.kids,e):`<image x="0" y="0" width="${CANVAS.w}" height="${CANVAS.h}" preserveAspectRatio="none" href="${MATTER.picture(n,e)}"/>`});

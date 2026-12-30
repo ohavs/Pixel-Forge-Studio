@@ -12,7 +12,8 @@ const EXV={W:()=>CANVAS.w,H:()=>CANVAS.h,bat:()=>DATA.battery.v,chg:()=>0,hr:()=
 // a sum becomes a function once; what is not in the language stops it at once, here and not on somebody's phone
 const EXC=new Map(),exOf=s=>{let f=EXC.get(s);if(f)return f;const names=[...new Set(s.match(/[A-Za-z]\w*/g)||[])],vars=names.filter(n=>!EXF[n]);if(/[^\w\s.,()+\-*/%<>=!]/.test(s))throw new Error('sum: '+s);
  for(const n of vars)if(!EXV[n]&&!/^[ijk]$/.test(n))throw new Error('no value '+n+' in '+s);const g=new Function('F','V','E',`${names.map(n=>EXF[n]?`const ${n}=F.${n};`:`const ${n}=${EXV[n]?`V.${n}()`:`E.${n}`};`).join('')}return +(${s})`);f=e=>g(EXF,EXV,e);EXC.set(s,f);return f};
-const ex=(v,e={})=>typeof v==='string'?exOf(v)(e):v??0;
+// a choice between two is for colours: as a number the phone would read it as nothing
+const ex=(v,e={})=>{if(typeof v==='string')return exOf(v)(e);if(v&&typeof v==='object')throw new Error('not a number: '+JSON.stringify(v));return v??0};
 // what stands in a text: {key} is a word of the moment, {key:sum} one of a list, {=sum} a number
 const says=(s,he,e)=>s.replace(/\{(=?)([^}:]*):?([^}]*)\}/g,(_,q,k,i)=>q?String(Math.round(ex(k+(i?':'+i:''),e))):homeText(i?`${k}:${/^[a-z]+$/.test(i)&&!/^[ijk]$/.test(i)?i:Math.round(ex(i,e))}`:k,he));
 // the ink of a line at 1px: where it begins, how wide it is, how far above and below the line it reaches

@@ -5,12 +5,16 @@ import android.graphics.Color
 import android.util.LruCache
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.ceil
+import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 /**
  * Widgets made of a material: what stands out is drawn first as a mask ([Vec]), and then every point of the picture is reckoned out of it. The same sums as studio/matter.js,
@@ -21,16 +25,16 @@ object Matter {
     private const val U = 900f / 368
     private val kept = object : LruCache<Long, Bitmap>(16 shl 20) { override fun sizeOf(key: Long, value: Bitmap) = value.byteCount }
 
-    /** What a material asks for besides the mask: its kind, the colours of the wall and of the shadow, and how far things stand out. */
-    data class Of(val kind: String, val wall: Int, val dark: Int, val far: Float)
+    /** What a material asks for besides the mask: its kind, its colours and its numbers, as each of them reads them. */
+    data class Of(val kind: String, val c: List<Int>, val v: List<Float>)
 
     /** The picture of a [mask], [q] points to a unit. The mask is not needed any more afterwards. */
     fun picture(mask: Bitmap, q: Float, of: Of, sun: Sun): Bitmap {
         val w = mask.width; val h = mask.height; val a = IntArray(w * h); mask.getPixels(a, 0, w, 0, 0, w, h); mask.recycle()
         var key = 5381L; for (i in a.indices) { a[i] = a[i] ushr 24; key = key * 33 + a[i] }
-        key = ((key * 31 + w) * 31 + of.hashCode()) * 31 + sun.hashCode()
+        key = ((key * 31 + w) * 31 + of.hashCode()) * 31 + if (of.kind == "shade") sun.hashCode() else 0
         kept[key]?.let { return it }
-        shade(a, w, h, q, of, sun)
+        when (of.kind) { "quick" -> quick(a, w, h, q, of); "prism" -> prism(a, w, h, q, of); else -> shade(a, w, h, q, of, sun) }
         return Bitmap.createBitmap(a, w, h, Bitmap.Config.ARGB_8888).also { kept.put(key, it) }
     }
 
@@ -81,14 +85,13 @@ object Matter {
     private fun mix(a: FloatArray, b: FloatArray, t: Float) = FloatArray(3) { a[it] + (b[it] - a[it]) * t }
     private fun of(r: Int, g: Int, b: Int) = floatArrayOf(r.toFloat(), g.toFloat(), b.toFloat())
 
-    /** A smooth wall and what stands out of it, told by its shadow. [a] holds the mask, 0 to 255, and then the colours. */
+    /** A smooth wall and what stands out of it, told by its shadow. c: the wall, the shadow. v: how far it stands out. [a] holds the mask, 0 to 255, and then the colours. */
     private fun shade(a: IntArray, w: Int, h: Int, q: Float, n: Of, s: Sun) {
-        val g = q * U; val base = mix(mix(rgb(n.wall), of(250, 196, 150), s.warm * .38f), mix(rgb(n.wall), of(34, 42, 78), .62f), s.moon); val dark = mix(mix(rgb(n.dark), of(128, 72, 96), s.warm * .5f), of(24, 27, 48), s.moon); val top = mix(base, of(255, 255, 255), .35f)
+        val g = q * U; val wall = rgb(n.c[0]); val base = mix(mix(wall, of(250, 196, 150), s.warm * .38f), mix(wall, of(34, 42, 78), .62f), s.moon); val dark = mix(mix(rgb(n.c[1]), of(128, 72, 96), s.warm * .5f), of(24, 27, 48), s.moon); val top = mix(base, of(255, 255, 255), .35f)
         val l = hypot(s.dx, s.dy); val ux = s.dx / l; val uy = s.dy / l
         // the shadow, at half the size
-        val hw = (w + 1) / 2; val hh = (h + 1) / 2; val t = FloatArray(hw * hh)
-        for (y in 0 until hh) for (x in 0 until hw) { val i = y * 2 * w + x * 2; val r = if (x * 2 + 1 < w) 1 else 0; val d = if (y * 2 + 1 < h) w else 0; t[y * hw + x] = (a[i] + a[i + r] + a[i + d] + a[i + r + d]) / 1020f }
-        sweep(t, hw, hh, ux, uy, s.len * n.far * g / 2)
+        val hw = (w + 1) / 2; val hh = (h + 1) / 2; val t = half(a, w, h)
+        sweep(t, hw, hh, ux, uy, s.len * n.v[0] * g / 2)
         val near = blur(t, hw, hh, .35f * g); val far = blur(t, hw, hh, 1.5f * g); for (i in t.indices) t[i] = (near[i] * .62f + far[i] * .38f) * .74f * s.force
         val x1 = (ux * 1.4f * g).roundToInt(); val y1 = (uy * 1.4f * g).roundToInt(); val x2 = (ux * .7f * g).roundToInt(); val y2 = (uy * .7f * g).roundToInt()
         val mask = a.copyOf(); fun at(x: Int, y: Int) = if (x < 0 || y < 0 || x >= w || y >= h) 0 else mask[y * w + x]
@@ -109,5 +112,116 @@ object Matter {
             }
         }
     }
+
+    private fun half(a: IntArray, w: Int, h: Int): FloatArray { val hw = (w + 1) / 2; val hh = (h + 1) / 2; val t = FloatArray(hw * hh)
+        for (y in 0 until hh) for (x in 0 until hw) { val i = y * 2 * w + x * 2; val r = if (x * 2 + 1 < w) 1 else 0; val d = if (y * 2 + 1 < h) w else 0; t[y * hw + x] = (a[i] + a[i + r] + a[i + d] + a[i + r + d]) / 1020f }
+        return t }
+
+    /** How far every point inside is from the edge, in points. The edge is where [a] passes a half, somewhere between two points: first down the columns, then along the rows. */
+    private fun dist(a: FloatArray, w: Int, h: Int): FloatArray {
+        val far = 1e9f; val f = FloatArray(w * h); val v = FloatArray(2 * w + 2); val u = FloatArray(2 * w + 2); val z = FloatArray(2 * w + 3); val d = FloatArray(w); d.fill(far)
+        for (y in 0 until h) { val b = y * w; for (x in 0 until w) { val c = a[b + x]; d[x] = if (c <= .5f) 0f else if (d[x] != 0f) d[x] + 1 else (c - .5f) / (c - a[b - w + x]); f[b + x] = d[x] } }
+        d.fill(far)
+        for (y in h - 1 downTo 0) { val b = y * w; for (x in 0 until w) { val c = a[b + x]; d[x] = if (c <= .5f) 0f else if (d[x] != 0f) d[x] + 1 else (c - .5f) / (c - a[b + w + x]); if (d[x] < f[b + x]) f[b + x] = d[x] } }
+        for (y in 0 until h) { val o = y * w; var j = -1
+            fun put(p: Float, q: Float) { var s = -far; while (j >= 0) { s = (q + p * p - u[j] - v[j] * v[j]) / (2 * (p - v[j])); if (s > z[j]) break; j-- }; if (j < 0) s = -far; j++; v[j] = p; u[j] = q; z[j] = s }
+            for (x in 0 until w) { val c = a[o + x]; if (c > .5f) { val e = f[o + x]; if (e < 3e4f) put(x.toFloat(), e * e); continue }
+                val l = if (x > 0) a[o + x - 1] else 0f; val r = if (x + 1 < w) a[o + x + 1] else 0f; if (l > .5f) put(x - min(.98f, (.5f - c) / (l - c)), 0f); if (r > .5f) put(x + min(.98f, (.5f - c) / (r - c)), 0f) }
+            if (j < 0) continue
+            z[j + 1] = far; var k = 0
+            for (x in 0 until w) { if (a[o + x] <= .5f) continue; while (z[k + 1] < x) k++; val e = x - v[k]; f[o + x] = sqrt(e * e + u[k]) }
+        }
+        return f
+    }
+
+    /** A row of what was reckoned at half the size, as wide as the picture. */
+    private fun full(t: FloatArray, w: Int, h: Int, y: Int, out: FloatArray) {
+        val v = (y - .5f) / 2; val y0 = floor(v).toInt().coerceIn(0, h - 1); val a = y0 * w; val b = min(h - 1, y0 + 1) * w; val k = (v - y0).coerceIn(0f, 1f)
+        var p = t[a] + (t[b] - t[a]) * k; var i = 0; out[0] = p
+        while (i < w) { val j = min(w - 1, i + 1); val n = t[a + j] + (t[b + j] - t[a + j]) * k; val x = i * 2 + 1; if (x < out.size) out[x] = p + (n - p) * .25f; if (x + 1 < out.size) out[x + 1] = p + (n - p) * .75f; p = n; i++ }
+    }
+
+    private fun sm(a: Float, b: Float, x: Float): Float { val v = (x - a) / (b - a); return if (v <= 0) 0f else if (v >= 1) 1f else v * v * (3 - 2 * v) }
+    private val wave by lazy { FloatArray(1024) { (.5 + .5 * cos(it / 512.0 * PI)).toFloat() } }
+
+    /**
+     * Quicksilver over a dark lake: a round body that mirrors a bright sky and a dark ground, under a thin film of colour. c: the lake, two lights over it, the metal.
+     * v: how much film, how round the body is, how much neighbours run into each other. The body is reckoned at half the size: its edge, its height, and how steep it is.
+     */
+    private fun quick(a: IntArray, w: Int, h: Int, q: Float, n: Of) {
+        val g = q * U; val (bg, la, lb, metal) = n.c.map(::rgb); val (film, round, melt) = n.v; val hw = (w + 1) / 2; val hh = (h + 1) / 2
+        val s = blur(half(a, w, h), hw, hh, melt * g / 2); val d = dist(s, hw, hh); for (i in d.indices) if (d[i] > 0) { val e = 1 - min(round, d[i] * 2 / g) / round; d[i] = round * sqrt(1 - e * e) }
+        val z = blur(d, hw, hh, g / 2); val sx = FloatArray(hw * hh); val sy = FloatArray(hw * hh)
+        for (y in 0 until hh) for (x in 0 until hw) { val i = y * hw + x; sx[i] = ((if (x > 0) z[i - 1] else 0f) - (if (x + 1 < hw) z[i + 1] else 0f)) * g / 4; sy[i] = ((if (y > 0) z[i - hw] else 0f) - (if (y + 1 < hh) z[i + hw] else 0f)) * g / 4 }
+        val dark = blur(s, hw, hh, 3.5f * g); val lum = (bg[0] * .3f + bg[1] * .6f + bg[2] * .1f) / 255; val rim = .2f * (1 - lum); val glad = ((lum - .35f) / .35f).coerceIn(0f, 1f) * .42f; val c0 = mix(bg, la, .15f); val c1 = FloatArray(3) { bg[it] * (.62f + .28f * lum) }
+        val fine = Noise(w, 1.7f / g); val f = FloatArray(w); val es = FloatArray(w); val ex = FloatArray(w); val ey = FloatArray(w); val ez = FloatArray(w); val ed = FloatArray(w); val off = (7 * g).roundToInt(); val wave = wave
+        val gx = .342f * w; val gy = .94f * h; val gl = 1 / (gx * gx + gy * gy); val ra = 1 / max(w * .55f, h * .45f); val rb = 1 / max(w * .5f, h * .42f); val (tr, tg, tb) = metal
+        for (y in 0 until h) {
+            full(s, hw, hh, y, es); full(sx, hw, hh, y, ex); full(sy, hw, hh, y, ey); if (glad > 0) full(z, hw, hh, y, ez); if (y >= off) full(dark, hw, hh, y - off, ed); fine.row(y, f); val v = y / h.toFloat(); val fl = .22f + .16f * (1 - v)
+            for (x in 0 until w) {
+                val k = ((x - w / 2f) * gx + (y - h / 2f) * gy).let { it * gl + .5f }.coerceIn(0f, 1f); val m = 1 - .6f * ed[x]; val gr = (f[x] - .5f) * 1.6f
+                val e = (1 - far(x - w * .8f, y.toFloat()) * ra).let { if (it > 0) it * it * .34f else 0f }; val u = (1 - far(x - w * .1f, y - h.toFloat()) * rb).let { if (it > 0) it * it * .26f else 0f }
+                var r = c0[0] + (c1[0] - c0[0]) * k; var l = c0[1] + (c1[1] - c0[1]) * k; var b = c0[2] + (c1[2] - c0[2]) * k
+                r += (la[0] - r) * e; l += (la[1] - l) * e; b += (la[2] - b) * e; r += (lb[0] - r) * u; l += (lb[1] - l) * u; b += (lb[2] - b) * u; r = r * m + gr; l = l * m + gr; b = b * m + gr
+                val c = sm(.44f, .56f, es[x])
+                if (c > 0) {
+                    val j = 1 / sqrt(1 + ex[x] * ex[x] + ey[x] * ey[x]); val nx = ex[x] * j; val ny = ey[x] * j; val rx = 2 * j * nx; val vv = -2 * j * ny
+                    val lit = fl * sm(.7f, 1f, j) + .05f + rim * (1 - j) + (if (glad > 0) glad * sm(.96f, 1f, ez[x] / round) else 0f) + sm(-.12f, .8f, vv) * .78f + sm(.14f, 0f, abs(vv - .4f + rx * .3f)) * .8f + sm(-.1f, -.95f, vv) * .5f
+                    val ph = j * 1.7f + rx * .35f + v * .35f + 8; val o = film * (1 - j * .45f); val p = max(0f, -nx * .5f - ny * .62f + j * .6f).let { val s2 = it * it; val s4 = s2 * s2; val s8 = s4 * s4; s8 * s8 * s8 * s8 * s8 * s4 * s2 * 220 }
+                    r += (tr * min(1f, lit * (1 + (wave[((ph + .12f) * 1024).toInt() and 1023] * 1.35f - 1) * o)) + p - r) * c
+                    l += (tg * min(1f, lit * (1 + (wave[((ph + .43f) * 1024).toInt() and 1023] * 1.35f - 1) * o)) + p - l) * c
+                    b += (tb * min(1f, lit * (1 + (wave[((ph + .74f) * 1024).toInt() and 1023] * 1.35f - 1) * o)) + p - b) * c
+                }
+                a[y * w + x] = -0x1000000 or (byte(r) shl 16) or (byte(l) shl 8) or byte(b)
+            }
+        }
+    }
+
+    /** The hue of a colour, and the bright colour of a hue. */
+    private fun hue(c: FloatArray): Float { val (r, g, b) = c; val m = max(r, max(g, b)); val d = m - min(r, min(g, b)); return if (d == 0f) 0f else 60 * (if (m == r) ((g - b) / d + 6) % 6 else if (m == g) (b - r) / d + 2 else (r - g) / d + 4) }
+    private fun pure(h: Float, l: Float): FloatArray { val a = min(l, 1 - l); return FloatArray(3) { i -> val k = ((if (i == 0) 0 else if (i == 1) 8 else 4) + h / 30).mod(12f); 255 * (l - a * max(-1f, min(min(k - 3, 9 - k), 1f))) } }
+
+    /**
+     * White light in the dark: only the edges of the mask are lit, and what goes on behind them is taken apart into its colours. c: the dark, the light, the first and the last colour,
+     * which run up the wheel. v: how far the colours are dragged (x, y), how bright they are, how thick the edge is; then 1 for a fan (from x, y, between two angles, how far), 2 for a ring
+     * (round x, y, from one radius to another, how many degrees) or 3 for a bar (x, y, width, height, and how long all the colours are, below zero from the right), 0 for none.
+     */
+    private fun prism(a: IntArray, w: Int, h: Int, q: Float, n: Of) {
+        val (bg, ink, first, last) = n.c.map(::rgb); val v = n.v; val dx = v[0]; val dy = v[1]; val sw = v[3]; val kind = v[4].toInt(); val fx = v[5]; val fy = v[6]; val p = v[7]; val o = v[8]; val reach = v[9]
+        val h0 = hue(first); val h1 = h0 + (hue(last) - h0).mod(360f); val tone = Array(64) { pure(h0 + (h1 - h0) * it / 63, .58f + .06f * it / 63) }
+        val e = FloatArray(w * h) { a[it] / 255f }; val d = dist(e, w, h); val k0 = sw * q + .5f
+        for (i in e.indices) if (e[i] > 0) { val k = k0 - d[i]; if (k < 1) e[i] = if (k > 0) e[i] * k else 0f; a[i] = (e[i] * 255).roundToInt() } else a[i] = 0
+        val hw = (w + 1) / 2; val hh = (h + 1) / 2; val t = half(a, w, h); val light = Array(3) { FloatArray(hw * hh) }; val way = far(dx, dy); val steps = if (way > 0) ceil(way * q / 2).toInt().coerceIn(8, 48) else 0; val lead = .12f + .2f * ((40 - way) / 24).coerceIn(0f, 1f)
+        val at = IntArray(t.size); var many = 0; for (i in t.indices) if (t[i] > .02f) at[many++] = i
+        val (l0, l1, l2) = light
+        for (s in 0 until steps) {
+            val u = (s + .5f) / steps; val (cr, cg, cb) = tone[(u * 63 + .5f).toInt()]; val k = v[2] * way / (sw * steps); val x = (u - lead) * dx * q / 2; val y = (u - lead) * dy * q / 2; val ix = floor(x).toInt(); val iy = floor(y).toInt(); val fu = x - ix; val fv = y - iy
+            val part = floatArrayOf((1 - fu) * (1 - fv) * k, fu * (1 - fv) * k, (1 - fu) * fv * k, fu * fv * k)
+            for (m in 0 until many) { val i = at[m]; val f = t[i]; val cx = i % hw + ix; val cy = i / hw + iy
+                for (j in 0..3) { val xx = cx + (j and 1); val yy = cy + (j shr 1); if (xx < 0 || yy < 0 || xx >= hw || yy >= hh) continue; val b = yy * hw + xx; val g = f * part[j]; l0[b] += cr * g; l1[b] += cg * g; l2[b] += cb * g } }
+        }
+        val r0 = FloatArray(w); val r1 = FloatArray(w); val r2 = FloatArray(w); val fine = Noise(w, .9f / q / U); val f = FloatArray(w); val pale = bg[0] * .3f + bg[1] * .6f + bg[2] * .1f > 140; val rad = (PI / 180).toFloat()
+        val ux = cos((p + o) / 2 * rad); val uy = sin((p + o) / 2 * rad); val near = cos((o - p) / 2 * rad); val gx = w * .5f; val gy = h * .55f; val gr = 1 / (w * .6f)
+        for (y in 0 until h) {
+            full(l0, hw, hh, y, r0); full(l1, hw, hh, y, r1); full(l2, hw, hh, y, r2); fine.row(y, f); val yy = (y + .5f) / q - fy
+            for (x in 0 until w) {
+                var lr = r0[x]; var lg = r1[x]; var lb = r2[x]
+                if (kind != 0) {
+                    val xx = (x + .5f) / q - fx; val m = far(xx, yy); var u = -1f; var k = 0f
+                    if (kind == 1) { if (m > .5f && xx * ux + yy * uy >= near * m) { val g = atan2(yy, xx) / rad - (p + o) / 2; u = .5f + (g - 360 * floor(g / 360 + .5f)) / (o - p); k = sm(0f, .07f, u) * sm(1f, .93f, u) * (.85f - .73f * min(1f, m / reach)) * sm(0f, 15f, m) * sm(reach * 1.7f, reach, m) } }
+                    else if (kind == 3) { if (xx > -1 && yy > -1 && xx < p + 1 && yy < o + 1 && p > 0) { u = if (reach > 0) xx / reach else (xx - p) / reach; k = one(xx * q + .5f) * one((p - xx) * q + .5f) * one(yy * q + .5f) * one((o - yy) * q + .5f) } }
+                    else if (m > p - 1 && m < o + 1 && reach > 0) { var g = atan2(xx, -yy) / rad; if (g < 0) g += 360; val edge = one((m - p) * q + .5f) * one((o - m) * q + .5f); u = (m - p) / (o - p); k = if (reach >= 359.9f) edge else edge * one((reach - g) * rad * m * q + .5f) * min(1f, g * rad * m * q + .5f) }
+                    if (k > 0) { val s = (u * 63).coerceIn(0f, 62.999f); val i = s.toInt(); val g = s - i; val c = tone[i]; val e2 = tone[i + 1]; lr += (c[0] + (e2[0] - c[0]) * g) * k; lg += (c[1] + (e2[1] - c[1]) * g) * k; lb += (c[2] + (e2[2] - c[2]) * g) * k }
+                }
+                val m = 1 - far(x - gx, y - gy) * gr; val z = if (m > 0) m * m * .075f else 0f; val gr2 = (f[x] - .5f) * 2.4f
+                var r = bg[0] + (ink[0] - bg[0]) * z + gr2; var g = bg[1] + (ink[1] - bg[1]) * z + gr2; var b = bg[2] + (ink[2] - bg[2]) * z + gr2
+                if (pale) { val s = max(lr, max(lg, lb)); r -= s - lr; g -= s - lg; b -= s - lb } else { r += lr; g += lg; b += lb }
+                r = r.coerceIn(0f, 255f); g = g.coerceIn(0f, 255f); b = b.coerceIn(0f, 255f); val s = e[y * w + x]
+                a[y * w + x] = -0x1000000 or (byte(r + (ink[0] - r) * s) shl 16) or (byte(g + (ink[1] - g) * s) shl 8) or byte(b + (ink[2] - b) * s)
+            }
+        }
+    }
+    private fun one(v: Float) = if (v < 0) 0f else if (v > 1) 1f else v
+    private fun far(x: Float, y: Float) = sqrt(x * x + y * y)
     private fun byte(v: Float) = (v + .5f).toInt().let { if (it < 0) 0 else if (it > 255) 255 else it }
 }
