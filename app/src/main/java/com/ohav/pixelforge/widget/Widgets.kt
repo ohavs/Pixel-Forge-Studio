@@ -8,12 +8,11 @@ import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.RectF
 import android.os.Build
 import android.os.Bundle
 import android.provider.AlarmClock
 import android.provider.CalendarContract
-import android.util.TypedValue
-import android.view.View
 import android.widget.RemoteViews
 import com.ohav.pixelforge.MainActivity
 import com.ohav.pixelforge.R
@@ -65,7 +64,6 @@ class WidgetTick : BroadcastReceiver() {
 /** Designs on the home screen: files/widgets/<key>/ holds a design, preferences say which widget shows which. */
 object Widgets {
     private val KINDS = mapOf("wide" to WideWidget::class.java, "square" to SquareWidget::class.java, "round" to RoundWidget::class.java, "strip" to StripWidget::class.java, "mini" to MiniWidget::class.java, "tall" to TallWidget::class.java, "big" to BigWidget::class.java)
-    private val AREAS = intArrayOf(R.id.tap1, R.id.tap2, R.id.tap3, R.id.tap4, R.id.tap5, R.id.tap6, R.id.tap7, R.id.tap8, R.id.tap9, R.id.tap10, R.id.tap11, R.id.tap12, R.id.tap13, R.id.tap14, R.id.tap15, R.id.tap16, R.id.tap17, R.id.tap18, R.id.tap19, R.id.tap20)
     private fun prefs(c: Context) = c.getSharedPreferences("widgets", Context.MODE_PRIVATE)
     fun home(c: Context, key: String) = File(c.filesDir, "widgets/" + key.filter { it.isLetterOrDigit() || it == '-' })
 
@@ -168,6 +166,7 @@ object Widgets {
             if (dir == null || !File(dir, "tree.json").exists()) { views.setOnClickPendingIntent(R.id.face, press(c, "EDIT", "")); m.updateAppWidget(id, views); continue }
             val place = place(c, id)
             val tree = trees.getOrPut(dir.name) { JSONObject(File(dir, "tree.json").readText()) }
+            if (tree.has("song")) Music.wake(c)
             // a window of the landscape shows what lies behind its own place
             val window = tree.has("view")
             val stand = if (window) Vista.of(c, id, place) else null
@@ -182,30 +181,19 @@ object Widgets {
             views.setImageViewBitmap(R.id.face, picture)
             (scene.folder?.aloud() ?: scene.page?.aloud() ?: scene.photos?.aloud() ?: scene.world?.aloud() ?: scene.song?.aloud() ?: scene.name).takeIf { it.isNotEmpty() }?.let { views.setContentDescription(R.id.face, it) }
             views.setOnClickPendingIntent(R.id.face, if (window) Vista.touch(c, id, key, scene.acts(scene.open), known) else press(c, scene.acts(scene.open), key) ?: press(c, "EDIT", key))
-            areas(c, views, m.getAppWidgetOptions(id), scene, picture, key, !window || known)
+            areas(c, views, place, scene, key, !window || known)
             m.updateAppWidget(id, views)
         }
     }
 
-    /** Lays invisible buttons over the parts that open other apps. */
-    private fun areas(c: Context, v: RemoteViews, o: Bundle, scene: Scene, p: android.graphics.Bitmap, key: String, open: Boolean) {
-        val w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH).toFloat()
-        val h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT).toFloat()
-        val list = if (open && Build.VERSION.SDK_INT >= 31 && w > 0 && h > 0) scene.taps.mapNotNull { (r, a) -> press(c, scene.acts(a), key)?.let { r to it } } else emptyList()
-        for ((i, area) in AREAS.withIndex()) {
-            val t = list.getOrNull(i)
-            v.setViewVisibility(area, if (t == null) View.GONE else View.VISIBLE)
-            if (t == null || Build.VERSION.SDK_INT < 31) continue
-            val (r, go) = t
-            val k = min(w / p.width, h / p.height) * (p.width / scene.width)
-            val x = (w - scene.width * k) / 2 + r.left * k
-            val y = (h - scene.height * k) / 2 + r.top * k
-            v.setViewLayoutMargin(area, RemoteViews.MARGIN_LEFT, x, TypedValue.COMPLEX_UNIT_DIP)
-            v.setViewLayoutMargin(area, RemoteViews.MARGIN_TOP, y, TypedValue.COMPLEX_UNIT_DIP)
-            v.setViewLayoutWidth(area, r.width() * k, TypedValue.COMPLEX_UNIT_DIP)
-            v.setViewLayoutHeight(area, r.height() * k, TypedValue.COMPLEX_UNIT_DIP)
-            v.setOnClickPendingIntent(area, go)
-        }
+    /** Lays invisible buttons over the parts that open other apps. The picture stands in the middle of the widget, so by the [shape] of the place it may leave a border. */
+    private fun areas(c: Context, v: RemoteViews, shape: Pair<Int, Int>, scene: Scene, key: String, open: Boolean) {
+        val own = scene.width / scene.height.toFloat()
+        val place = if (shape.first > 0 && shape.second > 0) shape.first / shape.second.toFloat() else own
+        val (sw, sh) = if (place > own) own / place to 1f else 1f to place / own
+        fun x(q: Float) = (1 - sw) / 2 + q / scene.width * sw
+        fun y(q: Float) = (1 - sh) / 2 + q / scene.height * sh
+        Spots.lay(v, if (open) scene.taps.mapNotNull { (r, a) -> press(c, scene.acts(a), key)?.let { RectF(x(r.left), y(r.top), x(r.right), y(r.bottom)) to it } }.takeLast(Spots.many) else emptyList())
     }
 
     /** Null when nothing on this phone answers to the action. */

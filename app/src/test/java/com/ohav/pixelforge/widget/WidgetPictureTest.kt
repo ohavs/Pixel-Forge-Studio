@@ -311,7 +311,9 @@ class WidgetPictureTest {
         Music.put(context, null)
         scene().let { s -> assertEquals("SONG:ASK", s.acts(s.open)); assertEquals("הנגן לא מחובר", s.song!!.aloud()); assertEquals("song", shadowOf(Widgets.press(context, s.acts(s.open), "s1")).savedIntent.getStringExtra("open")); assertEquals(Color.WHITE, pics[s]!!.getPixel(250, 75)) }
         hear()
-        scene().let { s -> assertEquals(listOf("שקט עכשיו", "נגיעה פותחת את הנגן", ""), words(s)); assertEquals("MUSIC_PLAYER", s.acts(s.open)); assertEquals("MUSIC_PLAYER", s.acts("SONG:PLAY")) }
+        scene().let { s -> assertEquals(listOf("שקט עכשיו", "נגיעה פותחת את הנגן", ""), words(s)); assertEquals("MUSIC_PLAYER", s.acts(s.open))
+            // a button presses the player also when no song is known yet; it never opens the app
+            for ((_, a) in s.taps) { assertEquals(a, s.acts(a)); assertTrue(shadowOf(Widgets.press(context, s.acts(a), "s1")).isBroadcast) } }
         play(1)
         scene().let { s ->
             assertEquals(listOf("לילה בחוף", "נועה והים", "3:34"), words(s))
@@ -325,6 +327,42 @@ class WidgetPictureTest {
         assertEquals((214 * .62 + 10) / 214, t.passed(t.since + 10_000), 1e-3); assertEquals(1.0, t.passed(t.since + 900_000), 0.0)
         assertEquals(t.title to t.at, Track.of(t.json()).let { it.title to it.at })
         play(5); Music.put(context, Music.now(context)!!.copy(length = 0)); assertEquals(0.0 to "", scene().song!!.let { it.num("mat") to it.text("ml", true) })
+    }
+
+    /** An area lies over the places of the design and under its small buttons, and a button can be given something else to do. */
+    @Test
+    fun areasOfTheirOwn() {
+        hear(); play(1)
+        val s = Scene(context, File("s2"), JSONObject("""{"w":900,"h":440,"back":"#ffffff","open":"SONG","song":1,"swap":{"SONG:NEXT":"KEY:TORCH"},"nodes":[{"k":"vm","t":"PLAY","x":0,"y":0,"w":100,"h":100},{"k":"vm","t":"NEXT","x":100,"y":0,"w":100,"h":100},
+            {"k":"g","x":0,"y":0,"w":"W/2","h":"H","kids":[],"launch":"CALENDAR"},{"k":"g","x":"W*0.5","y":"H*0.25","w":"W*0.5","h":"H*0.5","kids":[],"launch":"ALARM","floor":2}]}"""), Now(context, true)).also { it.draw(1f) }
+        assertEquals(listOf("CALENDAR", "ALARM", "SONG:PLAY", "KEY:TORCH"), s.taps.map { it.second })
+        assertEquals(RectF(450f, 110f, 900f, 330f), s.taps[1].first)
+    }
+
+    /** Where the areas really are on a widget of any size, whatever its launcher says about it. */
+    @Test
+    fun areasStandWhereTheyShould() {
+        val go = { i: Int -> Widgets.press(context, "KEY:TORCH", "a$i") ?: Widgets.press(context, "NONE", "a$i")!! }
+        val want = listOf(RectF(0f, 0f, 1f, 1f), RectF(.25f, .5f, .75f, 1f), RectF(.9f, .1f, 1f, .2f), RectF(0f, 0f, .1f, .9f), RectF(.333f, .333f, .667f, .667f))
+        val box = android.widget.FrameLayout(context)
+        fun lay(l: List<RectF>, w: Int, h: Int): List<RectF> {
+            val v = android.widget.RemoteViews(context.packageName, com.ohav.pixelforge.R.layout.widget).also { Spots.lay(it, l.mapIndexed { i, r -> r to go(i) }) }
+            if (box.childCount == 0) box.addView(v.apply(context, box)) else v.reapply(context, box.getChildAt(0))
+            box.measure(android.view.View.MeasureSpec.makeMeasureSpec(w, android.view.View.MeasureSpec.EXACTLY), android.view.View.MeasureSpec.makeMeasureSpec(h, android.view.View.MeasureSpec.EXACTLY)); box.layout(0, 0, w, h)
+            val out = ArrayList<RectF>()
+            fun walk(q: android.view.View, x: Int, y: Int) {
+                if (q.visibility != android.view.View.VISIBLE) return
+                val a = x + q.left; val b = y + q.top
+                if (q is android.widget.ImageView && q.id != com.ohav.pixelforge.R.id.face) { assertTrue(q.hasOnClickListeners()); out += RectF(a.toFloat() / w, b.toFloat() / h, (a + q.width).toFloat() / w, (b + q.height).toFloat() / h) }
+                else if (q is android.view.ViewGroup) for (i in 0 until q.childCount) walk(q.getChildAt(i), a, b)
+            }
+            walk(box, 0, 0); return out
+        }
+        // the first time, the same widget at another size, and other areas on it at the size it has
+        for ((l, w, h) in listOf(Triple(want, 1000, 500), Triple(want, 700, 900), Triple(want.reversed(), 700, 900), Triple(want.take(2), 333, 171))) {
+            val got = lay(l, w, h); assertEquals(l.size, got.size)
+            l.zip(got).forEach { (a, b) -> assertTrue("$a $b", kotlin.math.abs(a.left - b.left) < .008f && kotlin.math.abs(a.top - b.top) < .008f && kotlin.math.abs(a.right - b.right) < .008f && kotlin.math.abs(a.bottom - b.bottom) < .008f) }
+        }
     }
 
     /** Which player is heard, what is taken from it, and what a button does to it. */

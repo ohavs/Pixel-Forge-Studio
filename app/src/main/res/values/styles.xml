@@ -17,11 +17,43 @@
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:colorAccent">#FF5A2A</item>
     </style>
+    <!-- An area of a widget that takes a touch. Its place is a part of the widget as it stands on the screen, whatever size the launcher tells: each of four
+         rows takes one part of the row around it (weightSum, widget/Spots.kt): from the left edge of the area, from its top, its width, its height. -->
     <style name="WidgetArea">
-        <item name="android:layout_width">0dp</item>
-        <item name="android:layout_height">0dp</item>
-        <item name="android:layout_gravity">top|left</item>
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:gravity">right</item>
+        <item name="android:baselineAligned">false</item>
         <item name="android:visibility">gone</item>
+        <item name="android:importantForAccessibility">no</item>
+    </style>
+    <style name="WidgetAreaY">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:gravity">bottom</item>
+    </style>
+    <style name="WidgetAreaW">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:gravity">left</item>
+        <item name="android:baselineAligned">false</item>
+    </style>
+    <style name="WidgetAreaH">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:gravity">top</item>
+    </style>
+    <style name="WidgetAreaGo">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">0dp</item>
+        <item name="android:layout_weight">1</item>
         <item name="android:importantForAccessibility">no</item>
     </style>
 </resources>

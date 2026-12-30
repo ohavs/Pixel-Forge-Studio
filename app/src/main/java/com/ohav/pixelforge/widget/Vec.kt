@@ -24,7 +24,7 @@ import kotlin.math.roundToInt
  * The shapes of studio/vec.js. Every number may be a sum in the values of the moment and in W and H, the size the widget
  * has on this home screen; [other] draws the nodes that belong to the scene itself.
  */
-class Vec(private val now: Now, private val w: Float, private val h: Float, private val face: (String) -> Typeface, private val heat: (Int) -> Int, private val folder: Folder?, private val page: Page?, private val photos: Photos?, private val world: World?, private val song: Song?, private val vista: Vista?, private val glass: Glass?, private val touch: (RectF, String) -> Unit, private val other: (Canvas, JSONObject) -> Unit) : Values {
+class Vec(private val now: Now, private val w: Float, private val h: Float, private val face: (String) -> Typeface, private val heat: (Int) -> Int, private val folder: Folder?, private val page: Page?, private val photos: Photos?, private val world: World?, private val song: Song?, private val vista: Vista?, private val glass: Glass?, private val touch: (RectF, String, Int) -> Unit, private val other: (Canvas, JSONObject) -> Unit) : Values {
     private val steps = HashMap<String, Double>()
     private val paint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val paths = HashMap<String, Path>()
@@ -51,10 +51,10 @@ class Vec(private val now: Now, private val w: Float, private val h: Float, priv
                 else photos?.dots(c, paint, n.f("pic").roundToInt(), n.f("x"), n.f("y"), n.f("w"), n.f("h"), cols, n.has("neg"), n.has("own"))
             }
             // another way to somebody: nothing is seen of it
-            "vq" -> folder?.action(n.f("i").roundToInt(), n.optString("t"))?.let { val x = n.f("x"); val y = n.f("y"); touch(RectF(x, y, x + n.f("w"), y + n.f("h")), it) }
+            "vq" -> folder?.action(n.f("i").roundToInt(), n.optString("t"))?.let { val x = n.f("x"); val y = n.f("y"); touch(RectF(x, y, x + n.f("w"), y + n.f("h")), it, 1) }
             // a button of the player
-            "vm" -> if (song != null) { val x = n.f("x"); val y = n.f("y"); touch(RectF(x, y, x + n.f("w"), y + n.f("h")), "SONG:" + n.getString("t")) }
-            "vz" -> page?.shown?.getOrNull(n.f("i").roundToInt())?.let { val x = n.f("x"); val y = n.f("y"); touch(RectF(x, y, x + n.f("w"), y + n.f("h")), "TICK:" + it.id) }
+            "vm" -> if (song != null) { val x = n.f("x"); val y = n.f("y"); touch(RectF(x, y, x + n.f("w"), y + n.f("h")), "SONG:" + n.getString("t"), 3) }
+            "vz" -> page?.shown?.getOrNull(n.f("i").roundToInt())?.let { val x = n.f("x"); val y = n.f("y"); touch(RectF(x, y, x + n.f("w"), y + n.f("h")), "TICK:" + it.id, 3) }
             "vg" -> group(c, n)
             "vf" -> loop(c, n)
             "vi" -> each(c, if (num(n.get("q")) != 0f) n.getJSONArray("kids") else n.optJSONArray("other"))
@@ -195,7 +195,7 @@ class Vec(private val now: Now, private val w: Float, private val h: Float, priv
         val colour = if (ink(n.opt("c"))) paint.color else -1
         val under = if (ink(n.opt("f"))) paint.color else f.ground
         f.draw(c, i, x, y, n.f("z"), n.optString("as"), colour, off, n.optString("d").ifEmpty { null }, under, n.optDouble("in", .5).toFloat())
-        if (n.has("tw")) f.action(i)?.let { val w = n.f("tw") / 2; val h = n.f("th") / 2; touch(RectF(x - w, y - h, x + w, y + h), it) }
+        if (n.has("tw")) f.action(i)?.let { val w = n.f("tw") / 2; val h = n.f("th") / 2; touch(RectF(x - w, y - h, x + w, y + h), it, 1) }
     }
 
     private fun word(key: String, he: Boolean) = folder?.text(key, he) ?: page?.text(key, he) ?: photos?.text(key, he, now) ?: world?.text(key, he) ?: song?.text(key, he) ?: now.text(key, he)

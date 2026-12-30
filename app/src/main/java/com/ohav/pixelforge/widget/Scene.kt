@@ -51,6 +51,11 @@ class Scene(private val context: Context, private val dir: File, private val tre
 
     /** Areas that open another app, in tree pixels. */
     val taps = mutableListOf<Pair<RectF, String>>()
+    private val floors = mutableListOf<Int>()
+    /** What the person gave to a button of the design instead of what it did by itself. */
+    private val swap: JSONObject? = tree.optJSONObject("swap")
+    /** What lies on a higher [floor] takes the touch: 0 the places of the design, 1 what stands in a folder, 2 the areas that the person drew, 3 small buttons. */
+    private fun tap(r: RectF, a: String, floor: Int) { val i = floors.indexOfLast { it <= floor } + 1; floors.add(i, floor); taps.add(i, r to (swap?.optString(a)?.ifEmpty { null } ?: a)) }
     /** What the widget holds, when it is a folder. */
     val folder: Folder? = tree.optJSONObject("fold")?.let { Folder(context, dir.name, it, now.hour, ::face) }
     /** What was written into the widget, when it is a list, a countdown or a note. */
@@ -99,7 +104,7 @@ class Scene(private val context: Context, private val dir: File, private val tre
 
     private inline fun each(l: JSONArray?, f: (JSONObject) -> Unit) { if (l != null) for (i in 0 until l.length()) l.optJSONObject(i)?.let(f) }
     private fun JSONObject.f(k: String) = opt(k).let { if (it is Number) it.toFloat() else vec.num(it) }
-    private val vec: Vec by lazy { Vec(now, w.toFloat(), h.toFloat(), ::face, { heat(tree, it) }, folder, page, photos, world, song, vista, glass, { r, a -> taps += r to a }) { c, n -> node(c, n) } }
+    private val vec: Vec by lazy { Vec(now, w.toFloat(), h.toFloat(), ::face, { heat(tree, it) }, folder, page, photos, world, song, vista, glass, ::tap) { c, n -> node(c, n) } }
 
     private fun slide(n: JSONObject): Float {
         val l = n.optJSONArray("dx") ?: return 0f
@@ -161,7 +166,7 @@ class Scene(private val context: Context, private val dir: File, private val tre
         var y = n.f("y")
         val gw = n.f("w")
         val gh = n.f("h")
-        if (n.has("launch")) { taps += RectF(x, y, x + gw, y + gh) to n.getString("launch") }
+        if (n.has("launch")) { tap(RectF(x, y, x + gw, y + gh), n.getString("launch"), n.optInt("floor")) }
         if (n.has("sun")) { // the disc that climbs and sets twice a day
             val t = ((now.hour + now.minute / 60.0 + 18) % 12) / 12
             x += (n.getDouble("sun") * (300 * t - 150)).toFloat()

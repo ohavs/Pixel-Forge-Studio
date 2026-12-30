@@ -8,6 +8,7 @@
     <string name="widget_tall">Rega גבוה</string>
     <string name="widget_big">Rega גדול</string>
     <string name="widget_description">העיצוב האחרון ששלחת מהאפליקציה בצורה הזו</string>
+    <string name="music_closed">אין נגן שמחכה להמשיך. נגיעה בשם השיר פותחת אותו.</string>
     <string name="music_ear">Rega · הנגן</string>
     <string name="wall_name">Rega</string>
     <string name="wall_about">הרקע שבחרת ב-Rega, והשעון עולה מאחורי הנוף</string>

@@ -25,7 +25,9 @@ import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.util.Log
 import android.view.KeyEvent
+import android.widget.Toast
 import com.ohav.pixelforge.BuildConfig
+import com.ohav.pixelforge.R
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -71,13 +73,21 @@ object Music {
     /** The one that plays; else the one that was on the widget until now; else the last that was used. */
     fun choose(l: List<MediaController>, before: String?): MediaController? = l.filter { title(it).isNotEmpty() }.let { q -> q.firstOrNull(::plays) ?: q.firstOrNull { it.packageName == before } ?: q.firstOrNull() }
 
-    /** A button on the home screen. A player that is closed is woken by the key of a headset, as the phone itself does. */
+    /**
+     * A button on the home screen. It never opens anything. A player that is closed is woken by the key of a headset, as the phone itself does;
+     * when nobody answers to it either, the person is told where the player opens.
+     */
     fun press(c: Context, what: String) {
         val t = now(c)
         val m = choose(players(c), t?.app)
+        com.ohav.pixelforge.wall.Wall.Notes.add(c, "music: $what, allowed ${allowed(c)}, listens ${MusicEar.live}, players ${players(c).size}, ${if (m == null) "by the key of a headset" else "plays ${plays(m)}"}")
         if (m == null) {
             val key = when (what) { "NEXT" -> KeyEvent.KEYCODE_MEDIA_NEXT; "PREV" -> KeyEvent.KEYCODE_MEDIA_PREVIOUS; else -> KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE }
-            c.getSystemService(AudioManager::class.java).run { dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, key)); dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, key)) }
+            val sound = c.getSystemService(AudioManager::class.java)
+            val before = sound.isMusicActive
+            sound.run { dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, key)); dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, key)) }
+            if (!before && what == "PLAY") hand.postDelayed({ if (!sound.isMusicActive && players(c).none(::plays)) runCatching { Toast.makeText(c, R.string.music_closed, Toast.LENGTH_LONG).show() } }, 3000)
+            again(c)
             return
         }
         when (what) {
@@ -91,6 +101,73 @@ object Music {
                 if (t != null) put(c, t.copy(playing = !on, at = (t.passed(at) * t.length).toLong(), since = at))
             }
         }
+        again(c)
+    }
+
+    private val hand by lazy { Handler(Looper.getMainLooper()) }
+    /** With nobody listening, what the player answered to a button is read a moment later. */
+    private fun again(c: Context) {
+        if (MusicEar.live || !allowed(c)) return
+        hand.postDelayed({ Thread { runCatching { val was = now(c); hear(c, choose(players(c), was?.app), was); Widgets.updateAll(c, Widgets.SONG) } }.start() }, 1500)
+    }
+
+    /** The song of [m], and with nobody there the last one, silent. It is kept for the widgets. */
+    @Synchronized
+    fun hear(c: Context, m: MediaController?, was: Track?): Track? {
+        val at = System.currentTimeMillis()
+        val next = if (m == null) was?.takeIf { it.playing }?.let { it.copy(playing = false, at = (it.passed(at) * it.length).toLong(), since = at) } ?: was else {
+            val d = m.metadata
+            val artist = d?.let { q -> listOf(MediaMetadata.METADATA_KEY_ARTIST, MediaMetadata.METADATA_KEY_ALBUM_ARTIST, MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE).firstNotNullOfOrNull { k -> q.getText(k)?.toString()?.trim()?.takeIf { it.isNotEmpty() } } } ?: label(c, m.packageName)
+            val s = m.playbackState
+            val art = d?.let { art(c, it) }
+            val q = if (art != null) keep(c, art, was) else if (same(m, was)) was?.let { Cover(it.cover, it.w, it.h, it.tones) } else null
+            Track(title(m), artist, m.packageName, plays(m), max(0, s?.position ?: 0), max(0, d?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0),
+                at - (s?.lastPositionUpdateTime?.takeIf { it > 0 }?.let { SystemClock.elapsedRealtime() - it } ?: 0), s?.playbackSpeed?.takeIf { it > 0 } ?: 1f, q?.id, q?.w ?: 1, q?.h ?: 1, q?.tones ?: Tones.PLAIN)
+        }
+        if (next != null) put(c, next)
+        return next
+    }
+    fun same(m: MediaController, was: Track?) = was != null && was.title == title(m) && was.app == m.packageName
+
+    @Volatile private var asked = 0L
+
+    /** Before a widget of music is drawn: a phone that put the listener to sleep is asked for it again, and what plays is read without it. */
+    fun wake(c: Context) {
+        if (MusicEar.live || !allowed(c)) return
+        val now = SystemClock.elapsedRealtime()
+        if (asked != 0L && now - asked < 60_000) return
+        asked = now
+        runCatching { NotificationListenerService.requestRebind(me(c)) }
+        runCatching { val was = now(c); choose(players(c), was?.app)?.let { hear(c, it, was) } }.onFailure { Log.w("Rega", "music: ${it.message}") }
+    }
+
+    private fun label(c: Context, app: String): String = runCatching { c.packageManager.getApplicationLabel(c.packageManager.getApplicationInfo(app, 0)).toString() }.getOrDefault("")
+
+    fun art(c: Context, d: MediaMetadata): Bitmap? = listOf(MediaMetadata.METADATA_KEY_ALBUM_ART, MediaMetadata.METADATA_KEY_ART, MediaMetadata.METADATA_KEY_DISPLAY_ICON).firstNotNullOfOrNull { d.getBitmap(it) }
+        // only what lies on the phone: a cover is never fetched from the network
+        ?: listOf(MediaMetadata.METADATA_KEY_ALBUM_ART_URI, MediaMetadata.METADATA_KEY_ART_URI, MediaMetadata.METADATA_KEY_DISPLAY_ICON_URI).firstNotNullOfOrNull { k ->
+            d.getString(k)?.takeIf { it.startsWith("content:") }?.let { u -> runCatching { c.contentResolver.openInputStream(Uri.parse(u))?.use { BitmapFactory.decodeStream(it) } }.getOrNull() }
+        }
+
+    private class Cover(val id: String?, val w: Int, val h: Int, val tones: Tones)
+
+    /** The cover as a file, so that it is there also after the phone has closed Rega. It is known by what is seen on it. */
+    private fun keep(c: Context, b: Bitmap, was: Track?): Cover {
+        val k = min(1f, 900f / max(b.width, b.height))
+        val w = max(1, (b.width * k).roundToInt()); val h = max(1, (b.height * k).roundToInt())
+        val flat = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val soft = if (b.config == Bitmap.Config.HARDWARE) b.copy(Bitmap.Config.ARGB_8888, false) else b
+        Canvas(flat).apply { drawColor(-1); drawBitmap(soft, null, android.graphics.Rect(0, 0, w, h), Paint(Paint.FILTER_BITMAP_FLAG)) }
+        val px = IntArray(32 * 32).also { Bitmap.createScaledBitmap(flat, 32, 32, true).getPixels(it, 0, 32, 0, 0, 32, 32) }
+        val id = "so" + (px.fold(w * 31L + h) { a, v -> a * 1099511628211L + v }.toULong().toString(36) + "0000000000").take(10)
+        val dir = dir(c).apply { mkdirs() }
+        if (id == was?.cover && File(dir, id).exists()) return Cover(id, w, h, was.tones)
+        val next = File(dir, "$id.new")
+        next.outputStream().use { flat.compress(Bitmap.CompressFormat.JPEG, 90, it) }
+        next.renameTo(File(dir, id))
+        // the one before may still be in the hands of a widget that is being drawn
+        dir.listFiles()?.filter { it.name != id && it.name != was?.cover }?.forEach { it.delete() }
+        return Cover(id, w, h, Tones.see(flat))
     }
 
     /** The player itself. */
@@ -117,6 +194,7 @@ class MusicEar : NotificationListenerService() {
     private var bare = ""
 
     override fun onListenerConnected() {
+        live = true
         runCatching { getSystemService(MediaSessionManager::class.java).addOnActiveSessionsChangedListener(players, ComponentName(this, MusicEar::class.java), hand) }.onFailure { Log.w("Rega", "music: ${it.message}") }
         follow(Music.players(this))
     }
@@ -129,6 +207,7 @@ class MusicEar : NotificationListenerService() {
     override fun onNotificationRemoved(n: StatusBarNotification?) = Unit
 
     private fun still() {
+        live = false
         hand.removeCallbacksAndMessages(null)
         runCatching { getSystemService(MediaSessionManager::class.java).removeOnActiveSessionsChangedListener(players) }
         heard.values.forEach { (m, b) -> runCatching { m.unregisterCallback(b) } }
@@ -153,26 +232,13 @@ class MusicEar : NotificationListenerService() {
     private fun look() {
         val was = Music.now(this)
         val m = Music.choose(Music.players(this), was?.app)
-        val at = System.currentTimeMillis()
-        val next = if (m == null) was?.takeIf { it.playing }?.let { it.copy(playing = false, at = (it.passed(at) * it.length).toLong(), since = at) } ?: was else {
-            val d = m.metadata
-            val title = Music.title(m)
-            val artist = d?.let { q -> listOf(MediaMetadata.METADATA_KEY_ARTIST, MediaMetadata.METADATA_KEY_ALBUM_ARTIST, MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE).firstNotNullOfOrNull { k -> q.getText(k)?.toString()?.trim()?.takeIf { it.isNotEmpty() } } } ?: label(m.packageName)
-            val s = m.playbackState
-            val same = was != null && was.title == title && was.app == m.packageName
-            val art = d?.let(::art)
-            // the name of a new song often comes a moment before its cover
-            if (art == null && !same && bare != title) { bare = title; hand.post { soon(800) }; return }
-            val c = if (art != null) keep(art, was) else if (same) was?.let { Cover(it.cover, it.w, it.h, it.tones) } else null
-            Track(title, artist, m.packageName, Music.plays(m), max(0, s?.position ?: 0), max(0, d?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0),
-                at - (s?.lastPositionUpdateTime?.takeIf { it > 0 }?.let { SystemClock.elapsedRealtime() - it } ?: 0), s?.playbackSpeed?.takeIf { it > 0 } ?: 1f, c?.id, c?.w ?: 1, c?.h ?: 1, c?.tones ?: Tones.PLAIN)
-        }
-        if (next != null) Music.put(this, next)
+        // the name of a new song often comes a moment before its cover
+        if (m != null && !Music.same(m, was) && bare != Music.title(m) && m.metadata?.let { Music.art(this, it) } == null) { bare = Music.title(m); hand.post { soon(800) }; return }
+        val next = Music.hear(this, m, was)
         Widgets.updateAll(this, Widgets.SONG)
         hand.removeCallbacks(beat)
         if (next?.playing == true) hand.postDelayed(beat, BEAT)
     }
-
     /** While a song plays and somebody can see it, the line of what has passed moves on. */
     private val beat: Runnable = object : Runnable {
         override fun run() {
@@ -182,36 +248,12 @@ class MusicEar : NotificationListenerService() {
         }
     }
 
-    private fun label(app: String): String = runCatching { packageManager.getApplicationLabel(packageManager.getApplicationInfo(app, 0)).toString() }.getOrDefault("")
-
-    private fun art(d: MediaMetadata): Bitmap? = listOf(MediaMetadata.METADATA_KEY_ALBUM_ART, MediaMetadata.METADATA_KEY_ART, MediaMetadata.METADATA_KEY_DISPLAY_ICON).firstNotNullOfOrNull { d.getBitmap(it) }
-        // only what lies on the phone: a cover is never fetched from the network
-        ?: listOf(MediaMetadata.METADATA_KEY_ALBUM_ART_URI, MediaMetadata.METADATA_KEY_ART_URI, MediaMetadata.METADATA_KEY_DISPLAY_ICON_URI).firstNotNullOfOrNull { k ->
-            d.getString(k)?.takeIf { it.startsWith("content:") }?.let { u -> runCatching { contentResolver.openInputStream(Uri.parse(u))?.use { BitmapFactory.decodeStream(it) } }.getOrNull() }
-        }
-
-    private class Cover(val id: String?, val w: Int, val h: Int, val tones: Tones)
-
-    /** The cover as a file, so that it is there also after the phone has closed Rega. It is known by what is seen on it. */
-    private fun keep(b: Bitmap, was: Track?): Cover {
-        val k = min(1f, 900f / max(b.width, b.height))
-        val w = max(1, (b.width * k).roundToInt()); val h = max(1, (b.height * k).roundToInt())
-        val flat = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-        val soft = if (b.config == Bitmap.Config.HARDWARE) b.copy(Bitmap.Config.ARGB_8888, false) else b
-        Canvas(flat).apply { drawColor(-1); drawBitmap(soft, null, android.graphics.Rect(0, 0, w, h), Paint(Paint.FILTER_BITMAP_FLAG)) }
-        val px = IntArray(32 * 32).also { Bitmap.createScaledBitmap(flat, 32, 32, true).getPixels(it, 0, 32, 0, 0, 32, 32) }
-        val id = "so" + (px.fold(w * 31L + h) { a, v -> a * 1099511628211L + v }.toULong().toString(36) + "0000000000").take(10)
-        val dir = Music.dir(this).apply { mkdirs() }
-        if (id == was?.cover && File(dir, id).exists()) return Cover(id, w, h, was.tones)
-        val next = File(dir, "$id.new")
-        next.outputStream().use { flat.compress(Bitmap.CompressFormat.JPEG, 90, it) }
-        next.renameTo(File(dir, id))
-        // the one before may still be in the hands of a widget that is being drawn
-        dir.listFiles()?.filter { it.name != id && it.name != was?.cover }?.forEach { it.delete() }
-        return Cover(id, w, h, Tones.see(flat))
+    companion object {
+        private const val BEAT = 10_000L
+        /** Whether it hears the players now. */
+        @Volatile var live = false
+            private set
     }
-
-    companion object { private const val BEAT = 10_000L }
 }
 
 /** The song for a widget that shows one. studio/music.js names the same values and words. */
@@ -235,7 +277,7 @@ class Song(private val context: Context, private val scale: Float, private val a
     fun ink(paint: Paint, x: Float, y: Float, w: Float, h: Float): Matrix? = picture?.let { Photos.dip(context, paint, it, x, y, w, h, scale, tones.of(.4, .06, 0)) }
     fun dots(c: Canvas, paint: Paint, x: Float, y: Float, w: Float, h: Float, cols: Int, neg: Boolean, own: Boolean) { picture?.let { Photos.grid(context, c, paint, it, x, y, w, h, cols, neg, own) } }
 
-    fun action(a: String): String = if (a == "SONG") (when (state) { 0 -> "SONG:ASK"; 1 -> "MUSIC_PLAYER"; else -> "SONG:OPEN" }) else if (a.startsWith("SONG:") && state == 1) "MUSIC_PLAYER" else a
+    fun action(a: String): String = if (a == "SONG") (when (state) { 0 -> "SONG:ASK"; 1 -> "MUSIC_PLAYER"; else -> "SONG:OPEN" }) else a
 
     fun aloud(): String = if (t == null) text("mt", true)!! else listOf(t.title, t.artist).filter { it.isNotEmpty() }.joinToString(", ")
 }
