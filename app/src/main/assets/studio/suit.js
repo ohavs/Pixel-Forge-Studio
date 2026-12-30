@@ -16,9 +16,9 @@ const SUIT={
   // the date stands above the clock, as on the wallpaper, when there is room for it on the glass
   const up=Y-(q.l===2?g.all:g.h)*s*z/2-24;if(up>-196)f.parts=addIds(BY[f.d],[{k:'date',f:'date0',s:.96,x:225+Math.round(up<-150?0:X),y:Math.round(225+up)}]);return f},
  /* ---- the widgets ---- */
- FAM:[['clean','נקי'],['glass','זכוכית'],['dots','נקודות'],['shapes','צורות'],['poster','פוסטר']],
+ FAM:[['clean','נקי'],['glass','זכוכית'],['dots','נקודות'],['shapes','צורות']],
  // the family that speaks like the font of the clock
- like:{geist6:'clean',heebo9:'poster',redhat7:'clean',rubik9:'shapes',saira7:'dots',bagel:'shapes',jost5:'clean',outfit2:'glass',marcellus:'glass',abril:'poster',frank9:'poster',doto:'dots',monoton:'poster'},
+ like:{geist6:'clean',heebo9:'clean',redhat7:'clean',rubik9:'shapes',saira7:'dots',bagel:'shapes',jost5:'clean',outfit2:'glass',marcellus:'glass',abril:'glass',frank9:'glass',doto:'dots',monoton:'dots'},
  // a family in the colours of a wallpaper. how: 1 on the deep one, 2 on the pale one. Glass asks the phone for them by itself
  dye(fam,{c:[d,p,a,b]},how=1){const w=mix(a,'#ffffff',.6),deep=(x,k)=>mix(x,d,k);return {clean:how===2?{bg:p,ink:d,a:deep(a,.36),b:deep(b,.36),c:deep(b,.6)}:{bg:d,ink:p,a,b,c:w},dots:how===2?{bg:p,ink:d,a:deep(a,.36)}:{bg:d,ink:p,a},shapes:{bg:a,ink:d,a:w,b,c:mix(b,'#ffffff',.6)},poster:{bg:a,ink:d,a:p,b,c:mix(b,'#ffffff',.6)}}[fam]||null},
  // it takes its colours from the wallpaper from now on, also from the next one
@@ -30,7 +30,7 @@ const SUIT={
   const f=newFace(id);for(const k of ['page','fold','pics','world','ar'])if(m.face[k])f[k]=clone(m.face[k]);if(m.face.go&&m.face.go.all)f.go={all:m.face.go.all};return f},
  // for a home screen without widgets: three that fit together
  START:[['weather','wide'],['cal','square'],['power','square']],
- fresh(fam){return this.START.map(([s,sh])=>{const id=SUBN[s][3].find(i=>BY[i].fam===fam&&BY[i].shapes.includes(sh));return id&&{key:'',shape:sh,name:BY[id].n,face:newFace(id)}}).filter(Boolean)},
+ fresh(fam){return this.START.map(([s,sh])=>{const id=SUBN[s][3].find(i=>BY[i].fam===fam&&!GONE.includes(i)&&BY[i].shapes.includes(sh));return id&&{key:'',shape:sh,name:BY[id].n,face:newFace(id)}}).filter(Boolean)},
  // every widget as it will be: {m: the one that stands there, face, shape}
  plan(){const on=S.wid.filter(m=>m.on&&BY[m.face.d]),l=on.map(m=>({m,shape:m.shape,name:m.name,face:this.other(m,this.fam)})).filter(x=>x.face),L=l.length?l:on.length?[]:this.fresh(this.fam);this.left=on.length-l.length;for(const x of L)this.wear(x.face,this.t,this.how);return L},
  // the wallpaper on the home screen is another one: what took its colours from the last one changes with it

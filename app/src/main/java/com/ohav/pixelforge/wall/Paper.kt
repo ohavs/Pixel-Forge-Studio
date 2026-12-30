@@ -112,9 +112,19 @@ class Paper(private val context: Context, private val q: JSONObject, private val
         d.allocator = if (hard) ImageDecoder.ALLOCATOR_HARDWARE else ImageDecoder.ALLOCATOR_SOFTWARE
     }
 
-    /** The piece at this point of the screen. */
+    /** A touch on the clock of the home screen opens something. A person may turn that off. */
+    val hears = clock && q.optInt("deaf") != 1
+    /** What stands at this point of the screen: the digits, the date above them, or nothing. */
+    fun part(x: Float, y: Float, text: String, day: String, pan: Float): String? {
+        if (!clock) return null
+        val a = (x - (w - WIDE * k) / 2) / k - pan * MID; val b = (y - top) / k; val foot = cy + all / 2
+        val dx = abs(a - cx) / less; val py = foot + (b - foot) / less; val head = cy - all / 2; val line = head - SEEN * .02f
+        if (date && dx < words.measureText(day) / 2 + SEEN * .04f && py > head - SEEN * .125f && py < line) return "day"
+        return if (dx < text.split('\n').maxOf { s -> s.sumOf { width(it).toDouble() } }.toFloat() / 2 + SEEN * .02f && py >= line && py < foot + SEEN * .03f) "time" else null
+    }
     /** The pieces of the lock screen, each where a finger finds it on the screen. */
     fun spots(say: Bits.Say) = bits.spots(say).onEach { it.at.apply { val x = (w - WIDE * k) / 2; set(left * k + x, top * k + this@Paper.top, right * k + x, bottom * k + this@Paper.top) } }
+    /** The piece at this point of the screen. */
     fun bit(x: Float, y: Float, say: Bits.Say) = bits.at((x - (w - WIDE * k) / 2) / k, (y - top) / k, say)
     /** Only the pieces, over what is drawn already: on their way out when the phone opens. */
     fun bits(c: Canvas, now: Float, up: Int, down: Int, q: Bits.Shown) { c.save(); c.translate((w - WIDE * k) / 2, top); c.scale(k, k); bits.draw(c, ink(light(now, up, down)), q); c.restore() }

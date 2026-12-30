@@ -1,2 +1,2 @@
 // Only what a touch on the home screen does in phone.cjs: the chosen app, the editor, a folder, a list, photographs. App lab with from: <a run>, script: home.cjs
-process.env.PART='^ready|widget tab|pin w-(cfold|clist|meter|baro)-|apps of the phone|a change goes|a touch opens (the chosen|its editor|the whole|an app)|folders with|a list is|the studio knows what|photographs|a touch shows';require('./phone.cjs');
+process.env.PART='^ready|widget tab|pin w-(cfold|clist|meter|baro|dwx)-|apps of the phone|a change goes|a widget of another|a touch opens (the chosen|its editor|the whole|an app)|folders with|a list is|the studio knows what|photographs|a touch shows';require('./phone.cjs');

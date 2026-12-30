@@ -34,6 +34,7 @@ import com.ohav.pixelforge.BuildConfig
 import com.ohav.pixelforge.widget.Keys
 import com.ohav.pixelforge.widget.Now
 import com.ohav.pixelforge.widget.Weather
+import com.ohav.pixelforge.widget.Widgets
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import java.io.File
@@ -181,8 +182,24 @@ class Wall : WallpaperService() {
         override fun onCommand(action: String?, x: Int, y: Int, z: Int, extras: Bundle?, resultRequested: Boolean): Bundle? {
             if (action != null && action != WallpaperManager.COMMAND_TAP) note("told $action", once = true)
             if (action != null && "tap" in action.lowercase() && locked()) gate?.bit(x.toFloat(), y.toFloat(), say())?.let { press(it, "a word of the phone") }
+            if (action == WallpaperManager.COMMAND_TAP) poke(x.toFloat(), y.toFloat())
             when (action) { "android.wallpaper.keyguardgoingaway" -> { toldAt = SystemClock.uptimeMillis(); lift("told") }; "android.wallpaper.goingtosleep" -> hide(); "android.wallpaper.wakingup" -> watch() }
             return super.onCommand(action, x, y, z, extras, resultRequested)
+        }
+
+        /* ---- the clock of the home screen ---- */
+        /** What was touched there, until it is known that no second touch follows: two of them put the phone to sleep. */
+        private var poked: String? = null
+        private val opened = Runnable {
+            val k = poked; poked = null; if (k == null || !seen || !awake() || guard.isKeyguardLocked) return@Runnable
+            runCatching { getSystemService(Vibrator::class.java).vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK)) }
+            runCatching { startActivity(Widgets.target(this@Wall, if (k == "day") "CALENDAR" else "ALARM")!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.onSuccess { note("a touch on the ${if (k == "day") "date" else "clock"} opened its app", once = true) }.onFailure { note("a touch on the clock opened nothing: $it") }
+        }
+        /** The home screen tells of a touch where it has nothing of its own. It costs nothing until then. */
+        private fun poke(x: Float, y: Float) {
+            if (isPreview || down || lone()) return; note("the home screen passes a touch", once = true)
+            val again = poked != null; main.removeCallbacks(opened); poked = null; val p = paper ?: return; if (again || !p.hears || guard.isKeyguardLocked) return
+            poked = p.part(x, y, text, date(), pan) ?: return; main.postDelayed(opened, ViewConfiguration.getDoubleTapTimeout() + 60L)
         }
 
         /* ---- the pieces of the lock screen ---- */

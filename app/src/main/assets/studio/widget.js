@@ -53,7 +53,9 @@ const WIDGET={busy:false,
  // all the shapes of the design go along: the person may give the widget another place, and then it shows the one that is right there
  async bake(f,shape,p){const alts=shape==='round'?[]:BY[f.d].shapes.filter(s=>s!==shape&&s!=='round').map(s=>[s,SHAPES3[s]]);return (await BAKER.make(f,{still:true,canvas:SHAPES3[shape],alts,progress:p})).tree},
  // those that were placed before this was so get their other shapes too, once and quietly. l: [key, what the phone keeps about it]
- async renew(l){if(this.renewed)return;this.renewed=true;await new Promise(r=>setTimeout(r,2500));for(const [key,x] of l)try{const f=await BAKER.turn(async()=>{if(ED.on&&ED.item.mine&&ED.item.mine.key===key)return 1;return NATIVE.call('widget',{key,shape:x.shape,tree:{...await this.bake(x.face,x.shape),meta:{...x,all:1}}})});if(f===1)this.renewed=false}catch(e){fault('renew',e)}},
+ async renew(l){if(this.renewed)return;this.renewed=true;await new Promise(r=>setTimeout(r,2500));for(const [key] of l)try{const f=await BAKER.turn(async()=>{if(ED.on&&ED.item.mine&&ED.item.mine.key===key)return 1;
+  // asked again: it may have been changed or taken away while this one waited
+  const x=((await NATIVE.call('widgets')).list.find(q=>q.key===key)||{}).meta;if(!x||x.all)return;return NATIVE.call('widget',{key,shape:x.shape,tree:{...await this.bake(x.face,x.shape),meta:{...x,all:1}}})});if(f===1)this.renewed=false}catch(e){fault('renew',e)}},
  sky:f=>BY[f.d].sky||f.parts.some(p=>['weather','rain','uv'].includes(p.k)),
  async pin(btn,item,f){if(this.busy)return;this.busy=true;const lab=btn.querySelector('span'),old=lab.textContent;btn.disabled=true;$('hold').classList.add('sending');SEND.p(.04);NATIVE.tick('pop');
   try{f=await this.photos(f);f=f&&await this.people(f);f=f&&await SONGUI.ask(f);if(!f){this.none(btn,lab,old);return}lab.textContent='מכין';if(this.sky(f)&&!(await NATIVE.call('weather')).ok)toast('בלי מיקום משוער אין מזג אוויר. אפשר לאשר בפעם הבאה.',4200);

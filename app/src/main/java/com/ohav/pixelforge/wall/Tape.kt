@@ -28,7 +28,7 @@ import java.util.Locale
 
 /**
  * Records by itself, with one touch on the lock screen and without opening the phone: the recorder of the phone lets no other app ask that of it. Another touch,
- * or the button of the notification, ends it. The file goes to the folder of that recorder. It lives in the process of the wallpaper, which draws the time.
+ * or the button of the notification, ends it. The lock screen has the microphone itself, so no notification comes up there. The file goes to the folder of that recorder. It lives in the process of the wallpaper, which draws the time.
  *
  * Android lets a service hear only when it was started by somebody the person sees, and refuses by throwing. A wallpaper or a finger service in sight is usually
  * enough; when it is not, [Door] stands over the lock screen for a moment and starts it from there. So a recording that began is never one of silence.
@@ -42,6 +42,8 @@ class Tape : Service() {
 
     override fun onStartCommand(i: Intent?, flags: Int, id: Int): Int {
         if (i?.action == STOP) { end(); return START_NOT_STICKY }
+        // the notification was swept away: the microphone is the way to end it, so it hears again at once
+        if (i?.action == SWEPT) { if (rec == null) stopSelf() else { Wall.Notes.add(this, "the notification was swept away"); Finger.again() }; return START_NOT_STICKY }
         if (rec != null) return START_NOT_STICKY
         val seen = i?.getBooleanExtra(SEEN, false) == true
         runCatching { if (Build.VERSION.SDK_INT >= 34) startForeground(NOTE, note(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE) else startForeground(NOTE, note()); begin() }.onSuccess {
@@ -74,17 +76,19 @@ class Tape : Service() {
     override fun onDestroy() { if (rec != null) end(); super.onDestroy() }
 
     private val notes get() = getSystemService(NotificationManager::class.java).apply { createNotificationChannel(NotificationChannel(CHANNEL, "הקלטה", NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) }) }
-    private fun paper() = Notification.Builder(this, CHANNEL.also { notes }).setSmallIcon(R.drawable.rega_note).setVisibility(Notification.VISIBILITY_PUBLIC)
+    private fun paper() = Notification.Builder(this, CHANNEL.also { notes }).setSmallIcon(R.drawable.rega_note).setVisibility(Notification.VISIBILITY_SECRET)
     private fun note(): Notification {
         val off = PendingIntent.getService(this, 0, Intent(this, Tape::class.java).setAction(STOP), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        return paper().setContentTitle("מקליט").setContentText("נגיעה עוצרת ושומרת").setContentIntent(off).setOngoing(true).setCategory(Notification.CATEGORY_STOPWATCH).setWhen(System.currentTimeMillis()).setShowWhen(true).setUsesChronometer(true)
-            .addAction(Notification.Action.Builder(null, "עצירה ושמירה", off).build()).also { if (Build.VERSION.SDK_INT >= 31) it.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE) }.build()
+        val swept = PendingIntent.getService(this, 3, Intent(this, Tape::class.java).setAction(SWEPT), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        return paper().setContentTitle("מקליט").setContentText("נגיעה עוצרת ושומרת").setContentIntent(off).setDeleteIntent(swept).setOngoing(true).setCategory(Notification.CATEGORY_SERVICE).setWhen(System.currentTimeMillis()).setShowWhen(true).setUsesChronometer(true)
+            .addAction(Notification.Action.Builder(null, "עצירה ושמירה", off).build()).also { if (Build.VERSION.SDK_INT >= 31) it.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_DEFERRED) }.build()
     }
     private fun kept(u: Uri, long: Long) = notes.notify(NOTE + 1, paper().setContentTitle("ההקלטה נשמרה, ${time(long)}").setContentText("נגיעה פותחת אותה").setAutoCancel(true).setContentIntent(PendingIntent.getActivity(this, 1, play(u), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
         .addAction(Notification.Action.Builder(null, "שיתוף", PendingIntent.getActivity(this, 2, share(u), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)).build()).build())
 
     companion object {
         private const val STOP = "stop"
+        private const val SWEPT = "swept"
         private const val SEEN = "seen"
         private const val CHANNEL = "tape"
         private const val NOTE = 54

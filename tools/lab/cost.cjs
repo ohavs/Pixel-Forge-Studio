@@ -1,0 +1,2 @@
+// What the widgets and the wallpaper ask of the phone when nobody opens the app, lit and dark; and a finger on the clock of the home screen. App lab with script: cost.cjs (and from: <a run>)
+process.env.PART='^ready|widget tab$|wallpaper is chosen|knows its wallpaper|another wallpaper at once|clock of the wallpaper answers|pin w-(sky-wide|dwx|cday|snext|cwx)|lock screen has a clock|what it costs';require('./phone.cjs');

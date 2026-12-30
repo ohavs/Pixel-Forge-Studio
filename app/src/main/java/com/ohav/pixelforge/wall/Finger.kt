@@ -25,12 +25,19 @@ import kotlin.math.hypot
 /**
  * Hears a finger on the pieces of the lock screen. Android gives no wallpaper the touches of a locked screen, and only a service of this kind may stand above it.
  * It asks for no events and cannot read the screen: all it has is a clear window over each piece, from the moment the lock screen is seen until a finger comes
- * down anywhere else. Whatever comes after that, the pad for the code among it, is never covered. It lives in the process of the wallpaper.
+ * down anywhere else. Whatever comes after that, the pad for the code among it, is never covered. Only while Rega records does the window of the microphone come
+ * back once the fingers rest, so that a recording can always be ended ([aside]). It lives in the process of the wallpaper.
  */
 class Finger : AccessibilityService() {
     private val main = Handler(Looper.getMainLooper())
     private val pads = ArrayList<View>()
-    private val leave = Runnable { off() }
+    private val leave = Runnable { aside() }
+    /** The microphone, while it waits for quiet with its window taken away, and what a touch on it does. */
+    private var mic: Bits.Spot? = null
+    private var then: ((String) -> Unit)? = null
+    /** Touches elsewhere since the windows were laid: with every one of them the quiet has to be longer, up to eight seconds. So nobody who types a code meets it. */
+    private var times = 0
+    private val back = Runnable { val q = mic; val p = then; val n = times; if (Tape.since > 0 && q != null && p != null) { put(listOf(q), p); times = n } else off() }
     // a call or an alarm that rings over the lock screen has buttons of its own there, and nothing may stand before them
     private val sound by lazy { getSystemService(AudioManager::class.java) }
     private fun rings(l: List<AudioPlaybackConfiguration>) = sound.mode != AudioManager.MODE_NORMAL || l.any { it.audioAttributes.usage == AudioAttributes.USAGE_ALARM || it.audioAttributes.usage == AudioAttributes.USAGE_NOTIFICATION_RINGTONE }
@@ -50,10 +57,19 @@ class Finger : AccessibilityService() {
             p.gravity = Gravity.TOP or Gravity.LEFT; p.fitInsetsTypes = 0; p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS; p.title = "Rega $k"
             val v = Pad(k, press); v.contentDescription = q.said; runCatching { m.addView(v, p); pads += v }.onFailure { Wall.Notes.add(this, "no window for $k: $it") }
         }
+        mic = l.firstOrNull { it.k == "mic" }; then = press
         if (pads.isNotEmpty()) sound.registerAudioPlaybackCallback(ear, main)
         if (told != pads.size) { told = pads.size; Wall.Notes.add(this, "windows for a finger: $told") }
     }
-    private fun off() { main.removeCallbacks(leave); if (pads.isEmpty()) return; val m = getSystemService(WindowManager::class.java); for (v in pads) runCatching { m.removeViewImmediate(v) }; pads.clear(); sound.unregisterAudioPlaybackCallback(ear) }
+    /** Out of the way of a finger. While Rega records, a point of a window that takes no touch stays to be told of the next ones. */
+    private fun aside() {
+        val q = mic; val p = then; val n = times + 1; off(); if (Tape.since == 0L || q == null || p == null) return
+        val m = getSystemService(WindowManager::class.java); val v = object : View(this) { override fun onTouchEvent(e: MotionEvent): Boolean { if (e.actionMasked == MotionEvent.ACTION_OUTSIDE) { times++; rest() }; return false } }
+        runCatching { m.addView(v, WindowManager.LayoutParams(1, 1, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH, PixelFormat.TRANSPARENT).apply { gravity = Gravity.TOP or Gravity.LEFT; title = "RegaWaits" }); pads += v }
+        if (pads.isNotEmpty()) { sound.registerAudioPlaybackCallback(ear, main); mic = q; then = p; times = n; rest() }
+    }
+    private fun rest() { main.removeCallbacks(back); main.postDelayed(back, minOf(8000L, 1500L * (times + 1))) }
+    private fun off() { main.removeCallbacks(leave); main.removeCallbacks(back); mic = null; then = null; times = 0; if (pads.isEmpty()) return; val m = getSystemService(WindowManager::class.java); for (v in pads) runCatching { m.removeViewImmediate(v) }; pads.clear(); sound.unregisterAudioPlaybackCallback(ear) }
 
     /** One piece. A short touch presses it; a swipe that began on it does what it does anywhere on a lock screen. */
     private inner class Pad(val k: String, val press: (String) -> Unit) : View(this@Finger) {

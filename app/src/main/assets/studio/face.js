@@ -2,8 +2,8 @@
 const ALL=[...ARTS,...LUX,...INFO,...HOMES,...FAMS],
  // a digital watch made from nothing says in its name what it is made of (digi.js)
  BY=new Proxy(Object.fromEntries([...ALL,SHOPD].map(a=>[a.id,a])),{get:(t,k)=>t[k]||(typeof k==='string'&&k.startsWith('dig~')?t[k]=DIGI.art(k):WPIC.is(k)?t[k]=WPIC.art(k):undefined)});
-// not offered any more (the user's word: a flip clock is an old Android, 29.12.2026). Only a widget that already stands on a home screen still needs its drawing.
-const GONE=['w-board'];
+// not offered any more (the user's word: a flip clock is an old Android, 29.12.2026; the posters may go, 30.12.2026). Only a widget that already stands on a home screen still needs its drawing.
+const GONE=['w-board',...ALL.filter(a=>a.fam==='poster').map(a=>a.id)];
 const kindOf=a=>a.g==='hand'||a.g==='lux'?'h':a.g==='word'?'w':a.g==='info'?a.kind:a.g==='home'?'home':'d';
 const isInfo=a=>a.g==='info';
 let PID=0;

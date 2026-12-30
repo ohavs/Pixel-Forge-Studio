@@ -9,7 +9,7 @@ await p.tap('#dock [data-tab=wall]');await p.waitForSelector('.wq[data-w=valley]
 // 1. the page
 await ev(()=>WV.open('lake','home'));await wait(500);await p.tap('#wv-suit');await p.waitForSelector('.su-v');await wait(700);await shot('1-open');
 ok('two phones, a watch, and the widgets that stand there',await ev(()=>document.querySelectorAll('.su-ph').length===2&&!!document.querySelector('.su-c svg')&&document.querySelectorAll('.su-w i').length>=3));
-const fams={};for(const k of ['shapes','poster','dots','glass','clean']){await p.tap(`[data-suf=${k}]`);await wait(120);fams[k]=await ev(()=>SUIT.l.map(x=>[x.face.d,BY[x.face.d].fam||'',x.shape,SUBOF[x.face.d]===SUBOF[x.m.face.d],x.face.cc.bg||'']))}
+const fams={};for(const k of ['shapes','dots','glass','clean']){await p.tap(`[data-suf=${k}]`);await wait(120);fams[k]=await ev(()=>SUIT.l.map(x=>[x.face.d,BY[x.face.d].fam||'',x.shape,SUBOF[x.face.d]===SUBOF[x.m.face.d],x.face.cc.bg||'']))}
 ok('every widget has its like in every family: same subject, same shape',Object.entries(fams).every(([k,l])=>l.length===4&&l.every(x=>x[1]===k&&x[3])),fams);
 ok('nothing changed before it was asked',await ev(()=>S.wid.map(m=>sigOf(m.face)).join('|')===SIG0&&S.wall.home.id==='mesa'));
 await p.tap('[data-suh="2"]');await wait(120);ok('pale widgets have a pale ground',await ev(()=>lumOf(SUIT.l[0].face.cc.bg)>180&&lumOf(SUIT.l[0].face.cc.ink)<90));await p.tap('[data-suh="1"]');

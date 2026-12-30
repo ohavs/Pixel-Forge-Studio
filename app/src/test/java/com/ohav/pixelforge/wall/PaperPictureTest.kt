@@ -7,6 +7,7 @@ import android.graphics.Color
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -51,6 +52,19 @@ class PaperPictureTest {
     }
 
     /** The phone opens: the clock of the lock screen turns into that of the home screen, without a jump at either end. */
+    /** A touch finds what is drawn there: where the picture changes when the clock is on, there is the clock. */
+    @Test fun aTouchFindsTheClock() {
+        for ((w, h) in listOf(720 to 1560, 720 to 1280, 1200 to 700)) for (two in listOf(false, true)) for (y in listOf(.35, .5)) {
+            val p = paper(spec("day" to 0, "z" to 1, "shade" to 0, "y" to y, "s" to .6, "l" to if (two) 2 else 1, "date" to 1), w, h); val text = if (two) "10\n42" else "10:42"
+            val bare = draw(p, w, h, 642, null, .5f); val b = draw(p, w, h, 642, Paper.Face(text, "יום שלישי, 30 בדצמבר", 1f) { 1f }, .5f)
+            val l = (0 until h step 3).flatMap { r -> (0 until w step 3).filter { b.getPixel(it, r) != bare.getPixel(it, r) }.map { it to r } }
+            val said = l.groupBy { (x, r) -> p.part(x.toFloat(), r.toFloat(), text, "יום שלישי, 30 בדצמבר", .5f) }
+            assertEquals("$w×$h two $two at $y: ${said.mapValues { it.value.size }}", setOf("time", "day"), said.keys); assertTrue(said.getValue("day").maxOf { it.second } < said.getValue("time").minOf { it.second })
+            assertEquals(null, p.part(w * .5f, h * .97f, text, "", .5f)); assertEquals(null, p.part(w * .02f, l.maxOf { it.second }.toFloat(), text, "", .5f))
+        }
+        assertTrue(paper(spec(), 90, 195).hears); assertFalse(paper(spec("deaf" to 1), 90, 195).hears); assertFalse(paper(spec("clock" to 0), 90, 195).hears)
+    }
+
     @Test fun oneClockTurnsIntoTheOther() {
         val home = paper(spec("day" to 0), 360, 780); val lock = paper(spec("day" to 0, "y" to .2, "s" to .6, "c" to "#ffd23c"), 360, 780); val near = paper(spec("day" to 0, "y" to .49, "c" to "#ffd23c"), 360, 780)
         assertEquals(Paper.Way.WAVE, home.after(paper(spec("day" to 0), 360, 780))); assertEquals(Paper.Way.WAVE, home.after(near)); assertEquals(Paper.Way.GO, home.after(lock))

@@ -2,7 +2,8 @@
 const SHAPES3=Object.fromEntries(['round',...Object.keys(SHAPE_)].map(k=>[k,canvasOf(k)]));
 const HOME_T='10:08';
 let BUST='';
-const posterOf=(id,p,shape='round')=>BY[id].g==='lux'?`${BY[id].p[p][1].lx.dir}/p.webp`:`posters/${id}-${p}${shape==='round'?'':'-'+SHAPEC[shape]}.webp${BUST}`;
+// one that is not offered any more has only the picture of its first colours
+const posterOf=(id,p,shape='round')=>GONE.includes(id)&&p?posterOf(id,0,shape):BY[id].g==='lux'?`${BY[id].p[p][1].lx.dir}/p.webp`:`posters/${id}-${p}${shape==='round'?'':'-'+SHAPEC[shape]}.webp${BUST}`;
 // outside a widget, a colour that comes from the cover is that of the sample song
 const inked=C=>C.bg&&C.bg.tone||C.a&&C.a.tone?Object.fromEntries(Object.entries(C).map(([k,c])=>[k,c&&c.tone?SONG.tone(c.tone).slice(0,7):c])):C;
 const accent=C0=>{const C=inked(C0),c=[C.bg,...(C.ms||[]),...(C.g||[]),C.a,C.b,C.c,C.ink].filter(isHex).map(x=>[x,h2(x)]).map(([x,[h,s,l]])=>[x,s*(1-Math.abs(2*l-1))]).sort((a,b)=>b[1]-a[1]);return c[0]&&c[0][1]>.12?c[0][0]:C.bg};
