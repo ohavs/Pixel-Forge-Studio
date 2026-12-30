@@ -28,13 +28,14 @@ object Matter {
     /** What a material asks for besides the mask: its kind, its colours and its numbers, as each of them reads them. */
     data class Of(val kind: String, val c: List<Int>, val v: List<Float>)
 
-    /** The picture of a [mask], [q] points to a unit. The mask is not needed any more afterwards. */
-    fun picture(mask: Bitmap, q: Float, of: Of, sun: Sun): Bitmap {
+    /** The picture of a [mask], [q] points to a unit, and [keep]: what the matter keeps clear of. The masks are not needed any more afterwards. */
+    fun picture(mask: Bitmap, q: Float, of: Of, sun: Sun, keep: Bitmap? = null): Bitmap {
         val w = mask.width; val h = mask.height; val a = IntArray(w * h); mask.getPixels(a, 0, w, 0, 0, w, h); mask.recycle()
         var key = 5381L; for (i in a.indices) { a[i] = a[i] ushr 24; key = key * 33 + a[i] }
+        val clear = keep?.let { b -> IntArray(w * h).also { o -> b.getPixels(o, 0, w, 0, 0, w, h); b.recycle(); for (i in o.indices) { o[i] = o[i] ushr 24; key = key * 33 + o[i] } } }
         key = ((key * 31 + w) * 31 + of.hashCode()) * 31 + if (of.kind == "shade") sun.hashCode() else 0
         kept[key]?.let { return it }
-        when (of.kind) { "quick" -> quick(a, w, h, q, of); "prism" -> prism(a, w, h, q, of); "wind" -> wind(a, w, h, q, of); "heat" -> heat(a, w, h, q, of); else -> shade(a, w, h, q, of, sun) }
+        when (of.kind) { "quick" -> quick(a, w, h, q, of); "prism" -> prism(a, w, h, q, of); "wind" -> wind(a, w, h, q, of); "heat" -> heat(a, w, h, q, of); "canyon" -> canyon(a, w, h, q, of, clear); else -> shade(a, w, h, q, of, sun) }
         return Bitmap.createBitmap(a, w, h, Bitmap.Config.ARGB_8888).also { kept.put(key, it) }
     }
 
@@ -261,6 +262,34 @@ object Matter {
         val wide = Noise(w, 1 / 52f / g); val hat = Hat(4); val f = FloatArray(w); val b = FloatArray(w); val d = FloatArray(w); var i = 0
         for (y in 0 until h) { full(near, hw, hh, y, b); full(far, hw, hh, y, d); wide.row(y, f)
             for (x in 0 until w) { val v = (d[x] * .52f + b[x] * .5f + sharp[i] * .16f + (f[x] - .5f) * .2f * (.25f + d[x] * 1.5f)) * gain + (hat.next() - .5f) * .075f; a[i++] = ramp[if (v <= 0) 0 else if (v >= 1) 511 else (v * 511).toInt()] } }
+    }
+
+    /**
+     * Sheets of coloured paper, cut one under the other, down to the figures. c: the top sheet, four walls, the floor. v: how wide a step is, and which cut it is this time.
+     * [keep]: what is written on the top sheet. The paper keeps clear of it: where there is little room the steps are narrow, and the wall is steep. All but the figures is reckoned at half the size.
+     */
+    private fun canyon(a: IntArray, w: Int, h: Int, q: Float, n: Of, keep: IntArray?) {
+        val g = q * U; val (step, seed) = n.v; val col = n.c.map(::rgb); val hw = (w + 1) / 2; val hh = (h + 1) / 2; val m = hw * hh; val t = half(a, w, h); val k2 = 2 / g; val off = (seed * 53 / k2).roundToInt(); val dim = (step / 6).coerceIn(.42f, 1.15f)
+        val wide = FloatArray(5) { .5f + 1.4f * (5 - it) / 5 }; val d = dist(FloatArray(m) { 1 - t[it] }, hw, hh); val r = keep?.let { k -> half(k, w, h).let { o -> dist(FloatArray(m) { 1 - one((o[it] - t[it]) * 3) }, hw, hh) } }
+        val s = FloatArray(m); val z = FloatArray(m); val coarse = Noise(hw, k2 / 34); val fine = Noise(hw, k2 / 13); val u = FloatArray(hw); val v = FloatArray(hw); var i = 0
+        for (y in 0 until hh) { coarse.row(y + off, u); fine.row(y + off, v)
+            for (x in 0 until hw) { d[i] = min(4e3f, d[i] * k2); s[i] = if (r == null) step else min(step, max(.5f, (d[i] + r[i] * k2 - 1.6f) / 5.2f)); z[i] = s[i] * ((u[x] - .5f) * 1.3f + (v[x] - .5f) * .35f); i++ } }
+        // the soft shadow of the edge of every sheet
+        val soft = Array(5) { l -> val j = 4 - l; blur(FloatArray(m) { 1 - if (j > 0) one((j * s[it] + wide[l + 1] * z[it] - d[it]) * g / 2 + .5f) else t[it] }, hw, hh, (if (j > 0) 1.7f else 1.2f) * dim * g) }
+        val d1 = FloatArray(w); val s1 = FloatArray(w); val z1 = FloatArray(w); val d2 = FloatArray(w); val s2 = FloatArray(w); val z2 = FloatArray(w); val sh = Array(5) { FloatArray(w) }; val c = FloatArray(6)
+        val ox = (1.6f * dim * g).roundToInt(); val oy = (3.4f * dim * g).roundToInt(); val lip = max(1, (.8f * g).roundToInt()); val mask = a.copyOf(); i = 0
+        for (y in 0 until h) {
+            val y2 = min(h - 1, y + lip); val ys = max(0, y - oy); full(d, hw, hh, y, d1); full(s, hw, hh, y, s1); full(z, hw, hh, y, z1); full(d, hw, hh, y2, d2); full(s, hw, hh, y2, s2); full(z, hw, hh, y2, z2); for (l in 0..4) full(soft[l], hw, hh, ys, sh[l])
+            for (x in 0 until w) {
+                c[5] = mask[i] / 255f; var l = 5; while (l > 0 && c[l] < 1) { l--; if (l > 0) c[l] = one(((5 - l) * s1[x] + wide[l] * z1[x] - d1[x]) * g + .5f) }
+                var (cr, cg, cb) = col[0]; val xs = max(0, x - ox); l = max(1, l)
+                while (l <= 5) { val k = c[l]
+                    if (k > 0) { val under = if (l < 5) one(((5 - l) * s2[x] + wide[l] * z2[x] - d2[x]) * g + .5f) else mask[y2 * w + x] / 255f; val f = 1 - .62f * min(1f, sh[l - 1][xs] * 1.05f); val e = .28f * (1 - under); val p = col[l]
+                        val pr = p[0] * f; val pg = p[1] * f; val pb = p[2] * f; cr += (pr + (255 - pr) * e - cr) * k; cg += (pg + (255 - pg) * e - cg) * k; cb += (pb + (255 - pb) * e - cb) * k }
+                    l++ }
+                a[i++] = -0x1000000 or (byte(cr) shl 16) or (byte(cg) shl 8) or byte(cb)
+            }
+        }
     }
     private fun one(v: Float) = if (v < 0) 0f else if (v > 1) 1f else v
     private fun far(x: Float, y: Float) = sqrt(x * x + y * y)

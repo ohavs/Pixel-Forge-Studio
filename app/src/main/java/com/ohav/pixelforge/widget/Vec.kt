@@ -42,8 +42,9 @@ class Vec(private val now: Now, private val w: Float, private val h: Float, priv
             "vl" -> look(c, n) { line(n) }
             "vt" -> text(c, n)
             "vw" -> fill(c, n)
-            "vk" -> inside(c, n)
-            "vh" -> {
+            // a mask has no faces and no photographs
+            "vk" -> if (!stamp) inside(c, n)
+            "vh" -> if (!stamp) {
                 fresh(); ink(n.opt("c"))
                 val cols = max(2, n.f("n").roundToInt())
                 if (n.has("song")) song?.dots(c, paint, n.f("x"), n.f("y"), n.f("w"), n.f("h"), cols, n.has("neg"), n.has("own"))
@@ -58,7 +59,7 @@ class Vec(private val now: Now, private val w: Float, private val h: Float, priv
             "vx" -> matter(c, n)
             "vs" -> strip(c, n)
             "vn" -> figures(c, n)
-            "vg" -> if (n.has("drop")) shadowed(c, n) else group(c, n)
+            "vg" -> if (n.has("drop") && !stamp) shadowed(c, n) else group(c, n)
             "vf" -> loop(c, n)
             "vi" -> each(c, if (num(n.get("q")) != 0f) n.getJSONArray("kids") else n.optJSONArray("other"))
             else -> other(c, n)
@@ -121,9 +122,10 @@ class Vec(private val now: Now, private val w: Float, private val h: Float, priv
     /** A mask is being drawn: whatever answers a finger is drawn again over it, and is told only once. */
     private var stamp = false
     private fun matter(c: Canvas, n: JSONObject) {
-        val b = android.graphics.Bitmap.createBitmap(max(1, (w * scale).roundToInt()), max(1, (h * scale).roundToInt()), android.graphics.Bitmap.Config.ARGB_8888)
-        stamp = true; Canvas(b).let { it.scale(scale, scale); each(it, n.getJSONArray("kids")) }; stamp = false
-        val p = Matter.picture(b, scale, Matter.Of(n.getString("m"), n.getJSONArray("c").let { l -> List(l.length()) { Scene.color(l.getString(it)) } }, n.getJSONArray("v").let { l -> List(l.length()) { (num(l.get(it)) * 1000).roundToInt() / 1000f } }), Matter.Sun.at(of("now"), of("rise"), of("set")))
+        fun mask(of: JSONArray): android.graphics.Bitmap { val b = android.graphics.Bitmap.createBitmap(max(1, (w * scale).roundToInt()), max(1, (h * scale).roundToInt()), android.graphics.Bitmap.Config.ARGB_8888)
+            stamp = true; Canvas(b).let { it.scale(scale, scale); each(it, of) }; stamp = false; return b }
+        val b = mask(n.getJSONArray("kids"))
+        val p = Matter.picture(b, scale, Matter.Of(n.getString("m"), n.getJSONArray("c").let { l -> List(l.length()) { Scene.color(l.getString(it)) } }, n.getJSONArray("v").let { l -> List(l.length()) { (num(l.get(it)) * 1000).roundToInt() / 1000f } }), Matter.Sun.at(of("now"), of("rise"), of("set")), n.optJSONArray("keep")?.let(::mask))
         fresh(); paint.isFilterBitmap = true; c.drawBitmap(p, null, RectF(0f, 0f, w, h), paint)
     }
 

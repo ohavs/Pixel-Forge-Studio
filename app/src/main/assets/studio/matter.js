@@ -1,7 +1,7 @@
 // Matter: widgets made of a material instead of flat ink. What stands out is drawn first as a mask, in the ordinary nodes of vec.js, and then every point
 // of the picture is reckoned out of it: light, shadow, the body of the thing. widget/Matter.kt does the very same sums on the phone, once for every
 // picture that is really new. So a new hour, a new size or another colour needs nothing baked beforehand.
-// Node: vx, m: which matter, c: its colours and v: its numbers, as that matter reads them, kids: the mask (a node with cut takes away instead).
+// Node: vx, m: which matter, c: its colours and v: its numbers, as that matter reads them, kids: the mask (a node with cut takes away instead), keep: what the matter keeps clear of, for a matter that asks.
 // U: one unit of the sketches (368 across a wide one) in the units of the widgets (900 across)
 const MATTER={U:900/368,q:1,kept:new Map(),
  rgb:h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),
@@ -90,10 +90,22 @@ const MATTER={U:900/368,q:1,kept:new Map(),
  ramp(c){const S=[0,.12,.28,.44,.6,.76,.92],C=c.map(this.rgb),R=new Float32Array(1536);for(let i=0;i<512;i++){const v=i/511;let k=0;while(k<5&&v>S[k+1])k++;const f=Math.min(1,(v-S[k])/(S[k+1]-S[k]));for(let j=0;j<3;j++)R[i*3+j]=C[k][j]+(C[k+1][j]-C[k][j])*f}return R},
  heat(a,W,H,q,n){const g=q*this.U,[z,gain]=n.v,R=this.ramp(n.c),A=this.blur(a,W,H,1.6*z*g),{t,w,h}=this.half(a,W,H),B=this.blur(t,w,h,4*z*g),D=this.blur(t,w,h,12*z*g),F=this.rows(W,1/52/g),r=this.hat(4),b=new Float32Array(W),d=new Float32Array(W),e=new Float32Array(w),out=new Uint8ClampedArray(W*H*4);
   for(let y=0,i=0;y<H;y++){this.full(B,w,h,y,e,W,b);this.full(D,w,h,y,e,W,d);const f=F(y);for(let x=0;x<W;x++,i++){const v=(d[x]*.52+b[x]*.5+A[i]*.16+(f[x]-.5)*.2*(.25+d[x]*1.5))*gain+(r()-.5)*.075,k=(v<=0?0:v>=1?511:v*511|0)*3,o=i*4;out[o]=R[k];out[o+1]=R[k+1];out[o+2]=R[k+2];out[o+3]=255}}return out},
+ // sheets of coloured paper, cut one under the other, down to the figures. c: the top sheet, four walls, the floor. v: how wide a step is, and which cut it is this time.
+ // K: what is written on the top sheet. The paper keeps clear of it: where there is little room the steps are narrow, and the wall is steep. All but the figures is reckoned at half the size
+ canyon(a,W,H,q,n,K){const g=q*this.U,[step,seed]=n.v,C=n.c.map(this.rgb),N=5,{t,w,h}=this.half(a,W,H),out=new Uint8ClampedArray(W*H*4),k2=2/g,F1=this.rows(w,k2/34),F2=this.rows(w,k2/13),off=Math.round(seed*53/k2),dim=Math.min(1.15,Math.max(.42,step/6)),m=w*h,neg=new Float32Array(m),P=new Float32Array(m),Q=new Float32Array(m),one=v=>v<0?0:v>1?1:v;
+  for(let i=0;i<m;i++)neg[i]=1-t[i];const D=this.dist(neg,w,h);let R=null;if(K){for(let i=0;i<m;i++)neg[i]=1-one((K[i]-t[i])*3);R=this.dist(neg,w,h)}
+  for(let y=0,i=0;y<h;y++){const u=F1(y+off),v=F2(y+off);for(let x=0;x<w;x++,i++){D[i]=Math.min(4e3,D[i]*k2);const s=R?Math.min(step,Math.max(.5,(D[i]+R[i]*k2-1.6)/5.2)):step;P[i]=s;Q[i]=s*((u[x]-.5)*1.3+(v[x]-.5)*.35)}}
+  // how far the hole in every sheet goes, and the soft shadow of its edge
+  const wide=[0,1,2,3,4].map(L=>.5+1.4*(N-L)/N),S=[1,2,3,4,5].map(L=>{const u=new Float32Array(m),j=N-L;for(let i=0;i<m;i++)u[i]=1-(j?one((j*P[i]+wide[L]*Q[i]-D[i])*g/2+.5):t[i]);return this.blur(u,w,h,(j?1.7:1.2)*dim*g)});
+  const row=()=>new Float32Array(W),e=new Float32Array(w),d=row(),p=row(),z=row(),d2=row(),p2=row(),z2=row(),sh=S.map(row),ox=Math.round(1.6*dim*g),oy=Math.round(3.4*dim*g),lp=Math.max(1,Math.round(.8*g));
+  for(let y=0,i=0;y<H;y++){const y2=Math.min(H-1,y+lp),ys=Math.max(0,y-oy);this.full(D,w,h,y,e,W,d);this.full(P,w,h,y,e,W,p);this.full(Q,w,h,y,e,W,z);this.full(D,w,h,y2,e,W,d2);this.full(P,w,h,y2,e,W,p2);this.full(Q,w,h,y2,e,W,z2);for(let L=0;L<N;L++)this.full(S[L],w,h,ys,e,W,sh[L]);
+   for(let x=0;x<W;x++,i++){const s=[0,0,0,0,0,a[i]];let L=5;while(L>0&&s[L]<1){L--;if(L)s[L]=one(((N-L)*p[x]+wide[L]*z[x]-d[x])*g+.5)}let [r,G,b]=C[0];const xs=Math.max(0,x-ox);
+    for(L=Math.max(1,L);L<=N;L++){const c=s[L];if(c<=0)continue;const u=L<N?one(((N-L)*p2[x]+wide[L]*z2[x]-d2[x])*g+.5):a[y2*W+x],f=1-.62*Math.min(1,sh[L-1][xs]*1.05),l=.28*(1-u),q=C[L];r+=(q[0]*f+(255-q[0]*f)*l-r)*c;G+=(q[1]*f+(255-q[1]*f)*l-G)*c;b+=(q[2]*f+(255-q[2]*f)*l-b)*c}
+    const o=i*4;out[o]=r;out[o+1]=G;out[o+2]=b;out[o+3]=255}}return out},
  // the mask of some nodes, q points to a unit
  mask(kids,e,q){const c=document.createElement('canvas'),W=c.width=Math.round(CANVAS.w*q),H=c.height=Math.round(CANVAS.h*q),g=c.getContext('2d',{willReadFrequently:true});g.scale(q,q);STAMP.draw(g,kids,e);const p=g.getImageData(0,0,W,H).data,a=new Float32Array(W*H);for(let i=0;i<a.length;i++)a[i]=p[i*4+3]/255;return {a,W,H}},
- picture(o,e){const q=this.q,{a,W,H}=this.mask(o.kids,e,q),n={...o,v:o.v.map(v=>Math.round(ex(v,e)*1e3)/1e3)};let h=5381;for(let i=0;i<a.length;i++)h=Math.imul(h,33)^a[i]*255;const k=[n.m,h>>>0,W,H,n.c,n.v,n.m==='shade'?JSON.stringify(this.sun()):''].join(),was=this.kept.get(k);if(was)return was;
-  const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').putImageData(new ImageData(this[n.m](a,W,H,q,n),W,H),0,0);const u=c.toDataURL('image/jpeg',.95);this.kept.set(k,u);if(this.kept.size>40)this.kept.delete(this.kept.keys().next().value);return u}};
+ picture(o,e){const q=this.q,{a,W,H}=this.mask(o.kids,e,q),K=o.keep&&this.mask(o.keep,e,q),kept=K&&this.half(K.a,W,H).t,n={...o,v:o.v.map(v=>Math.round(ex(v,e)*1e3)/1e3)};let h=5381;for(let i=0;i<a.length;i++)h=Math.imul(h,33)^a[i]*255;if(K)for(let i=0;i<K.a.length;i++)h=Math.imul(h,33)^K.a[i]*255;const k=[n.m,h>>>0,W,H,n.c,n.v,n.m==='shade'?JSON.stringify(this.sun()):''].join(),was=this.kept.get(k);if(was)return was;
+  const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').putImageData(new ImageData(this[n.m](a,W,H,q,n,kept),W,H),0,0);const u=c.toDataURL('image/jpeg',.95);this.kept.set(k,u);if(this.kept.size>40)this.kept.delete(this.kept.keys().next().value);return u}};
 // the nodes of vec.js on a canvas, as far as a mask asks for them: only where there is ink, never which
 const STAMP={draw(g,l,e){for(const n of l)this[n.k](g,n,e)},
  put(g,n,e,p){const v=k=>ex(n[k],e);g.save();g.globalAlpha=n.a===undefined?1:ex(n.a,e);if(n.cut)g.globalCompositeOperation='destination-out';if(n.f)g.fill(p);if(n.s){g.lineWidth=v('sw');g.lineCap=n.cap||'round';g.lineJoin='round';g.stroke(p)}g.restore()},
