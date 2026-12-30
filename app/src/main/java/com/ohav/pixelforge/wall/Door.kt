@@ -20,6 +20,11 @@ class Door : Activity() {
     /** So is the finger, the face or the code: a phone answers at once only to what it sees, and to anything else not before somebody opens it by himself. */
     private var ask: (() -> Unit)? = null
     private var tries = 0
+    /** When it was asked, how many times once more, and when this window stood in its place. */
+    private var at = 0L
+    private var again = 0
+    private var stood = 0L
+    override fun onEnterAnimationComplete() { super.onEnterAnimationComplete(); stood = SystemClock.uptimeMillis() }
     override fun onCreate(b: Bundle?) { if (intent.getStringExtra(WHAT) != "mic") setShowWhenLocked(true); super.onCreate(b); if (b == null) go(intent) else finish() }
     override fun onResume() { super.onResume(); hear(); ask?.invoke() }
     private fun hear() { if (tape) { tape = false; Tape.begin(this, true); window.decorView.postDelayed({ finish(); Finger.again() }, 700) } }
@@ -35,10 +40,13 @@ class Door : Activity() {
         if (k == UP && !shut) return finish()
         fun open() { if (k == UP) return finish(); if (k == TAPE) return requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 1); note(if (Widgets.target(this, if (k == "alarm") "ALARM" else "CALENDAR")?.let { t -> runCatching { startActivity(t.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess } == true) "opened" else "nothing to open"); finish() }
         if (!shut) return open()
-        tries = 0
-        fun unlock() { guard.requestDismissKeyguard(this, object : KeyguardManager.KeyguardDismissCallback() {
+        tries = 0; again = 0
+        fun unlock() { at = SystemClock.uptimeMillis(); guard.requestDismissKeyguard(this, object : KeyguardManager.KeyguardDismissCallback() {
             override fun onDismissSucceeded() = open()
-            override fun onDismissCancelled() { if (k != UP) note("stayed locked"); finish(); Finger.again() }
+            // the moment this window comes to stand over the lock screen, the phone puts away a code that was already asked for. It is asked for again
+            override fun onDismissCancelled() { val t = SystemClock.uptimeMillis(); val early = t - at < 900 || stood > at && t - stood < 900 || stood == 0L && t - at < 4000
+                if (early && again++ < 3 && !isFinishing) { if (k != UP) note("the code was put away after ${t - at} ms (stood ${stood - at}), asked again"); window.decorView.postDelayed({ if (!isFinishing) unlock() }, 150); return }
+                if (k != UP) note("stayed locked, after ${t - at} ms"); finish(); Finger.again() }
             // too early for this phone: once more, and only then is it opened behind the lock
             override fun onDismissError() { if (tries++ < 4 && !isFinishing) window.decorView.postDelayed({ unlock() }, 150L * tries) else { note("the phone did not ask"); open() } }
         }) }
