@@ -34,7 +34,7 @@ object Matter {
         var key = 5381L; for (i in a.indices) { a[i] = a[i] ushr 24; key = key * 33 + a[i] }
         key = ((key * 31 + w) * 31 + of.hashCode()) * 31 + if (of.kind == "shade") sun.hashCode() else 0
         kept[key]?.let { return it }
-        when (of.kind) { "quick" -> quick(a, w, h, q, of); "prism" -> prism(a, w, h, q, of); "wind" -> wind(a, w, h, q, of); else -> shade(a, w, h, q, of, sun) }
+        when (of.kind) { "quick" -> quick(a, w, h, q, of); "prism" -> prism(a, w, h, q, of); "wind" -> wind(a, w, h, q, of); "heat" -> heat(a, w, h, q, of); else -> shade(a, w, h, q, of, sun) }
         return Bitmap.createBitmap(a, w, h, Bitmap.Config.ARGB_8888).also { kept.put(key, it) }
     }
 
@@ -247,6 +247,20 @@ object Matter {
             }
         }
         for (i in a.indices) a[i] = -0x1000000 or (byte(pr[i]) shl 16) or (byte(pg[i]) shl 8) or byte(pb[i])
+    }
+
+    private val STEPS = floatArrayOf(0f, .12f, .28f, .44f, .6f, .76f, .92f)
+    private fun ramp(c: List<Int>): IntArray { val l = c.map(::rgb); return IntArray(512) { val v = it / 511f; var k = 0; while (k < 5 && v > STEPS[k + 1]) k++; val m = mix(l[k], l[k + 1], min(1f, (v - STEPS[k]) / (STEPS[k + 1] - STEPS[k]))); -0x1000000 or (byte(m[0]) shl 16) or (byte(m[1]) shl 8) or byte(m[2]) } }
+
+    /**
+     * What stands out is warm, and the warmth leaks out of it: three lenses, one softer than the other, and the heat is told by its colour. c: seven colours, from the cold to the hottest.
+     * v: how far it leaks, how warm it is outside. What is far away is reckoned at half the size.
+     */
+    private fun heat(a: IntArray, w: Int, h: Int, q: Float, n: Of) {
+        val g = q * U; val (z, gain) = n.v; val ramp = ramp(n.c); val sharp = blur(FloatArray(w * h) { a[it] / 255f }, w, h, 1.6f * z * g); val hw = (w + 1) / 2; val hh = (h + 1) / 2; val t = half(a, w, h); val near = blur(t, hw, hh, 4 * z * g); val far = blur(t, hw, hh, 12 * z * g)
+        val wide = Noise(w, 1 / 52f / g); val hat = Hat(4); val f = FloatArray(w); val b = FloatArray(w); val d = FloatArray(w); var i = 0
+        for (y in 0 until h) { full(near, hw, hh, y, b); full(far, hw, hh, y, d); wide.row(y, f)
+            for (x in 0 until w) { val v = (d[x] * .52f + b[x] * .5f + sharp[i] * .16f + (f[x] - .5f) * .2f * (.25f + d[x] * 1.5f)) * gain + (hat.next() - .5f) * .075f; a[i++] = ramp[if (v <= 0) 0 else if (v >= 1) 511 else (v * 511).toInt()] } }
     }
     private fun one(v: Float) = if (v < 0) 0f else if (v > 1) 1f else v
     private fun far(x: Float, y: Float) = sqrt(x * x + y * y)

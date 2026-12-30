@@ -2,7 +2,7 @@
 // This file draws the nodes as SVG for the studio; widget/Scene.kt draws the very same nodes on the home screen.
 // These designs carry their own language: Hebrew unless asked otherwise.
 let HL='he';const hb=()=>HL==='he';
-const HF={frank9:fn('Frank Ruhl Libre',900),frank5:fn('Frank Five',500),heebo3:fn('Heebo Three',300),heebo5:fn('Heebo',500),heebo7:fn('Heebo',700),karantina7:fn('Karantina',700),rubik6:fn('Rubik Six',600),outfit2:fn('Outfit Two',200),outfit3:fn('Outfit Three',300),outfit4:fn('Outfit Four',400),rubik5:fn('Rubik Five',500),heebo9:fn('Heebo Nine',900),rubik9:fn('Rubik',900),abril:fn('Abril Fatface',400),bagel:fn('Bagel Fat One',400),dela:fn('Dela Gothic One',400),anton:fn('Anton',400),monoton:fn('Monoton',400),climate:fn('Climate Crisis',400),unbounded9:fn('Unbounded',900),fredoka5:fn('Fredoka',500),fredoka6:fn('Fredoka',600)};
+const HF={frank9:fn('Frank Ruhl Libre',900),frank5:fn('Frank Five',500),heebo3:fn('Heebo Three',300),heebo5:fn('Heebo',500),heebo7:fn('Heebo',700),karantina7:fn('Karantina',700),rubik6:fn('Rubik Six',600),outfit2:fn('Outfit Two',200),outfit3:fn('Outfit Three',300),outfit4:fn('Outfit Four',400),rubik5:fn('Rubik Five',500),rubik7:fn('Rubik',700),heebo9:fn('Heebo Nine',900),rubik9:fn('Rubik',900),abril:fn('Abril Fatface',400),bagel:fn('Bagel Fat One',400),dela:fn('Dela Gothic One',400),anton:fn('Anton',400),monoton:fn('Monoton',400),climate:fn('Climate Crisis',400),unbounded9:fn('Unbounded',900),fredoka5:fn('Fredoka',500),fredoka6:fn('Fredoka',600)};
 
 /* ---------- the values of the shop window ---------- */
 const HNOW={rise:6*60+24,set:18*60+17,alarm:17*60+45,temp:24,hi:28,lo:18,rain:10,uv:6,wx:1,moon:10,press:1017,
