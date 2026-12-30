@@ -31,11 +31,12 @@ object Matter {
     /** The picture of a [mask], [q] points to a unit, and [keep]: what the matter keeps clear of. The masks are not needed any more afterwards. */
     fun picture(mask: Bitmap, q: Float, of: Of, sun: Sun, keep: Bitmap? = null): Bitmap {
         val w = mask.width; val h = mask.height; val a = IntArray(w * h); mask.getPixels(a, 0, w, 0, 0, w, h); mask.recycle()
-        var key = 5381L; for (i in a.indices) { a[i] = a[i] ushr 24; key = key * 33 + a[i] }
+        var key = 5381L; val white = if (of.kind == "knit") IntArray(w * h) { (a[it] ushr 24) * Color.red(a[it]) / 255 } else null
+        for (i in a.indices) { a[i] = a[i] ushr 24; key = key * 33 + a[i]; if (white != null) key = key * 33 + white[i] }
         val clear = keep?.let { b -> IntArray(w * h).also { o -> b.getPixels(o, 0, w, 0, 0, w, h); b.recycle(); for (i in o.indices) { o[i] = o[i] ushr 24; key = key * 33 + o[i] } } }
         key = ((key * 31 + w) * 31 + of.hashCode()) * 31 + if (of.kind == "shade") sun.hashCode() else 0
         kept[key]?.let { return it }
-        when (of.kind) { "quick" -> quick(a, w, h, q, of); "prism" -> prism(a, w, h, q, of); "wind" -> wind(a, w, h, q, of); "heat" -> heat(a, w, h, q, of); "canyon" -> canyon(a, w, h, q, of, clear); else -> shade(a, w, h, q, of, sun) }
+        when (of.kind) { "quick" -> quick(a, w, h, q, of); "prism" -> prism(a, w, h, q, of); "wind" -> wind(a, w, h, q, of); "heat" -> heat(a, w, h, q, of); "canyon" -> canyon(a, w, h, q, of, clear); "knit" -> knit(a, w, h, q, of, white!!); else -> shade(a, w, h, q, of, sun) }
         return Bitmap.createBitmap(a, w, h, Bitmap.Config.ARGB_8888).also { kept.put(key, it) }
     }
 
@@ -290,6 +291,43 @@ object Matter {
                 a[i++] = -0x1000000 or (byte(cr) shl 16) or (byte(cg) shl 8) or byte(cb)
             }
         }
+    }
+
+    /** One stitch: two legs of twisted wool that lean on each other, with a few hairs. Four of them, each at sixteen places between the points. How much wool there is, and its shade, 0 to 63, 37 is the wool itself. */
+    private class Stitch(val sw: Float) {
+        private val sh = sw * .84f; val w = ceil(sw * 1.3f).toInt() + 1; val h = ceil(sh * 1.75f).toInt() + 1; val wool = Array(64) { FloatArray(w * h) }; val shade = Array(64) { ByteArray(w * h) }
+        init {
+            val ca = cos(.42f); val sa = sin(.42f); val a = .285f * sw; val b = .8f * sh
+            for (j in 0..3) { val r = Hat(j + 1); val hx = FloatArray(14); val hd = FloatArray(14); for (n in 0..13) { hx[n] = (r.next() - .5f) * sw * .4f; hd[n] = if (r.next() > .5f) .3f else -.4f }
+                for (p in 0..15) { val al = wool[j * 16 + p]; val kk = shade[j * 16 + p]
+                    for (y in 0 until h) for (x in 0 until w) { var c = 0f; var k = 0f
+                        for (l in 0..1) { val s = if (l == 1) 1 else -1; val dx = x + .5f - ((p and 3) + .5f) / 4 - sw * (.65f + s * .25f); val dy = y + .5f - ((p shr 2) + .5f) / 4 - sh * .86f; val u = dx * ca - dy * sa * s; val v = dx * sa * s + dy * ca
+                            val f = sqrt(u * u / (a * a) + v * v / (b * b)); val e = if (f < .01f) 1f else one((1 - f) * f / sqrt(u * u / (a * a * a * a) + v * v / (b * b * b * b)) + .5f); if (e <= 0) continue
+                            val t = one((u / (.3f * sw) + 1) / 2); var o = if (s < 0) { if (t < .45f) .1f * t / .45f else .1f - .52f * (t - .45f) / .55f } else if (t < .45f) -.42f + .52f * t / .45f else .1f * (1 - t) / .55f; val q = one((v / (.6f * sh) + 1) / 2)
+                            if (abs(v) < .6f * sh) for (n in l * 7 until l * 7 + 7) { val i = one(.057f * sw / 2 - abs(u - hx[n] - sw * (-.05f * (1 - q) * (1 - q) + .24f * q * (1 - q) + .02f * q * q)) + .5f); o += (hd[n] - o) * .4f * i }
+                            k = if (c > 0) (k * c * (1 - e) + o * e) / (c * (1 - e) + e) else o; c += (1 - c) * e }
+                        al[y * w + x] = c; kk[y * w + x] = ((k + .58f) * 64).roundToInt().coerceIn(0, 63).toByte() } } }
+        }
+    }
+    @Volatile private var last: Stitch? = null
+    /** The borders of the cloth, a stitch to a letter: the ordinary one, flakes in the winter, drops in the rain. The first one is the same from both sides. */
+    private val BORDER = arrayOf(arrayOf("B...", "AA.A", ".B.B"), arrayOf("...A....", ".A.A.A..", "..AAA..B", ".A.A.A..", "...A...."), arrayOf(".A......", ".A...B..", "AAA..B..", "AAA.BBB.", ".A..BBB.", ".....B.."))
+
+    /** Knitted out of wool, one stitch after the other, and the figures with it. c: the cloth, the figures, the other wool ([b], what is white in the mask). v: how wide a stitch is, and which border there is, none below zero. */
+    private fun knit(a: IntArray, w: Int, h: Int, q: Float, n: Of, b: IntArray) {
+        val g = q * U; val sw = n.v[0] * g; val sh = sw * .84f; val edge = n.v[1].roundToInt(); val col = n.c.map(::rgb); val st = last?.takeIf { it.sw == sw } ?: Stitch(sw).also { last = it }
+        val nx = ceil(w / sw - .01f).toInt() + 1; val ny = ceil(h / sh - .01f).toInt() + 1; val x0 = (w - (nx - 1) * sw) / 2; val r = Hat(3); val mid = nx shr 1; val border = BORDER.getOrNull(edge)
+        val pr = FloatArray(w * h); val pg = FloatArray(w * h); val pb = FloatArray(w * h); pr.fill(col[0][0] * .45f); pg.fill(col[0][1] * .45f); pb.fill(col[0][2] * .45f)
+        val tone = Array(3) { c -> FloatArray(192) { val v = (it / 3) / 64f - .58f + .002f; val m = col[c][it % 3]; if (v < 0) m * (1 + v) else m + (255 - m) * v } }
+        for (y in ny downTo -1) for (x in 0 until nx) {
+            val cx = x0 + x * sw; val cy = y * sh; val j = (r.next() * 4).toInt() * 16; var on = 0; var sa = 0; var sb = 0; var m = 0
+            val ax = max(0, (cx - sw / 2).roundToInt()); val bx = min(w, (cx + sw / 2).roundToInt()); for (v in max(0, (cy - sh * .25f).roundToInt()) until min(h, (cy + sh * .75f).roundToInt())) for (i in v * w + ax until v * w + bx) { sa += a[i]; sb += b[i]; m++ }
+            if (m > 0 && sa > m * 112.2f) on = if (sb * 2 > sa) 2 else 1
+            else if (border != null) { val e = if (y - 1 < border.size) y - 1 else if (edge == 2) border.size - (ny - 2 - y) else ny - 3 - y; border.getOrNull(e)?.let { on = when (it[(x - mid).mod(it.length)]) { 'A' -> 1; 'B' -> 2; else -> 0 } } }
+            val fx = cx - sw * .65f; val fy = cy - sh * .9f; val ix = floor(fx).toInt(); val iy = floor(fy).toInt(); val s = j + ((fx - ix) * 4).toInt() + ((fy - iy) * 4).toInt() * 4; val al = st.wool[s]; val kk = st.shade[s]; val t = tone[on]
+            for (v in max(0, -iy) until min(st.h, h - iy)) for (u in max(0, -ix) until min(st.w, w - ix)) { val i = v * st.w + u; val c = al[i]; if (c <= 0) continue; val o = (v + iy) * w + u + ix; val k = kk[i] * 3; pr[o] += (t[k] - pr[o]) * c; pg[o] += (t[k + 1] - pg[o]) * c; pb[o] += (t[k + 2] - pb[o]) * c }
+        }
+        for (i in a.indices) a[i] = -0x1000000 or (byte(pr[i]) shl 16) or (byte(pg[i]) shl 8) or byte(pb[i])
     }
     private fun one(v: Float) = if (v < 0) 0f else if (v > 1) 1f else v
     private fun far(x: Float, y: Float) = sqrt(x * x + y * y)

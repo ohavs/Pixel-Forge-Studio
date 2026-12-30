@@ -102,13 +102,32 @@ const MATTER={U:900/368,q:1,kept:new Map(),
    for(let x=0;x<W;x++,i++){const s=[0,0,0,0,0,a[i]];let L=5;while(L>0&&s[L]<1){L--;if(L)s[L]=one(((N-L)*p[x]+wide[L]*z[x]-d[x])*g+.5)}let [r,G,b]=C[0];const xs=Math.max(0,x-ox);
     for(L=Math.max(1,L);L<=N;L++){const c=s[L];if(c<=0)continue;const u=L<N?one(((N-L)*p2[x]+wide[L]*z2[x]-d2[x])*g+.5):a[y2*W+x],f=1-.62*Math.min(1,sh[L-1][xs]*1.05),l=.28*(1-u),q=C[L];r+=(q[0]*f+(255-q[0]*f)*l-r)*c;G+=(q[1]*f+(255-q[1]*f)*l-G)*c;b+=(q[2]*f+(255-q[2]*f)*l-b)*c}
     const o=i*4;out[o]=r;out[o+1]=G;out[o+2]=b;out[o+3]=255}}return out},
- // the mask of some nodes, q points to a unit
- mask(kids,e,q){const c=document.createElement('canvas'),W=c.width=Math.round(CANVAS.w*q),H=c.height=Math.round(CANVAS.h*q),g=c.getContext('2d',{willReadFrequently:true});g.scale(q,q);STAMP.draw(g,kids,e);const p=g.getImageData(0,0,W,H).data,a=new Float32Array(W*H);for(let i=0;i<a.length;i++)a[i]=p[i*4+3]/255;return {a,W,H}},
- picture(o,e){const q=this.q,{a,W,H}=this.mask(o.kids,e,q),K=o.keep&&this.mask(o.keep,e,q),kept=K&&this.half(K.a,W,H).t,n={...o,v:o.v.map(v=>Math.round(ex(v,e)*1e3)/1e3)};let h=5381;for(let i=0;i<a.length;i++)h=Math.imul(h,33)^a[i]*255;if(K)for(let i=0;i<K.a.length;i++)h=Math.imul(h,33)^K.a[i]*255;const k=[n.m,h>>>0,W,H,n.c,n.v,n.m==='shade'?JSON.stringify(this.sun()):''].join(),was=this.kept.get(k);if(was)return was;
-  const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').putImageData(new ImageData(this[n.m](a,W,H,q,n,kept),W,H),0,0);const u=c.toDataURL('image/jpeg',.95);this.kept.set(k,u);if(this.kept.size>40)this.kept.delete(this.kept.keys().next().value);return u}};
-// the nodes of vec.js on a canvas, as far as a mask asks for them: only where there is ink, never which
+ // one stitch: two legs of twisted wool that lean on each other, with a few hairs. Four of them, each at sixteen places between the points. a: where there is wool, k: its shade, 0 to 63, 37 is the wool itself
+ stitch(sw){if(this.sts&&this.sts.sw===sw)return this.sts;const sh=sw*.84,w=Math.ceil(sw*1.3)+1,h=Math.ceil(sh*1.75)+1,A=[],ca=Math.cos(.42),sa=Math.sin(.42),a=.285*sw,b=.8*sh,one=v=>v<0?0:v>1?1:v;
+  for(let j=0;j<4;j++){const r=this.hat(j+1),hair=Array.from({length:14},()=>[(r()-.5)*sw*.4,r()>.5?.3:-.4]);
+   for(let p=0;p<16;p++){const al=new Float32Array(w*h),kk=new Uint8Array(w*h);for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i++){let c=0,k=0;for(let l=0;l<2;l++){const s=l?1:-1,dx=x+.5-((p&3)+.5)/4-sw*(.65+s*.25),dy=y+.5-((p>>2)+.5)/4-sh*.86,u=dx*ca-dy*sa*s,v=dx*sa*s+dy*ca,f=Math.sqrt(u*u/(a*a)+v*v/(b*b)),e=f<.01?1:one((1-f)*f/Math.sqrt(u*u/(a*a*a*a)+v*v/(b*b*b*b))+.5);if(e<=0)continue;
+     const t=one((u/(.3*sw)+1)/2);let o=s<0?(t<.45?.1*t/.45:.1-.52*(t-.45)/.55):(t<.45?-.42+.52*t/.45:.1*(1-t)/.55);const q=one((v/(.6*sh)+1)/2);if(Math.abs(v)<.6*sh)for(let n=0;n<7;n++){const [x0,d]=hair[l*7+n],c2=one(.057*sw/2-Math.abs(u-x0-sw*(-.05*(1-q)*(1-q)+.24*q*(1-q)+.02*q*q))+.5);o+=(d-o)*.4*c2}
+     k=c>0?(k*c*(1-e)+o*e)/(c*(1-e)+e):o;c+=(1-c)*e}al[i]=c;kk[i]=Math.max(0,Math.min(63,Math.round((k+.58)*64)))}A.push({al,kk})}}
+  return this.sts={sw,w,h,A}},
+ // the borders of the cloth, a stitch to a letter: the ordinary one, flakes in the winter, drops in the rain. The first one is the same from both sides
+ BORDER:[['B...','AA.A','.B.B'],['...A....','.A.A.A..','..AAA..B','.A.A.A..','...A....'],['.A......','.A...B..','AAA..B..','AAA.BBB.','.A..BBB.','.....B..']],
+ // knitted out of wool, one stitch after the other, and the figures with it. c: the cloth, the figures, the other wool (what is white in the mask). v: how wide a stitch is, and which border there is, none below zero
+ knit(a,W,H,q,n,K,b){const g=q*this.U,sw=n.v[0]*g,sh=sw*.84,edge=n.v[1],C=n.c.map(this.rgb),T=this.stitch(sw),nx=Math.ceil(W/sw-.01)+1,ny=Math.ceil(H/sh-.01)+1,x0=(W-(nx-1)*sw)/2,r=this.hat(3),R=new Float32Array(W*H*3),mid=nx>>1,B=edge<0?null:this.BORDER[edge];for(let i=0;i<R.length;i++)R[i]=C[0][i%3]*.45;
+  const L=C.map(c=>{const t=new Float32Array(192);for(let k=0;k<64;k++){const v=k/64-.58+.002;for(let j=0;j<3;j++)t[k*3+j]=v<0?c[j]*(1+v):c[j]+(255-c[j])*v}return t});
+  for(let y=ny;y>=-1;y--)for(let x=0;x<nx;x++){const X=x0+x*sw,Y=y*sh,j=(r()*4|0)*16;let on=0,sa=0,sb=0,m=0;const ax=Math.max(0,Math.round(X-sw/2)),bx=Math.min(W,Math.round(X+sw/2)),ay=Math.max(0,Math.round(Y-sh*.25)),by=Math.min(H,Math.round(Y+sh*.75));
+   for(let v=ay;v<by;v++)for(let u=ax,i=v*W+ax;u<bx;u++,i++){sa+=a[i];sb+=b[i];m++}if(m&&sa>m*.44)on=sb>sa*.5?2:1;
+   else if(B){const e=y-1<B.length?y-1:edge===2?B.length-(ny-2-y):ny-3-y,l=B[e];if(l){const c=l[((x-mid)%l.length+l.length)%l.length];on=c==='A'?1:c==='B'?2:0}}
+   const fx=X-sw*.65,fy=Y-sh*.9,ix=Math.floor(fx),iy=Math.floor(fy),{al,kk}=T.A[j+((fx-ix)*4|0)+((fy-iy)*4|0)*4],t=L[on];
+   for(let v=Math.max(0,-iy);v<T.h&&v+iy<H;v++)for(let u=Math.max(0,-ix);u<T.w&&u+ix<W;u++){const i=v*T.w+u,c=al[i];if(c<=0)continue;const o=((v+iy)*W+u+ix)*3,k=kk[i]*3;R[o]+=(t[k]-R[o])*c;R[o+1]+=(t[k+1]-R[o+1])*c;R[o+2]+=(t[k+2]-R[o+2])*c}}
+  const out=new Uint8ClampedArray(W*H*4);for(let i=0;i<W*H;i++){out[i*4]=R[i*3];out[i*4+1]=R[i*3+1];out[i*4+2]=R[i*3+2];out[i*4+3]=255}return out},
+ // the mask of some nodes, q points to a unit. b: how much of it is white
+ mask(kids,e,q){const c=document.createElement('canvas'),W=c.width=Math.round(CANVAS.w*q),H=c.height=Math.round(CANVAS.h*q),g=c.getContext('2d',{willReadFrequently:true});g.scale(q,q);STAMP.draw(g,kids,e);const p=g.getImageData(0,0,W,H).data,a=new Float32Array(W*H),b=new Float32Array(W*H);for(let i=0;i<a.length;i++){a[i]=p[i*4+3]/255;b[i]=a[i]*p[i*4]/255}return {a,b,W,H}},
+ picture(o,e){const q=this.q,{a,b,W,H}=this.mask(o.kids,e,q),K=o.keep&&this.mask(o.keep,e,q),kept=K&&this.half(K.a,W,H).t,n={...o,v:o.v.map(v=>Math.round(ex(v,e)*1e3)/1e3)};let h=5381;for(let i=0;i<a.length;i++)h=Math.imul(h,33)^a[i]*255^b[i]*65280;if(K)for(let i=0;i<K.a.length;i++)h=Math.imul(h,33)^K.a[i]*255;const k=[n.m,h>>>0,W,H,n.c,n.v,n.m==='shade'?JSON.stringify(this.sun()):''].join(),was=this.kept.get(k);if(was)return was;
+  const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').putImageData(new ImageData(this[n.m](a,W,H,q,n,kept,b),W,H),0,0);const u=c.toDataURL('image/jpeg',.95);this.kept.set(k,u);if(this.kept.size>40)this.kept.delete(this.kept.keys().next().value);return u}};
+// the nodes of vec.js on a canvas, as far as a mask asks for them: only where there is ink, never which, but for white
+const WHITE='#ffffff';
 const STAMP={draw(g,l,e){for(const n of l)this[n.k](g,n,e)},
- put(g,n,e,p){const v=k=>ex(n[k],e);g.save();g.globalAlpha=n.a===undefined?1:ex(n.a,e);if(n.cut)g.globalCompositeOperation='destination-out';if(n.f)g.fill(p);if(n.s){g.lineWidth=v('sw');g.lineCap=n.cap||'round';g.lineJoin='round';g.stroke(p)}g.restore()},
+ put(g,n,e,p){const v=k=>ex(n[k],e);g.save();g.fillStyle=g.strokeStyle=n.f===WHITE||n.s===WHITE?WHITE:'#000000';g.globalAlpha=n.a===undefined?1:ex(n.a,e);if(n.cut)g.globalCompositeOperation='destination-out';if(n.f)g.fill(p);if(n.s){g.lineWidth=v('sw');g.lineCap=n.cap||'round';g.lineJoin='round';g.stroke(p)}g.restore()},
  vr(g,n,e){const v=k=>ex(n[k],e),p=new Path2D(),w=Math.max(0,v('w')),h=Math.max(0,v('h'));p.roundRect(v('x'),v('y'),w,h,Math.min(v('r'),w/2,h/2));this.put(g,n,e,p)},
  vo(g,n,e){const p=new Path2D();p.arc(ex(n.x,e),ex(n.y,e),Math.max(0,ex(n.r,e)),0,7);this.put(g,n,e,p)},
  vp(g,n,e){const z=n.z===undefined?1:ex(n.z,e);g.save();g.translate(ex(n.x,e),ex(n.y,e));g.rotate((n.rot?ex(n.rot,e):0)*RAD);g.scale(z,z);this.put(g,n,e,new Path2D(n.d));g.restore()},
