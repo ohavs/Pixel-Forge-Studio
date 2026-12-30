@@ -63,6 +63,21 @@ class PaperPictureTest {
         assertTrue("deep behind the landscape nothing is seen of it", far(on(near, 1f, .001f), draw(home, 360, 780, 642, Paper.Face("10:42", "יום שלישי", 1f) { 0f })) < 20)
     }
 
+    /** The pieces of the lock screen: each is drawn where it was put and nowhere else, and is found there by a finger. */
+    @Test fun piecesStandWhereTheyWerePut() {
+        val sign = "M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0 -20Z"; val say = Bits.Say("7:30", "ד׳", "30", "יום רביעי, 30 בדצמבר", 82); val w = 720; val h = 1560
+        fun bit(k: String, x: Double, y: Double, vararg more: Pair<String, Any>) = JSONObject().put("k", k).put("x", x).put("y", y).put("s", 1).put("p", 2).put("d", sign).put("t", "הקלטה").put("r", 1).apply { more.forEach { put(it.first, it.second) } }
+        fun drawn(p: Paper, q: Bits.Shown?) = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { p.draw(Canvas(it), 642f, 390, 1010, 0f, null, q) }
+        fun where(p: Paper): IntArray { val a = drawn(p, null); val b = drawn(p, Bits.Shown(say)); val l = (0 until h step 2).flatMap { y -> (0 until w step 2).filter { a.getPixel(it, y) != b.getPixel(it, y) }.map { it to y } }; return intArrayOf(l.minOf { it.first }, l.minOf { it.second }, l.maxOf { it.first }, l.maxOf { it.second }) }
+        for (k in listOf("mic", "alarm", "day", "watch")) for (wide in 0..1) for ((x, y) in listOf(.5 to .7, .2 to .3)) {
+            val p = paper(spec("day" to 0, "bits" to JSONArray().put(bit(k, x, y, "w" to wide))), w, h); val r = where(p); val cx = (r[0] + r[2]) / 2f; val cy = (r[1] + r[3]) / 2f
+            assertTrue("$k $wide at $x, $y: ${r.toList()}", abs(cx - x * w) < 4 && abs(cy - y * h) < 4); assertTrue("$k $wide: ${r.toList()}", if (wide == 1) r[2] - r[0] > (r[3] - r[1]) * 1.3 else abs((r[2] - r[0]) - (r[3] - r[1])) <= 4)
+            assertEquals(k, p.bit(cx, cy, say)); assertEquals(k, p.bit(r[0] + 2f, cy, say)); assertEquals("not above it", null, p.bit(cx, cy - 90, say)); assertEquals("not beside it", null, p.bit(cx, h - 40f, say))
+        }
+        val two = paper(spec("bits" to JSONArray().put(bit("mic", .4, .7)).put(bit("alarm", .52, .7))), w, h); assertEquals("of two that touch, the nearer", "mic", two.bit(.45f * w, .7f * h, say)); assertEquals("alarm", two.bit(.48f * w, .7f * h, say))
+        assertEquals("without them nothing is there", null, paper(spec(), w, h).bit(360f, 1000f, say)); assertEquals("a broken one takes nothing with it", "mic", paper(spec("bits" to JSONArray().put(JSONObject()).put(bit("mic", .5, .7))), w, h).bit(360f, .7f * h, say))
+    }
+
     /** The picture reaches every side of any screen, at both ends of the pages. */
     @Test fun fillsTheScreen() {
         val hills = spec("id" to "hills", "key" to "hills_hDawn", "sun" to 0, "day" to 0, "at" to JSONArray("[0,0,1,1]"))
@@ -89,6 +104,7 @@ class PaperPictureTest {
         val asked = File(out, "specs.json"); if (asked.exists()) { JSONArray(asked.readText()).let { l -> for (i in 0 until l.length()) { val q = l.getJSONObject(i); save("p-${i}-${q.getString("key")}", draw(paper(q, 412, 893), 412, 893, q.optInt("m", 642), face(642, q.optInt("l") == 2))) } }; return }
         val go = paper(spec("y" to .2, "s" to .6), 270, 585); val at = paper(spec(), 270, 585)
         for (i in 0..5) save("go-$i", draw(at, 270, 585, 642, Paper.Face("10:42", "יום שלישי", 1f, go, { n -> (i * .2f - n * .06f).coerceIn(0f, 1f) }) { 1f }))
+        val bits = File(out, "bits.json"); if (bits.exists()) save("bits", Bitmap.createBitmap(824, 1786, Bitmap.Config.ARGB_8888).also { b -> val q = JSONObject(bits.readText()); paper(q, 824, 1786).draw(Canvas(b), 642f, 390, 1010, 0f, face(642), Bits.Shown(q.getJSONObject("say").let { Bits.Say(it.getString("alarm"), it.getString("day"), it.getString("number"), it.getString("date"), it.optInt("watch")) })) })
         val p = paper(spec(), 1080, 2340)
         for (m in listOf(120, 385, 430, 642, 985, 1032)) save("wall-$m", draw(p, 1080, 2340, m, face(m)))
         save("wall-up", draw(p, 1080, 2340, 642, face(642) { .8f - it * .18f })); save("wall-bare", draw(p, 1080, 2340, 985, null))

@@ -84,6 +84,9 @@ class Paper(private val context: Context, private val q: JSONObject, private val
     private val cx = (WIDE - SEEN) / 2 + f("x", .5f) * SEEN
     private val cy = f("y", .3f) * HIGH
 
+    /** What else stands on the lock screen, and answers a touch. */
+    val bits = Bits(context, q.optJSONArray("bits"))
+
     // the place of the picture on the screen: it covers all of it, and the clock stays in sight
     private val k = max(w / SEEN, h / HIGH)
     /** On a screen that lies on its side the digits are smaller, and stand on the same feet. */
@@ -109,7 +112,14 @@ class Paper(private val context: Context, private val q: JSONObject, private val
         d.allocator = if (hard) ImageDecoder.ALLOCATOR_HARDWARE else ImageDecoder.ALLOCATOR_SOFTWARE
     }
 
-    fun draw(c: Canvas, now: Float, up: Int, down: Int, pan: Float, face: Face?) {
+    /** The piece at this point of the screen. */
+    /** The pieces of the lock screen, each where a finger finds it on the screen. */
+    fun spots(say: Bits.Say) = bits.spots(say).map { (n, r) -> n to RectF(r.left * k + (w - WIDE * k) / 2, r.top * k + top, r.right * k + (w - WIDE * k) / 2, r.bottom * k + top) }
+    fun bit(x: Float, y: Float, say: Bits.Say) = bits.at((x - (w - WIDE * k) / 2) / k, (y - top) / k, say)
+    /** Only the pieces, over what is drawn already: on their way out when the phone opens. */
+    fun bits(c: Canvas, now: Float, up: Int, down: Int, q: Bits.Shown) { c.save(); c.translate((w - WIDE * k) / 2, top); c.scale(k, k); bits.draw(c, ink(light(now, up, down)), q); c.restore() }
+
+    fun draw(c: Canvas, now: Float, up: Int, down: Int, pan: Float, face: Face?, shown: Bits.Shown? = null) {
         val l = light(now, up, down)
         c.save(); c.translate((w - WIDE * k) / 2, top); c.scale(k, k)
         val filter = if (day || warm != 0f || dim != 0f) ColorMatrixColorFilter(matrix(l)) else null
@@ -119,6 +129,7 @@ class Paper(private val context: Context, private val q: JSONObject, private val
         c.restore()
         if (shade > .01f) { paint.shader = LinearGradient(0f, h * .66f, 0f, h.toFloat(), Color.TRANSPARENT.let { alpha(SHADE, 0f) }, alpha(SHADE, shade), Shader.TileMode.CLAMP); c.drawRect(0f, h * .66f, w.toFloat(), h.toFloat(), paint); paint.shader = null } // names of apps are read on the snow too
         if (before && face != null) { c.save(); c.translate((w - WIDE * k) / 2, top); c.scale(k, k); time(c, l, pan, face); c.restore() }
+        if (shown != null && bits.any) bits(c, now, up, down, shown)
     }
 
     /** A sky that is painted, for the picture that lives through the whole day. */

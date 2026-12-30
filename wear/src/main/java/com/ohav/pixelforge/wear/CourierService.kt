@@ -1,6 +1,7 @@
 package com.ohav.pixelforge.wear
 
 import android.content.Context
+import android.os.BatteryManager
 import com.google.android.gms.tasks.Tasks
 import com.google.android.gms.wearable.MessageEvent
 import com.google.android.gms.wearable.Wearable
@@ -32,5 +33,14 @@ class AnswerService : WearableListenerService() {
 
     companion object {
         fun send(context: Context, node: String, trip: Long, key: String) { Wearable.getMessageClient(context).sendMessage(node, "/wf2/said", Arrival.tell(context, trip, key).toString().toByteArray()) }
+    }
+}
+
+/** The phone asks how full the watch is, when somebody looks at its lock screen. Nothing runs here between two questions. */
+class LevelService : WearableListenerService() {
+    override fun onMessageReceived(event: MessageEvent) {
+        if (event.path != "/wf2/battery") return
+        val b = getSystemService(BatteryManager::class.java)
+        Wearable.getMessageClient(applicationContext).sendMessage(event.sourceNodeId, "/wf2/level", JSONObject().put("b", b.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)).put("c", b.isCharging).toString().toByteArray())
     }
 }

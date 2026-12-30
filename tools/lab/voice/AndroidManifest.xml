@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stands in for the Voice Recorder of Samsung on the emulator: the same name, a widget with a button that records and one that does not. Only for the lab. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.sec.android.app.voicenote" android:versionCode="1" android:versionName="1">
+    <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="35" />
+    <application android:label="Voice Recorder" android:icon="@android:drawable/ic_btn_speak_now">
+        <activity android:name=".Main" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter></activity>
+        <receiver android:name=".Widget" android:exported="true"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/widget" /></receiver>
+    </application>
+</manifest>

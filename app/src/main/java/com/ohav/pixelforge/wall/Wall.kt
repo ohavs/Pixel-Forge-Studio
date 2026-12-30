@@ -1,6 +1,7 @@
 package com.ohav.pixelforge.wall
 
 import android.app.Activity
+import android.app.AlarmManager
 import android.app.KeyguardManager
 import android.app.WallpaperColors
 import android.app.WallpaperManager
@@ -19,21 +20,27 @@ import android.os.Looper
 import android.os.PowerManager
 import android.os.Process
 import android.os.SystemClock
+import android.os.VibrationEffect
+import android.os.Vibrator
 import android.service.wallpaper.WallpaperService
 import android.text.format.DateFormat
 import android.util.Log
 import android.view.Choreographer
+import android.view.MotionEvent
 import android.view.SurfaceHolder
+import android.view.ViewConfiguration
 import com.ohav.pixelforge.BuildConfig
 import com.ohav.pixelforge.widget.Now
 import com.ohav.pixelforge.widget.Weather
 import org.json.JSONObject
 import java.io.File
+import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.concurrent.thread
+import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
@@ -77,6 +84,10 @@ class Wall : WallpaperService() {
         private var litAt = 0L
         private var polls = 0
         private var tones: Pair<String, WallpaperColors>? = null
+        /** The piece of the lock screen that was touched last, and when. */
+        private var hit: String? = null
+        private var hitAt = -9999L
+        private var from: Triple<Float, Float, String?>? = null
 
         private val minute = Runnable { tick() }
         private val opens = object : Runnable { override fun run() { if (seen && down) { if (guard.isKeyguardLocked) { if (++polls == 4 && !met) { met = true; Paper.met(this@Wall, true); note("it really is on the lock screen"); refit() }; main.postDelayed(this, 350) } else lift("poll") } } }
@@ -86,25 +97,26 @@ class Wall : WallpaperService() {
                 Intent.ACTION_USER_PRESENT -> lift("present")
                 Intent.ACTION_SCREEN_OFF -> { hide(); recolour() }
                 // some phones do not tell a wallpaper that their lock screen is lit, or tell it late: the hour there is right all the same
-                Intent.ACTION_SCREEN_ON -> { litAt = SystemClock.uptimeMillis(); polls = 0; if (down) fresh() }
+                Intent.ACTION_SCREEN_ON -> { litAt = SystemClock.uptimeMillis(); polls = 0; if (down) fresh(); wrist(); pads() }
                 Intent.ACTION_TIME_TICK -> if (down && !seen) fresh()
+                AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED -> if (gate?.bits?.has("alarm") == true) ask()
                 CHANGED -> change()
                 else -> { where(); if (seen) tick() }
             } }
         }
 
         override fun onCreate(holder: SurfaceHolder) {
-            super.onCreate(holder); setOffsetNotificationsEnabled(true); where(); met = Paper.met(this@Wall); meet(true)
-            val l = IntentFilter(Intent.ACTION_USER_PRESENT).apply { addAction(Intent.ACTION_SCREEN_OFF); addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_TIME_TICK); addAction(Intent.ACTION_TIME_CHANGED); addAction(Intent.ACTION_TIMEZONE_CHANGED); addAction(CHANGED) }
+            super.onCreate(holder); setOffsetNotificationsEnabled(true); where(); met = Paper.met(this@Wall); meet(true); Finger.asks += pads
+            val l = IntentFilter(Intent.ACTION_USER_PRESENT).apply { addAction(Intent.ACTION_SCREEN_OFF); addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_TIME_TICK); addAction(Intent.ACTION_TIME_CHANGED); addAction(Intent.ACTION_TIMEZONE_CHANGED); addAction(AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED); addAction(CHANGED) }
             if (Build.VERSION.SDK_INT >= 33) registerReceiver(hears, l, RECEIVER_NOT_EXPORTED) else registerReceiver(hears, l)
             note("made: preview $isPreview, for ${flags()}")
         }
-        override fun onDestroy() { live = false; runCatching { unregisterReceiver(hears) }; main.removeCallbacksAndMessages(null); Choreographer.getInstance().removeFrameCallback(frame); note("gone"); super.onDestroy() }
+        override fun onDestroy() { live = false; Finger.asks -= pads; runCatching { unregisterReceiver(hears) }; main.removeCallbacksAndMessages(null); Choreographer.getInstance().removeFrameCallback(frame); note("gone"); super.onDestroy() }
 
         override fun onSurfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
             super.onSurfaceChanged(holder, format, width, height); val s = mine(); val g = theirs()
             if (width != w || height != h) { w = width; h = height; paper = null; gate = null }
-            if (s != spec || paper == null) { spec = s; paper = make(s) }; if (g != gated || gate == null) { gated = g; gate = g?.let { make(it) } }
+            if (s != spec || paper == null) { spec = s; paper = make(s) }; if (g != gated || gate == null) { gated = g; gate = g?.let { make(it) } }; feel()
             note("surface $width×$height", once = true); text = ""; paint()
         }
         private fun lone() = !isPreview && Build.VERSION.SDK_INT >= 34 && wallpaperFlags == WallpaperManager.FLAG_LOCK
@@ -124,7 +136,7 @@ class Wall : WallpaperService() {
         } } } }
         /** The same for the lock screen. */
         private fun refit() { val g = theirs(); if (g == gated || w == 0) return; gated = g; thread(name = "gate") { val p = g?.let { make(it) }; main.post { if (live && g == gated) {
-            gate = p; if (down || lone()) { text = ""; was = ""; tick(); paint() }; note("lock screen: ${if (g == null) "none of its own" else JSONObject(g).let { it.optString("key") + if (it.optInt("clock") == 1) ", with a clock" else "" }}")
+            gate = p; feel(); wrist(); pads(); if (down || lone()) { text = ""; was = ""; tick(); paint() }; note("lock screen: ${if (g == null) "none of its own" else JSONObject(g).let { it.optString("key") + if (it.optInt("clock") == 1) ", with a clock" else "" }}")
         } } } }
         override fun onSurfaceRedrawNeeded(holder: SurfaceHolder) { super.onSurfaceRedrawNeeded(holder); paint() }
 
@@ -132,9 +144,9 @@ class Wall : WallpaperService() {
             seen = visible; main.removeCallbacks(minute); main.removeCallbacks(opens)
             if (visible) {
                 Cost.on(); val shut = !isPreview && guard.isKeyguardLocked && SystemClock.uptimeMillis() - toldAt > 2000 // the guard may still be on its way out
-                polls = 0; if (shut) { down = true; note("seen on the lock screen, for ${flags()}", once = true); main.postDelayed(opens, 350) } else if (down) lift("seen") else if (owed) upAt = SystemClock.uptimeMillis()
+                polls = 0; if (shut) { down = true; note("seen on the lock screen, for ${flags()}", once = true); main.postDelayed(opens, 350); wrist(); pads() } else if (down) lift("seen") else if (owed) upAt = SystemClock.uptimeMillis()
                 owed = false; tick()
-            } else { Cost.off(this@Wall); recolour() }
+            } else { Finger.clear(); Cost.off(this@Wall); recolour() }
         }
 
         override fun onOffsetsChanged(x: Float, y: Float, xStep: Float, yStep: Float, xPixels: Int, yPixels: Int) {
@@ -146,8 +158,35 @@ class Wall : WallpaperService() {
         /** What the system says to a wallpaper. "keyguardgoingaway" comes when the finger has opened the phone, before the home screen is there. */
         override fun onCommand(action: String?, x: Int, y: Int, z: Int, extras: Bundle?, resultRequested: Boolean): Bundle? {
             if (action != null && action != WallpaperManager.COMMAND_TAP) note("told $action", once = true)
+            if (action != null && "tap" in action.lowercase() && locked()) gate?.bit(x.toFloat(), y.toFloat(), say())?.let { press(it, "a word of the phone") }
             when (action) { "android.wallpaper.keyguardgoingaway" -> { toldAt = SystemClock.uptimeMillis(); lift("told") }; "android.wallpaper.goingtosleep" -> hide() }
             return super.onCommand(action, x, y, z, extras, resultRequested)
+        }
+
+        /* ---- the pieces of the lock screen ---- */
+        private fun locked() = !isPreview && (down || lone()) && guard.isKeyguardLocked
+        /** Fingers are listened to only while there is something to touch. */
+        private fun feel() { runCatching { setTouchEventsEnabled(!isPreview && gate?.bits?.any == true) } }
+        /** On most phones it is [Finger] that hears them. An app that stands over the lock screen, a call or an alarm, hides the wallpaper, and then nothing is laid over it. */
+        private val pads: () -> Unit = { val g = gate; if (g != null && g.bits.any && seen && locked() && getSystemService(PowerManager::class.java).isInteractive) Finger.lay(g.spots(say())) { press(it, "a finger") } }
+        private fun wrist() { if (gate?.bits?.has("watch") == true && Wrist.due(this@Wall)) Wrist.ask(this@Wall) { main.post { if (live) { note("the watch answers", once = true); if (down || lone()) { if (seen) ask() else fresh() } } } } }
+        private fun say(): Bits.Say {
+            val t = LocalDateTime.now(); val l = Locale.getDefault(); val a = getSystemService(AlarmManager::class.java).nextAlarmClock?.let { Instant.ofEpochMilli(it.triggerTime).atZone(ZoneId.systemDefault()).toLocalDateTime() }
+            return Bits.Say(a?.let(::hour).orEmpty(), t.format(DateTimeFormatter.ofPattern("EEE", l)), "${t.dayOfMonth}", date(), Wrist.kept(this@Wall))
+        }
+        /** A short touch on one of them. Anything longer or farther belongs to the lock screen itself. */
+        override fun onTouchEvent(e: MotionEvent) {
+            if (!locked()) { from = null; return }
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> { if (Finger.passes(this@Wall)) note("the lock screen passes a touch"); from = Triple(e.x, e.y, gate?.bit(e.x, e.y, say())) }
+                MotionEvent.ACTION_UP -> { val f = from; from = null; val k = f?.third; if (k != null && e.eventTime - e.downTime < 450 && hypot(e.x - f.first, e.y - f.second) < ViewConfiguration.get(this@Wall).scaledTouchSlop * 2) press(k, "a touch it was given") }
+                MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_POINTER_DOWN -> { if (from?.third != null) note("a touch was taken back"); from = null }
+            }
+        }
+        private fun press(k: String, by: String) {
+            val n = SystemClock.uptimeMillis(); if (n - hitAt < 700) return; hit = k; hitAt = n; note("pressed $k, by $by"); ask()
+            runCatching { getSystemService(Vibrator::class.java).vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK)) }
+            if (k == "watch") Wrist.ask(this@Wall) { main.post { if (live) ask() } } else Door.open(this@Wall, k).onFailure { note("the door is shut: $it") }
         }
 
         override fun onComputeColors(): WallpaperColors {
@@ -167,16 +206,17 @@ class Wall : WallpaperService() {
         private fun where() { place = Weather.place(this@Wall) ?: (25f to ZoneId.systemDefault().rules.getStandardOffset(java.time.Instant.now()).totalSeconds / 240f) }
         private fun sun() = LocalDateTime.now().let { Now.sunAt(place.first, place.second, it.dayOfYear, ZoneId.systemDefault().rules.getOffset(it).totalSeconds / 60) }
 
-        private fun hide() { if (!isPreview) { down = true; text = ""; was = ""; if (seen || gate != null) paint() } }
+        private fun hide() { Finger.clear(); if (!isPreview) { down = true; text = ""; was = ""; if (seen || gate != null) paint() } }
         private fun lift(why: String) { if (down && (seen || why == "told")) {
             // the lock screen was lit for a while and showed something else
             if (met && !seen && litAt > 0 && SystemClock.uptimeMillis() - litAt > 2500 && polls == 0) { met = false; Paper.met(this@Wall, false); note("it is not on the lock screen") }
-            down = false; owed = !seen; if (gate != null) { text = ""; was = "" }; way = paper?.after(gate) ?: Paper.Way.FADE; upAt = SystemClock.uptimeMillis(); note("rose: $why, ${way.name.lowercase()}", once = true); tick()
+            Finger.clear(); down = false; owed = !seen; if (gate != null) { text = ""; was = "" }; way = paper?.after(gate) ?: Paper.Way.FADE; upAt = SystemClock.uptimeMillis(); note("rose: $why, ${way.name.lowercase()}", once = true); tick()
         } }
         /** Draws the lock screen as it is now, also when nobody said that it is seen. */
-        private fun fresh() { if (gate?.clock == true && guard.isKeyguardLocked && getSystemService(PowerManager::class.java).isInteractive) { tick(); if (!seen) paint() } }
+        private fun fresh() { if ((gate?.clock == true || gate?.bits?.any == true) && guard.isKeyguardLocked && getSystemService(PowerManager::class.java).isInteractive) { tick(); if (!seen) paint() } }
 
         private fun say(p: Paper?, t: LocalDateTime) = (if (p?.two == true) "%02d\n%02d" else "%d:%02d").format(Locale.ROOT, if (DateFormat.is24HourFormat(this@Wall)) t.hour else (t.hour + 11) % 12 + 1, t.minute)
+        private fun hour(t: LocalDateTime) = say(null, t)
         private fun tick() {
             val s = say(front(), LocalDateTime.now())
             if (s != text) { if (text.isNotEmpty() && seen && standing() && s.length == text.length) { was = text; swapAt = SystemClock.uptimeMillis() }; text = s }
@@ -205,12 +245,13 @@ class Wall : WallpaperService() {
             }
             val t = LocalDateTime.now(); val (r, s) = sun()
             val on = runCatching { surfaceHolder.lockHardwareCanvas() }.getOrNull() ?: return
-            val m = t.hour * 60 + t.minute + t.second / 60f
+            val m = t.hour * 60 + t.minute + t.second / 60f; val beat = n - hitAt; val pieces = gate?.takeIf { it.bits.any && (shut || rising && up < GONE) }; val say = pieces?.let { say() }
             try {
-                c.draw(on, m, r, s, if (shut) 0f else pan, face)
+                c.draw(on, m, r, s, if (shut) 0f else pan, face, if (shut && say != null && c === pieces) Bits.Shown(say, 1f, hit, beat / BEAT.toFloat()) else null)
                 if (leaves != null) { on.saveLayerAlpha(0f, 0f, w.toFloat(), h.toFloat(), (255 * (1 - ease(up / FADE.toFloat()))).toInt()); leaves.draw(on, m, r, s, 0f, if (leaves.clock) Paper.Face(say(leaves, t), date(), 1f) { 1f } else null); on.restore() }
+                if (!shut && pieces != null && say != null) pieces.bits(on, m, r, s, Bits.Shown(say, 1 - up / GONE.toFloat()))
             } finally { runCatching { surfaceHolder.unlockCanvasAndPost(on) } }
-            Cost.frame(); if (rising || swapping) ask()
+            Cost.frame(); if (rising || swapping || shut && beat < BEAT) ask()
         }
 
         private fun date() = LocalDateTime.now().format(DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEEdMMMM"), Locale.getDefault()))
@@ -249,6 +290,9 @@ class Wall : WallpaperService() {
         private const val SWAP = 1300L
         private const val TURN = .4f
         private const val FADE = 420L
+        /** How long the pieces of the lock screen take to go when the phone opens, and how long one answers a finger. */
+        private const val GONE = 240L
+        private const val BEAT = 360L
 
         fun name(c: Context) = ComponentName(c, Wall::class.java)
         /** Whether it is the wallpaper of the home screen now. */

@@ -46,6 +46,11 @@ class MainActivity : ComponentActivity() {
 
     suspend fun request(name: String): Boolean = CompletableDeferred<Boolean>().also { permission = it; askPermission.launch(name) }.await()
 
+    private var answer: CompletableDeferred<Boolean>? = null
+    private val askSystem = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { answer?.complete(it.resultCode == RESULT_OK) }
+    /** Opens a question of the phone, and waits for a yes or a no. */
+    suspend fun question(i: Intent): Boolean = CompletableDeferred<Boolean>().also { answer?.complete(false); answer = it; askSystem.launch(i) }.await()
+
     private var contact: CompletableDeferred<JSONObject?>? = null
     private val askContact = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         // whoever was picked may be read through this one address, without a permission for the whole book

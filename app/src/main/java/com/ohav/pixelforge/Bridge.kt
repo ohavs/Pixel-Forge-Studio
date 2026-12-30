@@ -297,6 +297,12 @@ class Bridge(private val a: MainActivity) {
         "wallhome" -> { val was = withContext(Dispatchers.IO) { Wall.on(a) }; val ok = Wall.home(a, q.getJSONObject("spec")); JSONObject().put("on", was).put("asked", !was && ok) }
         // how: live, with its clock, if the phone agrees without asking; ask, through the screen of the phone; pic, a picture under the clock of the phone
         "walllock" -> { val s = q.getJSONObject("spec"); when (q.optString("how")) { "live" -> JSONObject().put("live", withContext(Dispatchers.IO) { Wall.gate(a, s) }); "ask" -> JSONObject().put("asked", Wall.ask(a, s)); else -> withContext(Dispatchers.Default) { JSONObject().put("id", Wall.lock(a, s)) } } }
+        // what the pieces of the lock screen tell now, and how a touch on the microphone will work on this phone
+        "bits" -> withContext(Dispatchers.IO) { val t = a.getSystemService(android.app.AlarmManager::class.java).nextAlarmClock?.triggerTime; val watch = if (q.optBoolean("ask")) com.ohav.pixelforge.wall.Wrist.now(a) else null
+            JSONObject().put("alarm", t ?: 0).put("watch", watch ?: com.ohav.pixelforge.wall.Wrist.kept(a) ?: -1).put("mic", com.ohav.pixelforge.wall.Recorder.way(a)).put("touch", com.ohav.pixelforge.wall.Finger.on(a)) }
+        // the phone is asked once whether Rega may hold the widget of the recorder, whose button records
+        "finger" -> JSONObject().put("ok", com.ohav.pixelforge.wall.Finger.ask(a))
+        "mic" -> { val r = com.ohav.pixelforge.wall.Recorder; r.question(a)?.let { a.question(it) }; JSONObject().put("mic", r.way(a)) }
         // a wallpaper out of a picture of the person's own: chosen, looked at, cut
         "ownpick" -> { val l = a.pickPhotos(1); if (l.isEmpty()) JSONObject().put("none", true) else withContext(Dispatchers.IO) { Own.take(a, l[0]) } }
         "owncut" -> withContext(Dispatchers.Default) { halt = false; var said = 0f

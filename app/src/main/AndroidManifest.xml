@@ -10,6 +10,8 @@
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.SET_WALLPAPER" />
+    <!-- a piece of the lock screen is felt under the finger -->
+    <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Asked for only when a widget shows the weather. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.READ_CALENDAR" />
@@ -36,6 +38,10 @@
         <package android:name="com.sec.android.daemonapp" />
         <!-- where an empty clock is made for the lock screen of Samsung -->
         <package android:name="com.samsung.android.app.clockface" />
+        <!-- a touch on the lock screen begins a recording in it -->
+        <package android:name="com.sec.android.app.voicenote" />
+        <intent><action android:name="android.provider.MediaStore.RECORD_SOUND" /></intent>
+        <intent><action android:name="android.intent.action.SHOW_ALARMS" /></intent>
         <!-- which of the quick actions this phone has an answer to -->
         <intent><action android:name="android.media.action.STILL_IMAGE_CAMERA" /></intent>
         <intent><action android:name="android.media.action.VIDEO_CAMERA" /></intent>
@@ -127,6 +133,25 @@
             android:permission="android.permission.BIND_WALLPAPER">
             <intent-filter><action android:name="android.service.wallpaper.WallpaperService" /></intent-filter>
             <meta-data android:name="android.service.wallpaper" android:resource="@xml/wall" />
+        </service>
+        <!-- A touch on a piece of the lock screen passes here. It lives with the wallpaper, so it is there at once. -->
+        <activity
+            android:name=".wall.Door"
+            android:process=":wall"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTask"
+            android:taskAffinity=""
+            android:theme="@style/Folder" />
+        <!-- Hears a finger on those pieces, once its owner allowed it in the settings of the phone. It cannot see the screen. -->
+        <service
+            android:name=".wall.Finger"
+            android:process=":wall"
+            android:exported="true"
+            android:label="@string/finger_name"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/finger" />
         </service>
         <!-- The light of the camera, for as long as it is on. -->
         <service android:name=".widget.Torch" android:exported="false" android:foregroundServiceType="specialUse">
