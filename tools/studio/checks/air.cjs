@@ -25,5 +25,8 @@ const hand=await ev(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),say=(
 // what the phone is told
 const told=await ev(async()=>{await WV.done('save');await WV.set();await new Promise(r=>setTimeout(r,300));const b=document.querySelector('#wv-go');if(b){b.click();await new Promise(r=>setTimeout(r,300))}return TOLD});const q=JSON.stringify(told);ok('the phone hears of both, and where the sky ends',/"air":1/.test(q)&&/"tilt":1/.test(q)&&/"hz":0\.6/.test(q)&&/"feet":0\.\d/.test(q),q.slice(0,400));
 ok('what was tried does not stay',await ev(()=>AIR.try===''));
+// a phone that has not told yet where it is
+await ev(()=>{WV.close(true);window.SKY=null;BITS.now.sky=null;const c=NATIVE.call;NATIVE.call=async(op,a)=>op==='weather'?(window.SKY=window.YES?{s:'snow',t:1}:null,{ok:!!window.YES}):c(op,a);WV.open('peaks','home')});await wait(800);await p.tap('#wv-edit');await wait(500);if(!await ev(()=>WV.tab==='pic'))await p.tap('#wedt [data-t=pic]');await wait(300);await p.tap('[data-flip=air]');await wait(900);ok('refused: it says so, and the way to it stays',await ev(()=>!!$('wa-sky')&&AIR.try==='rain'));
+await ev(()=>window.YES=1);await p.tap('#wa-sky');await wait(700);ok('allowed: the weather of now is there to choose',await ev(()=>!$('wa-sky')&&document.querySelector('[data-air=""]').textContent.includes('שלג')));await ev(()=>AIR.pick(''));await wait(1200);ok('and it is drawn',(await ink())[2]>5);
 await ev(()=>{WV.close(true);WV.open('jelly','home')});await wait(900);ok('no weather under the sea',await ev(()=>!WV.slide().querySelector('.wp-a')));
 await b.close();s.close();console.log(bad?bad+' BAD':'all good');process.exit(bad?1:0)})().catch(e=>{console.log('STOP',e.message.slice(0,600));process.exit(1)});

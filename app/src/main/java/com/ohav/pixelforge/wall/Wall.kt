@@ -104,7 +104,9 @@ class Wall : WallpaperService() {
         /** The weather in the picture: what was drawn last, and since when it falls. It rests after [Air.ALL] seconds, for a wallpaper that never stands still empties the battery. */
         private var out: String? = null
         private var fellAt = 0L
-        private val hand by lazy { Tilt(this@Wall) { ask() } }
+        private val hand by lazy { Tilt(this@Wall) { note("it moves with the hand", once = true); ask() } }
+        /** The lab plays the weather it needs. */
+        private fun outside() = (if (BuildConfig.LAB) runCatching { File(filesDir, "wall/out").readText().trim() }.getOrNull() else null) ?: air?.state
 
         private val minute = Runnable { tick() }
         private val opens = object : Runnable { override fun run() { if (seen && down && awake()) { if (guard.isKeyguardLocked) { if (++polls == 4 && !met) { met = true; Paper.met(this@Wall, true); note("it really is on the lock screen"); refit() }; main.postDelayed(this, 350) } else lift("poll") } } }
@@ -340,17 +342,17 @@ class Wall : WallpaperService() {
             val on = runCatching { surfaceHolder.lockHardwareCanvas() }.getOrNull() ?: return
             val m = t.hour * 60 + t.minute + t.second / 60f; val beat = n - hitAt; val pieces = gate?.takeIf { it.bits.any && (shut || rising && up < GONE) }; val say = pieces?.let { say() }
             // the snow on the digits comes down once they stand
-            val k = c.kind(air?.state); if (k != out) { out = k; fellAt = n; if (k != null) note("it shows $k", once = true) }
+            val sky = outside(); val k = c.kind(sky); if (k != out) { out = k; fellAt = n; if (k != null) note("it shows $k", once = true) }
             val stood = max(if (shut) 0L else upAt + UP + 5 * STEP + if (way == Paper.Way.WAVE) SINK else 0L, if (swapAt > 0) swapAt + SWAP else 0L); val still = saves(); val since = if (still) Air.ALL else (n - fellAt) / 1000f
             val grow = if (rising || swapping) 0f else if (still || shut && swapAt == 0L) 1f else ((n - stood) / SETTLE).coerceIn(0f, 1f).let { 1 - (1 - it) * (1 - it) }
-            fun weather(p: Paper) = p.kind(air?.state)?.let { Paper.Out(it, since, if (p === c) grow else 1f) }
+            fun weather(p: Paper) = p.kind(sky)?.let { Paper.Out(it, since, if (p === c) grow else 1f) }
             val x = ((if (shut) 0f else pan) + if (c.tilt) hand.x else 0f).coerceIn(-1.1f, 1.1f); val y = if (c.tilt) hand.y else 0f
             try {
                 c.draw(on, m, r, s, x, face, if (shut && say != null && c === pieces) Bits.Shown(say, 1f, hit, beat / BEAT.toFloat()) else null, weather(c), y)
                 if (leaves != null) { on.saveLayerAlpha(0f, 0f, w.toFloat(), h.toFloat(), (255 * (1 - ease(up / FADE.toFloat()))).toInt()); leaves.draw(on, m, r, s, if (leaves.tilt) hand.x else 0f, if (leaves.clock) Paper.Face(say(leaves, t), date(), 1f) { 1f } else null, null, weather(leaves), if (leaves.tilt) hand.y else 0f); on.restore() }
-                if (!shut && pieces != null && say != null) pieces.bits(on, m, r, s, Bits.Shown(say, 1 - up / GONE.toFloat()), pieces.kind(air?.state))
+                if (!shut && pieces != null && say != null) pieces.bits(on, m, r, s, Bits.Shown(say, 1 - up / GONE.toFloat()), pieces.kind(sky))
             } finally { runCatching { surfaceHolder.unlockCanvasAndPost(on) } }
-            Cost.frame(); if (rising || swapping || shut && beat < BEAT) ask() else if (k != null && seen && (since < Air.ALL || grow < 1)) main.postDelayed(falls, 12) // half as often as a fast screen could
+            Cost.frame(); if (rising || swapping || shut && beat < BEAT) ask() else if (k != null && seen && (since < Air.ALL || grow < 1)) { main.removeCallbacks(falls); main.postDelayed(falls, 12) } // half as often as a fast screen could
         }
 
         private fun date() = LocalDateTime.now().format(DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEEdMMMM"), Locale.getDefault()))

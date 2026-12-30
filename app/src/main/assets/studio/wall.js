@@ -101,7 +101,7 @@ const WALL={
  when:(o,d)=>o.m??d.getHours()*60+d.getMinutes(),
  // fx: with room for its light to change; still: it is in front of the person, and does not wait to be seen
  // the phone opens: how the clock of the lock screen turns into that of the home screen, the same as in Paper.after and Wall.paint
- after(o,q){if(!q||!o.clock||!q.clock||this.key(o)!==this.key(q)||['f','l','z','day','m'].some(k=>(o[k]||0)!==(q[k]||0))||['shade','warm','dim'].reduce((a,k)=>a+Math.abs((o[k]||0)-(q[k]||0)),0)>.01)return 'fade';
+ after(o,q){if(!q||!o.clock||!q.clock||this.key(o)!==this.key(q)||['f','l','z','day','m','air','tilt'].some(k=>(o[k]||0)!==(q[k]||0))||['shade','warm','dim'].reduce((a,k)=>a+Math.abs((o[k]||0)-(q[k]||0)),0)>.01)return 'fade';
   const F=this.fonts[o.f];return Math.hypot((o.x-q.x)*WAS,(o.y-q.y)*WAH)<WAS*.05&&Math.abs(this.size(F,o.s,o.l)/this.size(F,q.s,q.l)-1)<.08?'wave':'go'},
  opens(e,o,q){if(!o.clock||matchMedia('(prefers-reduced-motion:reduce)').matches)return;const UP=900,STEP=55,SINK=260,d=new Date(),L=this.light(o,this.when(o,d)),way=this.after(o,q),from=way!=='fade'&&q,B=this.glyphs(o,d),A=from&&this.glyphs(from,d),ink=this.ink(o,L),was=from&&this.ink(from,L),k=this.key(o),g=o.z?0:(this.by[o.id].sun?.65:WALLF[k].g||0)*WAH,run=this.run={},t0=performance.now(),mix=(a,b,t)=>a+(b-a)*t,one=v=>Math.min(1,Math.max(0,v)),ease=v=>1-(1-one(v))**4,glide=v=>1-(1-one(v))**3*(1+2.1*one(v));
   const frame=()=>{const c=this.run===run&&e.isConnected&&e.querySelector('.wp-c');if(!c)return;const up=performance.now()-t0;if(up>UP+5*STEP+(way==='wave'?SINK:0)){c.outerHTML=this.clock(o,L,d);return}

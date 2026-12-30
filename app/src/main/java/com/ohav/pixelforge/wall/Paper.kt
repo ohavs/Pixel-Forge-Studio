@@ -224,7 +224,7 @@ class Paper(private val context: Context, private val q: JSONObject, private val
         const val HIGH = 3120f
         const val SEEN = 1440f
         /** What two of them must share for the clock of one to become that of the other. */
-        private val LOOKS = listOf("key", "f", "l", "z", "day", "m")
+        private val LOOKS = listOf("key", "f", "l", "z", "day", "m", "air", "tilt")
         /** Between two lines, in parts of the height of a digit. */
         private const val GAP = .13f
         /** How far each layer goes with the pages of the home screen: the nearer, the farther. */

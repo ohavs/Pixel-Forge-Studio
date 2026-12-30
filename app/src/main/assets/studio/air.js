@@ -84,8 +84,10 @@ const AIR={
  /* ---- in the editor ---- */
  SAYS:{sun:'בהיר',moon:'בהיר',partly:'מעונן חלקית',night:'מעונן חלקית',cloud:'מעונן',rain:'גשם',storm:'סערה',snow:'שלג',fog:'ערפל'},
  pane(o,w){const real=(BITS.now.sky||{}).s,mine=real&&this.SAYS[real],tog=(k,n,s)=>`<button class="tog" data-flip="${k}" data-new="s:air" ${press(o[k])}><span>${n}<small>${s}</small></span><i></i></button>`;
-  return (w.out?tog('air','מזג האוויר שבחוץ','גשם, שלג, ערפל ועננים בתוך התמונה'):'')+(w.out&&o.air?`<div class="chips">${[['',mine?'עכשיו: '+mine:'עכשיו'],...this.NAMES].map(([k,n])=>`<button data-air="${k}" ${press(this.try===k)}>${n}</button>`).join('')}</div><p class="hint">${real?'כאן רואים איך זה ייראה. על הטלפון תמיד יהיה מה שבחוץ, וביום בהיר התמונה כמו שהיא':'כדי לדעת מה בחוץ צריך לאשר מיקום משוער'}</p>`:'')+tog('tilt','זז עם הטלפון','השעון והנוף זזים זה מול זה')},
+  return (w.out?tog('air','מזג האוויר שבחוץ','גשם, שלג, ערפל ועננים בתוך התמונה'):'')+(w.out&&o.air?`<div class="chips">${[['',mine?'עכשיו: '+mine:'עכשיו'],...this.NAMES].map(([k,n])=>`<button data-air="${k}" ${press(this.try===k)}>${n}</button>`).join('')}</div>${real?'<p class="hint">כאן רואים איך זה ייראה. על הטלפון תמיד יהיה מה שבחוץ, וביום בהיר התמונה כמו שהיא</p>':`<button class="tog go" id="wa-sky"><span>להביא את מזג האוויר<small>הטלפון ישאל פעם אחת אם Rega רשאית לדעת בערך איפה אתם</small></span>${ic('back')}</button>`}`:'')+tog('tilt','זז עם הטלפון','השעון והנוף זזים זה מול זה')},
  // turned on: what is outside is asked for, and when that is nothing to see, rain shows what it does
- async turn(on){if(!on){this.try='';return}if(!this.now||!this.kind(WV.o))this.try='rain';if(!BITS.now.sky){await BITS.ask();if(!BITS.now.sky){const r=await NATIVE.call('weather').catch(()=>null);if(r&&r.ok===false)toast('בלי מיקום משוער אי אפשר לדעת מה מזג האוויר בחוץ. אפשר לאשר אותו גם בהגדרות הטלפון',4500);await BITS.ask()}if(WV.on&&WV.ed&&WV.tab==='pic')WV.pane(true)}},
+ async turn(on){if(!on){this.try='';return}if(!this.now||!this.kind(WV.o))this.try='rain';if(!BITS.now.sky){await BITS.ask();if(BITS.now.sky)this.told();else await this.ask()}},
+ told(){if(WV.on&&WV.ed&&WV.tab==='pic'){WV.draw();WV.pane(true)}},
+ async ask(){await BITS.air();await BITS.ask();this.told()},
  pick(k){this.try=k;WV.draw();WV.pane(true)}
 };
