@@ -364,7 +364,7 @@ body:not([data-tab=wall]) #walls,[data-tab=wall] #hall{visibility:hidden;opacity
 /* what stands under a picture on the whole screen is not drawn at all, once it is covered */
 .viewing #walls,.viewing #top,.viewing #bar,.viewing #glow{visibility:hidden;transition:visibility 0s .45s}
 /* what stands on the lock screen */
-.walp .wp-i{inset:0;width:100%;height:100%;overflow:visible}.wp-i text{font-family:Heebo;text-anchor:middle;font-kerning:none;white-space:pre}.wp-i .on{fill:none;stroke:#fff;stroke-width:7;stroke-dasharray:22 16;filter:drop-shadow(0 0 5px rgba(0,0,0,.8))}.wp-i line{stroke:var(--ac);stroke-width:5}
+.walp .wp-i{inset:0;width:100%;height:100%;overflow:visible}.wp-i text{font-family:Heebo;text-anchor:middle;font-kerning:none;white-space:pre}.wp-i .on{fill:none;stroke:#fff;stroke-width:7;stroke-dasharray:22 16;filter:drop-shadow(0 0 5px rgba(0,0,0,.8))}.wp-i line{stroke:var(--ac);stroke-width:5}.wp-i .air{fill:none;stroke:var(--ac);stroke-width:6;stroke-linecap:round}
 .wbt{margin-bottom:14px}.wbt .tile{gap:7px;font-size:13px;line-height:1.15;padding-inline:3px}.wbi{width:30px;height:30px;fill:currentColor}.wbi text{font:700 20px Heebo;text-anchor:middle}.wbt .tile[data-on]{background:var(--r3)}.sw.as{background:var(--c);display:grid;place-items:center;color:#fff}.sw.as .ic{width:24px;height:24px;mix-blend-mode:difference}
 .two{display:flex;gap:10px;margin:4px 0 14px}.two .cta{flex:1;font-size:15px;padding:0 8px}
 #wv[data-tab=bits] #wv-both{display:none}#wv.ed.full #wed{transform:translateY(105%)}#wv.ed.full #wtrack{border-radius:0}#wv.full #wv-dice,#wv.full #wv-reset{display:none!important}#wv.ed.full .ib{background:rgba(20,20,24,.5);border-color:rgba(255,255,255,.16);color:#fff}#wv #wb-full{margin-bottom:14px}

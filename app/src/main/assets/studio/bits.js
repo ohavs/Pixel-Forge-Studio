@@ -22,15 +22,33 @@ const BITS={SIZE:172,LOW:.64,TEXT:.29,SIGN:.34,GAP:.08,PAD:.21,RING:.055,ROW:.7,
   else o+=sign(x,y,D*.5);
   return `<g data-k="${b.k}"${!b.p&&bright?` style="filter:drop-shadow(0 ${f(D*.012)}px ${f(D*.07*.577+.5)}px rgba(0,0,0,.55))"`:''}>${o}</g>`},
  // the layer over the picture. sel: the one in hand; lines: what it stands in line with
- draw(ink,d,sel,lines=[]){return `<svg class="wp-i" viewBox="0 0 ${WAW} ${WAH}">${lines.map(([x,y])=>x?`<line x1="${x}" x2="${x}" y1="0" y2="${WAH}"/>`:`<line x1="0" x2="${WAW}" y1="${y}" y2="${y}"/>`).join('')}${this.l.map(b=>{if(b.k!==sel)return this.one(b,ink,d);const q=this.box(b,d);return this.one(b,ink,d)+`<rect class="on" x="${(q.x-q.w/2-22).toFixed(1)}" y="${(q.y-q.h/2-22).toFixed(1)}" width="${(q.w+44).toFixed(1)}" height="${(q.h+44).toFixed(1)}" rx="${(q.h/2+22).toFixed(1)}"/>`}).join('')}</svg>`},
+ draw(ink,d,sel,lines=[]){return `<svg class="wp-i" viewBox="0 0 ${WAW} ${WAH}">${lines.map(([x,y,u,v])=>u!==undefined?`<path class="air" d="M${x} ${y}L${u} ${v}${x===u?`M${x-22} ${y}h44M${x-22} ${v}h44`:`M${x} ${y-22}v44M${u} ${y-22}v44`}"/>`:x?`<line x1="${x}" x2="${x}" y1="0" y2="${WAH}"/>`:`<line x1="0" x2="${WAW}" y1="${y}" y2="${y}"/>`).join('')}${this.l.map(b=>{if(b.k!==sel)return this.one(b,ink,d);const q=this.box(b,d);return this.one(b,ink,d)+`<rect class="on" x="${(q.x-q.w/2-22).toFixed(1)}" y="${(q.y-q.h/2-22).toFixed(1)}" width="${(q.w+44).toFixed(1)}" height="${(q.h+44).toFixed(1)}" rx="${(q.h/2+22).toFixed(1)}"/>`}).join('')}</svg>`},
  // the one under a finger, at a point of the picture; room: how wide a finger is there
  at(x,y,room=176){let hit=null,far=1e9;for(const b of this.l){const q=this.box(b),dx=Math.abs(x-q.x),dy=Math.abs(y-q.y),d=Math.hypot(dx,dy);if(dx<=Math.max(q.w/2+14,room/2)&&dy<=Math.max(q.h/2+14,room/2)&&d<far){hit=b;far=d}}return hit},
  // inside the screen, under the status bar and above the edge
  hold(b){const q=this.box(b),w=q.w/2/WAS+.02,h=q.h/2/WAH;b.x=+(w>.5?.5:Math.max(w,Math.min(1-w,b.x))).toFixed(4);b.y=+Math.max(.045+h,Math.min(.982-h,b.y)).toFixed(4);return b},
- // drawn into line: the middle, the others, and the same distance from them in a row. Tells the lines it found
- snap(b,x,y){const o=this.l.filter(q=>q!==b),near=(v,l,d)=>l.filter(q=>Math.abs(q-v)<d).sort((p,q)=>Math.abs(p-v)-Math.abs(q-v))[0],Y=near(y,o.map(q=>q.y),.009),row=o.filter(q=>Math.abs(q.y-(Y??y))<.02).map(q=>q.x),
-   X=near(x,[.5,...o.map(q=>q.x),...row.map(q=>1-q),...row.flatMap(p=>row.flatMap(q=>p<q?[(p+q)/2,2*q-p,2*p-q]:[]))].filter(v=>v>0&&v<1),.018);
-  b.x=X??x;b.y=Y??y;this.hold(b);return [...X!==undefined?[[(WAW-WAS)/2+X*WAS,0]]:[],...Y!==undefined?[[0,Y*WAH]]:[]]},
+ // Drawn into line, with the screen and with the others: the middle of the screen, a side or the middle of another, and the same air between them, in a row
+ // and in a column. The air is what is seen between two edges, so a wide one and a round one keep it too. u: how many points of the screen one unit is, for a finger is
+ // as wide on a small picture. Tells the lines it found: [x,0] or [0,y] right
+ // across, and [x1,y1,x2,y2] for every air that is the same as the one just made
+ snap(b,x,y,u=.28){const O=this.l.filter(q=>q!==b).map(q=>this.box(q)),me=this.box({...b,x,y}),{w,h}=me,L=(WAW-WAS)/2,t=Math.max(26,Math.min(42,5/u)),
+   // places along one way: c the middle, z the length there
+   way=(k,z,others,at,t)=>{const c=others.map(q=>[q[k]-q[z]/2,q[k]+q[z]/2]).sort((p,q)=>p[0]-q[0]),out=[],half=me[z]/2;for(let i=1;i<c.length;i++){const g=c[i][0]-c[i-1][1];if(g<=4)continue;for(const e of c){out.push(e[1]+g+half,e[0]-g-half)}}
+     for(let i=1;i<c.length;i++){const g=c[i][0]-c[i-1][1]-me[z];if(g>8)out.push((c[i-1][1]+c[i][0])/2)}
+     // never onto another one
+     return out.filter(v=>Math.abs(v-at)<t&&!c.some(e=>v+half>e[0]+2&&v-half<e[1]-2))},
+   near=(v,l,t)=>l.filter(q=>Math.abs(q[0]-v)<t).sort((p,q)=>Math.abs(p[0]-v)-Math.abs(q[0]-v))[0],
+   // the middle of another before its sides
+   mids=k=>O.map(q=>[q[k],q[k]]),sides=(k,z)=>O.filter(q=>Math.abs(q[z]-me[z])>6).flatMap(q=>[[q[k]-q[z]/2+me[z]/2,q[k]-q[z]/2],[q[k]+q[z]/2-me[z]/2,q[k]+q[z]/2]]),
+   x1=near(me.x,[[WAW/2,WAW/2],...mids('x')],t)||near(me.x,sides('x','w'),t*.7),y1=near(me.y,mids('y'),t)||near(me.y,sides('y','h'),t*.7),X0=x1?x1[0]:me.x,Y0=y1?y1[0]:me.y,
+   col=O.filter(q=>Math.abs(q.x-X0)<Math.max(q.w,w)*.42),row=O.filter(q=>Math.abs(q.y-Y0)<Math.max(q.h,h)*.42),
+   xs=[...way('x','w',row,me.x,t*1.25),...row.map(q=>WAW-q.x).filter(v=>Math.abs(v-me.x)<t&&!row.some(q=>Math.abs(q.x-v)<(q.w+w)/2))].map(v=>[v]),ys=way('y','h',col,me.y,t*1.25).map(v=>[v]),
+   X=near(me.x,[...x1?[x1]:[],...xs],t*1.25),Y=near(me.y,[...y1?[y1]:[],...ys],t*1.25);
+  b.x=((X?X[0]:me.x)-L)/WAS;b.y=(Y?Y[0]:me.y)/WAH;this.hold(b);
+  const q=this.box(b),out=[];if(X&&X[1]!==undefined)out.push([X[1],0]);if(Y&&Y[1]!==undefined)out.push([0,Y[1]]);
+  const airs=(k,z,l,make)=>{const c=[...l,q].sort((p,r)=>p[k]-r[k]),g=c.slice(1).map((r,i)=>[c[i][k]+c[i][z]/2,r[k]-r[z]/2,c[i]===q||r===q]).filter(a=>a[1]-a[0]>4),mine=g.filter(a=>a[2]);for(const a of g)if(mine.some(m=>Math.abs((m[1]-m[0])-(a[1]-a[0]))<1.5)&&g.filter(m=>Math.abs((m[1]-m[0])-(a[1]-a[0]))<1.5).length>1)out.push(make(a))};
+  airs('x','w',O.filter(o=>Math.abs(o.y-q.y)<Math.max(o.h,h)*.42),a=>[a[0],q.y,a[1],q.y]);airs('y','h',O.filter(o=>Math.abs(o.x-q.x)<Math.max(o.w,w)*.42),a=>[q.x,a[0],q.x,a[1]]);
+  return out.map(l=>l.map(v=>+v.toFixed(1)))},
  clash(b){const q=this.box(b);return this.l.some(o=>{if(o===b)return false;const p=this.box(o);return Math.abs(p.x-q.x)<(p.w+q.w)/2+8&&Math.abs(p.y-q.y)<(p.h+q.h)/2+8})},
  // a new one looks like those that are there, and stands beside them
  add(k){const like=this.l[this.l.length-1]||{},K=this.KINDS[k],b={k,x:K.x,y:like.y??this.ROW,s:like.s??1,w:like.w??0,p:like.p??1,c:like.c??''};S.wbits=[...this.l,b];this.hold(b);
@@ -39,6 +57,9 @@ const BITS={SIZE:172,LOW:.64,TEXT:.29,SIGN:.34,GAP:.08,PAD:.21,RING:.055,ROW:.7,
  // one line with the same air between all of them, or two when they are too wide for one
  line(y){const rows=l=>{const w=l.map(b=>this.box(b).w),air=(WAS*.94-w.reduce((a,v)=>a+v,0))/(l.length+1);return air>=26||l.length<2?[{l,w,air}]:[...rows(l.slice(0,Math.ceil(l.length/2))),...rows(l.slice(Math.ceil(l.length/2)))]},R=rows([...this.l].sort((a,b)=>a.x-b.x)),H=Math.max(...this.l.map(b=>this.box(b).h))/WAH+.016;
   R.forEach((r,i)=>{let x=.03*WAS+r.air;r.l.forEach((b,j)=>{b.x=(x+r.w[j]/2)/WAS;b.y=y+(i-(R.length-1)/2)*H;x+=r.w[j]+r.air});r.l.forEach(b=>this.hold(b))})},
+ // one under the other with the same air, around where they are now
+ pile(x){const l=[...this.l].sort((a,b)=>a.y-b.y),h=l.map(b=>this.box(b).h),mid=(this.box(l[0]).y+this.box(l[l.length-1]).y)/2,now=l.slice(1).map((b,i)=>this.box(b).y-this.box(l[i]).y-(h[i]+h[i+1])/2).sort((a,b)=>a-b)[(l.length-1)>>1],air=Math.max(26,Math.min(110,now)),all=h.reduce((a,v)=>a+v,0)+air*(l.length-1),top=.05*WAH,end=.98*WAH;
+  let y=Math.max(top,Math.min(end-all,mid-all/2));l.forEach((b,i)=>{b.x=x;b.y=(y+h[i]/2)/WAH;y+=h[i]+air});const X=l.map(b=>this.hold({...b}).x),far=X.reduce((a,v)=>Math.abs(v-x)>Math.abs(a-x)?v:a,x);l.forEach(b=>{b.x=far;this.hold(b)})},
  fresh(){return this.l.map(b=>({k:b.k,x:this.KINDS[b.k].x,y:this.ROW,s:1,w:0,p:1,c:''}))},
  // what the phone is told, with the signs and the words
  spec(){return this.l.map(b=>({...b,d:this.KINDS[b.k].d,t:b.k==='mic'?this.say('mic'):this.he?this.KINDS[b.k].n:this.KINDS[b.k].l,r:this.he?1:0}))},
@@ -47,11 +68,11 @@ const BITS={SIZE:172,LOW:.64,TEXT:.29,SIGN:.34,GAP:.08,PAD:.21,RING:.055,ROW:.7,
    top=`<div class="g4 wbt">${Object.entries(this.KINDS).map(tile).join('')}</div>`;
   top+=(l.length&&!n.touch?`<button class="tog go" id="wb-touch"><span>לאפשר נגיעה בפריטים<small>אישור אחד בהגדרות הטלפון. בלעדיו הם רק מוצגים</small></span>${ic('back')}</button>`:'')+(l.length?'<button class="cta alt wide sm" id="wb-full">להזיז אותם במסך מלא</button>':'');if(!b)return top+`<p class="hint">${l.length?'נגיעה בפריט על התמונה בוחרת אותו. גרירה מזיזה אותו לכל מקום, ובשתי אצבעות משנים את הגודל':'בוחרים מה יהיה במסך הנעילה, וגוררים כל פריט על התמונה למקום שלו'}</p>`;
   const say=k=>`<p class="hint">${k}</p>`,ask=b.k==='mic'&&n.mic==='ask',more=b.k==='mic'?n.mic==='ask'?`<button class="tog go" id="wb-mic"><span>להתחיל להקליט מיד בנגיעה<small>הטלפון ישאל פעם אחת. בלי זה רק תיפתח אפליקציית ההקלטות</small></span>${ic('back')}</button>`:say(n.mic==='now'?'נגיעה מתחילה להקליט מיד, באפליקציית ההקלטות של סמסונג':n.mic==='open'?'נגיעה פותחת את אפליקציית ההקלטות':'אפליקציית ההקלטות של סמסונג לא נמצאה בטלפון הזה'):b.k==='alarm'?say(n.alarm?'נגיעה פותחת את השעון המעורר. כשהפריט רחב, רואים בו גם את ההתראה הבאה':'נגיעה פותחת את השעון המעורר. כרגע אין התראה מכוונת'):b.k==='day'?say('נגיעה פותחת את לוח השנה'):say(n.watch>=0?'נגיעה מרעננת את המספר':'השעון עוד לא ענה. צריך שהוא יהיה בקרבת מקום, עם הגרסה האחרונה של Rega גם בו');
-  return top+`<div class="phead"><b>${this.KINDS[b.k].n}</b><button class="ib danger" id="wb-del" aria-label="הסרת הפריט">${ic('trash')}</button></div>${ask?more:''}${WV.seg('b.w',[[0,'עגול'],[1,'רחב']],b.w)}${WV.seg('b.p',[[0,'בלי רקע'],[1,'זכוכית'],[2,'מלא']],b.p)}${slider('b.s',['גודל',.6,1.9,.01,v=>Math.round(v*100)+'%'],b.s)}<div class="rowx inks"><button class="sw as" data-bink="" ${press(!b.c)} style="--c:${this.ink}" aria-label="כמו השעון">${ic('clock')}</button>${[...new Set([...WV.inks(WV.o).filter(c=>c)])].map(c=>`<button class="sw" data-bink="${c}" ${press(c===b.c)} style="background:${c}" aria-label="צבע"></button>`).join('')}</div>${l.length>1?'<div class="two"><button class="cta alt sm" id="wb-all">העיצוב הזה לכולם</button><button class="cta alt sm" id="wb-line">לסדר בשורה</button></div>':''}${ask?'':more}`},
+  return top+`<div class="phead"><b>${this.KINDS[b.k].n}</b><button class="ib danger" id="wb-del" aria-label="הסרת הפריט">${ic('trash')}</button></div>${ask?more:''}${WV.seg('b.w',[[0,'עגול'],[1,'רחב']],b.w)}${WV.seg('b.p',[[0,'בלי רקע'],[1,'זכוכית'],[2,'מלא']],b.p)}${slider('b.s',['גודל',.6,1.9,.01,v=>Math.round(v*100)+'%'],b.s)}<div class="rowx inks"><button class="sw as" data-bink="" ${press(!b.c)} style="--c:${this.ink}" aria-label="כמו השעון">${ic('clock')}</button>${[...new Set([...WV.inks(WV.o).filter(c=>c)])].map(c=>`<button class="sw" data-bink="${c}" ${press(c===b.c)} style="background:${c}" aria-label="צבע"></button>`).join('')}</div>${l.length>1?'<div class="two"><button class="cta alt sm" id="wb-line">לסדר בשורה</button><button class="cta alt sm" id="wb-pile">לסדר בעמודה</button></div><button class="cta alt wide sm" id="wb-all">העיצוב הזה לכולם</button>':''}${ask?'':more}`},
  get ink(){return WALL.ink(WV.o,WALL.light(WV.o,WALL.when(WV.o,new Date())))},
  pick(k){this.on=k;if(WV.tab!=='bits'){WV.tab='bits';FRESH.see('s:bits')}},
  async click(b){const d=b.dataset,o=this.by(this.on);if(d.bit){if(!this.by(d.bit)){this.add(d.bit);this.on=d.bit;WV.did(false);if(d.bit==='watch'&&this.now.watch<0)this.look(true)}else{this.on=this.on===d.bit?'':d.bit;WV.draw();WV.pane(true)}return}
-  if(b.id==='wb-full')return WV.fill(true);if(b.id==='wb-touch')return this.allow();if(!o)return;if(b.id==='wb-del'){this.drop(o.k);this.on='';WV.did()}else if(b.id==='wb-all'){for(const q of this.l){Object.assign(q,{s:o.s,p:o.p,c:o.c,w:o.w});this.hold(q)}WV.did()}else if(b.id==='wb-line'){this.line(o.y);WV.did()}else if(d.bink!==undefined){o.c=d.bink;WV.did()}
+  if(b.id==='wb-full')return WV.fill(true);if(b.id==='wb-touch')return this.allow();if(!o)return;if(b.id==='wb-del'){this.drop(o.k);this.on='';WV.did()}else if(b.id==='wb-all'){for(const q of this.l){Object.assign(q,{s:o.s,p:o.p,c:o.c,w:o.w});this.hold(q)}WV.did()}else if(b.id==='wb-line'){this.line(o.y);WV.did()}else if(b.id==='wb-pile'){this.pile(o.x);WV.did()}else if(d.bink!==undefined){o.c=d.bink;WV.did()}
   else if(d.set){const [k,v]=d.set.slice(2).split(':');if(o[k]===+v)return;o[k]=+v;this.hold(o);WV.did()}
   else if(b.id==='wb-mic'){const r=await NATIVE.call('mic').catch(e=>{oops(e,'הטלפון לא נתן רשות');return null});if(r)this.now.mic=r.mic;WV.ed&&WV.pane(true)}},
  // Android gives no wallpaper the touches of a locked screen. The one way round it is a service the person turns on, and it says plainly what it can and cannot do

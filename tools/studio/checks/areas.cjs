@@ -8,6 +8,10 @@ let box;const open=async(id,sh)=>{await p.evaluate(([a,b])=>HALL.design(a,b),[id
 await open('w-mful','wide');
 ok('the whole widget can be reached with a finger',box[2]>340&&box[0]>=10&&box[0]+box[2]<=402,box);
 let t=await tree();ok('by itself it opens the player and changes no button',t.open==='SONG'&&!t.nodes.length&&!t.swap,t);
+{const r=await p.evaluate(()=>{const was=ZONES.reach,all=(id,sh)=>{const f=newFace(id);forPhone(f);setCanvas(SHAPES3[sh]);const l=ZONES.btns(f);ZONES.reach=l=>l;const q=ZONES.btns(f);ZONES.reach=was;return l.map((b,i)=>({...b,was:q[i],H:CANVAS.h}))},keep=CANVAS,o=ALL.filter(a=>a.song).flatMap(a=>Object.keys(SHAPES3).map(s=>[a.id,s,all(a.id,s)]));setCanvas(keep);return o});
+ const every=r.flatMap(([id,sh,l])=>l.map(b=>({id,sh,...b}))),cross=r.filter(([,,l])=>l.some((a,i)=>l.some((b,j)=>j>i&&a.x+a.w>b.x+6&&b.x+b.w>a.x+6&&a.y+a.h>b.y+1&&b.y+b.h>a.y+1&&!(a.was.y+a.was.h>b.was.y+1&&b.was.y+b.was.h>a.was.y+1))));
+ ok('a button takes more of the height and never of the width',every.length>60&&every.every(b=>b.x===b.was.x&&b.w===b.was.w&&b.y<=b.was.y&&b.y+b.h>=b.was.y+b.was.h&&b.y>=Math.min(0,b.was.y)&&b.y+b.h<=Math.max(b.H,b.was.y+b.was.h)+.01),every.filter(b=>!(b.x===b.was.x&&b.w===b.was.w&&b.y<=b.was.y&&b.y+b.h>=b.was.y+b.was.h&&b.y>=Math.min(0,b.was.y)&&b.y+b.h<=Math.max(b.H,b.was.y+b.was.h)+.01)).slice(0,3));
+ ok('in a strip all of it',every.filter(b=>b.H<=300).length>10&&every.filter(b=>b.H<=300).every(b=>b.h>b.H-1));ok('and never into the one under it',!cross.length,cross.map(c=>c.slice(0,2)))}
 ok('the buttons of the player are told',(await p.evaluate(()=>ZONES.btns(ED.face).map(z=>z.k)))+''==='PREV,PLAY,NEXT');
 // a drag draws, and asks what it does
 await drag([.52,.06],[.94,.6],'draw');await choose('app:com.x/Spotify');let l=await ar();ok('drawn where the finger went',l.length===1&&near(l[0].x,.52)&&near(l[0].y,.06,.05)&&near(l[0].x+l[0].w,.94)&&near(l[0].y+l[0].h,.6,.05)&&l[0].a==='app:com.x/Spotify|Spotify',l);await shot('drawn');

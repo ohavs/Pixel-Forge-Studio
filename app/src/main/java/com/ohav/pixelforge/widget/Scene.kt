@@ -56,6 +56,30 @@ class Scene(private val context: Context, private val dir: File, private val tre
     private val swap: JSONObject? = tree.optJSONObject("swap")
     /** What lies on a higher [floor] takes the touch: 0 the places of the design, 1 what stands in a folder, 2 the areas that the person drew, 3 small buttons. */
     private fun tap(r: RectF, a: String, floor: Int) { val i = floors.indexOfLast { it <= floor } + 1; floors.add(i, floor); taps.add(i, r to (swap?.optString(a)?.ifEmpty { null } ?: a)) }
+    /** The buttons of a player, as they are drawn. */
+    private val keys = mutableListOf<RectF>()
+    private fun key(r: RectF, a: String) { keys += r; tap(r, a, 3) }
+    /**
+     * A finger easily falls a little above or below a small button, and then it would open the app instead. So a button takes more of the height, never of the width:
+     * all of it in a strip, and elsewhere about half of its own height on both sides, and what is left when it stands near an edge. A large one is not missed.
+     * The same sums are in taps.js.
+     */
+    private fun reach() {
+        val was = keys.map { RectF(it) }
+        for ((i, r) in keys.withIndex()) {
+            val b = was[i]
+            if (h > 300 && b.height() > 160) continue
+            val near = was.filterIndexed { j, o -> j != i && o.left < b.right - 1 && o.right > b.left + 1 }
+            val up = near.filter { it.bottom <= b.top + 1 }.minOfOrNull { (b.top - it.bottom) / 2 }
+            val down = near.filter { it.top >= b.bottom - 1 }.minOfOrNull { (it.top - b.bottom) / 2 }
+            fun more(left: Float, other: Float?): Float {
+                val free = max(0f, other?.let { min(it, left) } ?: left)
+                return if (h <= 300 || other == null && left <= b.height() * .9f) free else min(free, b.height() * .55f)
+            }
+            r.top = b.top - more(b.top, up); r.bottom = b.bottom + more(h - b.bottom, down)
+        }
+        keys.clear()
+    }
     /** What the widget holds, when it is a folder. */
     val folder: Folder? = tree.optJSONObject("fold")?.let { Folder(context, dir.name, it, now.hour, ::face) }
     /** What was written into the widget, when it is a list, a countdown or a note. */
@@ -85,6 +109,7 @@ class Scene(private val context: Context, private val dir: File, private val tre
         c.scale(scale, scale)
         c.drawColor(color(tree.getString("back")))
         each(tree.getJSONArray("nodes")) { node(c, it) }
+        reach()
         // Painted square, then everything outside the shape is wiped with a soft edge (clipPath would leave a jagged rim).
         // A bare design is shapes that stand on the home screen by themselves.
         if (!tree.optBoolean("bare")) {
@@ -104,7 +129,7 @@ class Scene(private val context: Context, private val dir: File, private val tre
 
     private inline fun each(l: JSONArray?, f: (JSONObject) -> Unit) { if (l != null) for (i in 0 until l.length()) l.optJSONObject(i)?.let(f) }
     private fun JSONObject.f(k: String) = opt(k).let { if (it is Number) it.toFloat() else vec.num(it) }
-    private val vec: Vec by lazy { Vec(now, w.toFloat(), h.toFloat(), ::face, { heat(tree, it) }, folder, page, photos, world, song, vista, glass, ::tap) { c, n -> node(c, n) } }
+    private val vec: Vec by lazy { Vec(now, w.toFloat(), h.toFloat(), ::face, { heat(tree, it) }, folder, page, photos, world, song, vista, glass, ::tap, ::key) { c, n -> node(c, n) } }
 
     private fun slide(n: JSONObject): Float {
         val l = n.optJSONArray("dx") ?: return 0f

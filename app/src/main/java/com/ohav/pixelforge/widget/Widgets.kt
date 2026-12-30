@@ -192,7 +192,8 @@ object Widgets {
         val place = if (shape.first > 0 && shape.second > 0) shape.first / shape.second.toFloat() else own
         val (sw, sh) = if (place > own) own / place to 1f else 1f to place / own
         fun x(q: Float) = (1 - sw) / 2 + q / scene.width * sw
-        fun y(q: Float) = (1 - sh) / 2 + q / scene.height * sh
+        // what reaches the edge of the picture above or below reaches the edge of the place too
+        fun y(q: Float) = if (q <= .5f) 0f else if (q >= scene.height - .5f) 1f else (1 - sh) / 2 + q / scene.height * sh
         Spots.lay(v, if (open) scene.taps.mapNotNull { (r, a) -> press(c, scene.acts(a), key)?.let { RectF(x(r.left), y(r.top), x(r.right), y(r.bottom)) to it } }.takeLast(Spots.many) else emptyList())
     }
 

@@ -24,7 +24,7 @@ const TAPUI={most:8,
   return `<circle class="zsb" cx="${F2(x)}" cy="${F2(y)}" r="${F2(r)}"/><svg class="zsi" x="${F2(x-r*.62)}" y="${F2(y-r*.62)}" width="${F2(r*1.24)}" height="${F2(r*1.24)}" viewBox="0 0 24 24">${d}</svg>`},
  // the places of the design are only outlined; the areas of the person are filled, and the one in hand has corners to pull
  over(){ED.home();const k=this.k(),now=ED.sel,box=(z,c,r,p)=>`<rect class="zoner ${c}" x="${F2(z.x+p)}" y="${F2(z.y+p)}" width="${F2(Math.max(1,z.w-2*p))}" height="${F2(Math.max(1,z.h-2*p))}" rx="${F2(Math.min(r,z.w/2,z.h/2))}" stroke-width="${F2(k*(c.includes('area')?2:1.500))}"/>`;
-  return ZONES.every(this.f).map(z=>{const on=now===z.k;if(!z.area)return box(z,(z.btn?'btn':'own')+(on?' on':''),z.btn?999:z.part?Math.min(z.w,z.h)/2:18*k,(z.btn?1:4)*k);
+  return ZONES.every(this.f).map(z=>{const on=now===z.k;if(!z.area)return box(z,(z.btn?'btn':'own')+(on?' on':''),z.btn?22*k:z.part?Math.min(z.w,z.h)/2:18*k,(z.btn?1:4)*k);
    const r=Math.min(17*k,z.w*.3,z.h*.3),far=on&&Math.min(z.w,z.h)<70*k;return box(z,'area'+(on?' on':''),13*k,k)+(far?'':this.sign(z.a,z.x+z.w/2,z.y+z.h/2,r))}).join('')
    +(this.r?(z=>[[z.x,z.y],[z.x+z.w,z.y],[z.x,z.y+z.h],[z.x+z.w,z.y+z.h]].map(([x,y])=>`<circle class="zonec" cx="${F2(x)}" cy="${F2(y)}" r="${F2(7.500*k)}" stroke-width="${F2(2*k)}"/>`).join(''))(ZONES.areas(this.f)[this.i]):'')},
  // an edge is drawn to the edges and the middles around it

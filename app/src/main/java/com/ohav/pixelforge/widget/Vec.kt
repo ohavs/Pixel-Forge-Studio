@@ -24,7 +24,7 @@ import kotlin.math.roundToInt
  * The shapes of studio/vec.js. Every number may be a sum in the values of the moment and in W and H, the size the widget
  * has on this home screen; [other] draws the nodes that belong to the scene itself.
  */
-class Vec(private val now: Now, private val w: Float, private val h: Float, private val face: (String) -> Typeface, private val heat: (Int) -> Int, private val folder: Folder?, private val page: Page?, private val photos: Photos?, private val world: World?, private val song: Song?, private val vista: Vista?, private val glass: Glass?, private val touch: (RectF, String, Int) -> Unit, private val other: (Canvas, JSONObject) -> Unit) : Values {
+class Vec(private val now: Now, private val w: Float, private val h: Float, private val face: (String) -> Typeface, private val heat: (Int) -> Int, private val folder: Folder?, private val page: Page?, private val photos: Photos?, private val world: World?, private val song: Song?, private val vista: Vista?, private val glass: Glass?, private val touch: (RectF, String, Int) -> Unit, private val button: (RectF, String) -> Unit, private val other: (Canvas, JSONObject) -> Unit) : Values {
     private val steps = HashMap<String, Double>()
     private val paint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val paths = HashMap<String, Path>()
@@ -53,7 +53,7 @@ class Vec(private val now: Now, private val w: Float, private val h: Float, priv
             // another way to somebody: nothing is seen of it
             "vq" -> folder?.action(n.f("i").roundToInt(), n.optString("t"))?.let { val x = n.f("x"); val y = n.f("y"); touch(RectF(x, y, x + n.f("w"), y + n.f("h")), it, 1) }
             // a button of the player
-            "vm" -> if (song != null) { val x = n.f("x"); val y = n.f("y"); touch(RectF(x, y, x + n.f("w"), y + n.f("h")), "SONG:" + n.getString("t"), 3) }
+            "vm" -> if (song != null) { val x = n.f("x"); val y = n.f("y"); button(RectF(x, y, x + n.f("w"), y + n.f("h")), "SONG:" + n.getString("t")) }
             "vz" -> page?.shown?.getOrNull(n.f("i").roundToInt())?.let { val x = n.f("x"); val y = n.f("y"); touch(RectF(x, y, x + n.f("w"), y + n.f("h")), "TICK:" + it.id, 3) }
             "vg" -> group(c, n)
             "vf" -> loop(c, n)

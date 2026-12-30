@@ -339,6 +339,20 @@ class WidgetPictureTest {
         assertEquals(RectF(450f, 110f, 900f, 330f), s.taps[1].first)
     }
 
+    /** A button takes more of the height than what is drawn, never of the width: all of it in a strip, and about half of its own height elsewhere. */
+    @Test
+    fun aFingerBesideAButton() {
+        hear(); play(1)
+        fun taps(h: Int, y: Int, more: String = "") = Scene(context, File("s3"), JSONObject("""{"w":900,"h":$h,"back":"#ffffff","open":"SONG","song":1,"nodes":[{"k":"vm","t":"PLAY","x":30,"y":$y,"w":100,"h":100},{"k":"vm","t":"NEXT","x":128,"y":${y + 10},"w":80,"h":80}$more]}"""), Now(context, true)).also { it.draw(1f) }.taps.map { it.first }
+        assertEquals(listOf(RectF(30f, 0f, 130f, 210f), RectF(128f, 0f, 208f, 210f)), taps(210, 55))
+        assertEquals(listOf(RectF(30f, 145f, 130f, 355f), RectF(128f, 166f, 208f, 334f)), taps(500, 200))
+        // near the edge it reaches it
+        assertEquals(500f, taps(500, 380)[0].bottom, 0f)
+        // and never into the button above it
+        val l = taps(500, 300, """,{"k":"vm","t":"PREV","x":30,"y":160,"w":100,"h":100}""")
+        assertEquals(280f, l[0].top, 0f); assertEquals(280f, l[2].bottom, 0f)
+    }
+
     /** Where the areas really are on a widget of any size, whatever its launcher says about it. */
     @Test
     fun areasStandWhereTheyShould() {

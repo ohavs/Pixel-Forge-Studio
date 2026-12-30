@@ -38,7 +38,11 @@ const ZONES={rows:{},
   if(a.g!=='home')for(const p of f.parts)if(!RIM(p.f)){const [w,h]=partBox(p),c=4;l.push({k:p.id,part:p,n:DATA[p.k].he,d:PARTTAP[p.k]||'EDIT',x:Math.max(0,p.x-w-c),y:Math.max(0,p.y-h-c),w:2*w+2*c,h:2*h+2*c})}
   for(const z of l)z.a=t.all||(z.part?z.part.open:t[z.k])||z.d;return l},
  // the buttons of the player that the design has in this shape
- btns(f){const a=BY[f.d],out=[];if(!a.song)return out;const walk=l=>{for(const n of l||[]){if(n.k==='vm'&&!out.some(b=>b.k===n.t)){const d='SONG:'+n.t;out.push({k:n.t,btn:1,n:PLAYS[d][0],d,a:(f.go||{})[n.t]||d,x:ex(n.x),y:ex(n.y),w:ex(n.w),h:ex(n.h)})}walk(n.kids);walk(n.other)}};for(const p of a.x(palOf(f)))if(p.n)walk(p.n());return out},
+ btns(f){const a=BY[f.d],out=[];if(!a.song)return out;const walk=l=>{for(const n of l||[]){if(n.k==='vm'&&!out.some(b=>b.k===n.t)){const d='SONG:'+n.t;out.push({k:n.t,btn:1,n:PLAYS[d][0],d,a:(f.go||{})[n.t]||d,x:ex(n.x),y:ex(n.y),w:ex(n.w),h:ex(n.h)})}walk(n.kids);walk(n.other)}};for(const p of a.x(palOf(f)))if(p.n)walk(p.n());return this.reach(out)},
+ // a finger easily falls a little above or below a small button: it takes more of the height, never of the width. All of it in a strip, and elsewhere about half
+ // of its own height on both sides, and what is left when it stands near an edge. A large one is not missed. The same sums as in Scene.kt
+ reach(l){const H=CANVAS.h;return l.map(b=>{if(H>300&&b.h>160)return b;const near=l.filter(o=>o!==b&&o.x<b.x+b.w-1&&o.x+o.w>b.x+1),more=(left,other)=>{const free=Math.max(0,Math.min(left,...other));return H<=300||!other.length&&left<=b.h*.9?free:Math.min(free,b.h*.55)},
+   up=more(b.y,near.filter(o=>o.y+o.h<=b.y+1).map(o=>(b.y-o.y-o.h)/2)),down=more(H-b.y-b.h,near.filter(o=>o.y>=b.y+b.h-1).map(o=>(o.y-b.y-b.h)/2));return {...b,y:b.y-up,h:b.h+up+down}})},
  areas:f=>(f.ar||[]).map((r,i)=>({k:'ar:'+i,area:r,n:'אזור '+(i+1),d:'',a:r.a||'',x:r.x*CANVAS.w,y:r.y*CANVAS.h,w:r.w*CANVAS.w,h:r.h*CANVAS.h})),
  // all that takes a touch, the highest last
  every(f){const all=f.go&&f.go.all,l=this.list(f);return [...all?[{...l[0],k:'all',n:'כל הווידג׳ט',a:all,x:0,y:0,w:CANVAS.w,h:CANVAS.h,part:0}]:l.length===1?[{...l[0],k:'all'}]:l,...this.areas(f),...this.btns(f)]},
