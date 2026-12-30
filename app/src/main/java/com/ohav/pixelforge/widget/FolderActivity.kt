@@ -34,7 +34,7 @@ class FolderActivity : CardActivity() {
             return finish()
         }
         // the lines of a list that lies on its side are not where the launcher says
-        fold.optJSONObject("grid")?.let(::Rows)?.let { g -> if (g.side) intent.sourceBounds?.let { intent.sourceBounds = Rows.stood(it, folder.rtl) } }
+        fold.optJSONObject("grid")?.let(::Rows)?.let { g -> if (g.side) intent.sourceBounds?.let { intent.sourceBounds = Rows.stood(it, folder.rtl, g.times) } }
         clear()
         if (folder.shut) unlock(folder) else show(folder)
     }

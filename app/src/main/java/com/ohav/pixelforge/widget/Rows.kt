@@ -38,6 +38,13 @@ class Rows(j: JSONObject) {
     private val shape = j.optString("d").ifEmpty { Folder.SQUIRCLE }
     private val look = j.optString("as", "full")
     private val all = j.optInt("all") == 1
+    /**
+     * A list on its side is so many times larger than it is seen, and takes the finger that much earlier: three times is 2.7 dp, while the home screen turns
+     * its page after 8. Measured on an emulator: twice as large loses every quick swipe, eight times loses none, but then a touch that moves by a hair is no
+     * longer a touch. Phones differ, so a person can choose (voidui.js),
+     * from Android 14 on, where it is known that a widget may be told so.
+     */
+    val times = if (Build.VERSION.SDK_INT < 34) SIDE else j.optDouble("k", SIDE.toDouble()).toFloat().coerceIn(1f, 8f)
 
     /** How it is set out in a place: one cell across the widget, one line down it, the thing itself, its letters and the room they take. */
     class Plan(val cell: Float, val line: Float, val icon: Float, val font: Float, val label: Float)
@@ -123,7 +130,7 @@ class Rows(j: JSONObject) {
         val first = set(rooms[0].w, rooms[0].h)
         val seen = things(f, first, density, ink, screen * 4.4f)
         return rooms.map { r ->
-            val s = set(r.w, r.h); val k = if (side) SIDE else 1f; val u = s.icon / first.icon
+            val s = set(r.w, r.h); val k = if (side) times else 1f; val u = s.icon / first.icon
             val here = if (u == 1f) seen else seen.map { Seen(it.b, it.w * u, it.h * u, it.name, it.item) }
             val per = if (side) lines else cols; val tall = if (side) s.cell else s.line; val room = if (side) r.w else r.h
             // a line begins where reading does; on its side the left of the list is the top of the screen, or its bottom
@@ -137,6 +144,7 @@ class Rows(j: JSONObject) {
             l.forEachIndexed { i, q -> items.addItem(i.toLong(), line(c, tall * k, q, k)) }
             if (rest - lead > .5f) items.addItem(1_000_001, line(c, (rest - lead) * k, emptyList(), k))
             r to RemoteViews(c.packageName, if (!side) R.layout.folder_down else if (f.rtl) R.layout.folder_side_rtl else R.layout.folder_side_ltr).apply {
+                if (side && times != SIDE) { setFloat(R.id.list, "setScaleX", 1 / times); setFloat(R.id.list, "setScaleY", 1 / times) }
                 if (side) { setViewLayoutWidth(R.id.list, r.h * k, DP); setViewLayoutHeight(R.id.list, r.w * k, DP) }
                 setRemoteAdapter(R.id.list, items.build())
                 setPendingIntentTemplate(R.id.list, open)
@@ -148,11 +156,7 @@ class Rows(j: JSONObject) {
 
     companion object {
         const val MOST = 8
-        /**
-         * A list on its side is so many times larger than it is seen (folder_side_*.xml), and takes the finger that much earlier: after 2.7 dp, while the home
-         * screen turns its page after 8. Measured on an emulator: twice as large loses every quick swipe, eight times loses none, but then a touch that moves
-         * by a hair is no longer a touch.
-         */
+        /** As it is written in folder_side_*.xml. */
         private const val SIDE = 3f
         private const val DP = android.util.TypedValue.COMPLEX_UNIT_DIP
         private val CELLS = intArrayOf(R.id.cell1, R.id.cell2, R.id.cell3, R.id.cell4, R.id.cell5, R.id.cell6, R.id.cell7, R.id.cell8)
@@ -162,6 +166,6 @@ class Rows(j: JSONObject) {
         fun of(tree: JSONObject): Rows? = if (Build.VERSION.SDK_INT < 31) null else tree.optJSONObject("fold")?.optJSONObject("grid")?.let(::Rows)
 
         /** Where a touched line really is on the screen: the launcher tells it as if the list did not lie on its side. */
-        fun stood(b: Rect, rtl: Boolean): Rect { val w = (b.height() / SIDE).toInt(); val h = (b.width() / SIDE).toInt(); return if (rtl) Rect(b.left - w, b.top, b.left, b.top + h) else Rect(b.left, b.top - h, b.left + w, b.top) }
+        fun stood(b: Rect, rtl: Boolean, k: Float): Rect { val w = (b.height() / k).toInt(); val h = (b.width() / k).toInt(); return if (rtl) Rect(b.left - w, b.top, b.left, b.top + h) else Rect(b.left, b.top - h, b.left + w, b.top) }
     }
 }

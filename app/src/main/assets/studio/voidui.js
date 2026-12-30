@@ -3,7 +3,7 @@ const GRIDT=['grid','סידור','parts'];
 const VOIDUI={
  set(k,v){ED.face.fold={...ED.face.fold,g:{...VOID.of(ED.face.fold),[k]:v}}},
  tap(d){const g=VOID.of(ED.face.fold),[k,v]=d.gd.split(':');NATIVE.tick();
-  if(k==='c')this.set('c',Math.min(8,Math.max(2,g.c+ +v)));else if(k==='r')this.set('r',Math.min(6,Math.max(1,g.r+ +v)));else if('t all w'.split(' ').includes(k))this.set(k,g[k]?0:1);else this.set(k,v);
+  if(k==='c')this.set('c',Math.min(8,Math.max(2,g.c+ +v)));else if(k==='r')this.set('r',Math.min(6,Math.max(1,g.r+ +v)));else if('t all w'.split(' ').includes(k))this.set(k,g[k]?0:1);else this.set(k,k==='k'?+v:v);
   ED.apply();ED.commit();ED.pane(true)},
  slide(k,v){this.set(k,v);ED.apply();return Math.round(v*100)+'%'}};
 PANES.grid=(f,a)=>{const g=VOID.of(f.fold),x=g.dir==='x',seg=(k,l)=>`<div class="seg">${l.map(([v,n])=>`<button data-gd="${k}:${v}" ${press(g[k]===v)}>${n}</button>`).join('')}</div>`,pc=v=>Math.round(v*100)+'%',
@@ -16,6 +16,7 @@ PANES.grid=(f,a)=>{const g=VOID.of(f.fold),x=g.dir==='x',seg=(k,l)=>`<div class=
  ${g.as==='full'?`<div class="g5 vsh">${Object.entries(VSH).map(([k,[n,d]])=>`<button class="tile" data-gd="d:${k}" ${press(g.d===k)}><svg viewBox="-56 -56 112 112" aria-hidden="true"><path d="${d}" fill="currentColor"/></svg>${n}</button>`).join('')}</div>`:''}
  ${tog('t','שמות מתחת לאייקונים','בצבע של השמות והסימנים, בלשונית צבע')}
  <h2>נגיעה</h2>${tog('all','מקום ריק פותח את כל התיקייה','נגיעה בין האייקונים פותחת אותה כמו תיקייה רגילה')}
+ ${x?`<h2>אחיזה של האצבע</h2>${seg('k',[[2,'עדינה'],[3,'רגילה'],[5,'חזקה']])}<p class="hint">מסך הבית מחליף דף במקום לגלול? לבחור "חזקה". נגיעה באפליקציה לא תמיד נקלטת? "עדינה".</p>`:''}
  <p class="hint">במסך הבית גוללים ישר בתוך הווידג׳ט, בלי לפתוח כלום. אפשר לנסות כאן, על התצוגה למעלה.</p>${PANES.opts(f,a)}`};
 (()=>{const e=$('stage'),can=()=>ED.on&&ED.a&&ED.a.grid&&!SHEET.on;let d=null;
  const hold=p=>Math.min(VOID.lim,Math.max(0,p)),soft=p=>{const q=hold(p);return q+(p-q)*.28},put=p=>VOID.show(p),

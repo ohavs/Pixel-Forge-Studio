@@ -3,7 +3,7 @@
 // z: how much of its place across the widget a thing fills, g: room between the rows, t: names, d: the shape of an icon, as: 'full' or 'ink', all: an empty place opens the folder}
 // On the phone the list is a real one (widget/Rows.kt), set out by the same sums; the nodes here are how it looks before it was moved.
 const VSH={soft:['מעוגל',SQUIRCLE],round:['עיגול',DISC],tile:['ריבוע','M-26 -50H26A24 24 0 0 1 50 -26V26A24 24 0 0 1 26 50H-26A24 24 0 0 1 -50 26V-26A24 24 0 0 1 -26 -50Z'],flower:['פרח',bloom(8,45.5,.1)],clover:['תלתן',bloom(4,43,.15,.785)]};
-const VOID={D:{dir:'y',c:4,r:2,z:.66,g:.1,w:1,t:1,d:'soft',as:'full',all:1},
+const VOID={D:{dir:'y',c:4,r:2,z:.66,g:.1,w:1,t:1,d:'soft',as:'full',all:1,k:3},
  // what fits each shape, until it is chosen
  BY:{square:{c:3,r:2},strip:{r:1},mini:{c:2,t:0},tall:{c:3,r:4},big:{r:4}},at:0,pos:0,raf:0,
  of:q=>({...VOID.D,...VOID.BY[shapeOf()],...q&&q.g}),
