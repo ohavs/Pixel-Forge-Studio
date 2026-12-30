@@ -51,7 +51,7 @@ const WIDGET={busy:false,
  // bakes a widget and hands it over: op is 'pin' or 'widget'
  place(op,key,f,shape,p){return BAKER.turn(async()=>NATIVE.call(op,{key,shape,tree:{...await this.bake(f,shape,p),meta:{name:BY[f.d].n,shape,face:f,all:1}}}))},
  // all the shapes of the design go along: the person may give the widget another place, and then it shows the one that is right there
- async bake(f,shape,p){const alts=shape==='round'?[]:BY[f.d].shapes.filter(s=>s!==shape&&s!=='round').map(s=>[s,SHAPES3[s]]);return (await BAKER.make(f,{still:true,canvas:SHAPES3[shape],alts,progress:p})).tree},
+ async bake(f,shape,p){const alts=shape==='round'?[]:HALL.shapesOf(BY[f.d]).filter(s=>s!==shape&&s!=='round').map(s=>[s,SHAPES3[s]]);return (await BAKER.make(f,{still:true,canvas:SHAPES3[shape],alts,progress:p})).tree},
  // those that were placed before this was so get their other shapes too, once and quietly. l: [key, what the phone keeps about it]
  async renew(l){if(this.renewed)return;this.renewed=true;await new Promise(r=>setTimeout(r,2500));for(const [key] of l)try{const f=await BAKER.turn(async()=>{if(ED.on&&ED.item.mine&&ED.item.mine.key===key)return 1;
   // asked again: it may have been changed or taken away while this one waited
