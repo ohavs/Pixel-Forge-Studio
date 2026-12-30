@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8">
+<title>משפחות עיצוב חדשות</title>
+<meta name="claude:search" content="Gallery of ten new design families for Android home screen widgets, in Hebrew: shade, mercury, prism, wind, bloom, ribbon, heat, canyon, knit and haze. Each full-width band shows a clock, weather, battery and a clock with calendar, with three colourings, a slider for the hour and battery, and buttons to accept, improve or drop each one with a note.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@100..900&family=Fredoka:wght@300..700&family=Outfit:wght@100..900&family=Rubik:wght@300..900&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:#16161a;color:#f4f4f6;font:16px/1.5 Heebo,Arial,sans-serif;overflow-x:clip;color-scheme:light}
+section{--on:#fff;background:var(--g);color:var(--ink);padding:clamp(32px,5vw,64px) max(16px,5vw);transition:color .3s}
+.in{max-width:1180px;margin:auto}
+h1{font:800 clamp(32px,6vw,48px)/1.05 Heebo,Arial,sans-serif;margin:0 0 10px}
+h2{font:800 clamp(34px,5vw,48px)/1 Heebo,Arial,sans-serif;margin:0 0 10px}
+p{margin:0 0 10px;max-width:58ch}
+small{font-size:14px;display:block;max-width:58ch}
+.top{margin-bottom:clamp(28px,4vw,48px)}
+.set{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center;margin:18px 0 12px}
+.set label{display:grid;grid-template-columns:auto minmax(0,1fr) 3.2em;gap:12px;align-items:center;flex:1 1 280px;min-height:44px;font-weight:600}
+output{direction:ltr;text-align:left;font-variant-numeric:tabular-nums}
+input[type=range]{accent-color:var(--ink);width:100%;height:32px;margin:0}
+nav{display:flex;flex-wrap:wrap;gap:0 18px}
+nav a{color:inherit;min-height:44px;display:inline-flex;align-items:center;font-weight:600;text-underline-offset:5px}
+.fam{display:grid;gap:22px}
+.w{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.w canvas{width:100%;height:auto;display:block;aspect-ratio:1}
+.w canvas.wide{grid-column:span 2;aspect-ratio:368/176}
+.say,.act{display:flex;flex-direction:column;gap:14px;align-items:flex-start}
+.say p,.say small{margin:0}.say h2{margin:0}.act{align-items:stretch}.fam{grid-template-areas:'say' 'w' 'act'}.say{grid-area:say}.w{grid-area:w}.act{grid-area:act}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+button{font:600 16px/1.2 Heebo,Arial,sans-serif;color:inherit;background:none;border:1.5px solid color-mix(in srgb,currentColor 38%,transparent);border-radius:14px;min-height:44px;padding:8px 16px;cursor:pointer}
+button:hover{border-color:currentColor}
+button[aria-pressed=true]{background:var(--ink);color:var(--on);border-color:var(--ink)}
+.c button{display:inline-flex;gap:10px;align-items:center}
+.c i{width:20px;height:20px;border-radius:50%;box-shadow:0 0 0 1.5px color-mix(in srgb,var(--ink) 25%,transparent)}
+textarea{font:16px/1.45 Heebo,Arial,sans-serif;color:inherit;background:color-mix(in srgb,var(--on) 42%,transparent);border:1.5px solid color-mix(in srgb,var(--ink) 30%,transparent);border-radius:14px;padding:11px 14px;width:100%;min-height:52px;resize:vertical;display:block}
+textarea::placeholder{color:inherit;opacity:.72}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+#end{--g:#16161a;--ink:#f4f4f6;--on:#16161a}
+#end .cols{display:grid;gap:32px}
+#list{list-style:none;margin:0;padding:0}
+#list li{display:grid;grid-template-columns:6em minmax(0,1fr);gap:12px;padding:9px 0;border-bottom:1px solid #34343c}
+#list b{font-weight:700}#list span{overflow-wrap:anywhere}
+h3{font:700 20px/1.2 Heebo,Arial,sans-serif;margin:0 0 12px}
+@media(min-width:640px){.w{grid-template-columns:repeat(4,minmax(0,1fr))}#end .cols{grid-template-columns:1fr 1fr}}
+@media(min-width:640px) and (max-width:1079px){.w canvas:last-child{grid-column:2/span 2}}
+@media(min-width:1080px){.fam{grid-template:'say w' auto 'act w' auto/minmax(0,1fr) 760px;gap:18px 48px;align-content:center}.w{align-self:center}.w canvas:last-child{grid-column:2/span 2}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}section{transition:none}}
+</style></head><body>
+<main id="main"></main>
+<section id="end"><div class="in"><h2>הבחירות שלך</h2><p id="state">הבחירות נשמרות תוך כדי. כשסיימת, כתוב לי בצ'אט "סיימתי" ואקרא אותן מכאן.</p>
+<div class="cols"><div><ul id="list"></ul></div>
+<div class="say"><h3>צורות ופוסטר, שפחות אהבת</h3><div class="row" id="old"><button data-old="last">להשאיר, בסוף הרשימה</button><button data-old="drop">להוריד מהאפליקציה</button></div>
+<h3>משהו כללי</h3><textarea id="all" rows="3" aria-label="הערה כללית" placeholder="כיוון שחסר כאן, משהו שראית ואהבת, מה לא לעשות"></textarea><button id="copy">להעתיק את הבחירות</button></div></div></div></section>
+<script>
