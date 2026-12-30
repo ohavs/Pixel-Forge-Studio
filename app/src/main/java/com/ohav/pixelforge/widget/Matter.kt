@@ -36,7 +36,7 @@ object Matter {
         val clear = keep?.let { b -> IntArray(w * h).also { o -> b.getPixels(o, 0, w, 0, 0, w, h); b.recycle(); for (i in o.indices) { o[i] = o[i] ushr 24; key = key * 33 + o[i] } } }
         key = ((key * 31 + w) * 31 + of.hashCode()) * 31 + if (of.kind == "shade") sun.hashCode() else 0
         kept[key]?.let { return it }
-        when (of.kind) { "quick" -> quick(a, w, h, q, of); "prism" -> prism(a, w, h, q, of); "wind" -> wind(a, w, h, q, of); "heat" -> heat(a, w, h, q, of); "canyon" -> canyon(a, w, h, q, of, clear); "knit" -> knit(a, w, h, q, of, white!!); else -> shade(a, w, h, q, of, sun) }
+        when (of.kind) { "quick" -> quick(a, w, h, q, of); "prism" -> prism(a, w, h, q, of); "wind" -> wind(a, w, h, q, of); "heat" -> heat(a, w, h, q, of); "canyon" -> canyon(a, w, h, q, of, clear); "knit" -> knit(a, w, h, q, of, white!!); "haze" -> haze(a, w, h, q, of); else -> shade(a, w, h, q, of, sun) }
         return Bitmap.createBitmap(a, w, h, Bitmap.Config.ARGB_8888).also { kept.put(key, it) }
     }
 
@@ -55,7 +55,9 @@ object Matter {
     private class Noise(w: Int, private val k: Float) {
         private val p = IntArray(w); private val n = IntArray(w); private val u = FloatArray(w)
         init { for (x in 0 until w) { val v = x * k; val i = floor(v).toInt(); val f = v - i; p[x] = (i and 63) * 64; n[x] = ((i + 1) and 63) * 64; u[x] = f * f * (3 - 2 * f) } }
-        fun row(y: Int, out: FloatArray) { val t = table; val q = y * k; val i = floor(q).toInt(); val f = q - i; val v = f * f * (3 - 2 * f); val c = i and 63; val d = (i + 1) and 63
+        fun row(y: Int, out: FloatArray) = at(y * k, out)
+        /** The same with a place of its own down the rows. */
+        fun at(q: Float, out: FloatArray) { val t = table; val i = floor(q).toInt(); val f = q - i; val v = f * f * (3 - 2 * f); val c = i and 63; val d = (i + 1) and 63
             for (x in out.indices) { val a = p[x]; val b = n[x]; val g = u[x]; val up = t[a + c] + (t[b + c] - t[a + c]) * g; out[x] = up + (t[a + d] + (t[b + d] - t[a + d]) * g - up) * v } }
     }
 
@@ -328,6 +330,31 @@ object Matter {
             for (v in max(0, -iy) until min(st.h, h - iy)) for (u in max(0, -ix) until min(st.w, w - ix)) { val i = v * st.w + u; val c = al[i]; if (c <= 0) continue; val o = (v + iy) * w + u + ix; val k = kk[i] * 3; pr[o] += (t[k] - pr[o]) * c; pg[o] += (t[k + 1] - pg[o]) * c; pb[o] += (t[k + 2] - pb[o]) * c }
         }
         for (i in a.indices) a[i] = -0x1000000 or (byte(pr[i]) shl 16) or (byte(pg[i]) shl 8) or byte(pb[i])
+    }
+
+    /**
+     * Things that stand in the fog, and the light comes from behind them: their shadows fan out of the light, away from it. c: the sky above and below, the light, the dark.
+     * v: where the light is, in the units of the widget, and how far the shadows go. The shadows are reckoned at half the size.
+     */
+    private fun haze(a: IntArray, w: Int, h: Int, q: Float, n: Of) {
+        val g = q * U; val (lx, ly, reach) = n.v; val (s0, s1, light, dark) = n.c.map(::rgb); val hw = (w + 1) / 2; val hh = (h + 1) / 2; var t = half(a, w, h); val cx = lx * q / 2 - .5f; val cy = ly * q / 2 - .5f; val at = IntArray(hw); val part = FloatArray(hw); var e = .012f * reach
+        // every pass throws what there is a little further, so that six of them are a long way
+        repeat(6) {
+            val o = FloatArray(hw * hh); val k = 1 / (1 + e); for (x in 0 until hw) { val v = (cx + (x - cx) * k).coerceIn(0f, hw - 1.001f); at[x] = v.toInt(); part[x] = v - at[x] }; var i = 0
+            for (y in 0 until hh) { val v = (cy + (y - cy) * k).coerceIn(0f, hh - 1.001f); val j = v.toInt(); val f = v - j; val b = j * hw
+                for (x in 0 until hw) { val c = b + at[x]; val u = part[x]; val m = t[c] + (t[c + 1] - t[c]) * u; val r = t[c + hw] + (t[c + hw + 1] - t[c + hw]) * u; o[i] = 1 - (1 - t[i]) * (1 - .5f * (m + (r - m) * f)); i++ } }
+            t = o; e *= 1.75f
+        }
+        val soft = blur(t, hw, hh, .4f * g); val body = blur(FloatArray(w * h) { a[it] / 255f }, w, h, .35f * g); val fog = Noise(w, 1 / 46f / g); val f = FloatArray(w); val s = FloatArray(w); val hat = Hat(7); val rad = 1 / (w * .62f); val sd = mix(s1, dark, .55f); var i = 0
+        val (ar, ag, ab) = s0; val (br, bg, bb) = s1; val (lr, lg, lb) = light; val (kr, kg, kb) = dark; val (sr, sg, sb) = sd
+        for (y in 0 until h) {
+            full(soft, hw, hh, y, s); fog.at(y / 22f / g, f); val dy = (y + .5f - ly * q) * 1.25f; val yy = y / h.toFloat()
+            for (x in 0 until w) {
+                val d = far(x + .5f - lx * q, dy) * rad; val b = sm(1f, 0f, d); val m = (f[x] - .5f) * .16f; val v = one(yy + m); val lit = max(0f, b * b * .95f + m * .3f); val z = one(s[x] * 1.05f) * (.62f - .32f * one(d * 1.3f)); val k = .12f * b + .1f * yy; val grain = (hat.next() - .5f) * 7; val o = body[i]
+                var r = ar + (br - ar) * v; var l = ag + (bg - ag) * v; var u = ab + (bb - ab) * v; r += (lr - r) * lit; l += (lg - l) * lit; u += (lb - u) * lit; r += (sr - r) * z; l += (sg - l) * z; u += (sb - u) * z
+                r += (kr + (lr - kr) * k - r) * o + grain; l += (kg + (lg - kg) * k - l) * o + grain; u += (kb + (lb - kb) * k - u) * o + grain; a[i++] = -0x1000000 or (byte(r) shl 16) or (byte(l) shl 8) or byte(u)
+            }
+        }
     }
     private fun one(v: Float) = if (v < 0) 0f else if (v > 1) 1f else v
     private fun far(x: Float, y: Float) = sqrt(x * x + y * y)

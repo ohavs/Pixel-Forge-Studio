@@ -10,6 +10,8 @@ const MATTER={U:900/368,q:1,kept:new Map(),
  table(seed){const k='t'+seed;if(this[k])return this[k];const r=new Float32Array(4096);let s=seed|0;for(let i=0;i<4096;i++){s=s+0x6d2b79f5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;r[i]=((t^t>>>14)>>>0)/4294967296}return this[k]=r},
  // a row at a time: where every point falls among the knots is reckoned once
  rows(W,k){const T=this.table(3),p=new Int32Array(W),n=new Int32Array(W),u=new Float32Array(W),o=new Float32Array(W);for(let x=0;x<W;x++){const v=x*k,i=Math.floor(v),f=v-i;p[x]=(i&63)*64;n[x]=(i+1&63)*64;u[x]=f*f*(3-2*f)}return y=>{const q=y*k,i=Math.floor(q),f=q-i,v=f*f*(3-2*f),c=i&63,d=i+1&63;for(let x=0;x<W;x++){const a=p[x],b=n[x],g=u[x],up=T[a+c]+(T[b+c]-T[a+c])*g;o[x]=up+(T[a+d]+(T[b+d]-T[a+d])*g-up)*v}return o}},
+ // and the same with a step of its own down the rows
+ lace(W,k,l){const F=this.rows(W,k);return y=>F(y*l/k)},
  // two box passes, as near to a soft lens as the eye can tell
  blur(a,W,H,r){r=Math.max(1,Math.round(r));let s=a;const m=2*r+1,line=(s,t,o,k,n)=>{let v=0;for(let i=-r;i<=r;i++)v+=s[o+Math.min(n-1,Math.max(0,i))*k];for(let i=0;i<n;i++){t[o+i*k]=v/m;v+=s[o+Math.min(n-1,i+r+1)*k]-s[o+Math.max(0,i-r)*k]}},t=new Float32Array(a.length),o=new Float32Array(a.length);
   for(let p=0;p<2;p++){for(let y=0;y<H;y++)line(s,t,y*W,1,W);for(let x=0;x<W;x++)line(t,o,x,W,H);s=o}return o},
@@ -120,6 +122,15 @@ const MATTER={U:900/368,q:1,kept:new Map(),
    const fx=X-sw*.65,fy=Y-sh*.9,ix=Math.floor(fx),iy=Math.floor(fy),{al,kk}=T.A[j+((fx-ix)*4|0)+((fy-iy)*4|0)*4],t=L[on];
    for(let v=Math.max(0,-iy);v<T.h&&v+iy<H;v++)for(let u=Math.max(0,-ix);u<T.w&&u+ix<W;u++){const i=v*T.w+u,c=al[i];if(c<=0)continue;const o=((v+iy)*W+u+ix)*3,k=kk[i]*3;R[o]+=(t[k]-R[o])*c;R[o+1]+=(t[k+1]-R[o+1])*c;R[o+2]+=(t[k+2]-R[o+2])*c}}
   const out=new Uint8ClampedArray(W*H*4);for(let i=0;i<W*H;i++){out[i*4]=R[i*3];out[i*4+1]=R[i*3+1];out[i*4+2]=R[i*3+2];out[i*4+3]=255}return out},
+ // things that stand in the fog, and the light comes from behind them: their shadows fan out of the light, away from it. c: the sky above and below, the light, the dark.
+ // v: where the light is, in the units of the widget, and how far the shadows go. The shadows are reckoned at half the size
+ haze(a,W,H,q,n){const g=q*this.U,[lx,ly,far]=n.v,[s0,s1,lg,dk]=n.c.map(this.rgb),{sm}=this;let {t,w,h}=this.half(a,W,H);const cx=lx*q/2-.5,cy=ly*q/2-.5;
+  // every pass throws what there is a little further, so that six of them are a long way
+  for(let p=0,e=.012*far;p<6;p++,e*=1.75){const o=new Float32Array(w*h),k=1/(1+e),X=new Int32Array(w),U=new Float32Array(w);for(let x=0;x<w;x++){const v=Math.min(w-1.001,Math.max(0,cx+(x-cx)*k));X[x]=v;U[x]=v-X[x]}
+   for(let y=0,i=0;y<h;y++){const v=Math.min(h-1.001,Math.max(0,cy+(y-cy)*k)),j=v|0,f=v-j,b=j*w;for(let x=0;x<w;x++,i++){const c=b+X[x],u=U[x],m=t[c]+(t[c+1]-t[c])*u,r=t[c+w]+(t[c+w+1]-t[c+w])*u;o[i]=1-(1-t[i])*(1-.5*(m+(r-m)*f))}}t=o}
+  const S=this.blur(t,w,h,.4*g),A=this.blur(a,W,H,.35*g),F=this.lace(W,1/46/g,1/22/g),r=this.hat(7),s=new Float32Array(W),e=new Float32Array(w),out=new Uint8ClampedArray(W*H*4),rad=1/(W*.62),sd=[0,1,2].map(j=>s1[j]+(dk[j]-s1[j])*.55),one=v=>v<0?0:v>1?1:v;
+  for(let y=0,i=0;y<H;y++){this.full(S,w,h,y,e,W,s);const f=F(y),dy=(y+.5-ly*q)*1.25,yy=y/H;for(let x=0;x<W;x++,i++){const dx=x+.5-lx*q,d=Math.sqrt(dx*dx+dy*dy)*rad,b=sm(1,0,d),n=(f[x]-.5)*.16,v=one(yy+n),lit=Math.max(0,b*b*.95+n*.3),z=one(s[x]*1.05)*(.62-.32*one(d*1.3)),k=.12*b+.1*yy,G=(r()-.5)*7,al=A[i];
+    for(let j=0;j<3;j++){let c=s0[j]+(s1[j]-s0[j])*v;c+=(lg[j]-c)*lit;c+=(sd[j]-c)*z;out[i*4+j]=c+(dk[j]+(lg[j]-dk[j])*k-c)*al+G}out[i*4+3]=255}}return out},
  // the mask of some nodes, q points to a unit. b: how much of it is white
  mask(kids,e,q){const c=document.createElement('canvas'),W=c.width=Math.round(CANVAS.w*q),H=c.height=Math.round(CANVAS.h*q),g=c.getContext('2d',{willReadFrequently:true});g.scale(q,q);STAMP.draw(g,kids,e);const p=g.getImageData(0,0,W,H).data,a=new Float32Array(W*H),b=new Float32Array(W*H);for(let i=0;i<a.length;i++){a[i]=p[i*4+3]/255;b[i]=a[i]*p[i*4]/255}return {a,b,W,H}},
  picture(o,e){const q=this.q,{a,b,W,H}=this.mask(o.kids,e,q),K=o.keep&&this.mask(o.keep,e,q),kept=K&&this.half(K.a,W,H).t,n={...o,v:o.v.map(v=>Math.round(ex(v,e)*1e3)/1e3)};let h=5381;for(let i=0;i<a.length;i++)h=Math.imul(h,33)^a[i]*255^b[i]*65280;if(K)for(let i=0;i<K.a.length;i++)h=Math.imul(h,33)^K.a[i]*255;const k=[n.m,h>>>0,W,H,n.c,n.v,n.m==='shade'?JSON.stringify(this.sun()):''].join(),was=this.kept.get(k);if(was)return was;
