@@ -155,7 +155,7 @@ class Wall : WallpaperService() {
         private fun make(s: String, w: Int = this.w, h: Int = this.h, hard: Boolean = true) = runCatching { Paper(this@Wall, JSONObject(s), w, h, hard) }.onFailure { note("cannot draw: $it") }.recoverCatching { Paper(this@Wall, JSONObject(Paper.FIRST), w, h, hard) }.getOrNull()
         /** Another one was chosen. It is made ready aside, and its clock comes up the next time it is seen. */
         private fun change() { refit(); val s = mine(); if (s == spec || w == 0) return; spec = s; thread(name = "paper") { val p = make(s); val c = tone(s, LocalDateTime.now()); main.post { if (live && s == spec && p != null) {
-            paper = p; tones = s to c; text = ""; was = ""; if (!seen) down = !isPreview; tick(); paint(); notifyColorsChanged(); note("changed: ${JSONObject(s).optString("key")}")
+            paper = p; feel(); tones = s to c; text = ""; was = ""; if (!seen) down = !isPreview; tick(); paint(); notifyColorsChanged(); note("changed: ${JSONObject(s).optString("key")}")
         } } } }
         /** The same for the lock screen. */
         private fun refit() { val g = theirs(); if (g == gated || w == 0) return; gated = g; thread(name = "gate") { val p = g?.let { make(it) }; main.post { if (live && g == gated) {
@@ -164,7 +164,7 @@ class Wall : WallpaperService() {
         override fun onSurfaceRedrawNeeded(holder: SurfaceHolder) { super.onSurfaceRedrawNeeded(holder); paint() }
 
         override fun onVisibilityChanged(visible: Boolean) {
-            seen = visible; main.removeCallbacks(minute); main.removeCallbacks(opens)
+            seen = visible; finger.seen(visible, SystemClock.uptimeMillis()); if (!visible) call(null); main.removeCallbacks(minute); main.removeCallbacks(opens)
             if (visible) {
                 Cost.on(); val shut = !isPreview && guard.isKeyguardLocked && SystemClock.uptimeMillis() - toldAt > 2000 // the guard may still be on its way out
                 polls = 0; if (shut) { down = true; note("seen on the lock screen, for ${flags()}", once = true); watch(); wrist(); air(); pads() } else if (down) lift("seen") else if (owed) upAt = SystemClock.uptimeMillis()
@@ -191,16 +191,37 @@ class Wall : WallpaperService() {
         /** What was touched there, until it is known that no second touch follows: two of them put the phone to sleep. */
         private var poked: String? = null
         private val opened = Runnable {
-            val k = poked; poked = null; if (k == null || !seen || !awake() || guard.isKeyguardLocked) return@Runnable
+            val k = poked; poked = null; if (k == null || !seen || !awake() || guard.isKeyguardLocked || raw && finger.back) return@Runnable
+            finger.ours()
             runCatching { getSystemService(Vibrator::class.java).vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK)) }
-            runCatching { startActivity(Widgets.target(this@Wall, if (k == "day") "CALENDAR" else "ALARM")!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.onSuccess { note("a touch on the ${if (k == "day") "date" else "clock"} opened its app", once = true) }.onFailure { note("a touch on the clock opened nothing: $it") }
+            runCatching { startActivity(Widgets.target(this@Wall, if (k == "day") "CALENDAR" else "ALARM")!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.onSuccess { note("a touch on the ${if (k == "day") "date" else "clock"} opened its app${if (raw) ", after ${finger.wait} ms" else ""}", once = !BuildConfig.LAB) }.onFailure { note("a touch on the clock opened nothing: $it") }
         }
         /** The home screen tells of a touch where it has nothing of its own. It costs nothing until then. */
         private fun poke(x: Float, y: Float) {
-            if (isPreview || down || lone()) return; note("the home screen passes a touch", once = true)
-            val again = poked != null; main.removeCallbacks(opened); poked = null; val p = paper ?: return; if (again || !p.hears || guard.isKeyguardLocked) return
+            if (isPreview || down || lone() || mute()) return; note("the home screen passes a touch", once = true)
+            if (!heard) { heard = true; speaks(this@Wall, true) }
+            val again = poked != null && !raw; main.removeCallbacks(opened); poked = null; raw = false; val p = paper ?: return; if (again || !p.hears || guard.isKeyguardLocked) return
             poked = p.part(x, y, text, date(), pan) ?: return; main.postDelayed(opened, ViewConfiguration.getDoubleTapTimeout() + 60L)
         }
+        /** Whether this home screen does tell. The one of Samsung does not, and then the fingers themselves are read ([Touch]). */
+        private var heard = speaks(this@Wall)
+        private val tells get() = heard && !mute()
+        /** The lab has a home screen that tells, and plays one that does not. */
+        private fun mute() = BuildConfig.LAB && File(filesDir, "wall/raw").exists()
+        private var raw = false
+        private val finger = Touch(ViewConfiguration.get(this@Wall).scaledTouchSlop.toFloat())
+        private fun bare(e: MotionEvent) {
+            val p = paper; if (isPreview || down || lone() || tells || p == null || !p.hears) return; val n = e.eventTime
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> finger.down(e.x, e.y, n)
+                MotionEvent.ACTION_POINTER_DOWN -> { finger.more(n); call(null) }
+                MotionEvent.ACTION_CANCEL -> { finger.cancel(h); call(null) }
+                MotionEvent.ACTION_UP -> { note("the phone passes a touch of the home screen", once = true); call(finger.up(e.x, e.y, n) { x, y -> p.part(x, y, text, date(), pan) }) }
+            }
+        }
+        /** Another touch of the same finger that cannot wait changes nothing; anything else calls it off. */
+        private fun call(k: String?) { if (k == null) { main.removeCallbacks(opened); poked = null } else if (poked == null) { poked = k; raw = true; main.postDelayed(opened, finger.wait) } }
+        override fun onZoomChanged(zoom: Float) { super.onZoomChanged(zoom); if (zoom > .02f && !down) note("the home screen steps back, $zoom", once = true); finger.back = zoom > .02f }
 
         /* ---- the pieces of the lock screen ---- */
         private fun locked() = !isPreview && (down || lone()) && guard.isKeyguardLocked
@@ -208,7 +229,7 @@ class Wall : WallpaperService() {
          * Fingers are listened to only while there is something to touch. Asking builds the window again, and asking while it is being built never ends:
          * so only when the answer changes, and later.
          */
-        private fun feel() { light(); val on = !isPreview && gate?.bits?.any == true; if (on != felt) { felt = on; main.post { if (live) runCatching { setTouchEventsEnabled(felt) } } } }
+        private fun feel() { light(); val on = !isPreview && (gate?.bits?.any == true || !tells && !lone() && paper?.hears == true); if (on != felt) { felt = on; main.post { if (live) runCatching { setTouchEventsEnabled(felt) } } } }
         private var felt = false
         private fun light() { val on = !isPreview && gate?.bits?.has("torch") == true; if (on != flame) { flame = on; lit = false; runCatching { if (on) cameras.registerTorchCallback(burns, main) else cameras.unregisterTorchCallback(burns) } } }
         /** Read once a minute at most; an old one is fetched again, but only when somebody looks. */
@@ -227,7 +248,7 @@ class Wall : WallpaperService() {
         }
         /** A short touch on one of them. Anything longer or farther belongs to the lock screen itself. */
         override fun onTouchEvent(e: MotionEvent) {
-            if (!locked()) { from = null; return }
+            if (!locked()) { from = null; return bare(e) }
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> { if (Finger.passes(this@Wall)) note("the lock screen passes a touch"); from = Triple(e.x, e.y, gate?.bit(e.x, e.y, say())) }
                 MotionEvent.ACTION_UP -> { val f = from; from = null; val k = f?.third; if (k != null && e.eventTime - e.downTime < 450 && hypot(e.x - f.first, e.y - f.second) < ViewConfiguration.get(this@Wall).scaledTouchSlop * 2) press(k, "a touch it was given") }
@@ -351,6 +372,10 @@ class Wall : WallpaperService() {
         private const val BEAT = 360L
 
         fun name(c: Context) = ComponentName(c, Wall::class.java)
+        /** The home screen that is known to tell a wallpaper of a touch, by its name: another may be chosen any day. */
+        private fun home(c: Context) = c.packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)?.activityInfo?.packageName.orEmpty()
+        fun speaks(c: Context) = runCatching { File(c.filesDir, "wall/tells").readText() == home(c) }.getOrDefault(false)
+        fun speaks(c: Context, yes: Boolean) { runCatching { File(c.filesDir, "wall/tells").apply { parentFile!!.mkdirs() }.writeText(if (yes) home(c) else "") } }
         /** Whether it is the wallpaper of the home screen now. */
         fun on(c: Context) = runCatching { WallpaperManager.getInstance(c).wallpaperInfo?.component == name(c) }.getOrDefault(false)
         /** Puts one on the home screen. When Rega is there already it changes at once; if not, the phone asks in a screen of its own. False: there is no such screen. */
