@@ -38,6 +38,11 @@ object Weather {
 
         val temp get() = (current("temperature_2m") ?: hourly("temperature_2m", 0))?.roundToInt()
         val icon get() = icon((current("weather_code") ?: hourly("weather_code", 0))?.toInt() ?: 1)
+        /** The same in more words, and with the night: sun, moon, partly, night, cloud, rain, storm, snow, fog. */
+        val state: String get() {
+            val m = now.hour * 60 + now.minute; val dark = m < (rise ?: 360) || m >= (set ?: 1140)
+            return when ((current("weather_code") ?: hourly("weather_code", 0))?.toInt() ?: 1) { 0 -> if (dark) "moon" else "sun"; 1, 2 -> if (dark) "night" else "partly"; 3 -> "cloud"; 45, 48 -> "fog"; in 71..77, 85, 86 -> "snow"; in 95..99 -> "storm"; else -> "rain" }
+        }
         val press get() = current("pressure_msl") ?: hourly("pressure_msl", 0)
         /** The pressure three hours ago, for the hand one sets by hand on a real barometer. */
         val pressBefore get() = hourly("pressure_msl", -3) ?: press
@@ -64,7 +69,9 @@ object Weather {
     private fun icon(code: Int) = when (code) { 0 -> 0; 1, 2 -> 1; 3, 45, 48 -> 2; else -> 3 }
 
     private const val HOUR = 3_600_000L
-    private fun prefs(c: Context) = c.getSharedPreferences("weather", Context.MODE_PRIVATE)
+    /** The wallpaper lives in a process of its own and reads the same file, so it is looked at again whenever the other one wrote. */
+    @Suppress("DEPRECATION")
+    private fun prefs(c: Context) = c.getSharedPreferences("weather", Context.MODE_MULTI_PROCESS)
 
     fun saved(c: Context, now: LocalDateTime = LocalDateTime.now()): Sky? = runCatching { prefs(c).getString("sky", null)?.let { Sky(JSONObject(it), now) }?.takeIf { it.valid } }.getOrNull()
 

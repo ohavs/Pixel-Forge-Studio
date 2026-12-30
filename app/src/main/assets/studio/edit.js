@@ -18,7 +18,7 @@ const ED={on:false,tab:'color',sel:null,mo:'wake',cp:null,
  tool(k){if(k===this.tab)return;const was=this.tab;this.tab=k;this.sel=this.cp=null;NATIVE.tick();if(k==='taps'||was==='taps')APP.place();document.body.classList.toggle('tapping',k==='taps');[...$('etabs').querySelectorAll('button')].forEach((b,i)=>{const on=b.dataset.tool===k;b.setAttribute('aria-pressed',on);if(on)$('etabp').style.transform=`translateX(${-100*i}%)`});this.over();if(k==='aod')this.live.sleep();else if(was==='aod')this.live.wake();this.pane()},
  pane(still){MINI.stop();const p=$('pane'),y=p.scrollTop;p.classList.toggle('still',!!still);p.innerHTML=PANES[this.tab](this.face,this.a);[...p.children].forEach((e,i)=>e.style.setProperty('--i',Math.min(i,8)));p.scrollTop=still?y:0;p.querySelectorAll('.rowx').forEach(r=>{const t=r.querySelector('[aria-pressed=true]');if(t)r.scrollLeft+=t.getBoundingClientRect().left+t.offsetWidth/2-innerWidth/2});wireSliders(p,(id,v)=>this.slide(id,v),()=>this.commit());if(this.tab==='motion'&&this.mo!=='tilt')MINI.start(p,this.mo);FRESH.watch(p)},
  slide(id,v){const f=this.face;if(id==='near')return PICUI.near(v);if(id==='hue'){f.hue=v===0?0:v;this.live.dirty=true;this.live.stop();this.swatches();APP.tint(f)}
-  else if(id[0]==='c'&&id[1]===':'){const c=this.cp,k=id[2];c.v['hsl'.indexOf(k)]=v;f.cc={...f.cc,[c.k]:h3(...c.v)};this.live.dirty=true;this.live.stop();this.swatches();APP.tint(f)}
+  else if(id[0]==='c'&&id[1]===':'){const c=this.cp,k=id[2];c.v['hsl'.indexOf(k)]=v;f.cc={...f.cc,[c.k]:h3(...c.v)};delete f.wl;this.live.dirty=true;this.live.stop();this.swatches();APP.tint(f)}
   else if(id==='size'){if(this.sel==='time'){const L=flow(f);f.T={x:L.x,y:L.y,z:v*this.z0}}else this.part().s=v*this.base();this.live.dirty=true;this.live.stop();this.over();return Math.round(v*100)+'%'}
   else if(id==='dim'){f.aod.dim=v;this.live.paint(null,0);return Math.round(v*100)+'%'}
   else if(id==='rest'){S.rest=RESTS[v][0];save();return RESTS[v][1]}
@@ -73,7 +73,7 @@ const tintNote=(a,f)=>{const t=a.glass?f.pal===0?'הזכוכית מקבלת את
 const PANES={
  color(f,a){if(a.g==='lux')return `${EXTRA(f,a)}${CUTS(f,a)}<div class="g2">${a.p.map((q,i)=>`<button class="tile look big" data-pal="${i}" ${press(f.pal===i)}><img src="${posterOf(a.id,i)}" alt="">${q[0]}</button>`).join('')}</div>`;const C=palOf(f),rot=a.id!=='chrome'&&!a.flat,cp=ED.cp;
   const sh=ED.item.shape&&ED.item.shape!=='round'?a.shapes&&!a.shapes.includes('square')?'wide':'square':'round';
-  return `<div class="${sh==='wide'?'g2 wd':'g4'} ${sh!=='round'?'sq':''}">${a.dig?a.p.map((q,i)=>DIG.swatch(q,i,f.pal===i&&!f.hue&&!Object.keys(f.cc).length)).join(''):a.p.map((q,i)=>`<button class="tile look" data-pal="${i}" ${press(f.pal===i&&!f.hue&&!Object.keys(f.cc).length)} style="padding:8px" aria-label="${q[0]}"><img src="${a.pics?PICUI.look(f,i,sh):posterOf(a.id,i,sh)}" alt=""></button>`).join('')}</div>
+  return `${a.g==='home'&&SUIT.can(f)&&S.wall&&S.wall.home?`<button class="tog" data-wear="1" ${press(!!f.wl)}><span>הצבעים של הרקע<small>מתחלפים יחד עם הרקע של מסך הבית</small></span><i></i></button>`:''}${f.sc?'':`<div class="${sh==='wide'?'g2 wd':'g4'} ${sh!=='round'?'sq':''}">${a.dig?a.p.map((q,i)=>DIG.swatch(q,i,f.pal===i&&!f.hue&&!Object.keys(f.cc).length)).join(''):a.p.map((q,i)=>`<button class="tile look" data-pal="${i}" ${press(f.pal===i&&!f.hue&&!Object.keys(f.cc).length)} style="padding:8px" aria-label="${q[0]}"><img src="${a.pics?PICUI.look(f,i,sh):posterOf(a.id,i,sh)}" alt=""></button>`).join('')}</div>`}
   ${rot?`<h2>כל הצבעים יחד</h2>${slider('hue',['גוון',-180,180,2,v=>''],f.hue||0,'hue pick')}`:''}
   ${rolesOf(a).length?`<h2>צבעים בודדים<span class="grow"></span>${f.hue||Object.keys(f.cc).length?'<button data-reset="color">איפוס</button>':''}</h2><div class="sws">${rolesOf(a).map(([k,n])=>`<label><button class="sw" data-role="${k}" ${press(cp&&cp.k===k)} style="background:${roleVal(C,k)}" aria-label="${n}"></button>${n}</label>`).join('')}</div>`:''}${tintNote(a,f)}
   ${cp?`<div id="cpick" style="margin-top:18px">${slider('c:h',['גוון',0,359,1,()=>''],Math.round(cp.v[0]),'hue pick')}${slider('c:s',['עוצמת צבע',0,1,.01,()=>''],cp.v[1],'sat pick')}${slider('c:l',['בהירות',0,1,.01,()=>''],cp.v[2],'lum pick')}</div>`:''}`},
@@ -109,9 +109,10 @@ $('pane').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.
  if(d.city){NATIVE.tick();TOWN.open();return}
  if(d.opt){const [k,v]=d.opt.split(':');f.o={...f.o,[k]:v};NATIVE.tick();ED.apply();ED.commit();ED.pane(true);return}
  if(d.cut!==undefined){zoomTime(f,+d.cut,+d.bare);NATIVE.tick();ED.apply();L.run('wake');ED.commit();ED.pane(true);return}
- if(d.pal!==undefined){f.pal=+d.pal;f.cc={};f.hue=0;ED.cp=null;NATIVE.tick();ED.apply();L.run('wake');ED.commit();ED.pane(true)}
+ if(d.pal!==undefined){f.pal=+d.pal;f.cc={};delete f.wl;f.hue=0;ED.cp=null;NATIVE.tick();ED.apply();L.run('wake');ED.commit();ED.pane(true)}
  else if(d.role){if(ED.cp&&ED.cp.k===d.role)ED.cp=null;else ED.cp={k:d.role,v:h2(roleVal(palOf(f),d.role))};NATIVE.tick();ED.pane(true);if(ED.cp){ED.swatches();$('cpick').scrollIntoView({behavior:'smooth',block:'nearest'})}}
- else if(d.reset==='color'){f.cc={};f.hue=0;ED.cp=null;ED.apply();ED.commit();ED.pane(true)}
+ else if(d.wear){SUIT.dress(f);return}
+ else if(d.reset==='color'){f.cc=f.sc?{...f.sc.cc}:{};delete f.wl;f.hue=0;ED.cp=null;ED.apply();ED.commit();ED.pane(true)}
  else if(d.reset==='time'){f.T=null;redo()}
  else if(d.add)ED.add(d.add)
  else if(d.time!==undefined){ED.home();if(d.time)putTime(f,d.time);else f.parts=f.parts.filter(p=>p.k!=='time');NATIVE.tick(d.time?'pop':'tick');redo();if(d.time)ED.pop(timeOf(f).id)}

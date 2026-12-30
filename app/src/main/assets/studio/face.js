@@ -1,7 +1,7 @@
 // A face the user owns: a design, its colours, its parts and how it moves. This file lays it out and paints it.
 const ALL=[...ARTS,...LUX,...INFO,...HOMES,...FAMS],
  // a digital watch made from nothing says in its name what it is made of (digi.js)
- BY=new Proxy(Object.fromEntries([...ALL,SHOPD].map(a=>[a.id,a])),{get:(t,k)=>t[k]||(typeof k==='string'&&k.startsWith('dig~')?t[k]=DIGI.art(k):undefined)});
+ BY=new Proxy(Object.fromEntries([...ALL,SHOPD].map(a=>[a.id,a])),{get:(t,k)=>t[k]||(typeof k==='string'&&k.startsWith('dig~')?t[k]=DIGI.art(k):WPIC.is(k)?t[k]=WPIC.art(k):undefined)});
 // not offered any more (the user's word: a flip clock is an old Android, 29.12.2026). Only a widget that already stands on a home screen still needs its drawing.
 const GONE=['w-board'];
 const kindOf=a=>a.g==='hand'||a.g==='lux'?'h':a.g==='word'?'w':a.g==='info'?a.kind:a.g==='home'?'home':'d';
@@ -19,13 +19,13 @@ const h2=c=>{const [r,g1,b]=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255),M=Ma
 const h3=(h,s,l)=>{h=(h%360+360)%360;const c=(1-Math.abs(2*l-1))*s,x=c*(1-Math.abs(h/60%2-1)),m=l-c/2,k=[[c,x,0],[x,c,0],[0,c,x],[0,x,c],[x,0,c],[c,0,x]][h/60|0];return '#'+k.map(v=>Math.round((v+m)*255).toString(16).padStart(2,'0')).join('')};
 const turnHue=(c,d)=>{if(!isHex(c))return c;const [h,s,l]=h2(c);return s<.04?c:h3(h+d,s,l)};
 // Preset, then one hue turn for the whole face, then single colours the user picked.
-const palOf=f=>{let C=f.d==='shop'?{...SHOP.pal(f)}:{...BY[f.d].p[f.pal][1]};if(C.lx){C.lx=luxSet(f,C.lx);if(luxBare(f))C.lx={...C.lx,bare:true};const qt=quietOf(f,C.lx);return qt?{...C,qt}:C}if(BY[f.d].g==='home')C.o=f.o||{};if(BY[f.d].fold)C.fo=f.fold||{};if(BY[f.d].page)C.pg=f.page||{};if(BY[f.d].world)C.wo=f.world;if(BY[f.d].pics){PIC.q=f.pics||{};PIC.from=BY[f.d].first;C=PIC.dress(C);C.pi=f.pics||{}}if(f.hue)C=Object.fromEntries(Object.entries(C).map(([k,v])=>[k,k==='o'||k==='fo'||k==='pg'||k==='pi'||k==='wo'?v:Array.isArray(v)?v.map(x=>turnHue(x,f.hue)):turnHue(v,f.hue)]));
+const palOf=f=>{let C=f.d==='shop'?{...SHOP.pal(f)}:{...BY[f.d].p[f.pal][1]};if(C.lx){C.lx=luxSet(f,C.lx);if(luxBare(f))C.lx={...C.lx,bare:true};const qt=quietOf(f,C.lx);return qt?{...C,qt}:C}if(BY[f.d].g==='home')C.o=f.o||{};if(f.sc){const a=BY[f.d];if(a.sc!==f.sc){a.sc=f.sc;for(const w of [true,false])delete EXT[a.id+w]}C.sc=f.sc}if(BY[f.d].fold)C.fo=f.fold||{};if(BY[f.d].page)C.pg=f.page||{};if(BY[f.d].world)C.wo=f.world;if(BY[f.d].pics){PIC.q=f.pics||{};PIC.from=BY[f.d].first;C=PIC.dress(C);C.pi=f.pics||{}}if(f.hue)C=Object.fromEntries(Object.entries(C).map(([k,v])=>[k,k==='o'||k==='fo'||k==='pg'||k==='pi'||k==='wo'||k==='sc'?v:Array.isArray(v)?v.map(x=>turnHue(x,f.hue)):turnHue(v,f.hue)]));
  const cc=f.cc||{};if(!Object.keys(cc).length)return C;for(const [k,v] of Object.entries(cc)){const [q,i]=k.split('.');if(i!==undefined){C[q]=[...C[q]];C[q][i]=v}else C[q]=v}
  if(BY[f.d].sk&&(cc.bg||cc.ink)){C.sf=mix(C.bg,C.ink,.1);C.tr=mix(C.bg,C.ink,.24);C.mut=mix(C.ink,C.bg,.35);if(C.bg2)C.bg2=mix(C.bg,'#000000',.75)}return C};
 // The colours a design really uses, with equal ones tied together.
 const ROLES={},rolesOf=a=>{if(a.g==='lux')return [];if(ROLES[a.id])return ROLES[a.id];const C=a.p[0][1],seen=new Set();a.x(new Proxy({...C},{get:(t,k)=>{typeof k==='string'&&seen.add(k);return t[k]}})).forEach(p=>{try{drawPass(p)}catch(e){}});
  const N={bg:'רקע',ink:kindOf(a)==='h'?'מחוגים':'ספרות',a:'הדגשה',b:'גוון שני',c:'גוון שלישי',c2:'צורה',t2:'צורה שנייה',lume:'זוהר',cs:'גוף',ct:'כיתוב',...a.rn},out=[],ks=[...(C.ms?[0,1,2,3].map(i=>'ms.'+i):[]),...(C.g?C.g.map((_,i)=>'g.'+i):[]),'bg','ink','a','b','c','c2','t2','cs','lume'];
- for(const k of ks){const [q,i]=k.split('.');if(!seen.has(q)&&!(a.sk&&'a'===q))continue;const v=i===undefined?C[q]:C[q][i];if(!isHex(v))continue;out.push([k,i!==undefined?'גוון '+(+i+1):N[q]||k])}return ROLES[a.id]=out};
+ for(const k of ks){const [q,i]=k.split('.');if(!seen.has(q)&&!(a.sk&&'a'===q)||q==='bg'&&WPIC.is(a.id))continue;const v=i===undefined?C[q]:C[q][i];if(!isHex(v))continue;out.push([k,i!==undefined?'גוון '+(+i+1):N[q]||k])}return ROLES[a.id]=out};
 
 /* ---------- layout: digits and parts make room for each other ---------- */
 const EXT={};
@@ -40,7 +40,7 @@ const ext=a=>{const k=a.id+WIDE;if(EXT[k])return EXT[k];const b={l:0,r:0,t:0,b:0
 let CANVAS={w:450,h:450,round:true};
 // The page a face is drawn on: the round watch, or a widget. Wide widgets put the minutes beside the hours.
 const setCanvas=c=>{CANVAS=c;WIDE=c.w>c.h*1.4};
-const SCENE={dunes:1,orb:1,horizon:1,crop:1};
+const SCENE=new Proxy({dunes:1,orb:1,horizon:1,crop:1},{get:(t,k)=>t[k]||(WPIC.is(k)?1:undefined)});
 const flow=f=>{const a=BY[f.d],W=CANVAS.w,H=CANVAS.h,mx=W/2,my=H/2;if(f.T)return {...f.T};if(a.g==='lux'&&f.cut)return {x:mx,y:my,z:luxZoom(f)};
  const base=CANVAS.round||a.g==='info'||kindOf(a)==='h'?1:(e=>Math.min(W*.86/(2*e.w),H*(a.g==='word'?.86:.8)/(2*e.h),1.5))(ext(a));
  if(WIDE&&(a.id==='crop'||a.id==='horizon')&&f.parts.length)return {x:W-ext(a).w-64,y:my,z:1};
@@ -105,7 +105,7 @@ const tidy=f=>{const a=BY[f.d];if(WIDE)return tidyWide(f);if(a.g==='info'||kindO
 const UNDER={dunes:C=>C.a,horizon:C=>C.a,jump:C=>C.a,orb:C=>C.b,sweep:C=>mix(C.a,C.b,.6)};
 const partPal=(f,p,C)=>{const a=BY[f.d],sk=p.skin||'meridian';let P;
  if(a.sk&&sk===a.sk)P={...C};
- else{const under=a.id==='horizon'&&p.y<225||a.id==='orb'&&Math.hypot(p.x-CANVAS.w/2,p.y-CANVAS.h/2)>190?C.bg:a.id==='dunes'&&p.y<235?C.bg:(UNDER[a.id]||(c=>c.ms?c.ms[2]:c.bg))(C),far=x=>Math.abs(lumOf(x)-lumOf(under)),lit=lumOf(under)>140?'#141414':'#ffffff';
+ else{const under=a.id==='horizon'&&p.y<225||a.id==='orb'&&Math.hypot(p.x-CANVAS.w/2,p.y-CANVAS.h/2)>190?C.bg:a.id==='dunes'&&p.y<235?C.bg:(a.under||UNDER[a.id]||(c=>c.ms?c.ms[2]:c.bg))(C),far=x=>Math.abs(lumOf(x)-lumOf(under)),lit=lumOf(under)>140?'#141414':'#ffffff';
   const c=[C.ink,C.b,C.c,C.a].filter(isHex),ink=c.find(x=>far(x)>105)||lit,A=[C.a,C.b,C.c].filter(isHex).find(x=>far(x)>70)||ink;P=adaptPal(under,ink,a.id==='sweep'?ink:A)}
  if(p.col&&p.col!=='auto')P={...P,a:p.col,b:p.col,one:1,on:lumOf(p.col)>140?'#141414':'#ffffff',lume:p.col};
  return P};

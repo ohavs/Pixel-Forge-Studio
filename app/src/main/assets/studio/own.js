@@ -48,7 +48,8 @@ const MYPIC={
  // the question about it is in WALLP.drop
  forget(id){const i=this.l.findIndex(o=>o.id===id);if(i>=0)this.l.splice(i,1);for(const m of ['home','lock'])if((S.walls||{})[m])delete S.walls[m][id];S.wlast=WLAST.l.filter(g=>g.id!==id);this.m=null},
  // the phone forgets what is not here any more
- keep(){NATIVE.call('ownkeep',{l:this.l.map(o=>o.id)}).catch(()=>{})},
+ // a watch face that was made of a picture keeps the picture, until that face is deleted too
+ keep(){NATIVE.call('ownkeep',{l:[...new Set([...this.l.map(o=>o.id),...S.recent.filter(r=>WPIC.is(r.d)).map(r=>r.d.slice(6))])]}).catch(()=>{})},
  /* ---- on the page ---- */
  sect(){const l=this.l,add=`<button class="wadd${l.length?'':' big'}" data-add="1" aria-label="רקע מתמונה שלך">${l.length?'':'<img alt="" src="walls/g-mine.webp">'}<span>${l.length?ic('plus'):''}<b>${l.length?'תמונה חדשה':'רקע מתמונה שלך'}</b>${l.length?'':'<small>השעון נכנס מאחורי מה שבתמונה, לבד</small>'}</span></button>`;return `<section data-k="g-mine"><h2>התמונות שלך</h2>${l.length?`<div class="wgrid">${add}${l.map(o=>WALLP.card(o.id)).join('')}</div>`:add}</section>`}
 };

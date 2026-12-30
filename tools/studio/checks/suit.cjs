@@ -1,0 +1,39 @@
+// The whole set: a wallpaper on both screens, the widgets in its colours, and a watch face with the same picture and clock. All of it in one touch, and back again.
+const {chromium}=require('playwright'),serve=require('../serve.cjs');(async()=>{const s=await serve(),b=await chromium.launch(),O=process.argv[2],c=await b.newContext({viewport:{width:412,height:892},hasTouch:true,isMobile:true}),p=await c.newPage();let bad=0;const t0=Date.now();p.setDefaultTimeout(9000);
+const ok=(n,v,x='')=>{if(!v)bad++;console.log(((Date.now()-t0)/1000).toFixed(0).padStart(3)+' '+(v?'ok  ':'BAD '),n,v?'':JSON.stringify(x))},wait=ms=>p.waitForTimeout(ms),ev=(f,a)=>p.evaluate(f,a),shot=n=>p.screenshot({path:`${O}/${n}.png`}),idle=async()=>{for(let i=0;i<90&&await ev(()=>SUIT.busy);i++)await wait(250);await wait(300)};p.on('console',m=>m.type()==='warning'&&console.log('   ',m.text().slice(0,400)));p.on('pageerror',e=>{bad++;console.log('ERR',(e.stack||String(e)).slice(0,400))});
+await p.addInitScript(()=>document.addEventListener('DOMContentLoaded',()=>{document.documentElement.style.setProperty('--st','34px');document.documentElement.style.setProperty('--sb','16px')}));
+await p.goto(s.url+'index.html');await p.waitForFunction(()=>document.title==='ready');
+await ev(async()=>{window.GL=[];window.FILES={};window.OUT0=null;const c0=NATIVE.call.bind(NATIVE);NATIVE.call=async(op,a)=>{GL.push(op);if(op==='log')console.warn(a.what);if(op==='files')for(const f of a.l||a.files||[])FILES[f.n||f[0]]=(f.d||f[1]||'').length;if(op==='push')OUT0=a;if(op==='pin'&&!window.NOPIN){const r=await c0(op,a);setTimeout(()=>MOCK.placed.push({key:a.key,meta:a.tree.meta}),500);return r}return c0(op,a)};
+ MOCK.wall=MOCK.both=true;S.wall={hid:2,asked:1};await WALL.ready();S.wall.home=WALL.fresh('mesa');S.wall.lock=WALL.fresh('mesa','lock');S.wall.live=true;const mk=(id,sh,i)=>({key:'m'+(Date.now()-i*1000).toString(36),name:BY[id].n,shape:sh,face:newFace(id),on:true});S.wid=[mk('w-sky','wide',1),mk('w-dbat','square',2),mk('w-vday','square',3),mk('w-clist','square',4)];S.wid[3].face.page={v:1,l:[{i:'a',t:'חלב'}]};S.wid[0].face.go={all:'app:com.x/Maps'};MOCK.placed=S.wid.map(m=>({key:m.key}));window.SIG0=S.wid.map(m=>sigOf(m.face)).join('|');save()});
+await p.tap('#dock [data-tab=wall]');await p.waitForSelector('.wq[data-w=valley]');await wait(500);
+// 1. the page
+await ev(()=>WV.open('lake','home'));await wait(500);await p.tap('#wv-suit');await p.waitForSelector('.su-v');await wait(700);await shot('1-open');
+ok('two phones, a watch, and the widgets that stand there',await ev(()=>document.querySelectorAll('.su-ph').length===2&&!!document.querySelector('.su-c svg')&&document.querySelectorAll('.su-w i').length>=3));
+const fams={};for(const k of ['shapes','poster','dots','glass','clean']){await p.tap(`[data-suf=${k}]`);await wait(120);fams[k]=await ev(()=>SUIT.l.map(x=>[x.face.d,BY[x.face.d].fam||'',x.shape,SUBOF[x.face.d]===SUBOF[x.m.face.d],x.face.cc.bg||'']))}
+ok('every widget has its like in every family: same subject, same shape',Object.entries(fams).every(([k,l])=>l.length===4&&l.every(x=>x[1]===k&&x[3])),fams);
+ok('nothing changed before it was asked',await ev(()=>S.wid.map(m=>sigOf(m.face)).join('|')===SIG0&&S.wall.home.id==='mesa'));
+await p.tap('[data-suh="2"]');await wait(120);ok('pale widgets have a pale ground',await ev(()=>lumOf(SUIT.l[0].face.cc.bg)>180&&lumOf(SUIT.l[0].face.cc.ink)<90));await p.tap('[data-suh="1"]');
+ok('the page fits the screen',await ev(()=>$('sheetc').scrollHeight<=$('sheetc').clientHeight+2),await ev(()=>[$('sheetc').scrollHeight,$('sheetc').clientHeight]));
+// 2. all of it
+await ev(()=>{GL.length=0});await p.tap('#su-go');await idle();await shot('2-done');
+ok('both screens, every widget and the watch',await ev(()=>['wallhome','walllock','push'].every(o=>GL.includes(o))&&GL.filter(o=>o==='widget').length===4&&S.wall.home.id==='lake'&&S.wall.lock.id==='lake'&&S.wid.every(m=>m.face.wl===1&&m.on)),await ev(()=>[GL,SUIT.said]));
+ok('no window of the phone on the way',await ev(()=>!GL.includes('pin')));
+ok('what a person wrote and chose stays',await ev(()=>S.wid[3].face.page.l[0].t==='חלב'&&S.wid[0].face.go.all==='app:com.x/Maps'));
+ok('the watch face is kept as sent',await ev(()=>S.recent[0].d==='scene~lake'&&!!S.recent[0].v[0].sent));
+ok('the picture, the front and living digits went to the watch',await ev(()=>/HOUR_/.test(OUT0.xml)&&OUT0.xml.length>1500),await ev(()=>OUT0&&OUT0.xml.length));
+// 3. back
+await p.tap('#su-un');await idle();ok('everything is back',await ev(()=>S.wid.map(m=>sigOf(m.face)).join('|')===SIG0&&S.wall.home.id==='mesa'&&S.wall.lock.id==='mesa'),await ev(()=>[S.wid.map(m=>m.face.d),S.wall.home.id]));
+// 4. a part of it only, and then another wallpaper: the widgets go with it
+await wait(300);await p.tap('#wv-suit');await wait(700);await p.tap('[data-sur=watch]');await wait(80);await ev(()=>{GL.length=0});await p.tap('#su-go');await idle();ok('without the watch',await ev(()=>!GL.includes('push')&&S.wid.every(m=>m.face.wl)));await p.tap('#su-ok');await wait(300);
+const bg=await ev(()=>S.wid.map(m=>m.face.cc.bg+m.face.cc.a));await ev(()=>WV.close(true));await wait(300);await ev(()=>WV.open('dune','home'));await wait(400);await ev(()=>{GL.length=0});await p.tap('#wv-set');for(let i=0;i<40&&await ev(()=>GL.filter(o=>o==='widget').length<4);i++)await wait(150);await wait(400);
+ok('the widgets take the colours of the next wallpaper',await ev(bg=>S.wid.every((m,i)=>m.face.cc.bg+m.face.cc.a!==bg[i])&&GL.filter(o=>o==='widget').length===4,bg),[bg,await ev(()=>S.wid.map(m=>m.face.cc))]);await ev(()=>WV.close(true));
+// 5. the switch in the editor of a widget
+await p.tap('#dock [data-tab=widget]');await wait(900);await ev(()=>HALL.mine(S.wid[0].key));await wait(900);await p.tap('#b-edit');await wait(900);await shot('5-editor');
+await p.tap('#etabs [data-tool=color]').catch(()=>{});await wait(400);ok('the switch is on in the editor',await ev(()=>document.querySelector('[data-wear]')?.getAttribute('aria-pressed')==='true'));await p.tap('[data-wear]');await wait(300);ok('off: the colours of the design itself',await ev(()=>!ED.face.wl&&!Object.keys(ED.face.cc).length));await p.tap('[data-wear]');await wait(500);ok('on again',await ev(()=>ED.face.wl===1&&!!ED.face.cc.bg));
+await p.tap('[data-pal="1"]');await wait(300);ok('a colour that is chosen turns it off',await ev(()=>!ED.face.wl&&document.querySelector('[data-wear]').getAttribute('aria-pressed')==='false'));await ev(()=>ED.close());await wait(900);
+// 6. a home screen without widgets: three new ones, each through the phone
+await ev(()=>{S.wid=[];MOCK.placed=[];APP.setTab('wall')});await wait(900);await ev(()=>WV.open('teal','home'));await wait(400);await p.tap('#wv-suit');await wait(700);await shot('3-none');ok('three are offered',await ev(()=>SUIT.l.length===3&&SUIT.l.every(x=>!x.m)));
+await p.tap('[data-sur=watch]');await wait(80);await ev(()=>{GL.length=0;SUIT.back=()=>new Promise(r=>setTimeout(r,700))});await p.tap('#su-go');await idle();ok('they stand there',await ev(()=>GL.filter(o=>o==='pin').length===3&&S.wid.filter(m=>m.on).length===3),await ev(()=>[GL,S.wid.map(m=>[m.key,m.on]),SUIT.said]));await shot('4-added');await ev(()=>{SHEET.close();WV.close(true)});await wait(300);
+// 7. the watch faces of all of them: the clock is on the glass
+const out=await ev(()=>{const l=[];for(const w of WALL.list){if(w.own)continue;const o=WALL.fresh(w.id),f=SUIT.face(o,{c:['#101010','#ffffff','#ff8800','#88aaff'],b:80}),[x,y,h]=f.sc.t,c=f.sc.c;if(!(h>40&&c[2]<=1600&&c[0]-c[2]/2>=0&&c[1]-c[2]/2>=0&&c[1]+c[2]/2<=3120&&Math.hypot(x,y)<150))l.push([w.id,f.sc])}return l});ok('every wallpaper makes a watch face whose clock is on the glass',!out.length,out);
+console.log(bad?'FAILED '+bad:'all good');await b.close();s.close();process.exit(bad?1:0)})().catch(e=>{console.log('ERR',e.stack.slice(0,600));process.exit(1)})

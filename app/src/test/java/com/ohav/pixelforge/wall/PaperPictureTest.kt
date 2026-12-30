@@ -79,6 +79,22 @@ class PaperPictureTest {
         assertEquals("without them nothing is there", null, paper(spec(), w, h).bit(360f, 1000f, say)); assertEquals("a broken one takes nothing with it", "mic", paper(spec("bits" to JSONArray().put(JSONObject()).put(bit("mic", .5, .7))), w, h).bit(360f, .7f * h, say))
     }
 
+    /** As the studio sends them (pieces.json is what BITS.spec() gave): signs of two families, a calendar with the number of the day, a light, the weather, and an app in three ways. */
+    @Test fun piecesOfTheStudio() {
+        val all = JSONObject(javaClass.getResource("/pieces.json")!!.readText()); val w = 720; val h = 1560; val sheet = Bitmap.createBitmap(w * 4, 900, Bitmap.Config.ARGB_8888)
+        fun say(lit: Boolean = false, sky: Bits.Air? = Bits.Air("rain", 14, 17, 9), alarm: String = "7:00") = Bits.Say(alarm, "ד׳", "30", "", 64, week = "יום רביעי", lit = lit, sky = sky)
+        fun wide(l: JSONArray) = JSONArray(l.toString()).also { for (i in 0 until it.length()) it.getJSONObject(i).put("w", 1).put("s", 1).put("x", .5).put("y", .22 + i * .055) }
+        fun drawn(l: JSONArray?, s: Bits.Say) = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { val p = paper(if (l == null) spec("day" to 0) else spec("day" to 0, "bits" to l), w, h); p.draw(Canvas(it), 642f, 390, 1010, 0f, null, Bits.Shown(s)) }
+        val l = all.getJSONArray("l"); val d = all.getJSONArray("d"); val pics = listOf(drawn(l, say()), drawn(d, say(lit = true, sky = null)), drawn(wide(l), say()), drawn(wide(d), say(alarm = "")))
+        for ((i, b) in pics.withIndex()) Canvas(sheet).drawBitmap(Bitmap.createBitmap(b, 0, 300, w, 900), w * i.toFloat(), 0f, null)
+        File("build/pictures").apply { mkdirs() }.resolve("pieces.png").outputStream().use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        val bare = drawn(null, say())
+        for (i in 0 until l.length()) { val q = l.getJSONObject(i); val x = ((.1 * 0 + q.getDouble("x")) * w).toInt(); val y = (q.getDouble("y") * h).toInt()
+            val n = (-30..30 step 2).sumOf { dx -> (-30..30 step 2).count { dy -> val a = pics[0].getPixel(x + dx, y + dy); val b = bare.getPixel(x + dx, y + dy); abs(Color.red(a) - Color.red(b)) > 60 } }; assertTrue("${q.getString("k")} shows something: $n", n > 40) }
+        val t = l.getJSONObject(4); val yellow = pics[1].getPixel((t.getDouble("x") * w).toInt() + 50, (t.getDouble("y") * h).toInt()); assertTrue("a light that burns is yellow: ${Integer.toHexString(yellow)}", Color.red(yellow) > 240 && Color.blue(yellow) < 120)
+        val p = paper(spec("bits" to l), w, h); assertEquals("no alarm, no clock", l.length() - 1, p.bits.spots(say(alarm = "")).size); assertEquals("app:com.ohav.pixelforge/.MainActivity", p.bits.app("app2")); assertTrue(p.bits.has("sky"))
+    }
+
     /** The alarm clock tells the hour of the next alarm, large and inside its circle; the day of a far one; and that there is none. */
     @Test fun theAlarmTellsItsHour() {
         val sign = "M12 22a9 9 0 1 1 0-18 9 9 0 0 1 0 18m0-9V8"; val w = 720; val h = 1560; val all = Bitmap.createBitmap(w * 5, 400, Bitmap.Config.ARGB_8888); val widths = ArrayList<Int>()
@@ -109,7 +125,7 @@ class PaperPictureTest {
             assertEquals("red only while it records, plate $plate", s.tape != null, red(.3)); assertEquals(s.tape != null, red(.7))
         }
         File("build/pictures").apply { mkdirs() }.resolve("tape.png").outputStream().use { all.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        val far = paper(spec("bits" to JSONArray().put(JSONObject().put("k", "mic").put("x", .5).put("y", .5).put("o", 1))), w, h); assertTrue(far.bits.far("mic")); assertTrue(!paper(spec("bits" to JSONArray().put(JSONObject().put("k", "mic").put("x", .5).put("y", .5))), w, h).bits.far("mic"))
+        val far = paper(spec("bits" to JSONArray().put(JSONObject().put("k", "mic").put("x", .5).put("y", .5).put("o", 1))), w, h); assertTrue(far.bits.more("mic")); assertTrue(!paper(spec("bits" to JSONArray().put(JSONObject().put("k", "mic").put("x", .5).put("y", .5))), w, h).bits.more("mic"))
     }
 
     /** The picture reaches every side of any screen, at both ends of the pages. */

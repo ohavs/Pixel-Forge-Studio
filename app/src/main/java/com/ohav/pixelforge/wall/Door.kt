@@ -38,7 +38,7 @@ class Door : Activity() {
         if (k == "mic") { note(Recorder.start(this)); return finish() }
         if (k == TAPE && Tape.may(this)) { tape = true; return }
         if (k == UP && !shut) return finish()
-        fun open() { if (k == UP) return finish(); if (k == TAPE) return requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 1); note(if (Widgets.target(this, if (k == "alarm") "ALARM" else "CALENDAR")?.let { t -> runCatching { startActivity(t.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess } == true) "opened" else "nothing to open"); finish() }
+        fun open() { if (k == UP) return finish(); if (k == TAPE) return requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 1); note(if (Widgets.target(this, i.getStringExtra(APP) ?: if (k == "alarm") "ALARM" else if (k == "sky") "WEATHER" else "CALENDAR")?.let { t -> runCatching { startActivity(t.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess } == true) "opened" else "nothing to open"); finish() }
         if (!shut) return open()
         tries = 0; again = 0
         fun unlock() { at = SystemClock.uptimeMillis(); guard.requestDismissKeyguard(this, object : KeyguardManager.KeyguardDismissCallback() {
@@ -54,11 +54,11 @@ class Door : Activity() {
     }
 
     companion object {
-        private const val WHAT = "what"; private const val AT = "at"
+        private const val WHAT = "what"; private const val AT = "at"; private const val APP = "app"
         /** Nothing to open: only what a swipe up does on a lock screen. */
         const val UP = "up"
         /** A recording of our own. */
         const val TAPE = "tape"
-        fun open(c: Context, k: String) = runCatching { c.startActivity(Intent(c, Door::class.java).putExtra(WHAT, k).putExtra(AT, SystemClock.uptimeMillis()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)) }
+        fun open(c: Context, k: String, app: String? = null) = runCatching { c.startActivity(Intent(c, Door::class.java).putExtra(WHAT, k).putExtra(APP, app).putExtra(AT, SystemClock.uptimeMillis()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)) }
     }
 }
