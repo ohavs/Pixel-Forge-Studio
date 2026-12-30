@@ -67,6 +67,26 @@ class Paper(private val context: Context, private val q: JSONObject, private val
     private val own: Int? = q.optString("c").takeIf { it.length == 7 }?.let(Color::parseColor)
     private val behind = f("sky", 120f)
 
+    /** It may show the weather outside, and move with the hand that holds it. */
+    val air = q.optInt("air") == 1 && q.has("feet")
+    val tilt = q.optInt("tilt") == 1
+    /** What the weather does now: which, for how many seconds somebody looks, and how much snow came down on the digits. */
+    class Out(val kind: String, val since: Float, val grow: Float)
+    fun kind(state: String?) = if (air) Air.kind(state, sun) else null
+    private var sky: Pair<String, Air>? = null
+    /** Made again when the hour, the light or the weather is another. */
+    private fun out(o: Out, l: Light, now: Float, text: String?): Air {
+        val s = "${o.kind} ${(now / 10).toInt()} $text"; sky?.let { if (it.first == s) return it.second }
+        return Air(o.kind, l, sun, behind, f("hz") * HIGH, f("feet", .6f) * HIGH, (now / 60).toInt() + 3, if (clock && text != null) tops(text) else emptyList(), cy + all / 2, tall).also { sky = s to it }
+    }
+    private fun tops(text: String): List<Air.Row> {
+        val at = places(text); val w = ceil(WIDE / Air.STEP).toInt(); val h = ceil(tall / Air.STEP).toInt() + 4; val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); val c = Canvas(b); val p = IntArray(w * h); var n = 0
+        return text.split('\n').map { s ->
+            b.eraseColor(0); val top = at[n * 2 + 1] - rise; c.save(); c.translate(0f, 2 - top / Air.STEP); c.scale(1f / Air.STEP, 1f / Air.STEP); digits.color = Color.BLACK; for (ch in s) { c.drawText(ch.toString(), at[n * 2], at[n * 2 + 1], digits); n++ }; n++; c.restore(); b.getPixels(p, 0, w, 0, 0, w, h)
+            Air.Row(FloatArray(w) { x -> (0 until h).firstOrNull { p[it * w + x] ushr 24 > 120 }?.let { top + (it - 2) * Air.STEP } ?: 0f }, tall)
+        }
+    }
+
     // digits
     private val digits = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG or Paint.LINEAR_TEXT_FLAG).apply { typeface = Scene.face(context, q.optString("f").filter(Char::isLetterOrDigit).ifEmpty { "heebo9" }); textSize = 1000f }
     private val advance = "0123456789:".associateWith { digits.measureText(it.toString()) }
@@ -127,24 +147,32 @@ class Paper(private val context: Context, private val q: JSONObject, private val
     /** The piece at this point of the screen. */
     fun bit(x: Float, y: Float, say: Bits.Say) = bits.at((x - (w - WIDE * k) / 2) / k, (y - top) / k, say)
     /** Only the pieces, over what is drawn already: on their way out when the phone opens. */
-    fun bits(c: Canvas, now: Float, up: Int, down: Int, q: Bits.Shown) { c.save(); c.translate((w - WIDE * k) / 2, top); c.scale(k, k); bits.draw(c, ink(light(now, up, down)), q); c.restore() }
+    fun bits(c: Canvas, now: Float, up: Int, down: Int, q: Bits.Shown, air: String? = null) { c.save(); c.translate((w - WIDE * k) / 2, top); c.scale(k, k); bits.draw(c, ink(light(now, up, down, air), air), q); c.restore() }
 
-    fun draw(c: Canvas, now: Float, up: Int, down: Int, pan: Float, face: Face?, shown: Bits.Shown? = null) {
-        val l = light(now, up, down)
+    /** The light of now, and of the weather when it is let in: it colours a picture too that does not follow the hour. */
+    private fun light(now: Float, up: Int, down: Int, air: String?) = light(now, up, down).let { l -> if (air == null) l else Air.grade(if (day) l else Light(l.sky, l.ink, l.sun, l.glow, floatArrayOf(1f, 1f, 1f), 1f, l.stars), air) }
+
+    /** [pan] moves its layers to the sides, and [dip] up and down, the nearer the farther; the landscape stays on its feet. */
+    fun draw(c: Canvas, now: Float, up: Int, down: Int, pan: Float, face: Face?, shown: Bits.Shown? = null, o: Out? = null, dip: Float = 0f) {
+        val l = light(now, up, down, o?.kind)
+        val a = o?.let { out(it, l, now, face?.text) }; val t = o?.let { Air.time(it.since) } ?: 0f
+        fun <T> on(x: Float, y: Float, f: () -> T) { c.save(); c.translate(x, y); f(); c.restore() }
         c.save(); c.translate((w - WIDE * k) / 2, top); c.scale(k, k)
-        val filter = if (day || warm != 0f || dim != 0f) ColorMatrixColorFilter(matrix(l)) else null
-        if (back == null) sky(c, l, now, up, down, pan) else { paint.colorFilter = filter; c.drawBitmap(back, null, RectF(0f, 0f, WIDE, HIGH).apply { offset(pan * FAR, 0f) }, paint) }
-        if (!before && face != null) time(c, l, pan, face)
+        val filter = if (day || o != null || warm != 0f || dim != 0f) ColorMatrixColorFilter(matrix(l, o != null)) else null; val sink = if (tilt) DIP + 2 else 0f
+        if (back == null) on(0f, -dip * DIP) { sky(c, l, now, up, down, pan) } else { paint.colorFilter = filter; c.drawBitmap(back, null, RectF(-sink * WIDE / HIGH, -sink, WIDE + sink * WIDE / HIGH, HIGH + sink).apply { offset(pan * FAR, -dip * DIP) }, paint); paint.colorFilter = null }
+        if (a != null) on(pan * FAR, -dip * DIP) { a.behind(c, t) }
+        val clock = { if (face != null) { time(c, l, pan, face, o?.kind, dip); if (a != null) on(pan * MID, -dip * DIP * .66f) { if (less < 1) c.scale(less, less, cx, cy + all / 2); a.middle(c, t, o.grow) } } }
+        if (!before) clock()
         paint.colorFilter = filter; c.drawBitmap(front, null, RectF(place).apply { offset(pan * near, 0f) }, paint); paint.colorFilter = null
         c.restore()
         if (shade > .01f) { paint.shader = LinearGradient(0f, h * .66f, 0f, h.toFloat(), Color.TRANSPARENT.let { alpha(SHADE, 0f) }, alpha(SHADE, shade), Shader.TileMode.CLAMP); c.drawRect(0f, h * .66f, w.toFloat(), h.toFloat(), paint); paint.shader = null } // names of apps are read on the snow too
-        if (before && face != null) { c.save(); c.translate((w - WIDE * k) / 2, top); c.scale(k, k); time(c, l, pan, face); c.restore() }
-        if (shown != null && bits.any) bits(c, now, up, down, shown)
+        c.save(); c.translate((w - WIDE * k) / 2, top); c.scale(k, k); if (before) clock(); if (a != null) on(pan * NEAR, dip * DIP) { a.before(c, t, Air.calm(o.since)) }; c.restore()
+        if (shown != null && bits.any) bits(c, now, up, down, shown, o?.kind)
     }
 
     /** A sky that is painted, for the picture that lives through the whole day. */
     private fun sky(c: Canvas, l: Light, now: Float, up: Int, down: Int, pan: Float) {
-        paint.shader = LinearGradient(0f, 0f, 0f, HIGH, l.sky, floatArrayOf(0f, .378f, .675f), Shader.TileMode.CLAMP); c.drawRect(-60f, 0f, WIDE + 60, HIGH, paint); paint.shader = null
+        paint.shader = LinearGradient(0f, 0f, 0f, HIGH, l.sky, floatArrayOf(0f, .378f, .675f), Shader.TileMode.CLAMP); c.drawRect(-60f, -30f, WIDE + 60, HIGH + 30, paint); paint.shader = null
         if (l.stars > .02f) { paint.color = Color.WHITE; for (s in STARS) { paint.alpha = (255 * s[3] * l.stars).roundToInt(); c.drawCircle(s[0] + pan * FAR, s[1], s[2], paint) }; paint.alpha = 255 }
         if (l.glow > .02f) { // the sun itself is behind the digits; what is seen is its light
             val d = ((now - up) / (down - up)).coerceIn(-.04f, 1.04f)
@@ -153,20 +181,20 @@ class Paper(private val context: Context, private val q: JSONObject, private val
         }
     }
 
-    private fun time(c: Canvas, l: Light, pan: Float, face: Face) {
+    private fun time(c: Canvas, l: Light, pan: Float, face: Face, air: String?, dip: Float) {
         if (!clock) return
-        val ink = ink(l); val o = face.from; val to = places(face.text); val from = o?.places(face.text)
-        c.save(); c.translate(pan * MID, 0f); if (less < 1) c.scale(less, less, cx, cy + all / 2)
+        val ink = ink(l, air); val o = face.from; val to = places(face.text); val from = o?.places(face.text)
+        c.save(); c.translate(pan * MID, -dip * DIP * .66f); if (less < 1) c.scale(less, less, cx, cy + all / 2)
         for ((n, ch) in face.text.withIndex()) {
             val p = face.at(n); if (ch == '\n' || p <= 0f) continue
             var x = to[n * 2]; var y = to[n * 2 + 1]; var z = 1f; digits.color = alpha(ink, clear)
-            if (o != null) { val t = face.come(n).coerceIn(0f, 1f); x = way(from!![n * 2], x, t); y = way(from[n * 2 + 1], y, t); z = way(o.size / size, 1f, t); digits.color = alpha(mix(o.ink(l), ink, t), way(o.clear, clear, t)) }
+            if (o != null) { val t = face.come(n).coerceIn(0f, 1f); x = way(from!![n * 2], x, t); y = way(from[n * 2 + 1], y, t); z = way(o.size / size, 1f, t); digits.color = alpha(mix(o.ink(l, air), ink, t), way(o.clear, clear, t)) }
             c.save(); if (p < 1f) { if (ground <= 0) c.clipRect(-200f, -200f, WIDE + 200, y - rise * z + tall * 1.1f); y += (1 - p) * if (ground > 0) max(tall * 1.2f, ground - y + rise * z + tall * .08f) else tall * 1.24f }
             c.translate(x, y); c.scale(z, z); c.drawText(ch.toString(), 0f, 0f, digits); c.restore()
         }
         // the date goes along with the digits, before the first on the way up and after the last on the way down, or comes up when they stand
         val both = date && o?.date == true; val t = if (o == null) 1f else face.come(if (cy - all / 2 > o.cy - o.all / 2) face.text.length - 1 else 0).coerceIn(0f, 1f); val on = if (both) 1f else if (date) face.said else if (o?.date == true) 1 - t else 0f
-        if (on > 0f) { val head = cy - all / 2; words.color = if (o == null) alpha(ink, on * .94f * clear) else alpha(mix(o.ink(l), ink, t), on * .94f * way(o.clear, clear, t)); c.drawText(face.date, if (o == null) cx else way(o.cx, cx, t), (if (o == null) head else way(o.cy - o.all / 2, head, t)) - SEEN * .045f + (1 - on) * SEEN * .03f, words) }
+        if (on > 0f) { val head = cy - all / 2; words.color = if (o == null) alpha(ink, on * .94f * clear) else alpha(mix(o.ink(l, air), ink, t), on * .94f * way(o.clear, clear, t)); c.drawText(face.date, if (o == null) cx else way(o.cx, cx, t), (if (o == null) head else way(o.cy - o.all / 2, head, t)) - SEEN * .045f + (1 - on) * SEEN * .03f, words) }
         c.restore()
     }
     private fun way(a: Float, b: Float, t: Float) = a + (b - a) * t
@@ -179,15 +207,15 @@ class Paper(private val context: Context, private val q: JSONObject, private val
     private fun width(c: Char) = (advance[c] ?: 0f) * size / 1000
 
     /** The colour of the digits; dark ones turn light when the evening darkens what is behind them. */
-    private fun ink(l: Light): Int {
-        val o = own ?: return l.ink; if (!day) return o
+    private fun ink(l: Light, air: String? = null): Int {
+        val o = own ?: return l.ink; if (air != null && air != "partly") return Air.ink(o, l, behind, air); if (!day) return o
         val y = behind * (l.tint[0] * .3f + l.tint[1] * .59f + l.tint[2] * .11f)
         return if (Color.red(o) * .3f + Color.green(o) * .59f + Color.blue(o) * .11f < 128) mix(o, l.ink, ((140 - y) / 40).coerceIn(0f, 1f)) else o
     }
 
-    private fun matrix(l: Light): FloatArray {
-        val s = if (day) l.sat else 1f; val d = 1 - dim * .75f; val a = floatArrayOf(.213f, .715f, .072f)
-        val r = FloatArray(3) { (if (day) l.tint[it] else 1f) * (1 + WARM[it] * warm) * d }
+    private fun matrix(l: Light, out: Boolean): FloatArray {
+        val s = if (day || out) l.sat else 1f; val d = 1 - dim * .75f; val a = floatArrayOf(.213f, .715f, .072f)
+        val r = FloatArray(3) { (if (day || out) l.tint[it] else 1f) * (1 + WARM[it] * warm) * d }
         return FloatArray(20) { n -> val i = n / 5; val j = n % 5; if (i == 3) (if (j == 3) 1f else 0f) else if (j > 2) 0f else (a[j] * (1 - s) + if (i == j) s else 0f) * r[i] }
     }
 
@@ -203,12 +231,14 @@ class Paper(private val context: Context, private val q: JSONObject, private val
         private const val FAR = 24f
         private const val MID = 40f
         private const val NEAR = 72f
+        /** How far the sky goes up and down when the phone is tilted. */
+        private const val DIP = 24f
         private val SHADE = Color.rgb(18, 22, 34)
         private val WARM = floatArrayOf(.14f, .01f, -.2f)
         private val STARS = run { var r = 7L; fun n(): Float { r = r * 16807 % 2147483647; return r / 2147483647f }; List(130) { floatArrayOf(n() * WIDE, n() * n() * 2050, .8f + n() * 2.2f, .25f + n() * .75f) } }
 
         /** What the phone wears before anything was chosen in the studio. */
-        const val FIRST = """{"id":"cliff","key":"cliff","sun":1,"day":1,"at":[0,0.51763,1,1],"g":0.65,"shade":0.2,"clock":1,"f":"heebo9","s":0.9,"l":1,"x":0.5,"y":0.498,"date":1}"""
+        const val FIRST = """{"id":"cliff","key":"cliff","sun":1,"day":1,"at":[0,0.51763,1,1],"g":0.65,"air":1,"tilt":1,"hz":0.6,"feet":0.6,"shade":0.2,"clock":1,"f":"heebo9","s":0.9,"l":1,"x":0.5,"y":0.498,"date":1}"""
 
         private fun file(c: Context, name: String) = File(c.filesDir, "wall/$name")
         private fun write(f: File, s: String) { f.parentFile!!.mkdirs(); val t = File(f.path + ".new"); t.writeText(s); check(t.renameTo(f)) }

@@ -24,7 +24,7 @@ class PaperPictureTest {
     private val app = RuntimeEnvironment.getApplication()
     private fun spec(vararg more: Pair<String, Any>) = JSONObject(Paper.FIRST).apply { more.forEach { put(it.first, it.second) } }
     private fun paper(q: JSONObject, w: Int, h: Int) = Paper(app, q, w, h, hard = false)
-    private fun draw(p: Paper, w: Int, h: Int, now: Int, face: Paper.Face?, pan: Float = 0f) = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { p.draw(Canvas(it), now.toFloat(), 390, 1010, pan, face) }
+    private fun draw(p: Paper, w: Int, h: Int, now: Int, face: Paper.Face?, pan: Float = 0f, out: Paper.Out? = null, dip: Float = 0f) = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { p.draw(Canvas(it), now.toFloat(), 390, 1010, pan, face, o = out, dip = dip) }
     private fun face(now: Int, two: Boolean = false, at: (Int) -> Float = { 1f }) = Paper.Face((if (two) "%02d\n%02d" else "%d:%02d").format(now / 60, now % 60), "יום שלישי, 29 בדצמבר", 1f, at = at)
 
     @Test fun mountainStandsBeforeTheClock() {
@@ -177,7 +177,7 @@ class PaperPictureTest {
     @Test fun pictures() {
         val out = File(System.getProperty("widgetOut")?.ifEmpty { null } ?: return).apply { mkdirs() }
         fun save(n: String, b: Bitmap) = File(out, "$n.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        val asked = File(out, "specs.json"); if (asked.exists()) { JSONArray(asked.readText()).let { l -> for (i in 0 until l.length()) { val q = l.getJSONObject(i); save("p-${i}-${q.getString("key")}", draw(paper(q, 412, 893), 412, 893, q.optInt("m", 642), face(642, q.optInt("l") == 2))) } }; return }
+        val asked = File(out, "specs.json"); if (asked.exists()) { JSONArray(asked.readText()).let { l -> for (i in 0 until l.length()) { val q = l.getJSONObject(i); save("p-${i}-${q.getString("key")}", paper(q, 412, 893).let { p -> val m = q.optInt("m", 642); val o = p.kind(q.optString("out"))?.let { k -> Paper.Out(k, q.optDouble("sec", 4.0).toFloat(), 1f) }; val t = System.nanoTime(); draw(p, 412, 893, m, face(m, q.optInt("l") == 2), q.optDouble("pan", 0.0).toFloat(), o, q.optDouble("dip", 0.0).toFloat()).also { if (o != null) println("${o.kind} ${(System.nanoTime() - t) / 1000000} ms") } }) } }; return }
         val go = paper(spec("y" to .2, "s" to .6), 270, 585); val at = paper(spec(), 270, 585)
         for (i in 0..5) save("go-$i", draw(at, 270, 585, 642, Paper.Face("10:42", "יום שלישי", 1f, go, { n -> (i * .2f - n * .06f).coerceIn(0f, 1f) }) { 1f }))
         val bits = File(out, "bits.json"); if (bits.exists()) save("bits", Bitmap.createBitmap(824, 1786, Bitmap.Config.ARGB_8888).also { b -> val q = JSONObject(bits.readText()); paper(q, 824, 1786).draw(Canvas(b), 642f, 390, 1010, 0f, face(642), Bits.Shown(q.getJSONObject("say").let { Bits.Say(it.getString("alarm"), it.getString("day"), it.getString("number"), it.getString("date"), it.optInt("watch")) })) })

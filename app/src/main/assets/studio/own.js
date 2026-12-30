@@ -5,7 +5,7 @@
 const MYPIC={
  get l(){return S.own||=[]},src:n=>'/own/'+n,
  // the lists of the wallpapers take them in, before all others
- join(){WALL.base||=WALL.list;WALL.list=[...this.l.map(o=>({id:o.id,g:'mine',n:'התמונה שלך',f:o.f,s:o.s,l:o.l,x:o.x,b:o.y+o.h/2,c:o.c,day:1,own:o})),...WALL.base];WALL._by=null;for(const o of this.l)for(const [k,e] of Object.entries(o.at))WALLF[o.id+'_'+k]={...e,y:o.sky,c:o.cs};const w=S.wall||{};for(const m of ['home','lock'])if(w[m]&&!WALL.by[w[m].id])delete w[m]},
+ join(){WALL.base||=WALL.list;WALL.list=[...this.l.map(o=>({id:o.id,g:'mine',n:'התמונה שלך',f:o.f,s:o.s,l:o.l,x:o.x,b:o.y+o.h/2,c:o.c,day:1,out:2,own:o})),...WALL.base];WALL._by=null;for(const o of this.l)for(const [k,e] of Object.entries(o.at))WALLF[o.id+'_'+k]={...e,y:o.sky,c:o.cs};const w=S.wall||{};for(const m of ['home','lock'])if(w[m]&&!WALL.by[w[m].id])delete w[m]},
  fresh(w,v){const o=w.own;return {id:o.id,v:v||String(o.v),shade:.2,warm:0,dim:0,day:0,sky:o.sky,clock:1,f:o.f,s:o.s,l:o.l,x:o.x,y:o.y,z:o.z||0,a:1,c:o.c,date:1}},
  /* ---- the small maps of one: how near everything is, and how light ---- */
  async map(id){if(this.m&&this.m.id===id)return this.m;const img=u=>new Promise((a,b)=>{const i=new Image();i.onload=()=>a(i);i.onerror=()=>b(new Error('no '+u));i.src=this.src(u)+'?'+(this.seq=(this.seq||0)+1)}),px=(i,w,h)=>{const c=Object.assign(document.createElement('canvas'),{width:w,height:h}),g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(i,0,0,w,h);return g.getImageData(0,0,w,h).data};
