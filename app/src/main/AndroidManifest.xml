@@ -34,6 +34,8 @@
             <category android:name="android.intent.category.APP_WEATHER" />
         </intent>
         <package android:name="com.sec.android.daemonapp" />
+        <!-- where an empty clock is made for the lock screen of Samsung -->
+        <package android:name="com.samsung.android.app.clockface" />
         <!-- which of the quick actions this phone has an answer to -->
         <intent><action android:name="android.media.action.STILL_IMAGE_CAMERA" /></intent>
         <intent><action android:name="android.media.action.VIDEO_CAMERA" /></intent>

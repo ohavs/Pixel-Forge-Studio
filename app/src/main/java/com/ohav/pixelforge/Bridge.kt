@@ -304,7 +304,10 @@ class Bridge(private val a: MainActivity) {
         "ownstop" -> { halt = true; JSONObject() }
         "ownfront" -> withContext(Dispatchers.Default) { Own.front(a, q.getString("id"), q.getInt("c"), q.optDouble("up", 0.0).toFloat()) }
         "ownkeep" -> { withContext(Dispatchers.IO) { Own.keep(a, q.getJSONArray("l").let { l -> List(l.length()) { l.getString(it) } }) }; JSONObject() }
-        "lockset" -> JSONObject().put("ok", listOf("android.settings.LOCK_SCREEN_SETTINGS", "com.samsung.settings.LOCKSCREEN_SETTINGS", android.provider.Settings.ACTION_DISPLAY_SETTINGS).any { runCatching { a.startActivity(android.content.Intent(it)) }.isSuccess })
+        // ClockFace of Samsung, where an empty clock is made for the lock screen, or its page in the store. The sign that looks like nothing waits to be pasted
+        "noclock" -> { a.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText("", "\u3164")); val face = "com.samsung.android.app.clockface"
+            val ways = listOf(a.packageManager.getLaunchIntentForPackage(face)) + listOf("samsungapps://ProductDetail/$face", "https://galaxystore.samsung.com/detail/$face").map { android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(it)) }
+            JSONObject().put("ok", ways.filterNotNull().any { runCatching { a.startActivity(it) }.isSuccess }) }
         "about" -> { Music.about(a); JSONObject() } // Rega in the settings of the phone
         "photokeep" -> { withContext(Dispatchers.IO) { Photos.keep(a, Photos.list(q.getJSONArray("l"))) }; JSONObject() }
         "keys" -> withContext(Dispatchers.IO) { JSONObject().put("gone", JSONArray(Keys.ALL.filter { !Keys.there(a, it) })) } // the quick actions this phone has no answer to
