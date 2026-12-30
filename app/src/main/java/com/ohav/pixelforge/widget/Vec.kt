@@ -56,7 +56,9 @@ class Vec(private val now: Now, private val w: Float, private val h: Float, priv
             "vm" -> if (song != null && !stamp) { val x = n.f("x"); val y = n.f("y"); button(RectF(x, y, x + n.f("w"), y + n.f("h")), "SONG:" + n.getString("t")) }
             "vz" -> if (!stamp) page?.shown?.getOrNull(n.f("i").roundToInt())?.let { val x = n.f("x"); val y = n.f("y"); touch(RectF(x, y, x + n.f("w"), y + n.f("h")), "TICK:" + it.id, 3) }
             "vx" -> matter(c, n)
-            "vg" -> group(c, n)
+            "vs" -> strip(c, n)
+            "vn" -> figures(c, n)
+            "vg" -> if (n.has("drop")) shadowed(c, n) else group(c, n)
             "vf" -> loop(c, n)
             "vi" -> each(c, if (num(n.get("q")) != 0f) n.getJSONArray("kids") else n.optJSONArray("other"))
             else -> other(c, n)
@@ -123,6 +125,46 @@ class Vec(private val now: Now, private val w: Float, private val h: Float, priv
         stamp = true; Canvas(b).let { it.scale(scale, scale); each(it, n.getJSONArray("kids")) }; stamp = false
         val p = Matter.picture(b, scale, Matter.Of(n.getString("m"), n.getJSONArray("c").let { l -> List(l.length()) { Scene.color(l.getString(it)) } }, n.getJSONArray("v").let { l -> List(l.length()) { (num(l.get(it)) * 1000).roundToInt() / 1000f } }), Matter.Sun.at(of("now"), of("rise"), of("set")))
         fresh(); paint.isFilterBitmap = true; c.drawBitmap(p, null, RectF(0f, 0f, w, h), paint)
+    }
+
+    private fun colours(n: JSONObject) = n.getJSONArray("c").let { l -> List(l.length()) { Strip.rgb(Scene.color(l.getString(it))) } }
+
+    /** A strip of paper through points, as far as it goes. */
+    private fun strip(c: Canvas, n: JSONObject) {
+        val p = n.optJSONArray("p"); val loop = n.has("loop"); val x = n.f("x"); val y = n.f("y"); val z = if (n.has("z")) n.f("z") else 1f
+        val of = if (p != null) p.length() - (if (loop) 0 else 1) else n.f("of").roundToInt()
+        val m = (if (n.has("n")) n.f("n") else of.toFloat()).coerceIn(0f, of.toFloat())
+        val was = steps["k"]
+        fun at(k: Int): FloatArray = if (p != null) p.getJSONArray(k % p.length()).let { floatArrayOf(x + it.getDouble(0).toFloat() * z, y + it.getDouble(1).toFloat() * z) } else { steps["k"] = k.toDouble(); floatArrayOf(n.f("px"), n.f("py")) }
+        val full = loop && m >= of; val i = m.toInt(); val f = m - i
+        val pts = if (full) List(of, ::at) else List(i + 1, ::at) + if (f > .05f) { val a = at(i); val b = at(i + 1); listOf(floatArrayOf(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f)) } else emptyList()
+        if (was == null) steps.remove("k") else steps["k"] = was
+        if (pts.size < 2) return
+        val cs = colours(n)
+        Strip.draw(c, Strip.legs(pts, n.f("b") * z, full, if (n.has("sk")) n.f("sk") else .22f) { Strip.run(cs, it) }, if (n.has("a")) n.f("a") else 1f)
+    }
+
+    /** Figures folded out of one strip. */
+    private fun figures(c: Canvas, n: JSONObject) {
+        val s = says(n).trim()
+        if (s.isEmpty()) return
+        val m = if (n.has("m")) n.f("m") else 1f; val all = Strip.width(s, m); val z = if (n.has("w")) min(n.f("z"), n.f("w") / all) else n.f("z")
+        val x = n.f("x") - when (n.optString("al")) { "c" -> all * z / 2; "e" -> all * z; else -> 0f }
+        Strip.draw(c, Strip.figures(s, x, n.f("y"), z, m, colours(n)), if (n.has("a")) n.f("a") else 1f)
+    }
+
+    /** What is in it throws one soft shadow. */
+    private fun shadowed(c: Canvas, n: JSONObject) {
+        val b = android.graphics.Bitmap.createBitmap(max(1, (w * scale).roundToInt()), max(1, (h * scale).roundToInt()), android.graphics.Bitmap.Config.ARGB_8888)
+        Canvas(b).let { it.scale(scale, scale); each(it, n.getJSONArray("kids")) }
+        val d = n.getJSONArray("drop"); val soft = d.getDouble(1).toFloat() * scale; val off = IntArray(2)
+        val a = b.extractAlpha(Paint().apply { if (soft > .6f) maskFilter = android.graphics.BlurMaskFilter((soft - .5f) / .57735f, android.graphics.BlurMaskFilter.Blur.NORMAL) }, off)
+        c.withSave {
+            scale(1 / this@Vec.scale, 1 / this@Vec.scale)
+            fresh(); paint.color = Scene.color(d.getString(2)); drawBitmap(a, off[0].toFloat(), off[1] + d.getDouble(0).toFloat() * this@Vec.scale, paint)
+            fresh(); paint.isFilterBitmap = true; drawBitmap(b, 0f, 0f, paint)
+        }
+        a.recycle(); b.recycle()
     }
 
     private fun fresh() { paint.reset(); paint.isAntiAlias = true; paint.isDither = true }

@@ -1,0 +1,36 @@
+// Ribbon: one strip of paper folded into figures. At every crease it goes under itself and darkens, and the colour runs from the beginning of the hour to its end.
+// The figures and the strips are in strip.js, and are drawn in ordinary shapes with one soft shadow under them all.
+const RP=[['Cobalt',{bg:'#ffffff',ink:'#0d1b4c',a:'#1746e0',b:'#1f8bff',c:'#18c6d8',d:'#3fe0b0'}],['Mango',{bg:'#fff6e2',ink:'#4a1228',a:'#e3256b',b:'#ff5a3c',c:'#ff9a2e',d:'#ffc93c'}],['Peach night',{bg:'#1b1f3f',ink:'#ffffff',a:'#ff9fb4',b:'#ffc2a1',c:'#ffe2ae',d:'#bfe3ff'}]];
+const RUN='run',vs_=o=>({k:'vs',c:RUN,...o}),vn_=(t,x,y,z,o)=>({...T_(t,x,y,/2d}/.test(t)?z*.84:z,'rubik5',MK,o),k:'vn',c:RUN,.../2d}/.test(t)?{m:1.6}:{}}),papers=x=>({paper:x}),
+ // a ring of n legs, and how many of them there are
+ ring_=(x,y,r,b,n,on,o)=>vs_({px:`${x}+${r}*sin(k*${F2(360/n)})`,py:`${y}-${r}*cos(k*${F2(360/n)})`,of:n,...on===undefined?{}:{n:on},b,loop:1,...o}),both2=(x,y,r,b,n,on)=>[ring_(x,y,r,b,n,undefined,{c:'faint',a:.16}),ring_(x,y,r,b,n,on)],
+ tick_=(x,y,z,b=3.4)=>vs_({p:[[-8,.5],[-2.5,6],[8,-6]],x,y,z,b}),wheel_=(x,y,r,n,o)=>({wheel:[x,y,r,n,o]});
+// a moon of six pieces, folded where they meet
+const MOONF=Array.from({length:7},(_,i)=>[[(-74.6-270*i/6)*RAD,14.5,0,0],[(217-133*i/6)*RAD,11.6,13.3,-7.5]].map(([a,r,x,y])=>F2(x+r*Math.cos(a))+' '+F2(y+r*Math.sin(a))));
+const CLOUDP=[[-15,9.5],[-21,2.5],[-16,-4.5],[-9,-5],[-4,-12],[5,-12],[10,-5],[17,-3],[19,4],[14,9.5]];
+const folder_=C=>{const dark=lumOf(C.bg)<110,cs=[C.a,C.b,C.c,C.d],rgb=c=>STRIP.rgb(c),hx=c=>'#'+c.map(v=>Math.round(v).toString(16).padStart(2,'0')).join(''),of=t=>hx(STRIP.run(cs.map(rgb),t)),SOLID=[C.a,mix(C.a,C.b,.5),C.b,mix(C.b,C.c,.4)],by=g=>SOLID.slice(0,3).reduceRight((o,q,i)=>({q:`mod(i,4)==${i}`,a:g(q),b:o}),g(SOLID[3])),
+ // a sheet of paper with one corner turned over
+ sheet=(x,y,z,same)=>[G_(x,y,[P_('M-50 -50H50V14L14 50H-50Z',0,0,1,same?C.a:by(q=>q)),P_('M50 14L14 50V14Z',0,0,1,same?mix(C.a,'#ffffff',.4):by(q=>mix(q,'#ffffff',.4)))],{z:`(${z})/100`})],
+ wheel=(x,y,r,n,{hub=1,on}={})=>[G_(x,y,Array.from({length:n},(_,i)=>{const p=(a,l)=>[F2(l*Math.cos(a)),F2(l*Math.sin(a))].join(' '),a=2*Math.PI*i/n,b=2*Math.PI*(i+1)/n,m=(a+b)/2,c=of(1-i/(n-1)),l=[[a,100,m,72,mix(c,'#ffffff',.18)],[m,72,b,100,mix(c,'#000000',.28)]].map(([s,u,e,v,f])=>P_(`M0 0L${p(s,u)}L${p(e,v)}Z`,0,0,1,f,{s:f,sw:.7}));return l}).flat().concat(hub?[O_(0,0,24,dark?mix(C.bg,'#ffffff',.1):mix(C.bg,'#ffffff',.6))]:[]),{z:`(${r})/100`})],
+ ink=c=>c===MK?C.b:c,
+ paint=l=>l.flatMap(n=>n.wheel?wheel(...n.wheel):n.moon?[G_(n.moon[0],n.moon[1],MOONF.slice(1).map((q,i)=>{const f=mix(of(i/5),i%2?'#000000':'#ffffff',i%2?.24:.12);return P_(`M${MOONF[i][0]}L${q[0]}L${q[1]}L${MOONF[i][1]}Z`,0,0,1,f,{s:f,sw:.12})}),{z:n.moon[2]})]:n.cloud?(([x,y,z])=>[P_('M'+CLOUDP.map(p=>p.join(' ')).join('L')+'Z',x,y,z,dark?mix(C.bg,'#ffffff',.14):mix(C.bg,'#ffffff',.8)),{...vs_({p:CLOUDP,x,y,z,b:5.4,loop:1}),c:cs}])(n.cloud):n.row?SOLID.map((q,j)=>(r=>I_(`i==${j}`,[vs_({px:`${r.x}+(${r.h})/2+(${r.w}-(${r.h}))*k`,py:`${r.y}+(${r.h})/2`,of:1,b:r.h,sk:.045,c:[q,q]})]))(n.row)):n.paper?sheet(...n.paper):n.k==='vo'&&n.f===MK?sheet(n.x,n.y,`(${n.r})*1.75`,1):n.k==='vp'&&n.s===MK?[tick_(n.x,n.y,n.z,n.sw).k?{...tick_(n.x,n.y,n.z,n.sw),c:cs}:n]:[{...n,...n.c===RUN?{c:cs}:n.c==='faint'?{c:[C.a,C.a]}:n.c===MK?{c:C.ink}:{},...n.f?{f:ink(n.f)}:{},...n.fam&&/^heebo/.test(n.fam)?{fam:'rubik5'}:{},...n.kids?{kids:paint(n.kids)}:{},...n.other?{other:paint(n.other)}:{}}]);
+ return {paint,rows:SOLID,dark}};
+const RIBS={
+ npho:(c,sh)=>{const m={mini:29,big:70}[sh]||48,b={mini:13,big:36}[sh]||24,A=m,X=`W-${m}`,Y=`H-${m}`,f=m+b/2-1;return {far:.7,up:[vs_({px:`pick(k<1,${A},pick(k<3,${X},${A}))`,py:`pick(k<2,${A},${Y})`,of:4,b,loop:1})],top:[R_(f,f,`W-${F2(2*f)}`,`H-${F2(2*f)}`,0,PH(0,f,f,`W-${F2(2*f)}`,`H-${F2(2*f)}`))]}}
+};
+const ribboned=(id,n,shapes,x,o={})=>fam(id,n,shapes,RP,(C,sh,q)=>{const {paint,rows,dark}=folder_(C),on=lumOf(C.a)+lumOf(C.b)>300?mix(C.bg,'#000000',.35):'#ffffff',c={wall:C.bg,ink:C.ink,on,off:C.ink,a:C.a,lit:[C.a,C.ink],lamp:C.d,mute:C.ink,line:C.ink+'2e',face:C.b},w=RIBS[id]&&RIBS[id](c,sh)||x(c,sh,q),far=w.far||1;
+ return [R_(0,0,'W','H',0,{l:[0,0,'W*.5','H'],c:[[0,C.bg],[1,dark?mix(C.bg,'#000000',.36):mix(C.bg,C.b,.1)]]}),G_(0,0,paint(w.up),{drop:[F2(14*Math.max(.35,far)),F2(9.5*Math.max(.35,far)),(dark?'#000000':mix(mix(C.a,C.c,.45),C.ink,.35))+(dark?'73':'52')]}),...paint(w.top||[])]},{fam:'ribbon',rn:{bg:'קרקע',ink:'כתב',a:'ראש הסרט',b:'הסרט',c:'המשך',d:'סוף הסרט'},...o});
+const ropen=()=>C=>({bg:C.bg,ink:C.ink,as:'ink',z:.5,cells:[{d:TILEP,f:C.a,c:lumOf(C.a)>130?'#1b1f3f':'#ffffff'}]});
+const r5=(t,x,y,z,c,o)=>T_(t,x,y,z,'rubik5',c.ink,o),r4=(t,x,y,z,c,o)=>T_(t,x,y,z,'rubik5',c.ink,{a:.66,...o});
+FAMS.push(...(M=>[...FIRST(M),...STOCK(M)])({p:'n',cast:ribboned,big:vn_,mid:r5,low:r4,f7:'rubik5',f5:'rubik5',open:ropen,k:1.1,fz:.64,
+ first:['One strip','Pinwheel','Creases','Streamer','Unfolding','Page corner','Rising fold','Decagon'],names:['Bookmark','Liner','Edging','Rosettes','Sheets','Loops','Turned corners','Heptagons','Baggage tags'],
+ wx:(x,y,z,q='ic(0)')=>[I_(q+'==0',[wheel_(x,y,24*z,10)]),I_(q+'==4',[{moon:[`${x}-${F2(3*z)}`,`${y}+${F2(2*z)}`,F2(1.3*z)]},wheel_(`${x}+${F2(9*z)}`,`${y}-${F2(8*z)}`,8*z,4,{hub:0})]),I_(q+'==1',[wheel_(`${x}+${F2(8*z)}`,`${y}-${F2(8*z)}`,16*z,10)]),
+  I_(q+'==1',[{cloud:[`${x}-${F2(4*z)}`,`${y}+${F2(6*z)}`,z]}]),I_(q+'==2',[{cloud:[x,y,F2(1.15*z)]}]),I_(q+'==3',[{cloud:[x,`${y}-${F2(8*z)}`,F2(.92*z)]},...[-10,1,12].map((d,i)=>vs_({p:[[1.5,-4],[-1.5,4]],x:`${x}+${F2(d*z)}`,y:`${y}+${F2((i===1?14:11)*z)}`,z:F2(.85*z),b:3.6}))])],
+ ring:(x,y,r,sw)=>both2(x,y,r,F2(sw*1.02),10,'bat/10'),
+ bars:(c,n,step,x0,w,y,h,r,z=30)=>{const X=v=>S_(`${x0}+(${w})/${n}*(${v}+.5)`),Y=v=>`${y}-${F2(r*.7)}-(${h}-${F2(r*.7)})*${NRM(`t((${v})*${step})`,(n-1)*step+1)}`;return {up:[vs_({px:X('k'),py:Y('k'),of:n-1,b:F2(r*.74)})],top:[F_(n,[T_(`{ht:i*${step}}`,X('i'),`${Y('i')}-${F2(r*.62+z*.86)}`,z,'rubik5',c.ink,{al:'c'}),T_(`{hh:i*${step}}`,X('i'),`${y}+${F2(z)}`,z*.9,'rubik5',c.ink,{al:'c',a:.66})])]}},
+ sun:(y,r,[a,b],X,Y,z,sw)=>{const s=hb()?-1:1;return [vs_({px:`W/2+${r}*sin(${-90*s}+${15*s}*k)`,py:`${y}-${r}*cos(${-90*s}+${15*s}*k)`,of:12,n:'max(.4,12*clamp(sun,0,1))',b:sw}),wheel_(X,Y,F2(z<40?z:z*1.2),10)]},sol:(x,y,r)=>[wheel_(x,y,r*1.35,10)],
+ lane:(x,y,w,h)=>[vs_({px:`${x}+${h/2}+(${w}-${h})*k`,py:`${y}+${h/2}`,of:1,b:h})],
+ pack:(c,x,y,z)=>{const b=`(${z})*.075`;return {up:[vs_({px:`${x}+(${z})*pick(k<1,.04,pick(k<3,.96,.04))`,py:`${y}+(${z})*pick(k<2,.04,.96)`,of:4,b,loop:1})],top:[cov(`${x}+(${z})*.07`,`${y}+(${z})*.07`,`(${z})*.86`,`(${z})*.86`,0,{line:c.line,mute:c.on})]}},
+ put:(k,x,y,r,l,i)=>({row:()=>[{row:l[0]}],btn:()=>[papers([x,y,r*1.8,1])],disc:()=>[ring_(x,y,87,20,10)],ppl:()=>[ring_(x,y,`(${r})*.86`,`(${r})*.24`,10)],tile:()=>[papers([x,y,r])],key:()=>[I_('lit(i)',[ring_(x,y,`(${r})*.84`,`(${r})*.27`,8)],[ring_(x,y,`(${r})*.84`,`(${r})*.27`,8,undefined,{a:.26})])],lit:()=>[],
+  wait:()=>[papers([x,y,r*1.9,1])],done:()=>[tick_(x,y,r/11,4.6)],hab:()=>both2(x,y,F2(r*.86),F2(r*.24),7,`wk(${i})`),zone:()=>[I_('zk(i)',[{moon:[x,y,F2(r/13)]}],[wheel_(x,y,r*1.1,8)])]}[k]||(()=>l))()
+}));

@@ -2,6 +2,7 @@
 // values of the moment: 'W-40', '300*bat/100', 't(i)'. widget/Vec.kt reads the very same nodes on the home screen, so one description
 // draws both. W and H are the size the widget really has there, which the launcher decides.
 // mode: multiply or screen, a colour that mixes with what is under it.
+// drop on a group that stands in the widget itself: how far below its shadow falls, how soft it is, and its colour.
 // Nodes: vr rect · vo circle · vp path · va arc · vl line through points · vt text · vw words that fill a box · vg group (moved, turned, cut) · vf loop · vi condition
 const EXF={pick:(c,a,b)=>c?a:b,min:Math.min,max:Math.max,abs:Math.abs,floor:Math.floor,round:Math.round,ceil:Math.ceil,sin:a=>Math.sin(a*Math.PI/180),cos:a=>Math.cos(a*Math.PI/180),sqrt:Math.sqrt,clamp:(v,a,b)=>Math.min(b,Math.max(a,v)),mix:(a,b,t)=>a+(b-a)*t,mod:(a,b)=>((a%b)+b)%b,
  // lists of the moment: the coming hours, the coming days
@@ -58,7 +59,7 @@ Object.assign(NODE,{vr:vshape,vo:vshape,vp:vshape,
   for(let l=1;l<=Math.min(n.lines||1,q.length);l++)go([],0,l);
   return best.L.map((t,i)=>{const m=lineInk(t,f);let sx=w/m.w,sy=best.row/(m.t+m.b);if(sy>sx*hi)sy=sx*hi;if(sy<sx*lo)sx=sy/lo;const W=m.w*sx,H=(m.t+m.b)*sy,X=x+(n.al==='c'?(w-W)/2:n.al==='e'?w-W:0)-m.l*sx,Y=y+i*(best.row+gap)+(best.row-H)/2+m.t*sy;
    return `<text transform="translate(${F2(X)} ${F2(Y)}) scale(${(sx/100).toFixed(5)} ${(sy/100).toFixed(5)})" font-size="100" fill="${c}"${a<1?` opacity="${F2(a)}"`:''} text-anchor="start" direction="ltr" font-family="${f.ff}" font-weight="${f.w}" style="unicode-bidi:plaintext">${t.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</text>`}).join('')},
- vg(n,e={}){const v=(k,d=0)=>n[k]===undefined?d:ex(n[k],e),a=v('a',1),t=`translate(${F2(v('x'))} ${F2(v('y'))})${n.rot!==undefined?` rotate(${F2(v('rot'))})`:''}${n.z!==undefined?` scale(${v('z').toFixed(4)})`:''}`,s=VEC.draw(n.kids,e);if(!n.clip)return `<g transform="${t}"${a<1?` opacity="${F2(a)}"`:''}>${s}</g>`;const i=uid();
+ vg(n,e={}){if(n.drop){const i=uid();return `<filter id="${i}" filterUnits="userSpaceOnUse" x="0" y="0" width="${CANVAS.w}" height="${CANVAS.h}" color-interpolation-filters="sRGB"><feDropShadow dx="0" dy="${F2(n.drop[0])}" stdDeviation="${F2(n.drop[1])}" flood-color="${n.drop[2].slice(0,7)}" flood-opacity="${(parseInt(n.drop[2].slice(7),16)/255).toFixed(3)}"/></filter><g filter="url(#${i})">${VEC.draw(n.kids,e)}</g>`}const v=(k,d=0)=>n[k]===undefined?d:ex(n[k],e),a=v('a',1),t=`translate(${F2(v('x'))} ${F2(v('y'))})${n.rot!==undefined?` rotate(${F2(v('rot'))})`:''}${n.z!==undefined?` scale(${v('z').toFixed(4)})`:''}`,s=VEC.draw(n.kids,e);if(!n.clip)return `<g transform="${t}"${a<1?` opacity="${F2(a)}"`:''}>${s}</g>`;const i=uid();
   return `<g transform="${t}"${a<1?` opacity="${F2(a)}"`:''}><clipPath id="${i}">${VEC.shape(n.clip,e)[0]}/></clipPath><g clip-path="url(#${i})">${s}</g></g>`},
  vf(n,e={}){let s='';const c=Math.round(ex(n.n,e));for(let i=0;i<c;i++)s+=VEC.draw(n.kids,{...e,[n.v||'i']:i});return s},
  vi:(n,e={})=>VEC.draw(ex(n.q,e)?n.kids:n.other||[],e)});
