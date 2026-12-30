@@ -2,6 +2,7 @@
 
 usage: make.py photo NAME...            cuts photos (table C)
        make.py drawn FOLDER W H         takes in what noon drew (FOLDER/<scene>-<sky>.all and .over, see README of noon, examples/scene.rs)
+       make.py sets FOLDER [NAME...]    takes in what sets/scenes.py and sets/flat.py made (FOLDER/<scene>_<colour>-all.png and -front.png)
        make.py index                    finds the colours of all of them again, and makes the covers of the groups
 needs: pip install pymatting opencv-python-headless pillow numpy
 folders: SRC holds clones of pop-os/wallpapers (pop), BuddiesOfBudgie/budgie-backgrounds (budgie), elementary/wallpapers (elementary), and the packs of
@@ -127,6 +128,12 @@ def drawn(folder, W, H):
         x = SHIFT.get(name.split('-')[0], (W - 1600) // 2); I = I[:, x:x + 1600]; v = v[:, x:x + 1600]; A = v[..., 3]; C = v[..., 2::-1] / np.maximum(A[..., None], 1e-3)
         keep(name.replace('-', '_'), C.clip(0, 1), A, fill(I, A))
 
+def sets(folder, *names):
+    """Pictures made here, whole and with how much of the front there is at every point. The front is what is left of the whole when the back is taken out of it."""
+    for n in names or sorted(os.path.basename(p)[:-8] for p in glob.glob(folder + '/*-all.png')):
+        I = cv2.imread(f'{folder}/{n}-all.png', -1)[..., 2::-1].astype('float32') / 65535; q = f'{folder}/{n}-front.png'; A = cv2.imread(q, -1)[..., 3].astype('float32') / 255 if os.path.exists(q) else np.zeros(I.shape[:2], 'float32')
+        B = fill(I, A) if A.any() else I; keep(n, np.where(A[..., None] > .02, (I - (1 - A[..., None]) * B) / np.maximum(A[..., None], .02), I).clip(0, 1), A, B)
+
 HEAD = '// The wallpapers: where the front stands (parts of the picture), how light the sky is, from where it covers the whole width, and which colours suit the digits. Made by tools/wall/make.py\nconst WALLF='
 def note(*new):
     """Writes one wallpaper into index.js, or with nothing named, all of them again. Several may be at work at once."""
@@ -157,7 +164,7 @@ def ground(n, a):
     if n == 'cliff': y = 1 - 1505 / 3120 * (1 - y)
     return round(y, 3) if whole > .985 and y < .82 else 0
 
-COVERS = {'mount': ('valley', .1), 'sand': ('dune', .38), 'space': ('fullmoon', .32), 'alive': ('tulips', .42), 'town': ('skyline', .12), 'drawn': ('hills_hPlum', .1)}
+COVERS = {'glass': ('bubbles_bSea', .3), 'build': ('casa_cNoon', .42), 'cloth': ('pleats_pInk', .4), 'cutp': ('ridges_rFire', .38), 'mount': ('valley', .1), 'sand': ('dune', .38), 'space': ('fullmoon', .32), 'alive': ('tulips', .42), 'town': ('skyline', .12), 'drawn': ('hills_hPlum', .1)}
 def covers():
     for g, (n, top) in COVERS.items():
         b = Image.open(APP + n + '-b.webp').convert('RGBA'); b.alpha_composite(Image.open(APP + n + '-f.webp').convert('RGBA')); y = int(b.height * top); b.convert('RGB').crop((0, y, b.width, y + b.width)).resize((240, 240), Image.LANCZOS).save(APP + 'g-' + g + '.webp', 'WEBP', quality=80, method=6)
@@ -167,4 +174,5 @@ def hls(h, l, s): r = cv2.cvtColor(np.array([[[h, l, s]]], 'float32'), cv2.COLOR
 if __name__ == '__main__':
     if sys.argv[1] == 'photo': [cut(n) for n in sys.argv[2:]]
     elif sys.argv[1] == 'drawn': drawn(sys.argv[2], int(sys.argv[3]), int(sys.argv[4]))
+    elif sys.argv[1] == 'sets': sets(*sys.argv[2:])
     else: note(); covers()
