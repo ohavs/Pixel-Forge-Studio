@@ -14,13 +14,14 @@ import android.os.Bundle
 import android.os.PowerManager
 import android.provider.AlarmClock
 import android.provider.CalendarContract
+import android.util.Log
 import android.util.SizeF
 import android.widget.RemoteViews
-import com.ohav.pixelforge.wall.Wall
 import com.ohav.pixelforge.BuildConfig
 import com.ohav.pixelforge.MainActivity
 import com.ohav.pixelforge.R
 import com.ohav.pixelforge.update.UpdateNews
+import com.ohav.pixelforge.wall.Wall
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -290,7 +291,8 @@ object Widgets {
      * the screen is lit, and the wallpaper tells when ([woke]). Without our wallpaper nobody would, and then it is drawn as ever.
      */
     fun sleeps(c: Context): Boolean {
-        if (c.getSystemService(PowerManager::class.java).isInteractive || !Wall.on(c)) return false
+        val lit = c.getSystemService(PowerManager::class.java).isInteractive; if (BuildConfig.LAB) Log.i("Rega", "widgets: a minute, lit $lit, our wallpaper ${Wall.on(c)}")
+        if (lit || !Wall.on(c)) return false
         return runCatching { due(c).run { parentFile!!.mkdirs(); createNewFile(); exists() } }.getOrDefault(false).also { if (it) schedule(c, true) }
     }
     fun woke(c: Context) { if (due(c).exists()) c.sendBroadcast(Intent(c, WidgetTick::class.java).addFlags(Intent.FLAG_RECEIVER_FOREGROUND)) }
