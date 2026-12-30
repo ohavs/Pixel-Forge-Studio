@@ -55,7 +55,7 @@ const BITS={SIZE:172,LOW:.64,TEXT:.29,SIGN:.34,GAP:.08,PAD:.21,RING:.055,ROW:.7,
   const places=[b.y,b.y-.07,b.y+.07,this.ROW,b.y-.14].flatMap(y=>[K.x,.2,.4,.6,.8,.5].map(x=>[x,y]));for(const [x,y] of places){Object.assign(b,{x,y});this.hold(b);if(!this.clash(b))return b}Object.assign(b,{x:K.x,y:this.ROW});return this.hold(b)},
  drop(k){S.wbits=this.l.filter(b=>b.k!==k)},
  // one line with the same air between all of them, or two when they are too wide for one
- line(y){const rows=l=>{const w=l.map(b=>this.box(b).w),air=(WAS*.94-w.reduce((a,v)=>a+v,0))/(l.length+1);return air>=26||l.length<2?[{l,w,air}]:[...rows(l.slice(0,Math.ceil(l.length/2))),...rows(l.slice(Math.ceil(l.length/2)))]},R=rows([...this.l].sort((a,b)=>a.x-b.x)),H=Math.max(...this.l.map(b=>this.box(b).h))/WAH+.016;
+ line(y){const rows=l=>{const w=l.map(b=>this.box(b).w),air=(WAS*.94-w.reduce((a,v)=>a+v,0))/(l.length+1);return air>=26||l.length<2?[{l,w,air}]:[...rows(l.slice(0,Math.ceil(l.length/2))),...rows(l.slice(Math.ceil(l.length/2)))]},R=rows([...this.l].sort((a,b)=>a.x-b.x)),H=Math.max(...this.l.map(b=>this.box(b).h))/WAH+.016,in_=R.length/2*H;y=Math.max(.045+in_,Math.min(.99-in_,y));
   R.forEach((r,i)=>{let x=.03*WAS+r.air;r.l.forEach((b,j)=>{b.x=(x+r.w[j]/2)/WAS;b.y=y+(i-(R.length-1)/2)*H;x+=r.w[j]+r.air});r.l.forEach(b=>this.hold(b))})},
  // one under the other with the same air, around where they are now
  pile(x){const l=[...this.l].sort((a,b)=>a.y-b.y),h=l.map(b=>this.box(b).h),mid=(this.box(l[0]).y+this.box(l[l.length-1]).y)/2,now=l.slice(1).map((b,i)=>this.box(b).y-this.box(l[i]).y-(h[i]+h[i+1])/2).sort((a,b)=>a-b)[(l.length-1)>>1],air=Math.max(26,Math.min(110,now)),all=h.reduce((a,v)=>a+v,0)+air*(l.length-1),top=.05*WAH,end=.98*WAH;

@@ -68,7 +68,7 @@ const WALL={
  fonts:{},async font(f){if(this.fonts[f])return this.fonts[f];const F=new FontFace('Wall '+f,`url(ttf/${f}.ttf)`);await F.load();document.fonts.add(F);const g=(this.pen||=document.createElement('canvas').getContext('2d'));g.font=`1000px "Wall ${f}"`;const m=g.measureText('0'),w={};for(const c of '0123456789:')w[c]=g.measureText(c).width;
   return this.fonts[f]={w,wide:w[0]*4+w[':'],up:m.actualBoundingBoxAscent,down:m.actualBoundingBoxDescent,get tall(){return this.up+this.down}}},
  // the fonts of the gallery, and those a person chose in the editor
- ready(){return this._r||=(async()=>{const kept=['home','lock'].flatMap(m=>Object.values((S.walls||{})[m]||{})),own=S.own||[],l=[...this.list,...kept,...['home','lock'].map(m=>(S.wall||{})[m]),...S.wlast||[]].map(w=>w&&w.f);
+ ready(){return this._r||=(async()=>{const kept=['home','lock'].flatMap(m=>Object.values((S.walls||{})[m]||{})),own=S.own||[],l=[...this.list,...kept,...['home','lock'].map(m=>(S.wall||{})[m]),...(S.wlast||[]).flatMap(g=>Array.isArray(g.v)?g.v.map(x=>x.o):[g]),...S.wtmp?[S.wtmp.o]:[]].map(w=>w&&w.f);
   // what stands on the lock screen is measured by its letters, so they are here first
   await Promise.all([...[500,700].map(w=>document.fonts.load(w+' 20px Heebo','אa1%')),...[...new Set(l.flatMap(f=>[f,PULLED[f]]))].filter(f=>PULLED[f]||FACES.some(x=>x[0]===f)).map(f=>this.font(f))]);const old=[...kept,...own].filter(o=>PULLED[o.f]);if(old.length){old.forEach(o=>this.natural(o));MYPIC.join();save()}WLAST.seed()})()},rest(){return Promise.all(FACES.map(([f])=>this.font(f)))},
  // a clock in one of the fonts that were pulled gets the other font, on the same feet and as wide
