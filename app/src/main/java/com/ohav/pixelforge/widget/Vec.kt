@@ -111,6 +111,9 @@ class Vec(private val now: Now, private val w: Float, private val h: Float, priv
     /** In a mask: it takes away instead. */
     private fun cut(n: JSONObject) { if (n.has("cut")) paint.blendMode = android.graphics.BlendMode.DST_OUT }
 
+    /** It mixes with what is under it, as coloured glass does. */
+    private fun mode(n: JSONObject) { if (n.has("mode")) paint.blendMode = if (n.getString("mode") == "screen") android.graphics.BlendMode.SCREEN else android.graphics.BlendMode.MULTIPLY }
+
     /** How many points of the picture one unit has. */
     var scale = 1f
     /** A mask is being drawn: whatever answers a finger is drawn again over it, and is told only once. */
@@ -134,7 +137,7 @@ class Vec(private val now: Now, private val w: Float, private val h: Float, priv
     private inline fun look(c: Canvas, n: JSONObject, path: () -> Path) {
         val p = path()
         fresh()
-        if (ink(n.opt("f"))) { faint(n); cut(n); c.drawPath(p, paint) }
+        if (ink(n.opt("f"))) { faint(n); cut(n); mode(n); c.drawPath(p, paint) }
         fresh()
         if (ink(n.opt("s"))) { faint(n); cut(n); stroke(n); c.drawPath(p, paint) }
     }

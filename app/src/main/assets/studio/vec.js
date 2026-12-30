@@ -1,6 +1,7 @@
 // A small language of shapes for the widgets of the phone. A widget is a list of nodes, and every number in a node may be a sum in the
 // values of the moment: 'W-40', '300*bat/100', 't(i)'. widget/Vec.kt reads the very same nodes on the home screen, so one description
 // draws both. W and H are the size the widget really has there, which the launcher decides.
+// mode: multiply or screen, a colour that mixes with what is under it.
 // Nodes: vr rect · vo circle · vp path · va arc · vl line through points · vt text · vw words that fill a box · vg group (moved, turned, cut) · vf loop · vi condition
 const EXF={pick:(c,a,b)=>c?a:b,min:Math.min,max:Math.max,abs:Math.abs,floor:Math.floor,round:Math.round,ceil:Math.ceil,sin:a=>Math.sin(a*Math.PI/180),cos:a=>Math.cos(a*Math.PI/180),sqrt:Math.sqrt,clamp:(v,a,b)=>Math.min(b,Math.max(a,v)),mix:(a,b,t)=>a+(b-a)*t,mod:(a,b)=>((a%b)+b)%b,
  // lists of the moment: the coming hours, the coming days
@@ -25,7 +26,7 @@ const VEC={
  pic(c,e){while(c&&c.q!==undefined)c=ex(c.q,e)?c.a:c.b;return c&&c.pic!==undefined?c:null},
  ink(c,e){if(c==null||c.pic!==undefined)return ['none',''];if(typeof c==='string')return [c,''];if(c.tone)return [toneOf(c.tone),''];if(c.q!==undefined)return this.ink(ex(c.q,e)?c.a:c.b,e);if(c.heat!==undefined)return [heat(ex(c.heat,e)),''];const i=uid(),st=c.c.map(([o,k])=>`<stop offset="${o}" stop-color="${k.tone?toneOf(k.tone):k}"/>`).join(''),n=(c.l||c.r).map(v=>F2(ex(v,e)));
   return [`url(#${i})`,c.l?`<linearGradient id="${i}" gradientUnits="userSpaceOnUse" x1="${n[0]}" y1="${n[1]}" x2="${n[2]}" y2="${n[3]}">${st}</linearGradient>`:`<radialGradient id="${i}" gradientUnits="userSpaceOnUse" cx="${n[0]}" cy="${n[1]}" r="${n[2]}">${st}</radialGradient>`]},
- look(n,e){const [f,d]=this.ink(n.f,e),[s,d2]=this.ink(n.s,e),a=n.a===undefined?1:ex(n.a,e);return [d+d2,`fill="${f}"${n.s?` stroke="${s}" stroke-width="${F2(ex(n.sw,e))}" stroke-linecap="${n.cap||'round'}" stroke-linejoin="round"`:''}${a<1?` opacity="${F2(a)}"`:''}`]},
+ look(n,e){const [f,d]=this.ink(n.f,e),[s,d2]=this.ink(n.s,e),a=n.a===undefined?1:ex(n.a,e);return [d+d2,`fill="${f}"${n.s?` stroke="${s}" stroke-width="${F2(ex(n.sw,e))}" stroke-linecap="${n.cap||'round'}" stroke-linejoin="round"`:''}${a<1?` opacity="${F2(a)}"`:''}${n.mode?` style="mix-blend-mode:${n.mode}"`:''}`]},
  shape(n,e){const v=k=>F2(ex(n[k],e));if(n.k==='vr')return [`<rect x="${v('x')}" y="${v('y')}" width="${F2(Math.max(0,ex(n.w,e)))}" height="${F2(Math.max(0,ex(n.h,e)))}" rx="${v('r')}"`,''];
   if(n.k==='vo')return [`<circle cx="${v('x')}" cy="${v('y')}" r="${F2(Math.max(0,ex(n.r,e)))}"`,''];const t=`transform="translate(${v('x')} ${v('y')})${n.rot?` rotate(${v('rot')})`:''}${n.z!==undefined?` scale(${ex(n.z,e).toFixed(4)})`:''}"`;return [`<path d="${n.d}" ${t}`,'']},
  draw(l,e){return l.map(n=>NODE[n.k](n,e)).join('')}};
