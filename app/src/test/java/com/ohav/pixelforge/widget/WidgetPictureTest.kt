@@ -611,6 +611,27 @@ class WidgetPictureTest {
         }
     }
 
+    /** A finger on a widget that lies over the clock of the wallpaper is told to it, and the turn of the minute is not. */
+    @Test fun aFingerOnAWidgetIsKnown() {
+        val f = File(context.filesDir, "wall/took"); f.parentFile!!.mkdirs(); f.delete()
+        WidgetTick().onReceive(context, Intent(context, WidgetTick::class.java)); assertTrue(!f.exists() && !com.ohav.pixelforge.wall.Wall.taken(context, 1100))
+        for (i in listOf(Intent("NONE"), Intent("SOUND").putExtra("flip", true), Intent("x").putExtra("key", "a").putExtra("tick", "0"))) { f.delete(); WidgetTick().onReceive(context, i); assertTrue("$i", com.ohav.pixelforge.wall.Wall.taken(context, 1100)) }
+        f.setLastModified(System.currentTimeMillis() - 5000); assertTrue(!com.ohav.pixelforge.wall.Wall.taken(context, 1100))
+    }
+
+    /** What stands out of a wall throws its shadow away from the sun, a hole in it shows the wall, and a finger finds it once although it is drawn twice. */
+    @Test fun matter() {
+        val rise = 360.0; val set = 1080.0; val dawn = Matter.Sun.at(380.0, rise, set); val noon = Matter.Sun.at(720.0, rise, set); val dusk = Matter.Sun.at(1060.0, rise, set); val night = Matter.Sun.at(1300.0, rise, set)
+        assertTrue(dawn.dx > .9f && dusk.dx < -.9f && kotlin.math.abs(noon.dx) < .05f); assertTrue(noon.len < dawn.len / 2); assertEquals(1f, night.moon, 0f); assertEquals(0f, noon.moon, 0f); assertEquals(dawn, Matter.Sun.at(389.0, rise, set))
+        fun scene(h: Int) = Scene(context, File("m1"), JSONObject("""{"w":300,"h":200,"back":"#ffffff","open":"FOLDER","fold":{"kind":"keys","name":"n","l":[{"t":"act","v":"TORCH","n":"a"}],"how":{}},"nodes":[
+            {"k":"vx","m":"shade","wall":"#d98f6c","dark":"#7c3a3a","far":0.8,"kids":[{"k":"vr","x":120,"y":60,"w":60,"h":60,"r":0,"f":"#000000"},{"k":"vo","x":150,"y":90,"r":12,"f":"#000000","cut":1},{"k":"vq","i":0,"t":"act","x":0,"y":0,"w":50,"h":50}]},{"k":"vq","i":0,"t":"act","x":0,"y":0,"w":50,"h":50}]}"""), Now(context, true, LocalDateTime.of(2026, 10, 10, h, 8)))
+        fun light(p: Int) = Color.red(p) + Color.green(p) + Color.blue(p)
+        val day = scene(12); val b = day.draw(1f); val wall = light(b.getPixel(20, 180)); val top = light(b.getPixel(130, 70)); val under = light(b.getPixel(150, 126)); assertTrue("$top $wall $under", top > wall + 60 && under < wall - 60)
+        assertTrue("the hole", light(b.getPixel(150, 96)) < top - 60); assertTrue("one place for one finger: ${day.taps}", day.taps.size <= 1)
+        val m = scene(7).draw(1f); val e = scene(17).draw(1f); assertTrue("in the morning it falls to the right", light(m.getPixel(186, 100)) < light(e.getPixel(186, 100)) - 60 && light(e.getPixel(114, 100)) < light(m.getPixel(114, 100)) - 60)
+        assertTrue("the same moment looks the same", scene(12).draw(1f).sameAs(b))
+    }
+
     @Test
     fun pictures() {
         calendar()

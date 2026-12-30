@@ -30,6 +30,15 @@ const VEC={
  draw(l,e){return l.map(n=>NODE[n.k](n,e)).join('')}};
 const vshape=(n,e={})=>{const p=VEC.pic(n.f,e);if(p)return PIC.fill(VEC.shape(n,e)[0]+'/>',p,e);const [d,a]=VEC.look(n,e);return d+VEC.shape(n,e)[0]+' '+a+'/>'};
 const curveD=P=>{let s=`M${F2(P[0][0])} ${F2(P[0][1])}`;for(let i=0;i<P.length-1;i++){const a=P[Math.max(0,i-1)],b=P[i],c=P[i+1],d=P[Math.min(P.length-1,i+2)],k=1/6;s+=`C${F2(b[0]+(c[0]-a[0])*k)} ${F2(b[1]+(c[1]-a[1])*k)} ${F2(c[0]-(d[0]-b[0])*k)} ${F2(c[1]-(d[1]-b[1])*k)} ${F2(c[0])} ${F2(c[1])}`}return s};
+// the lines of a text as they stand: [words, the line they stand on, their size]
+const textOf=(n,e)=>{const s=says(n.t,n.he,e),f=HF[hasHe(s)&&n.fh||n.fam],x=ex(n.x,e),y=ex(n.y,e),w=n.w===undefined?1e9:ex(n.w,e),an={s:'start',c:'middle',e:'end'}[n.al||'s'],a=n.a===undefined?1:ex(n.a,e);let z=ex(n.z,e);if(!s.trim())return null;
+ const put=(t,y,z)=>[t,y+z*met(f).k,z],o=l=>({f,x,an,a,l});
+ if(!n.lines){const q=s.replace(/\n/g,' '),W=wid(q,f,n.ls||0)*z;return o([put(q,y,W>w?z*w/W:z)])}
+ const least=z*(n.least||.6);let L;const wrap=(z,w)=>s.split('\n').flatMap(s=>{const L=[''];for(const q of s.split(' ')){const t=L[L.length-1]?L[L.length-1]+' '+q:q;if(!L[L.length-1]||wid(t,f)*z<=w)L[L.length-1]=t;else L.push(q)}return L}),fits=(L,z,w)=>L.every(t=>wid(t,f)*z<=w);for(;;z*=.95){L=wrap(z,w);if(z<least||L.length<=n.lines&&fits(L,z,w))break}
+ // lines of one length, not a last word alone
+ if(L.length<=n.lines)for(let q=w*.95;L.length>1;q*=.95){const M=wrap(z,q);if(M.length>L.length||!fits(M,z,q))break;L=M}
+ const lead=z*(n.lead||1.12);if(L.length>n.lines){L[n.lines-1]=L.slice(n.lines-1).join(' ');L.length=n.lines}L=L.map(t=>{if(wid(t,f)*z<=w)return t;while(t.length>1&&wid(t+'…',f)*z>w)t=t.slice(0,-1).trimEnd();return t+'…'});
+ const top=n.from==='mid'?y-lead*(L.length-1)/2:n.from==='end'?y-lead*(L.length-1):y;return o(L.map((t,i)=>put(t,top+i*lead,z)))};
 Object.assign(NODE,{vr:vshape,vo:vshape,vp:vshape,
  // degrees run from twelve o'clock, with the clock
  va(n,e={}){const x=ex(n.x,e),y=ex(n.y,e),r=ex(n.r,e),a=ex(n.a0,e),b=ex(n.a1,e),[d,s]=VEC.look({...n,f:null},e);if(b-a<=.01)return '';const P=q=>`${F2(x+r*Math.sin(q*RAD))} ${F2(y-r*Math.cos(q*RAD))}`,full=b-a>=359.9;
@@ -37,14 +46,8 @@ Object.assign(NODE,{vr:vshape,vo:vshape,vp:vshape,
  // n points, each at (px(i), py(i)); to: closes the line down to that height and fills it
  vl(n,e={}){const c=Math.round(ex(n.n,e)),P=Array.from({length:c},(_,i)=>[ex(n.px,{...e,i}),ex(n.py,{...e,i})]);let d=n.hard?'M'+P.map(p=>p.map(F2).join(' ')).join('L'):curveD(P);if(n.to!==undefined){const y=F2(ex(n.to,e));d+=`L${F2(P[c-1][0])} ${y}L${F2(P[0][0])} ${y}Z`}const [q,s]=VEC.look(n,e);return q+`<path d="${d}" ${s}/>`},
  // the middle of the digits stands on y. w: no wider than that. lines: a title that breaks between words
- vt(n,e={}){const p=VEC.pic(n.c,e);if(p)return PIC.fill(NODE.vt({...n,c:'#000'},e),p,e);const s=says(n.t,n.he,e),f=HF[hasHe(s)&&n.fh||n.fam],[c]=VEC.ink(n.c,e),x=ex(n.x,e),y=ex(n.y,e),w=n.w===undefined?1e9:ex(n.w,e),an={s:'start',c:'middle',e:'end'}[n.al||'s'],a=n.a===undefined?1:ex(n.a,e);let z=ex(n.z,e);if(!s.trim())return '';
-  const put=(t,y,z)=>`<text x="${F2(x)}" y="${F2(y+z*met(f).k)}" font-size="${F2(z)}" fill="${c}"${a<1?` opacity="${F2(a)}"`:''} text-anchor="${an}" direction="ltr" font-family="${f.ff}" font-weight="${f.w}" style="unicode-bidi:plaintext${n.ls?`;letter-spacing:${F2(n.ls*z)}px`:''}">${t.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</text>`;
-  if(!n.lines){const q=s.replace(/\n/g,' '),W=wid(q,f,n.ls||0)*z;return put(q,y,W>w?z*w/W:z)}
-  const least=z*(n.least||.6);let L;const wrap=(z,w)=>s.split('\n').flatMap(s=>{const L=[''];for(const q of s.split(' ')){const t=L[L.length-1]?L[L.length-1]+' '+q:q;if(!L[L.length-1]||wid(t,f)*z<=w)L[L.length-1]=t;else L.push(q)}return L}),fits=(L,z,w)=>L.every(t=>wid(t,f)*z<=w);for(;;z*=.95){L=wrap(z,w);if(z<least||L.length<=n.lines&&fits(L,z,w))break}
-  // lines of one length, not a last word alone
-  if(L.length<=n.lines)for(let q=w*.95;L.length>1;q*=.95){const M=wrap(z,q);if(M.length>L.length||!fits(M,z,q))break;L=M}
-  const lead=z*(n.lead||1.12);if(L.length>n.lines){L[n.lines-1]=L.slice(n.lines-1).join(' ');L.length=n.lines}L=L.map(t=>{if(wid(t,f)*z<=w)return t;while(t.length>1&&wid(t+'…',f)*z>w)t=t.slice(0,-1).trimEnd();return t+'…'});
-  const top=n.from==='mid'?y-lead*(L.length-1)/2:n.from==='end'?y-lead*(L.length-1):y;return L.map((t,i)=>put(t,top+i*lead,z)).join('')},
+ vt(n,e={}){const p=VEC.pic(n.c,e);if(p)return PIC.fill(NODE.vt({...n,c:'#000'},e),p,e);const [c]=VEC.ink(n.c,e),q=textOf(n,e);if(!q)return '';const {f,x,an,a}=q;
+  return q.l.map(([t,y,z])=>`<text x="${F2(x)}" y="${F2(y)}" font-size="${F2(z)}" fill="${c}"${a<1?` opacity="${F2(a)}"`:''} text-anchor="${an}" direction="ltr" font-family="${f.ff}" font-weight="${f.w}" style="unicode-bidi:plaintext${n.ls?`;letter-spacing:${F2(n.ls*z)}px`:''}">${t.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</text>`).join('')},
  // Words drawn out until their ink fills a box, like the wood type of a poster: up to 'lines' lines, broken where the letters keep nearest
  // to their own shape. A letter grows no taller than 'hi' times its width and no flatter than 'lo'; then it leaves room in the box
  vw(n,e={}){const p=VEC.pic(n.c,e);if(p)return PIC.fill(NODE.vw({...n,c:'#000'},e),p,e);const s=says(n.t,n.he,e),f=HF[hasHe(s)&&n.fh||n.fam],[c]=VEC.ink(n.c,e),x=ex(n.x,e),y=ex(n.y,e),w=Math.max(1,ex(n.w,e)),h=Math.max(1,ex(n.h,e)),gap=ex(n.gap||0,e),a=n.a===undefined?1:ex(n.a,e),hi=n.hi||2.7,lo=n.lo||.8;if(!s)return '';

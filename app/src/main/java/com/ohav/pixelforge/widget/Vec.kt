@@ -51,10 +51,11 @@ class Vec(private val now: Now, private val w: Float, private val h: Float, priv
                 else photos?.dots(c, paint, n.f("pic").roundToInt(), n.f("x"), n.f("y"), n.f("w"), n.f("h"), cols, n.has("neg"), n.has("own"))
             }
             // another way to somebody: nothing is seen of it
-            "vq" -> folder?.action(n.f("i").roundToInt(), n.optString("t"))?.let { val x = n.f("x"); val y = n.f("y"); touch(RectF(x, y, x + n.f("w"), y + n.f("h")), it, 1) }
+            "vq" -> if (!stamp) folder?.action(n.f("i").roundToInt(), n.optString("t"))?.let { val x = n.f("x"); val y = n.f("y"); touch(RectF(x, y, x + n.f("w"), y + n.f("h")), it, 1) }
             // a button of the player
-            "vm" -> if (song != null) { val x = n.f("x"); val y = n.f("y"); button(RectF(x, y, x + n.f("w"), y + n.f("h")), "SONG:" + n.getString("t")) }
-            "vz" -> page?.shown?.getOrNull(n.f("i").roundToInt())?.let { val x = n.f("x"); val y = n.f("y"); touch(RectF(x, y, x + n.f("w"), y + n.f("h")), "TICK:" + it.id, 3) }
+            "vm" -> if (song != null && !stamp) { val x = n.f("x"); val y = n.f("y"); button(RectF(x, y, x + n.f("w"), y + n.f("h")), "SONG:" + n.getString("t")) }
+            "vz" -> if (!stamp) page?.shown?.getOrNull(n.f("i").roundToInt())?.let { val x = n.f("x"); val y = n.f("y"); touch(RectF(x, y, x + n.f("w"), y + n.f("h")), "TICK:" + it.id, 3) }
+            "vx" -> matter(c, n)
             "vg" -> group(c, n)
             "vf" -> loop(c, n)
             "vi" -> each(c, if (num(n.get("q")) != 0f) n.getJSONArray("kids") else n.optJSONArray("other"))
@@ -107,6 +108,20 @@ class Vec(private val now: Now, private val w: Float, private val h: Float, priv
 
     private fun faint(n: JSONObject) { if (n.has("a")) paint.alpha = (paint.alpha * n.f("a").coerceIn(0f, 1f)).roundToInt() }
 
+    /** In a mask: it takes away instead. */
+    private fun cut(n: JSONObject) { if (n.has("cut")) paint.blendMode = android.graphics.BlendMode.DST_OUT }
+
+    /** How many points of the picture one unit has. */
+    var scale = 1f
+    /** A mask is being drawn: whatever answers a finger is drawn again over it, and is told only once. */
+    private var stamp = false
+    private fun matter(c: Canvas, n: JSONObject) {
+        val b = android.graphics.Bitmap.createBitmap(max(1, (w * scale).roundToInt()), max(1, (h * scale).roundToInt()), android.graphics.Bitmap.Config.ARGB_8888)
+        stamp = true; Canvas(b).let { it.scale(scale, scale); each(it, n.getJSONArray("kids")) }; stamp = false
+        val p = Matter.picture(b, scale, Matter.Of(n.getString("m"), Scene.color(n.getString("wall")), Scene.color(n.getString("dark")), n.optDouble("far", 1.0).toFloat()), Matter.Sun.at(of("now"), of("rise"), of("set")))
+        fresh(); paint.isFilterBitmap = true; c.drawBitmap(p, null, RectF(0f, 0f, w, h), paint)
+    }
+
     private fun fresh() { paint.reset(); paint.isAntiAlias = true; paint.isDither = true }
 
     private fun stroke(n: JSONObject) {
@@ -119,9 +134,9 @@ class Vec(private val now: Now, private val w: Float, private val h: Float, priv
     private inline fun look(c: Canvas, n: JSONObject, path: () -> Path) {
         val p = path()
         fresh()
-        if (ink(n.opt("f"))) { faint(n); c.drawPath(p, paint) }
+        if (ink(n.opt("f"))) { faint(n); cut(n); c.drawPath(p, paint) }
         fresh()
-        if (ink(n.opt("s"))) { faint(n); stroke(n); c.drawPath(p, paint) }
+        if (ink(n.opt("s"))) { faint(n); cut(n); stroke(n); c.drawPath(p, paint) }
     }
 
     private fun shape(n: JSONObject): Path = when (n.getString("k")) {
@@ -195,7 +210,7 @@ class Vec(private val now: Now, private val w: Float, private val h: Float, priv
         val colour = if (ink(n.opt("c"))) paint.color else -1
         val under = if (ink(n.opt("f"))) paint.color else f.ground
         f.draw(c, i, x, y, n.f("z"), n.optString("as"), colour, off, n.optString("d").ifEmpty { null }, under, n.optDouble("in", .5).toFloat())
-        if (n.has("tw")) f.action(i)?.let { val w = n.f("tw") / 2; val h = n.f("th") / 2; touch(RectF(x - w, y - h, x + w, y + h), it, 1) }
+        if (n.has("tw") && !stamp) f.action(i)?.let { val w = n.f("tw") / 2; val h = n.f("th") / 2; touch(RectF(x - w, y - h, x + w, y + h), it, 1) }
     }
 
     private fun word(key: String, he: Boolean) = folder?.text(key, he) ?: page?.text(key, he) ?: photos?.text(key, he, now) ?: world?.text(key, he) ?: song?.text(key, he) ?: now.text(key, he)
@@ -218,7 +233,7 @@ class Vec(private val now: Now, private val w: Float, private val h: Float, priv
         if (s.isEmpty()) return
         fresh()
         if (!ink(n.opt("c"))) return
-        faint(n)
+        faint(n); cut(n)
         paint.typeface = face(if (n.has("fh") && s.any { it in '\u0590'..'\u05ff' }) n.getString("fh") else n.getString("fam"))
         paint.letterSpacing = if (n.has("ls")) n.f("ls") else 0f
         paint.textAlign = when (n.optString("al")) { "e" -> Paint.Align.RIGHT; "c" -> Paint.Align.CENTER; else -> Paint.Align.LEFT }
