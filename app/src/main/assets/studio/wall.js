@@ -7,7 +7,7 @@ const WAW=1600,WAH=3120,WAS=1440,CLIFF=[0,(3120-1505)/3120,1,1];
 const WALLS=[
  // these four were made here, in tools/wall/sets
  ['glass','זכוכית',[
-  ['bubbles','בועות','redhat7',.84,.3,0,{sky:{bPink:['ורוד','#ffffff'],bSea:['ים','#08365f'],bFire:['אש','#fff1dc']}}],
+  ['bubbles','בועות','redhat7',.84,.3,0,{sky:{bPink:['ורוד','#ffffff'],bSea:['ים','#08365f'],bFire:['אש','#5c1408']}}],
   ['crystal','כדור בדולח','jost5',.84,.46,0,{sky:{qDusk:['דמדומים','#ffe6c8'],qDawn:['זריחה','#ffffff'],qNight:['לילה','#d4fff2']}}],
   ['domes','כיפות','geist6',.86,.3,0,{sky:{fBlue:['כחול','#dbe7ff'],fGreen:['ירוק','#dcf7e6'],fWine:['יין','#ffe1e1']}}],
   ['halo','טבעות אור','outfit2',.84,.4,0,{sky:{hPink:['ורוד','#5a2a5e'],hDeep:['לילה','#e3e8ff'],hMint:['מנטה','#2b5a4c']}}]]],
@@ -17,9 +17,9 @@ const WALLS=[
   ['wedge','פסגות','saira7',.86,.42,0,{sky:{wNoon:['יום','#ffffff'],wLime:['ליים','#0e5a33'],wPlum:['שזיף','#ffffff']}}],
   ['arches','קשתות','abril',.84,.27,0,{out:1,sky:{aClay:['חימר','#ffffff'],aSand:['חול','#fff4e6'],aNight:['לילה','#dbe5ff']}}]]],
  ['cloth','בד ומתכת',[
-  ['pleats','קפלים','geist6',.86,.36,0,{z:1,sky:{pInk:['דיו','#e3e9ff'],pSilver:['כסף','#33405e'],pRose:['ורד','#6a2433']}}],
+  ['pleats','קפלים','geist6',.45,.665,0,{z:1,l:2,x:.33,sky:{pInk:['דיו','#e3e9ff'],pSilver:['כסף','#1f2c49'],pRose:['ורד','#4a0f1c']}}],
   ['flux','סרט זכוכית','jost5',.62,.575,0,{x:.355,sky:{xIce:['קרח','#33425f'],xSmoke:['עשן','#e6ddff'],xHoney:['דבש','#7a3d10']}}],
-  ['satin','סאטן','marcellus',.84,.42,0,{sky:{sRed:['אדום','#ffe6e0'],sNavy:['כחול','#dfe8ff'],sIvory:['שנהב','#5f4a35']}}],
+  ['satin','סאטן','marcellus',.84,.42,0,{sky:{sRed:['אדום','#ffe6e0'],sNavy:['כחול','#dfe8ff'],sIvory:['שנהב','#4a3520']}}],
   ['leaves','יריעות','marcellus',.84,.4,0,{sky:{lPine:['אורן','#ffe7bf'],lOnyx:['אוניקס','#ffe2b8'],lPlum:['שזיף','#ffdcd0']}}]]],
  ['cutp','נייר חתוך',[
   ['ridges','רכסים','redhat7',.86,.285,0,{out:1,sky:{rFire:['שקיעה','#7a2a10'],rRose:['ורד','#ffe9e6'],rNight:['לילה','#e4eeff'],rSand:['חול','#23525c']}}],
@@ -71,9 +71,6 @@ const WALLS=[
   ['paper','שכבות נייר','redhat7',.58,.52,0,{l:2,sky:{lOcean:['ים','#c9ecec'],lCoral:['אלמוג','#ffd2bd'],lForest:['יער','#dcebc2'],lNight:['לילה','#c7ccff']}}],
   ['neon','שמש ניאון','monoton',.86,.52,0,{sky:{gPink:['ורוד','#4b0a45'],gBlue:['כחול','#0d2266'],gSun:['שמש','#5a1015']}}],
   ['balls','כדורים','rubik9',.86,.435,0,{sky:{bCandy:['ממתק','#6a3a8c'],bIce:['קרח','#4a6186'],bInk:['דיו','#c9b8ff'],bEarth:['אדמה','#6b4a34']}}]]]];
-// a colour whose pictures were not made yet is not shown
-for(const g of WALLS){g[2]=g[2].filter(w=>{const m=w[6]||{};if(!m.sky)return true;for(const k in m.sky)if(!WALLF[w[0]+'_'+k])delete m.sky[k];return Object.keys(m.sky).length})}
-for(let i=WALLS.length;i--;)if(!WALLS[i][2].length)WALLS.splice(i,1);
 // only fonts whose digits are neither narrow nor wide: a 0 is .65 to .9 as wide as it is tall. On a whole screen anything else looks stretched
 const FACES=[['geist6','Geist'],['heebo9','Heebo'],['redhat7','Red Hat'],['rubik9','Rubik'],['saira7','Saira'],['bagel','Bagel'],['jost5','Jost'],['outfit2','Outfit'],['marcellus','Marcellus'],['abril','Abril'],['frank9','Frank'],['doto','Doto'],['monoton','Monoton']],
  // those that looked so, and what stands in their place wherever one was chosen
