@@ -64,6 +64,7 @@ class WidgetPictureTest {
         fun pick(t: JSONObject, w: Int, h: Int) = Room.tree(t, w.toFloat(), h.toFloat()).let { q -> shapes.entries.first { it.value == q.getInt("w") to q.getInt("h") }.key }
         val all = of("wide", "strip", "square", "mini", "tall", "big")
         assertEquals("wide", pick(all, 368, 180)); assertEquals("strip", pick(all, 368, 83)); assertEquals("strip", pick(all, 383, 107)); assertEquals("big", pick(all, 368, 380)); assertEquals("square", pick(all, 368, 280)); assertEquals("tall", pick(all, 180, 380)); assertEquals("square", pick(all, 180, 180)); assertEquals("mini", pick(all, 83, 83))
+        assertEquals("strip", Room.shape(of("square", "wide", "strip"), 383f, 90f)); assertEquals("what was chosen has no other name", null, Room.shape(all, 368f, 180f)); assertEquals(null, Room.shape(of("square"), 368f, 83f))
         assertEquals("wide", pick(of("wide", "square"), 368, 83)) // nothing better: it is stretched
         assertEquals("square", pick(of("square", "mini", "big"), 368, 380)) // the one that was chosen, only larger
         assertEquals("wide", pick(of("strip", "wide"), 368, 180)); assertEquals("strip", pick(of("strip", "wide"), 0, 0))

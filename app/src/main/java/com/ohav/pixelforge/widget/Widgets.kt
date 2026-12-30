@@ -86,13 +86,19 @@ object Widgets {
     fun bind(c: Context, id: Int, key: String) = prefs(c).edit().putString("w$id", key).apply()
     fun placedKeys(c: Context): List<String> = all(c).mapNotNull { (id, k) -> keyOf(c, id, k) }.distinct()
 
-    /** What is on the home screen, with the design each one was made from, so that the studio can open it again. */
+    /** What is on the home screen, with the design each one was made from, so that the studio can open it again; "shape" is the one it wears there now. */
     fun placed(c: Context): org.json.JSONArray = org.json.JSONArray().apply {
-        for (k in placedKeys(c)) put(JSONObject().put("key", k).put("meta", runCatching {
-            val tree = JSONObject(File(home(c, k), "tree.json").readText())
-            tree.optJSONObject("meta")?.also { m -> tree.optJSONObject("page")?.let { Page.kept(c, home(c, k).name, it) }?.let { m.optJSONObject("face")?.put("page", it) } }
-        }.getOrNull()))
+        for ((k, ids) in all(c).groupBy({ (id, kind) -> keyOf(c, id, kind) }, { it.first })) if (k != null) put(JSONObject().put("key", k).also { o -> runCatching {
+            val tree = JSONObject(File(home(c, k), "tree.json").readText()); val meta = tree.optJSONObject("meta") ?: return@runCatching
+            tree.optJSONObject("page")?.let { Page.kept(c, home(c, k).name, it) }?.let { meta.optJSONObject("face")?.put("page", it) }
+            o.put("meta", meta).put("shape", shown(c, ids, tree) ?: meta.optString("shape"))
+        } })
     }
+    /** The shape that one design has on the home screen after it was made larger or smaller there. Null: as it was chosen, at least in one of its places. */
+    private fun shown(c: Context, ids: List<Int>, tree: JSONObject): String? = ids.map { it to place(c, it) }.filter { (_, at) -> at.first > 0 && at.second > 0 }.map { (id, at) ->
+        val stand = if (tree.has("view")) Vista.of(c, id, at)?.takeIf { !it.isEmpty } else null
+        Room.shape(tree, stand?.width() ?: at.first.toFloat(), stand?.height() ?: at.second.toFloat()) ?: return null
+    }.firstOrNull()
 
     /** The size the launcher gave it, in dp. */
     fun place(c: Context, id: Int): Pair<Int, Int> = AppWidgetManager.getInstance(c).getAppWidgetOptions(id).let { it.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH) to it.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT) }

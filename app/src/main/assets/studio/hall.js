@@ -110,15 +110,18 @@ const HALL={rows:[],row:-1,view:'',views:[],on:false,one:null,tops:[],ys:{},wide
  /* ---- what is really on the home screen ---- */
  // one at a time: two that look at once would both find a new widget and list it twice
  sync(){return this.last=(this.last||Promise.resolve()).then(()=>this.look()).catch(e=>fault('widgets',e))},
- async look(){const r=await NATIVE.call('widgets').catch(()=>null);if(!r||!r.list)return;let ch=false;const on=new Map(r.list.map(x=>[x.key,x.meta])),old=[...on].filter(([,x])=>x&&!x.all&&x.shape!=='round'&&BY[x.face.d]);if(old.length)WIDGET.renew(old);
+ async look(){const r=await NATIVE.call('widgets').catch(()=>null);if(!r||!r.list)return;let ch=false,turned='';const on=new Map(r.list.map(x=>[x.key,x.meta])),old=[...on].filter(([,x])=>x&&!x.all&&x.shape!=='round'&&BY[x.face.d]);if(old.length)WIDGET.renew(old);
   for(const [key,meta] of on){let m=S.wid.find(m=>m.key===key);if(!m&&meta&&BY[meta.face.d]){m={key,name:meta.name,shape:meta.shape,face:meta.face,th:await thumb(meta.face,SHAPES3[meta.shape])};S.wid.unshift(m);ch=true;
    // it went straight from the editor, and the edit that was kept when the editor closed is the same one
    const q=this.twin(m,x=>!x.on&&!on.has(x.key));if(q)S.wid.splice(S.wid.indexOf(q),1)}if(m&&!m.on){m.on=1;ch=true}}
   // what was written on the home screen comes back here, also into the editor that is open on it
   for(const m of S.wid){const x=on.get(m.key),q=x&&x.face&&x.face.page,newer=f=>q&&q.v>((f.page||{}).v||0);if(!newer(m.face))continue;m.face.page=q;m.th=await thumb(m.face,SHAPES3[m.shape]);ch=true;if(ED.on&&ED.item.mine===m&&newer(ED.face)){ED.face.page=clone(q);ED.commit();ED.apply();ED.pane(true)}}
+  // one that was made larger or smaller there wears another of its shapes, and is the same here: on the list, on its own page and in the editor
+  for(const {key,shape:s} of r.list){const m=S.wid.find(m=>m.key===key);if(!m||!s||s===m.shape||!BY[m.face.d]||!this.shapesOf(BY[m.face.d]).includes(s))continue;m.shape=s;m.th=await thumb(m.face,SHAPES3[s]);ch=true;
+   if(ED.on&&ED.item.mine===m){Object.assign(ED.item,{shape:s,canvas:SHAPES3[s]});APP.layout();DECK.load(DECK.rows,DECK.row,DECK.to);ED.apply();ED.pane(true)}else if(this.one&&APP.cur&&APP.cur.mine===m)turned=key}
   // one that left the home screen: what the person made of it waits in "recent"
   for(const m of [...S.wid])if(m.on&&!on.has(m.key)){if(this.edited(m)&&!this.twin(m)){delete m.on;m.t=Date.now()}else S.wid.splice(S.wid.indexOf(m),1);ch=true}
-  if(!ch)return;save();if(this.on)this.build();else if(this.one&&!ED.on&&APP.cur&&APP.cur.mine){if(!S.wid.includes(APP.cur.mine))this.close();else APP.dots(APP.cur)}},
+  if(!ch)return;save();if(this.on)this.build();else if(turned&&!ED.on)this.again(turned);else if(this.one&&!ED.on&&APP.cur&&APP.cur.mine){if(!S.wid.includes(APP.cur.mine))this.close();else APP.dots(APP.cur)}},
  // chosen with a long press: whole designs, with all their edits
  drop(l){const n=l.length,all=S.wid.filter(m=>!m.on&&l.includes(m.face.d)),one=n===1;SHEET.open(`<h1>${one?'למחוק את הווידג׳ט הזה?':`למחוק ${n} ווידג׳טים?`}</h1>${all.length>n?`<p class="say">${one?`יימחקו כל ${all.length} העריכות שלו.`:'הם יימחקו עם כל העריכות שלהם.'}</p>`:''}<button class="cta wide danger" id="wd-yes">מחיקה</button><button class="cta alt wide" id="wd-no">להשאיר</button>`);$('wd-no').onclick=()=>SHEET.close();
   $('wd-yes').onclick=()=>{SHEET.close();NATIVE.tick('pop');PICK.off();const back=[...S.wid];S.wid=S.wid.filter(m=>!all.includes(m));save();this.build();toast(one?'הווידג׳ט נמחק':n+' ווידג׳טים נמחקו',5000,['ביטול',()=>{S.wid=back;save();this.on&&this.build()}])}}};

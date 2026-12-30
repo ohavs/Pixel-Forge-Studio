@@ -17,11 +17,13 @@ class Room(val key: Pair<Float, Float>, val w: Float, val h: Float) {
         private const val UNIT = .41f
 
         /** The shape for a place: the one that was chosen as long as it looks like itself there, or else the one that needs the least stretching and stays readable. */
-        fun tree(own: JSONObject, w: Float, h: Float): JSONObject {
-            val alts = own.optJSONObject("alts") ?: return own
-            if (w <= 0 || h <= 0 || own.optBoolean("round")) return own
-            if (pull(own, w, h) <= ln(1.4f) && scale(own, w, h) >= .6f) return own
-            return (alts.keys().asSequence().map { alts.getJSONObject(it) } + own).minBy { cost(it, w, h) }
+        fun tree(own: JSONObject, w: Float, h: Float): JSONObject = shape(own, w, h)?.let { own.getJSONObject("alts").getJSONObject(it) } ?: own
+        /** The name of that shape. Null: the one that was chosen. */
+        fun shape(own: JSONObject, w: Float, h: Float): String? {
+            val alts = own.optJSONObject("alts") ?: return null
+            if (w <= 0 || h <= 0 || own.optBoolean("round")) return null
+            if (pull(own, w, h) <= ln(1.4f) && scale(own, w, h) >= .6f) return null
+            return alts.keys().asSequence().minByOrNull { cost(alts.getJSONObject(it), w, h) }?.takeIf { cost(alts.getJSONObject(it), w, h) <= cost(own, w, h) }
         }
         private fun ratio(t: JSONObject) = t.getInt("w") / t.getInt("h").toFloat()
         private fun pull(t: JSONObject, w: Float, h: Float) = abs(ln(w / h / ratio(t)))
