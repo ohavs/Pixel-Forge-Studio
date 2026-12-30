@@ -326,4 +326,4 @@ const LAUNCH={music:'MUSIC_PLAYER',phone:'PHONE',message:'MESSAGE',clock:'ALARM'
 return {build,TTF};
 })();
 // what the phone keeps of a widget; widget/Scene.kt draws it
-const stillTree=(e,cv)=>({w:e.w,h:e.h,k:e.k,round:!!cv.round,r:cv.r||60,back:e.back,open:e.open,...e.flex?{flex:true,heat:e.heat}:{},...e.bare?{bare:true}:{},...e.fold?{fold:e.fold}:{},...e.page?{page:e.page}:{},...e.pics?{pics:e.pics}:{},...e.world?{world:e.world}:{},...e.song?{song:e.song}:{},...e.view?{view:e.view}:{},...e.glass?{glass:1}:{},nodes:e.nodes});
+const stillTree=(e,cv)=>({w:e.w,h:e.h,k:e.k,round:!!cv.round,r:cv.r||60,back:e.back,open:e.open,...e.flex?{flex:true,heat:e.heat}:{},...e.bare?{bare:true}:{},...e.fold?{fold:e.fold}:{},...e.page?{page:e.page}:{},...e.pics?{pics:e.pics}:{},...e.world?{world:e.world}:{},...e.song?{song:e.song}:{},...e.view?{view:e.view}:{},...e.glass?{glass:1}:{},...e.swap?{swap:e.swap}:{},nodes:e.nodes});

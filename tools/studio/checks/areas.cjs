@@ -22,6 +22,8 @@ await drag([.5,1],[.98,.02]);l=await ar();ok('no smaller than a finger',l[0].w*9
 await done();await wait(250);
 // the small buttons stay above, and can be given something else
 await tap([.115,.79]);ok('a touch on a button of the player asks about it',await p.evaluate(()=>SHEET.on&&document.querySelector('#sheetc h1').textContent)==='השיר הקודם');await choose('KEY:TORCH');t=await tree();ok('a button does something else',t.swap&&t.swap['SONG:PREV']==='KEY:TORCH'&&Object.keys(t.swap).length===1,t);
+// what is written for the phone, and not only what the editor knows
+t=await p.evaluate(async()=>{const t=await WIDGET.bake(clone(ED.face),'wide');return {swap:t.swap,open:t.open,last:t.nodes.at(-1)}});ok('the phone is told of the button and of the area',t.swap&&t.swap['SONG:PREV']==='KEY:TORCH'&&t.open==='SONG'&&t.last.launch==='app:com.x/Spotify'&&t.last.floor===2,t);
 await p.tap('#e-undo');await wait(200);t=await tree();ok('taken back',!t.swap,t);
 // a button of the panel, moving by hand from there, and throwing away
 await p.tap('[data-ar=add]');await wait(400);l=await ar();ok('added by the button, away from the others',l.length===2&&!l[1].a,l);t=await tree();ok('without a choice it does nothing on the phone',t.nodes.length===1,t);await shot('added');
