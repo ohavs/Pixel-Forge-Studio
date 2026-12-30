@@ -40,8 +40,8 @@ import kotlin.math.pow
 
 /**
  * The live wallpaper: draws once a minute, and only while somebody sees it. The home screen and the lock screen each have a picture and a clock of
- * their own ([Paper.kept], [Paper.gate]), chosen in the studio and changed at once; when the phone opens, one turns into the other and the clock of
- * the home screen rises from behind the landscape. With nothing chosen for the lock screen the picture of the home screen stands there alone.
+ * their own ([Paper.kept], [Paper.gate]), chosen in the studio and changed at once; when the phone opens, one turns into the other: the clock
+ * rises from behind the landscape, goes down behind it and rises again, or travels to its other place ([Paper.after]). With nothing chosen for the lock screen the picture of the home screen stands there alone.
  * It lives in a process of its own, so that the studio is not kept in memory for its sake.
  */
 class Wall : WallpaperService() {
@@ -61,6 +61,9 @@ class Wall : WallpaperService() {
         /** Behind the landscape, or on its way up since [upAt]. */
         private var down = true
         private var upAt = 0L
+        private var way = Paper.Way.FADE
+        /** The phone was opened before anybody saw the wallpaper: the clock waits for the eyes. */
+        private var owed = false
         private var toldAt = -9999L
         private var text = ""
         private var was = ""
@@ -129,8 +132,8 @@ class Wall : WallpaperService() {
             seen = visible; main.removeCallbacks(minute); main.removeCallbacks(opens)
             if (visible) {
                 Cost.on(); val shut = !isPreview && guard.isKeyguardLocked && SystemClock.uptimeMillis() - toldAt > 2000 // the guard may still be on its way out
-                polls = 0; if (shut) { down = true; note("seen on the lock screen, for ${flags()}", once = true); main.postDelayed(opens, 350) } else if (down) lift("seen")
-                tick()
+                polls = 0; if (shut) { down = true; note("seen on the lock screen, for ${flags()}", once = true); main.postDelayed(opens, 350) } else if (down) lift("seen") else if (owed) upAt = SystemClock.uptimeMillis()
+                owed = false; tick()
             } else { Cost.off(this@Wall); recolour() }
         }
 
@@ -168,7 +171,7 @@ class Wall : WallpaperService() {
         private fun lift(why: String) { if (down && (seen || why == "told")) {
             // the lock screen was lit for a while and showed something else
             if (met && !seen && litAt > 0 && SystemClock.uptimeMillis() - litAt > 2500 && polls == 0) { met = false; Paper.met(this@Wall, false); note("it is not on the lock screen") }
-            down = false; if (gate != null) { text = ""; was = "" }; upAt = if (gated == spec) 0L else SystemClock.uptimeMillis(); note("rose: $why", once = true); tick()
+            down = false; owed = !seen; if (gate != null) { text = ""; was = "" }; way = paper?.after(gate) ?: Paper.Way.FADE; upAt = SystemClock.uptimeMillis(); note("rose: $why, ${way.name.lowercase()}", once = true); tick()
         } }
         /** Draws the lock screen as it is now, also when nobody said that it is seen. */
         private fun fresh() { if (gate?.clock == true && guard.isKeyguardLocked && getSystemService(PowerManager::class.java).isInteractive) { tick(); if (!seen) paint() } }
@@ -187,12 +190,17 @@ class Wall : WallpaperService() {
 
         private fun paint() {
             val c = front() ?: return; val n = SystemClock.uptimeMillis(); val up = n - upAt; val swap = n - swapAt; val shut = down || lone()
-            val rising = !shut && up < UP + 5 * STEP; val swapping = standing() && was.isNotEmpty() && swap < SWAP; if (!swapping) was = ""
-            val leaves = if (rising && up < FADE) gate else null // the lock screen on its way out
+            val rising = !shut && up < UP + 5 * STEP + if (way == Paper.Way.WAVE) SINK else 0L; val swapping = standing() && was.isNotEmpty() && swap < SWAP; if (!swapping) was = ""
+            val leaves = if (rising && way == Paper.Way.FADE && up < FADE) gate else null // the lock screen on its way out
             if (text.isEmpty()) tick()
             val shown = if (swapping && swap < SWAP * TURN) was else text
-            val face = if (!standing()) null else Paper.Face(shown, date(), if (rising) ease((up - UP * .55f) / (UP * .5f)) else 1f) { i ->
-                if (rising) ease((up - i * STEP) / UP.toFloat())
+            fun since(i: Int) = up - i * STEP
+            val face = if (!standing()) null else Paper.Face(shown, date(), if (rising) ease((up - UP * .55f) / (UP * .5f)) else 1f, gate.takeIf { rising && way != Paper.Way.FADE }, { if (way == Paper.Way.WAVE) since(it) / SINK.toFloat() else glide(since(it) / UP.toFloat()) }) { i ->
+                if (rising) when (way) {
+                    Paper.Way.FADE -> ease(since(i) / UP.toFloat())
+                    Paper.Way.WAVE -> if (since(i) < SINK) 1 - (since(i).coerceAtLeast(0) / SINK.toFloat()).pow(3) else ease((since(i) - SINK) / UP.toFloat())
+                    Paper.Way.GO -> 1f
+                }
                 else if (swapping && was.getOrNull(i) != text.getOrNull(i)) { val p = swap / SWAP.toFloat(); if (p < TURN) 1 - (p / TURN).pow(3) else ease((p - TURN) / (1 - TURN)) } else 1f
             }
             val t = LocalDateTime.now(); val (r, s) = sun()
@@ -207,6 +215,8 @@ class Wall : WallpaperService() {
 
         private fun date() = LocalDateTime.now().format(DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEEdMMMM"), Locale.getDefault()))
         private fun ease(p: Float) = 1 - (1 - p.coerceIn(0f, 1f)).pow(4)
+        /** Leaves softly and arrives softly. */
+        private fun glide(p: Float): Float { val t = p.coerceIn(0f, 1f); return 1 - (1 - t).pow(3) * (1 + 2.1f * t) }
 
         private val told = HashSet<String>()
         private fun note(s: String, once: Boolean = false) { if (!once || told.add(s)) Notes.add(this@Wall, s) }
@@ -234,6 +244,8 @@ class Wall : WallpaperService() {
         private const val CHANGED = "com.ohav.pixelforge.WALL"
         private const val UP = 900L
         private const val STEP = 55L
+        /** How long a digit goes down before it comes up again. */
+        private const val SINK = 260L
         private const val SWAP = 1300L
         private const val TURN = .4f
         private const val FADE = 420L

@@ -24,7 +24,7 @@ class PaperPictureTest {
     private fun spec(vararg more: Pair<String, Any>) = JSONObject(Paper.FIRST).apply { more.forEach { put(it.first, it.second) } }
     private fun paper(q: JSONObject, w: Int, h: Int) = Paper(app, q, w, h, hard = false)
     private fun draw(p: Paper, w: Int, h: Int, now: Int, face: Paper.Face?, pan: Float = 0f) = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { p.draw(Canvas(it), now.toFloat(), 390, 1010, pan, face) }
-    private fun face(now: Int, two: Boolean = false, at: (Int) -> Float = { 1f }) = Paper.Face((if (two) "%02d\n%02d" else "%d:%02d").format(now / 60, now % 60), "יום שלישי, 29 בדצמבר", 1f, at)
+    private fun face(now: Int, two: Boolean = false, at: (Int) -> Float = { 1f }) = Paper.Face((if (two) "%02d\n%02d" else "%d:%02d").format(now / 60, now % 60), "יום שלישי, 29 בדצמבר", 1f, at = at)
 
     @Test fun mountainStandsBeforeTheClock() {
         val p = paper(spec(), 720, 1560)
@@ -48,6 +48,19 @@ class PaperPictureTest {
             val zero = android.graphics.Rect(); android.graphics.Paint().apply { typeface = com.ohav.pixelforge.widget.Scene.face(app, "heebo9"); textSize = 1000f }.getTextBounds("0", 0, 1, zero)
             assertEquals("$two", zero.width() / zero.height().toFloat(), (last - first + 1) / high.toFloat(), .02f)
         }
+    }
+
+    /** The phone opens: the clock of the lock screen turns into that of the home screen, without a jump at either end. */
+    @Test fun oneClockTurnsIntoTheOther() {
+        val home = paper(spec("day" to 0), 360, 780); val lock = paper(spec("day" to 0, "y" to .2, "s" to .6, "c" to "#ffd23c"), 360, 780); val near = paper(spec("day" to 0, "y" to .49, "c" to "#ffd23c"), 360, 780)
+        assertEquals(Paper.Way.WAVE, home.after(paper(spec("day" to 0), 360, 780))); assertEquals(Paper.Way.WAVE, home.after(near)); assertEquals(Paper.Way.GO, home.after(lock))
+        for (o in listOf(null, paper(spec("day" to 0, "f" to "geist6"), 360, 780), paper(spec("day" to 0, "l" to 2), 360, 780), paper(spec("day" to 0, "clock" to 0), 360, 780), paper(spec("day" to 0, "warm" to .5), 360, 780))) assertEquals(Paper.Way.FADE, home.after(o))
+        fun on(from: Paper?, come: Float, at: Float = 1f) = draw(home, 360, 780, 642, Paper.Face("10:42", "יום שלישי", 1f, from, { come }) { at })
+        fun far(a: Bitmap, b: Bitmap) = (0 until 360 step 2).sumOf { x -> (0 until 780 step 2).count { y -> listOf(Color::red, Color::green, Color::blue).sumOf { abs(it(a.getPixel(x, y)) - it(b.getPixel(x, y))) } > 90 } }
+        val start = draw(lock, 360, 780, 642, Paper.Face("10:42", "יום שלישי", 1f) { 1f }); val end = on(null, 1f)
+        far(on(lock, 0f), start).let { assertTrue("it leaves from where it stood: $it", it < 60) }; assertTrue("comes to its own place", far(on(lock, 1f), end) < 20)
+        val half = on(lock, .5f); (far(half, start) to far(half, end)).let { assertTrue("and on the way it is in neither: $it", it.first > 1500 && it.second > 1500) }; assertTrue(far(on(near, 0f), draw(near, 360, 780, 642, Paper.Face("10:42", "יום שלישי", 1f) { 1f })) < 60)
+        assertTrue("deep behind the landscape nothing is seen of it", far(on(near, 1f, .001f), draw(home, 360, 780, 642, Paper.Face("10:42", "יום שלישי", 1f) { 0f })) < 20)
     }
 
     /** The picture reaches every side of any screen, at both ends of the pages. */
@@ -74,6 +87,8 @@ class PaperPictureTest {
         val out = File(System.getProperty("widgetOut")?.ifEmpty { null } ?: return).apply { mkdirs() }
         fun save(n: String, b: Bitmap) = File(out, "$n.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
         val asked = File(out, "specs.json"); if (asked.exists()) { JSONArray(asked.readText()).let { l -> for (i in 0 until l.length()) { val q = l.getJSONObject(i); save("p-${i}-${q.getString("key")}", draw(paper(q, 412, 893), 412, 893, q.optInt("m", 642), face(642, q.optInt("l") == 2))) } }; return }
+        val go = paper(spec("y" to .2, "s" to .6), 270, 585); val at = paper(spec(), 270, 585)
+        for (i in 0..5) save("go-$i", draw(at, 270, 585, 642, Paper.Face("10:42", "יום שלישי", 1f, go, { n -> (i * .2f - n * .06f).coerceIn(0f, 1f) }) { 1f }))
         val p = paper(spec(), 1080, 2340)
         for (m in listOf(120, 385, 430, 642, 985, 1032)) save("wall-$m", draw(p, 1080, 2340, m, face(m)))
         save("wall-up", draw(p, 1080, 2340, 642, face(642) { .8f - it * .18f })); save("wall-bare", draw(p, 1080, 2340, 985, null))

@@ -68,7 +68,7 @@ const WV={on:false,mode:'home',i:0,o:null,ed:false,tab:'time',hist:[],at:0,
   $('wv-mode').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===this.mode));const lock=this.mode==='lock',is=WALL.same(WALLP[this.mode],o),b=$('wv-set');b.disabled=is||!!this.busy;b.innerHTML=this.busy?'<span>רגע…</span>':is?ic('check')+`<span>${lock?'במסך הנעילה':'במסך הבית'}</span>`:`<span>${lock?'למסך הנעילה':'למסך הבית'}</span>`;
   $('wv-del').hidden=!w.own&&WLAST.at(o)<0;const l=$('wlock');l.innerHTML=lock&&!o.clock?WALLP.hour(o):'';$('wv').classList.toggle('lock',lock)},
  tick(){this.draw()},
- way(m){if(m===this.mode)return;NATIVE.tick();this.mode=m;$('wlock').animate([{opacity:0},{opacity:1}],{duration:260});this.arrive(this.i)},
+ way(m){if(m===this.mode)return;NATIVE.tick();const was=this.o;this.mode=m;$('wlock').animate([{opacity:0},{opacity:1}],{duration:260});this.arrive(this.i);WALL.run=0;m==='home'&&WALL.opens(this.slide(),this.o,was)}, // and it is seen what the clock does when the phone opens
  async sky(v){NATIVE.tick();(S.wallv||={})[this.w.id]=v;save();if(this.ed){this.o=WALL.of2(this.o,v,this.mode);this.push()}else{WALL.pickSky(this.w.id,v,this.mode);this.o=WALL.of(this.w.id,this.mode)}this.foot();await this.big(this.i);if(this.ed)this.pane(true)},
  /* ---- to the phone ---- */
  async set(){if(this.busy)return;NATIVE.tick('pop');const o=clone(this.o),m=this.mode;if(m==='home'&&!WALLP.home){this.ask(o);return}await this.send(o,m)},

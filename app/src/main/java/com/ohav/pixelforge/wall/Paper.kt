@@ -16,7 +16,9 @@ import com.ohav.pixelforge.widget.Scene
 import org.json.JSONObject
 import java.io.File
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.ceil
+import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -33,8 +35,22 @@ class Paper(private val context: Context, private val q: JSONObject, private val
         fun to(o: Light, t: Float) = Light(IntArray(3) { mix(sky[it], o.sky[it], t) }, mix(ink, o.ink, t), mix(sun, o.sun, t), glow + (o.glow - glow) * t, FloatArray(3) { tint[it] + (o.tint[it] - tint[it]) * t }, sat + (o.sat - sat) * t, stars + (o.stars - stars) * t)
     }
 
-    /** What the digits do now: one line, or two with a line break between them. [at] tells for each character how far it is on its way up, 1 when it stands. */
-    class Face(val text: String, val date: String, val said: Float, val at: (Int) -> Float)
+    /**
+     * What the digits do now: one line, or two with a line break between them. [at] tells for each character how far it is on its way up, 1 when it stands.
+     * With [from] they come from the clock of another one, and [come] is how far each has left its place, its size and its colour there.
+     */
+    class Face(val text: String, val date: String, val said: Float, val from: Paper? = null, val come: (Int) -> Float = { 1f }, val at: (Int) -> Float)
+
+    /** How the clock of the lock screen turns into that of the home screen. */
+    enum class Way {
+        /** Another picture, or another clock: one fades into the other, and the digits rise from behind the landscape. */ FADE,
+        /** The same clock in the same place: its digits go down behind the landscape one after the other, and rise again. */ WAVE,
+        /** The same clock elsewhere in the same picture: every digit travels to its new place. */ GO,
+    }
+    fun after(o: Paper?): Way {
+        if (o == null || !clock || !o.clock || LOOKS.any { (q.opt(it) ?: 0).toString() != (o.q.opt(it) ?: 0).toString() } || abs(shade - o.shade) + abs(warm - o.warm) + abs(dim - o.dim) > .01f) return Way.FADE
+        return if (hypot(cx - o.cx, cy - o.cy) < SEEN * .05f && abs(size / o.size - 1) < .08f) Way.WAVE else Way.GO
+    }
 
     private fun f(k: String, d: Float = 0f) = q.optDouble(k, d.toDouble()).toFloat()
 
@@ -118,24 +134,26 @@ class Paper(private val context: Context, private val q: JSONObject, private val
 
     private fun time(c: Canvas, l: Light, pan: Float, face: Face) {
         if (!clock) return
-        val ink = ink(l); val head = cy - all / 2; var n = 0
+        val ink = ink(l); val o = face.from; val to = places(face.text); val from = o?.places(face.text)
         c.save(); c.translate(pan * MID, 0f); if (less < 1) c.scale(less, less, cx, cy + all / 2)
-        digits.color = alpha(ink, clear)
-        for ((row, s) in face.text.split('\n').withIndex()) {
-            val y = head + row * tall * (1 + GAP); var x = cx - s.sumOf { width(it).toDouble() }.toFloat() / 2
-            val way = if (ground > 0) max(tall * 1.2f, ground - y + tall * .08f) else tall * 1.24f
-            for (ch in s) {
-                val p = face.at(n++)
-                if (p > 0f) {
-                    val cut = p < 1f && ground <= 0; if (cut) { c.save(); c.clipRect(-200f, -200f, WIDE + 200, y + tall * 1.1f) }
-                    c.drawText(ch.toString(), x, y + rise + (1 - p) * way, digits); if (cut) c.restore()
-                }
-                x += width(ch)
-            }
-            n++ // the line break
+        for ((n, ch) in face.text.withIndex()) {
+            val p = face.at(n); if (ch == '\n' || p <= 0f) continue
+            var x = to[n * 2]; var y = to[n * 2 + 1]; var z = 1f; digits.color = alpha(ink, clear)
+            if (o != null) { val t = face.come(n).coerceIn(0f, 1f); x = way(from!![n * 2], x, t); y = way(from[n * 2 + 1], y, t); z = way(o.size / size, 1f, t); digits.color = alpha(mix(o.ink(l), ink, t), way(o.clear, clear, t)) }
+            c.save(); if (p < 1f) { if (ground <= 0) c.clipRect(-200f, -200f, WIDE + 200, y - rise * z + tall * 1.1f); y += (1 - p) * if (ground > 0) max(tall * 1.2f, ground - y + rise * z + tall * .08f) else tall * 1.24f }
+            c.translate(x, y); c.scale(z, z); c.drawText(ch.toString(), 0f, 0f, digits); c.restore()
         }
-        if (date && face.said > 0f) { words.color = alpha(ink, face.said * .94f * clear); c.drawText(face.date, cx, head - SEEN * .045f + (1 - face.said) * SEEN * .03f, words) }
+        // the date goes along with the digits, before the first on the way up and after the last on the way down, or comes up when they stand
+        val both = date && o?.date == true; val t = if (o == null) 1f else face.come(if (cy - all / 2 > o.cy - o.all / 2) face.text.length - 1 else 0).coerceIn(0f, 1f); val on = if (both) 1f else if (date) face.said else if (o?.date == true) 1 - t else 0f
+        if (on > 0f) { val head = cy - all / 2; words.color = if (o == null) alpha(ink, on * .94f * clear) else alpha(mix(o.ink(l), ink, t), on * .94f * way(o.clear, clear, t)); c.drawText(face.date, if (o == null) cx else way(o.cx, cx, t), (if (o == null) head else way(o.cy - o.all / 2, head, t)) - SEEN * .045f + (1 - on) * SEEN * .03f, words) }
         c.restore()
+    }
+    private fun way(a: Float, b: Float, t: Float) = a + (b - a) * t
+    /** Where each character starts, and the line it stands on. */
+    private fun places(text: String): FloatArray {
+        val r = FloatArray(text.length * 2); var n = 0
+        for ((row, s) in text.split('\n').withIndex()) { var x = cx - s.sumOf { width(it).toDouble() }.toFloat() / 2; for (ch in s) { r[n * 2] = x; r[n * 2 + 1] = cy - all / 2 + row * tall * (1 + GAP) + rise; x += width(ch); n++ }; n++ }
+        return r
     }
     private fun width(c: Char) = (advance[c] ?: 0f) * size / 1000
 
@@ -156,6 +174,8 @@ class Paper(private val context: Context, private val q: JSONObject, private val
         const val WIDE = 1600f
         const val HIGH = 3120f
         const val SEEN = 1440f
+        /** What two of them must share for the clock of one to become that of the other. */
+        private val LOOKS = listOf("key", "f", "l", "z", "day", "m")
         /** Between two lines, in parts of the height of a digit. */
         private const val GAP = .13f
         /** How far each layer goes with the pages of the home screen: the nearer, the farther. */
