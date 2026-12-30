@@ -192,7 +192,7 @@ class Wall : WallpaperService() {
                 Intent.ACTION_SCREEN_OFF -> if (awake()) { note("a late word: the screen is lit", once = true); truth("the screen went off a while ago") } else { hide(); recolour() }
                 // some phones do not tell a wallpaper that their lock screen is lit, or tell it late: the hour there is right all the same
                 Intent.ACTION_SCREEN_ON -> { litAt = SystemClock.uptimeMillis(); polls = 0; truth("the screen is lit"); if (down) fresh(); wrist(); air(); pads() }
-                Intent.ACTION_TIME_TICK -> { truth("a minute went by"); if (down && !seen) fresh() }
+                Intent.ACTION_TIME_TICK -> { truth("a minute went by"); if (down && !seen && !dozes) fresh() }
                 AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED -> if (gate?.bits?.has("alarm") == true) { if (dozes) fresh() else ask() }
                 CHANGED -> change()
                 else -> { where(); if (dozes) fresh() else if (seen) tick() }
