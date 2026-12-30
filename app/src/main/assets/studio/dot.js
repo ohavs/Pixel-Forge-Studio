@@ -13,7 +13,7 @@ const skyDots=(c,x,y,step,big,w=15,h=14,ox=0,oy=0)=>G_(x,y,[field(w,h,step,()=>1
 const SX=x=>S_(x),lit=(n,h)=>`pick(moon<14,i-${n}>cos(moon*360/28)*${F2(h)},i-${n}<0-cos(moon*360/28)*${F2(h)})`;
 FAMS.push(
 dotted('dwx','Pixel sky',['wide','square','strip','mini','tall','big'],(c,sh)=>{
- if(sh==='mini')return [skyDots(c,'W/2-84','H/2-78',12,.8)];
+ if(sh==='mini')return [skyDots(c,'W/2-56','H/2-88',8,.8),D_('{temp}','W/2+6','H/2+58',84,c.ink,{al:'c',w:'W-36'})];
  if(sh==='strip')return [D_('{temp}',S_(48),'H/2+2',118,c.ink,{w:236}),T_('{cond}',S_(300),'H/2-24',36,'rubik6',c.ink,{w:'W-590'}),T_('{hilo}',S_(300),'H/2+27',33,'rubik6',c.mute),skyDots(c,EB(46,182),'H/2-84.5',13,.8)];
  if(sh==='square')return [skyDots(c,EB(38,238),38,17,.8),D_('{temp}',S_(38),'H-120',112,c.ink),T_('{cond}',S_(42),'H-46',32,'rubik6',c.mute,{w:'W-84'})];
  if(sh==='wide')return [skyDots(c,EB(50,364),'H/2-169',26,.8),D_('{temp}',S_(46),'H/2-36',196,c.ink),T_('{cond}',S_(52),'H/2+92',42,'rubik6',c.ink,{w:'W-500'}),T_('{hilo}',S_(52),'H/2+148',36,'rubik6',c.mute)];
