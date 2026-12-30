@@ -79,6 +79,22 @@ class PaperPictureTest {
         assertEquals("without them nothing is there", null, paper(spec(), w, h).bit(360f, 1000f, say)); assertEquals("a broken one takes nothing with it", "mic", paper(spec("bits" to JSONArray().put(JSONObject()).put(bit("mic", .5, .7))), w, h).bit(360f, .7f * h, say))
     }
 
+    /** A microphone that records is red and counts the time, whatever it looks like at rest; afterwards it says that it was kept. */
+    @Test fun aMicrophoneTellsThatItRecords() {
+        val sign = "M9.88 13.13Q9 12.25 9 11V5q0-1.25 0.88-2.13T12 2t2.13 0.88T15 5v6q0 1.25-0.88 2.13T12 14t-2.13-0.88M11 20v-2.08q-2.3-0.32-3.94-1.95t-1.98-3.95q-0.05-0.42 0.22-0.72T6 11t0.71 0.29T7.1 12q0.35 1.75 1.74 2.88T12 16q1.8 0 3.17-1.14T16.9 12q0.1-0.42 0.39-0.71T18 11t0.7 0.3 0.23 0.72q-0.35 2.28-1.98 3.93T13 17.93V20q0 0.42-0.29 0.71T12 21t-0.71-0.29T11 20"
+        fun say(tape: String?, kept: Boolean = false) = Bits.Say("", "ד׳", "30", "", null, tape, kept)
+        val w = 720; val h = 1560; val all = Bitmap.createBitmap(w * 4, 400, Bitmap.Config.ARGB_8888); var n = 0
+        for (plate in 0..1) for (s in listOf(say(null), say("0:07"), say("1:02:33"), say(null, true))) {
+            val l = JSONArray(); for ((i, wide) in listOf(0, 1).withIndex()) l.put(JSONObject().put("k", "mic").put("x", .3 + i * .4).put("y", .7).put("s", 1).put("p", plate).put("w", wide).put("d", sign).put("t", "הקלטה").put("r", 1))
+            val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            paper(spec("day" to 0, "bits" to l), w, h).draw(Canvas(b), 642f, 390, 1010, 0f, null, Bits.Shown(s)); Canvas(all).drawBitmap(Bitmap.createBitmap(b, 0, (h * .7f).toInt() - 100, w, 200), w * (n % 4f), 200f * (n / 4), null); n++
+            fun red(x: Double) = b.getPixel((x * w).toInt() - 34, (.7 * h).toInt()).let { Color.red(it) > 200 && Color.green(it) < 80 }
+            assertEquals("red only while it records, plate $plate", s.tape != null, red(.3)); assertEquals(s.tape != null, red(.7))
+        }
+        File("build/pictures").apply { mkdirs() }.resolve("tape.png").outputStream().use { all.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        val far = paper(spec("bits" to JSONArray().put(JSONObject().put("k", "mic").put("x", .5).put("y", .5).put("o", 1))), w, h); assertTrue(far.bits.far("mic")); assertTrue(!paper(spec("bits" to JSONArray().put(JSONObject().put("k", "mic").put("x", .5).put("y", .5))), w, h).bits.far("mic"))
+    }
+
     /** The picture reaches every side of any screen, at both ends of the pages. */
     @Test fun fillsTheScreen() {
         val hills = spec("id" to "hills", "key" to "hills_hDawn", "sun" to 0, "day" to 0, "at" to JSONArray("[0,0,1,1]"))

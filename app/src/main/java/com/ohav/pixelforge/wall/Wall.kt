@@ -106,12 +106,12 @@ class Wall : WallpaperService() {
         }
 
         override fun onCreate(holder: SurfaceHolder) {
-            super.onCreate(holder); setOffsetNotificationsEnabled(true); where(); met = Paper.met(this@Wall); meet(true); Finger.asks += pads
+            super.onCreate(holder); setOffsetNotificationsEnabled(true); where(); met = Paper.met(this@Wall); meet(true); Finger.asks += pads; Tape.asks += tape
             val l = IntentFilter(Intent.ACTION_USER_PRESENT).apply { addAction(Intent.ACTION_SCREEN_OFF); addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_TIME_TICK); addAction(Intent.ACTION_TIME_CHANGED); addAction(Intent.ACTION_TIMEZONE_CHANGED); addAction(AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED); addAction(CHANGED) }
             if (Build.VERSION.SDK_INT >= 33) registerReceiver(hears, l, RECEIVER_NOT_EXPORTED) else registerReceiver(hears, l)
             note("made: preview $isPreview, for ${flags()}")
         }
-        override fun onDestroy() { live = false; Finger.asks -= pads; runCatching { unregisterReceiver(hears) }; main.removeCallbacksAndMessages(null); Choreographer.getInstance().removeFrameCallback(frame); note("gone"); super.onDestroy() }
+        override fun onDestroy() { live = false; Finger.asks -= pads; Tape.asks -= tape; runCatching { unregisterReceiver(hears) }; main.removeCallbacksAndMessages(null); Choreographer.getInstance().removeFrameCallback(frame); note("gone"); super.onDestroy() }
 
         override fun onSurfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
             super.onSurfaceChanged(holder, format, width, height); val s = mine(); val g = theirs()
@@ -173,10 +173,12 @@ class Wall : WallpaperService() {
         private var felt = false
         /** On most phones it is [Finger] that hears them. An app that stands over the lock screen, a call or an alarm, hides the wallpaper, and then nothing is laid over it. */
         private val pads: () -> Unit = { val g = gate; if (g != null && g.bits.any && seen && locked() && getSystemService(PowerManager::class.java).isInteractive) Finger.lay(g.spots(say())) { press(it, "a finger") } }
+        /** A recording began or ended: the microphone tells it, and counts the seconds. */
+        private val tape: () -> Unit = { main.post { if (live && gate?.bits?.has("mic") == true) { tick(); if (!seen) fresh(); if (Tape.since == 0L) main.postDelayed({ if (live) ask() }, KEPT + 30) } } }
         private fun wrist() { if (gate?.bits?.has("watch") == true && Wrist.due(this@Wall)) Wrist.ask(this@Wall) { main.post { if (live) { note("the watch answers", once = true); if (down || lone()) { if (seen) ask() else fresh() } } } } }
         private fun say(): Bits.Say {
             val t = LocalDateTime.now(); val l = Locale.getDefault(); val a = getSystemService(AlarmManager::class.java).nextAlarmClock?.let { Instant.ofEpochMilli(it.triggerTime).atZone(ZoneId.systemDefault()).toLocalDateTime() }
-            return Bits.Say(a?.let(::hour).orEmpty(), t.format(DateTimeFormatter.ofPattern("EEE", l)), "${t.dayOfMonth}", date(), Wrist.kept(this@Wall))
+            return Bits.Say(a?.let(::hour).orEmpty(), t.format(DateTimeFormatter.ofPattern("EEE", l)), "${t.dayOfMonth}", date(), Wrist.kept(this@Wall), if (Tape.since > 0) Tape.time(SystemClock.elapsedRealtime() - Tape.since) else null, SystemClock.uptimeMillis() - Tape.keptAt < KEPT)
         }
         /** A short touch on one of them. Anything longer or farther belongs to the lock screen itself. */
         override fun onTouchEvent(e: MotionEvent) {
@@ -190,7 +192,8 @@ class Wall : WallpaperService() {
         private fun press(k: String, by: String) {
             val n = SystemClock.uptimeMillis(); if (n - hitAt < 700) return; hit = k; hitAt = n; note("pressed $k, by $by"); ask()
             runCatching { getSystemService(Vibrator::class.java).vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK)) }
-            if (k == "watch") Wrist.ask(this@Wall) { main.post { if (live) ask() } } else Door.open(this@Wall, k).onFailure { note("the door is shut: $it") }
+            if (k == "mic" && gate?.bits?.far(k) != true) Tape.press(this@Wall)
+            else if (k == "watch") Wrist.ask(this@Wall) { main.post { if (live) ask() } } else Door.open(this@Wall, k).onFailure { note("the door is shut: $it") }
         }
 
         override fun onComputeColors(): WallpaperColors {
@@ -224,7 +227,7 @@ class Wall : WallpaperService() {
         private fun tick() {
             val s = say(front(), LocalDateTime.now())
             if (s != text) { if (text.isNotEmpty() && seen && standing() && s.length == text.length) { was = text; swapAt = SystemClock.uptimeMillis() }; text = s }
-            ask(); main.removeCallbacks(minute); if (seen) main.postDelayed(minute, 60_000L - System.currentTimeMillis() % 60_000 + 20)
+            ask(); main.removeCallbacks(minute); if (seen) main.postDelayed(minute, if (Tape.since > 0 && (down || lone()) && gate?.bits?.has("mic") == true) 1000 - (SystemClock.elapsedRealtime() - Tape.since) % 1000 + 15 else 60_000L - System.currentTimeMillis() % 60_000 + 20)
         }
 
         /** Whether a clock is to be seen: that of the home screen, or that of a lock screen which has one. */
@@ -289,6 +292,8 @@ class Wall : WallpaperService() {
         private const val CHANGED = "com.ohav.pixelforge.WALL"
         private const val UP = 900L
         private const val STEP = 55L
+        /** How long the microphone says that a recording was kept. */
+        private const val KEPT = 1800L
         /** How long a digit goes down before it comes up again. */
         private const val SINK = 260L
         private const val SWAP = 1300L

@@ -19,7 +19,7 @@ const BOOK={
  when(v){const d=new Date(v.t),z=t=>new Date(t).setHours(0,0,0,0),n=Math.round((z(Date.now())-z(v.t))/864e5),h=d.toLocaleTimeString('he-IL',{hour:'numeric',minute:'2-digit',hour12:!S.h24});return n<1?`היום ב־${h}`:n<2?`אתמול ב־${h}`:`ב־${d.getDate()}.${d.getMonth()+1}`},
  say(r){const v=this.cur(r);return v===r.draft?'טיוטה, עוד לא נשלחה':(v.sent?'נשלח ':'נשמר ')+this.when(v)},
  // the storage is full: the oldest version that has younger ones leaves first
- trim(){let w=null;for(const r of S.recent)if(r.v.length>1){const v=r.v[r.v.length-1];if(v.th&&(!w||v.t<w[1].t))w=[r,v]}if(!w)return false;w[0].v.pop();return true},
+ trim(){let w=null;for(const r of S.recent)if(r.v.length>1){const v=r.v[r.v.length-1];if(v.th&&(!w||v.t<w[1].t))w=[r,v]}if(!w){const m=S.wid.filter(m=>!m.on&&HALL.edits(m.face.d).length>1).sort((a,b)=>HALL.when(a)-HALL.when(b))[0];if(!m)return false;S.wid.splice(S.wid.indexOf(m),1);return true}w[0].v.pop();return true},
  /* ---- likes ---- */
  // a design as it comes is remembered by its key, an edited one as a copy of its own
  likeKey(it){if(it.rec){const v=this.cur(it.rec);return v.th?v.k:it.rec.d+'round'}return it.key},

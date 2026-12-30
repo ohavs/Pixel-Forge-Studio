@@ -12,7 +12,9 @@ const FRESH={
   // 1.0.46: the counters of a running stopwatch stay in sight while the watch sleeps
   ...['r-dayt','o-speed','i-por','b-nav'].map(d=>['d:'+d,'סטופר ב־AOD']),
   // 1.0.51: the workshop left the dock and is a category of the watches
-  ['s:work','עברה לכאן']],
+  ['s:work','עברה לכאן'],
+  // 1.0.64: the subjects of the widgets are crossed like the watches
+  ['s:navs','גם בווידג׳טים']],
  // what version 1.0.43 brought. For those who had the app before the tags came
  FIRST:['d:v-pat','d:k-any','d:a-open','d:w-light','d:w-alarm'],
  // every key with a number that grows when the thing itself grew: the colours of a design

@@ -22,6 +22,9 @@
     <!-- the torch of a shortcut widget stays on after the phone puts the app away -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- The microphone on the lock screen, once it was placed there. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
     <uses-feature android:name="android.software.live_wallpaper" android:required="false" />
 
@@ -153,6 +156,8 @@
             <intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter>
             <meta-data android:name="android.accessibilityservice" android:resource="@xml/finger" />
         </service>
+        <!-- A recording that began on the lock screen, until it is ended. -->
+        <service android:name=".wall.Tape" android:process=":wall" android:exported="false" android:foregroundServiceType="microphone" />
         <!-- The light of the camera, for as long as it is on. -->
         <service android:name=".widget.Torch" android:exported="false" android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Keeps the flashlight on after a person turned it on from a home screen widget" />

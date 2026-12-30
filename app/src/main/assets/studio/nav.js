@@ -2,7 +2,7 @@
 // the watch, and a wheel under the thumb.
 // A way of moving draws whatever it is given: a category brings its name, its colours, its cover and what to say about it, and nothing here
 // knows which one it is. The only mark is `make`, the category in which things are made (the workshop): it comes first and wears a plus.
-const CATS={recent:['אחרונים','#2b2d33','#ffffff'],liked:['אהבתי','#ff4d6d','#2a0010'],mine:['הווידג׳טים שלי','#2b2d33','#ffffff'],
+const CATS={recent:['אחרונים','#2b2d33','#ffffff'],liked:['אהבתי','#ff4d6d','#2a0010'],mine:['הווידג׳טים שלי','#2b2d33','#ffffff'],last:['אחרונים','#2b2d33','#ffffff'],
  art:['אמנות','#0e6f76','#fff3dc','chrome'],word:['מילים','#e8331f','#fff4e2','hebrew'],quiet:['שקט','#d9cdf2','#1e1533','hairline'],hand:['מחוגים','#f2b52c','#211500','porcelain'],info:['מידע','#1f6bff','#ffffff','f-dusk'],
  // the phone's widgets, by their family; the clocks among them, by their look
  own:['שלי','#2b2d33','#ffffff'],clock:['שעון','#2f6fa3','#ffffff','w-vclk'],clean:['נקי','#2a2c31','#ffffff','w-cwx'],shapes:['צורות','#8fdcb8','#0b2b1d','w-swx'],poster:['פוסטר','#ff5a2a','#1c0600','w-pwx'],dots:['נקודות','#1b1c20','#ffffff','w-dmoon'],glass:['זכוכית','#a8c4e8','#0a1f44','w-gclk'],view:['נוף','#e39a5b','#1f0f02','w-vclk'],solo:['מיוחדים','#14203f','#ffffff','w-luna'],faces:['שעונים','#0e6f76','#fff3dc','chrome'],
@@ -19,20 +19,21 @@ const EMPTY="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.
 const NAV={ways:[['shelf','מדף'],['floors','קומות'],['wheel','גלגל']],
  // the widgets and the wallpapers are pages that scroll, the watches are a deck
  get page(){return APP.tab==='widget'?HALL:APP.tab==='wall'?WALLP:null},get rows(){return (this.page||DECK).rows},get row(){return this.page?Math.max(0,this.page.row):DECK.row},rise(r){this.page?this.page.go(r):DECK.rise(r)},
- // the watches and the pages are each arranged in a way of their own
- kind:t=>t==='widget'||t==='wall'?'widget':'watch',wayOf(t){return (S.navs||{})[this.kind(t)]||S.nav||'shelf'},get way(){return APP.tab==='widget'?'shelf':this.wayOf(APP.tab)},tab:null,
- set(w){const t=this.kind(this.tab||APP.tab);S.navs={watch:this.wayOf('watch'),widget:this.wayOf('widget'),[t]:w};save();NATIVE.tick();if(t===this.kind(APP.tab))this.apply()},
+ // each of the three is arranged in a way of its own (the wallpapers once shared that of the widgets). The families of the widgets have their names in
+ // sight and need none
+ kinds:[['watch','שעונים'],['widget','ווידג׳טים'],['wall','רקעים']],wayOf(t){const n=S.navs||{};return n[t]||t==='wall'&&n.widget||S.nav||'shelf'},get way(){return APP.tab==='widget'&&HALL.view!=='sub'?'shelf':this.wayOf(APP.tab)},tab:null,
+ set(w){const t=this.tab||APP.tab;S.navs={...Object.fromEntries(this.kinds.map(([k])=>[k,this.wayOf(k)])),[t]:w};save();NATIVE.tick();if(t===APP.tab)this.apply()},
  apply(){document.body.dataset.nav=this.way;DECK.vert=this.way==='floors'&&APP.tab==='watch';APP.layout();if((APP.tab==='watch'||HALL.one)&&DECK.rows.length)DECK.load(DECK.rows,DECK.row,DECK.to);this.mark()},
  // the open category, wherever it shows: the button beside the dock, the next floor, the rail
- mark(){const R=this.rows,c=R[this.row],n=R[this.row+1];if(!c)return;const u=`url("${c.cover}")`,i=$('catb').firstElementChild;if(i.style.backgroundImage!==u)i.style.backgroundImage=u;i.classList.toggle('sq',c.items[0].shape!=='round');i.classList.toggle('mk',this.marked(c));$('next').innerHTML=n?ic('chev')+`<span>${esc(n.n)}</span>`:'';RAIL.draw();this.fresh()},
+ mark(){const R=this.rows,c=R[this.row],n=R[this.row+1];if(!c)return;const u=`url("${c.mini||c.cover}")`,i=$('catb').firstElementChild;if(i.style.backgroundImage!==u)i.style.backgroundImage=u;i.classList.toggle('sq',!!c.mini||c.items[0].shape!=='round');i.classList.toggle('mk',this.marked(c));$('next').innerHTML=n?ic('chev')+`<span>${esc(n.n)}</span>`:'';RAIL.draw();this.fresh()},
  // a category with something new in it, other than the open one
  fresh(){const R=this.rows,on=R.map(c=>FRESH.cat(c));$('catb').classList.toggle('dotted',on.some((x,i)=>x&&i!==this.row));[...$('rail').children].forEach((e,i)=>e.classList.toggle('fr',!!on[i]));if(this.page===HALL&&HALL.view==='fam')[...$('fams').children].forEach((e,i)=>e.classList.toggle('dotted',!!on[i]))},
  go(k){if(this.page){this.page.go(k);return}const r=DECK.rows.findIndex(c=>c.k===k);if(r>=0){DECK.land();DECK.rise(r)}},
  // the plus on a cover, wherever a cover shows. The empty watch has one already
- marked:c=>c.make&&!c.items[0].isNew,coin:(c,x='')=>`<i class="${c.items[0].shape}${NAV.marked(c)?' mk':''}${x}" style="background-image:url('${c.cover}')"></i>`,
+ marked:c=>c.make&&!c.items[0].isNew,coin:(c,x='')=>`<i class="${c.mini?'square':c.items[0].shape}${NAV.marked(c)?' mk':''}${x}" style="background-image:url('${c.mini||c.cover}')"></i>`,
  say(c){const n=c.items.filter(i=>!i.isNew).length;return c.make?n?`${n===1?'שעון אחד':n+' שעונים'} שבנית`:'שעון משלך, מאפס':WHEEL.count(n)},
  open(){NATIVE.tick();if(this.way==='wheel')WHEEL.open();else this.shelf()},
- shelf(){const R=this.rows,at=R[this.row],tile=(c,w)=>`<button class="cat${w?' w':''}${c.lx?' lx':''}" data-cat="${esc(c.k)}" ${press(c===at)} style="--b:${c.b};--f:${c.f}"><b>${esc(c.n)}</b><small>${c.items.length}</small>${FRESH.cat(c)?'<em class="nw">חדש</em>':''}<img alt="" loading="lazy" decoding="async" class="${c.items[0].shape}" src="${c.cover}"></button>`;
+ shelf(){if(this.page===HALL)return HALL.index();const R=this.rows,at=R[this.row],tile=(c,w)=>`<button class="cat${w?' w':''}${c.lx?' lx':''}" data-cat="${esc(c.k)}" ${press(c===at)} style="--b:${c.b};--f:${c.f}"><b>${esc(c.n)}</b><small>${c.items.length}</small>${FRESH.cat(c)?'<em class="nw">חדש</em>':''}<img alt="" loading="lazy" decoding="async" class="${c.items[0].shape}" src="${c.cover}"></button>`;
   const shop=R.filter(c=>c.make),own=R.filter(c=>['recent','liked','mine'].includes(c.k)),lux=R.filter(c=>c.lx),rest=R.filter(c=>!own.includes(c)&&!c.lx&&!c.make),wide=(l,i)=>l.length%2&&i===0;
   const part=(n,l)=>l.length?`<div>${n?`<h2>${n}</h2>`:''}<div class="cats">${l.map((c,i)=>tile(c,wide(l,i))).join('')}</div></div>`:'';SHEET.open(shop.map(c=>this.bench(c,c===at)).join('')+part('',own)+part(own.length&&lux.length?'הסטודיו':'',rest)+part('יוקרה',lux),true);
   const on=$('sheetc').querySelector('.cat[aria-pressed=true]');if(on){const y=on.offsetTop-$('sheetc').clientHeight*.42;if(y>0)$('sheetc').scrollTop=y}},
@@ -42,7 +43,7 @@ const NAV={ways:[['shelf','מדף'],['floors','קומות'],['wheel','גלגל']
  pics:{shelf:'<rect x="14" y="34" width="72" height="80" rx="13" fill="var(--r3)"/><g class="up"><rect x="21" y="42" width="28" height="27" rx="8" fill="#ff4d6d"/><rect x="51" y="42" width="28" height="27" rx="8" fill="#0e8b92"/><rect x="21" y="72" width="28" height="27" rx="8" fill="#f2b52c"/><rect x="51" y="72" width="28" height="27" rx="8" fill="#1f6bff"/></g>',
   floors:'<g class="fl"><circle cx="50" cy="-10" r="24" fill="#0e8b92"/><circle cx="50" cy="50" r="24" fill="#f2b52c"/><circle cx="50" cy="110" r="24" fill="#ff4d6d"/></g><path d="M80 30v3M80 38v3M76 47h5M80 55v3M80 63v3" stroke="var(--hi)" stroke-width="2.4" stroke-linecap="round"/>',
   wheel:'<circle cx="50" cy="104" r="62" fill="var(--r3)"/><g class="wh">'+['#ff4d6d','#f2b52c','#0e8b92','#1f6bff','#ff4d6d','#f2b52c','#0e8b92'].map((c,i)=>`<circle cx="50" cy="57" r="11" fill="${c}" transform="rotate(${(i-3)*30} 50 104)"/>`).join('')+'</g>'},
- choice(){const t=this.kind(this.tab||APP.tab),w=this.wayOf(t);return `<div class="card" data-new="s:navs"><div class="hd"><b>מעבר בין קטגוריות</b><div class="seg sm">${[['watch','שעונים'],['widget','רקעים']].map(([k,n])=>`<button data-wtab="${k}" ${press(k===t)}>${n}</button>`).join('')}</div></div><div class="g3 ways">${this.ways.map(([k,n])=>`<button class="tile" data-way="${k}" ${press(w===k)}><svg viewBox="0 0 100 100" aria-hidden="true">${this.pics[k]}</svg>${n}</button>`).join('')}</div></div>`}};
+ choice(){const t=this.tab||APP.tab,w=this.wayOf(t);return `<div class="card" data-new="s:navs"><div class="hd"><b>מעבר בין קטגוריות</b><div class="seg sm">${this.kinds.map(([k,n])=>`<button data-wtab="${k}" ${press(k===t)}>${n}</button>`).join('')}</div></div><div class="g3 ways">${this.ways.map(([k,n])=>`<button class="tile" data-way="${k}" ${press(w===k)}><svg viewBox="0 0 100 100" aria-hidden="true">${this.pics[k]}</svg>${n}</button>`).join('')}</div></div>`}};
 
 /* ---------- floors: a rail at the edge for the far ones ---------- */
 const RAIL={at:null,last:-1,
