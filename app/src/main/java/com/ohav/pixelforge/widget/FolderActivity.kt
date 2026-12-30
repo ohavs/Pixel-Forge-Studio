@@ -33,6 +33,8 @@ class FolderActivity : CardActivity() {
             go(folder, folder.items.firstOrNull { it.id == id } ?: Folder.Item(id.substringBefore(':'), id.substringAfter(':'), ""), null)
             return finish()
         }
+        // the lines of a list that lies on its side are not where the launcher says
+        if (fold.optJSONObject("grid")?.optString("dir") == "x") intent.sourceBounds?.let { intent.sourceBounds = Rows.stood(it, folder.rtl) }
         clear()
         if (folder.shut) unlock(folder) else show(folder)
     }

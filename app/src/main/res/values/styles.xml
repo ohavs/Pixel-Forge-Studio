@@ -56,4 +56,18 @@
         <item name="android:layout_weight">1</item>
         <item name="android:importantForAccessibility">no</item>
     </style>
+    <!-- One place in a line of the invisible folder, and the thing that stands in it (widget/Rows.kt gives its size). -->
+    <style name="FolderCell">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:importantForAccessibility">no</item>
+    </style>
+    <style name="FolderThing">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_gravity">center</item>
+        <item name="android:scaleType">fitXY</item>
+        <item name="android:foreground">@drawable/touched</item>
+    </style>
 </resources>

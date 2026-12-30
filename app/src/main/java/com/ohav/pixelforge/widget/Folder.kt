@@ -68,6 +68,10 @@ class Folder(private val context: Context, private val key: String, private val 
         return runCatching { m.getActivityInfo(part, 0) }.isSuccess || m.getLaunchIntentForPackage(part.packageName) != null
     }
 
+    fun type(name: String) = face(name)
+    /** All that changes how it looks from the outside. */
+    fun seen(): String = "$shut " + items.joinToString("|") { "${it.id} ${it.name} ${it.on}" }
+
     fun num(name: String): Double? = when (name) { "cnt" -> items.size.toDouble(); "more" -> if (shut) 0.0 else 1.0; else -> null }
 
     /** What is known of one of them: is it on, has it a photograph, how long is its name. Null when that is not what was asked. */
@@ -128,7 +132,7 @@ class Folder(private val context: Context, private val key: String, private val 
     }
 
     /** One thing around a point: [look] is full, ink, dots, face or how, as in the node vk of studio/fold.js. A face stands on [under], its sign [inner] of it wide. */
-    fun draw(c: Canvas, i: Int, x: Float, y: Float, z: Float, look: String, colour: Int, off: Int?, d: String?, under: Int = ground, inner: Float = .5f) = c.withSave {
+    fun draw(c: Canvas, i: Int, x: Float, y: Float, z: Float, look: String, colour: Int, off: Int?, d: String?, under: Int = ground, inner: Float = .5f, px: Int = 192) = c.withSave {
         translate(x, y)
         when (look) {
             "ink" -> sign(this, i, z, colour)
@@ -153,7 +157,7 @@ class Folder(private val context: Context, private val key: String, private val 
                 val shape = path(d ?: SQUIRCLE, z / 100)
                 val it = if (shut) null else items[i]
                 if (it?.t == "app") {
-                    val b = Icons.full(context, it.v, 192)
+                    val b = Icons.full(context, it.v, px)
                     fresh(Color.BLACK)
                     pen.shader = android.graphics.BitmapShader(b, android.graphics.Shader.TileMode.CLAMP, android.graphics.Shader.TileMode.CLAMP).apply { setLocalMatrix(Matrix().apply { setScale(z / b.width, z / b.height); postTranslate(-z / 2, -z / 2) }) }
                     drawPath(shape, pen)

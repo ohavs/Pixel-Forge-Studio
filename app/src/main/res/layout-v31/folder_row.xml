@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One line of the invisible folder: up to eight things, each as large as it is seen; between them stands what opens the whole folder. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:layoutDirection="ltr">
+    <ImageView android:id="@+id/rest" android:layout_width="match_parent" android:layout_height="1dp" android:importantForAccessibility="no" />
+    <LinearLayout android:id="@+id/line" android:layout_width="match_parent" android:layout_height="1dp" android:orientation="horizontal" android:baselineAligned="false">
+        <FrameLayout android:id="@+id/cell1" style="@style/FolderCell"><ImageView android:id="@+id/thing1" style="@style/FolderThing" /></FrameLayout>
+        <FrameLayout android:id="@+id/cell2" style="@style/FolderCell"><ImageView android:id="@+id/thing2" style="@style/FolderThing" /></FrameLayout>
+        <FrameLayout android:id="@+id/cell3" style="@style/FolderCell"><ImageView android:id="@+id/thing3" style="@style/FolderThing" /></FrameLayout>
+        <FrameLayout android:id="@+id/cell4" style="@style/FolderCell"><ImageView android:id="@+id/thing4" style="@style/FolderThing" /></FrameLayout>
+        <FrameLayout android:id="@+id/cell5" style="@style/FolderCell"><ImageView android:id="@+id/thing5" style="@style/FolderThing" /></FrameLayout>
+        <FrameLayout android:id="@+id/cell6" style="@style/FolderCell"><ImageView android:id="@+id/thing6" style="@style/FolderThing" /></FrameLayout>
+        <FrameLayout android:id="@+id/cell7" style="@style/FolderCell"><ImageView android:id="@+id/thing7" style="@style/FolderThing" /></FrameLayout>
+        <FrameLayout android:id="@+id/cell8" style="@style/FolderCell"><ImageView android:id="@+id/thing8" style="@style/FolderThing" /></FrameLayout>
+    </LinearLayout>
+</FrameLayout>

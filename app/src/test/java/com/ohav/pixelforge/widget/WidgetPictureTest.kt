@@ -529,6 +529,60 @@ class WidgetPictureTest {
         assertEquals(Intent.ACTION_DIAL, Widgets.target(context, s.taps[0].second)!!.action)
     }
 
+    /** The invisible folder is a real list, that goes down or sideways under the finger: what stands where, what a touch opens, and what a drag does. */
+    @Test
+    fun invisibleFolder() {
+        fun tree(grid: String, n: Int = 14, more: String = "") = JSONObject("""{"fold":{"ink":"#ffffff","bg":"#16181e","key":"M6 10H18V20H6Z","l":[${(1..n).joinToString(",") { """{"t":"tel","v":"$it","n":"איש $it","c":"#${"%02x".format(it * 16)}66cc"}""" }}],"grid":{"z":0.66,"g":0.1,"t":1,"as":"full","all":1,$grid}$more}}""")
+        fun view(t: JSONObject, w: Int, h: Int): android.widget.FrameLayout {
+            val f = Folder(context, "v1", t.getJSONObject("fold"), 10) { android.graphics.Typeface.DEFAULT }
+            val v = Rows.of(t)!!.views(context, f, listOf(Room(0f to 0f, w.toFloat(), h.toFloat())), 1f, 400 * 900, f.ink, Widgets.press(context, "FOLDER", "v1")!!).single().second
+            // as the phone gets it, after it went from one process to another
+            val far = android.os.Parcel.obtain().run { v.writeToParcel(this, 0); setDataPosition(0); android.widget.RemoteViews.CREATOR.createFromParcel(this) }
+            val box = android.appwidget.AppWidgetHostView(context); box.addView(far.apply(context, box))
+            fun exactly(n: Int) = View.MeasureSpec.makeMeasureSpec(n, View.MeasureSpec.EXACTLY)
+            // a list takes a finger only while it is in a window
+            Robolectric.buildActivity(android.app.Activity::class.java).setup().get().setContentView(box, android.view.ViewGroup.LayoutParams(w, h)); org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            box.measure(exactly(w), exactly(h)); box.layout(0, 0, w, h); return box
+        }
+        /** The things that are seen, by name: the middle and the size of each on the screen. */
+        fun seen(box: android.widget.FrameLayout): Map<String, RectF> {
+            val out = LinkedHashMap<String, RectF>()
+            fun walk(q: View, m: android.graphics.Matrix) {
+                val k = android.graphics.Matrix(q.matrix).apply { postTranslate(q.left.toFloat(), q.top.toFloat()); postConcat(m) }
+                if (q.visibility != View.VISIBLE) return
+                if (q is android.widget.ImageView && q.foreground != null) out[q.contentDescription.toString()] = RectF(0f, 0f, q.width.toFloat(), q.height.toFloat()).also { k.mapRect(it) }
+                else if (q is android.view.ViewGroup) for (i in 0 until q.childCount) walk(q.getChildAt(i), k)
+            }
+            walk(box, android.graphics.Matrix()); return out
+        }
+        fun near(what: String, x: Float, y: Float, r: RectF?) = assertTrue("$what $r", r != null && kotlin.math.abs(r.centerX() - x) < 1.5f && kotlin.math.abs(r.centerY() - y) < 1.5f)
+        fun finger(box: View, x: Float, y: Float, dx: Float, dy: Float) { val t = android.os.SystemClock.uptimeMillis(); for (i in 0..11) android.view.MotionEvent.obtain(t, t + i * 16, if (i == 0) 0 else if (i == 11) 1 else 2, x + dx * minOf(i, 10) / 10, y + dy * minOf(i, 10) / 10, 0).let { box.dispatchTouchEvent(it); it.recycle() } }
+        fun look(box: View, name: String) { System.getenv("widgetOut")?.let { o -> File(o).mkdirs(); Bitmap.createBitmap(box.width, box.height, Bitmap.Config.ARGB_8888).also { b -> android.graphics.Canvas(b).let { c -> c.drawColor(0xff4a5a8a.toInt()); box.draw(c) }; File(o, "void-$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } } } }
+        fun opened() = shadowOf(RuntimeEnvironment.getApplication()).nextStartedActivity
+        val down = view(tree(""""dir":"y","c":4"""), 368, 180); look(down, "down")
+        // cell 92, icon 60.7, letters 14 with 22.7 for them: a line is 92.6
+        seen(down).let { near("the first at the right", 322f, 46.3f, it["איש 1"]); near("the fourth at the left", 46f, 46.3f, it["איש 4"]); near("and then the next line", 322f, 138.9f, it["איש 5"]); assertEquals(8, it.size) }
+        finger(down, 180f, 150f, 0f, -120f); seen(down).let { assertTrue("$it", it.size in 8..12 && "איש 12" in it && it.getValue("איש 5").centerY() < 60) }
+        // whole lines: two have the room of two and a third between them, and a third comes in where it nearly fits, a little smaller
+        seen(view(tree(""""dir":"y","c":4,"w":1"""), 368, 216)).let { assertEquals(8, it.size); near("the second of two lines", 322f, 162f, it["איש 5"]) }
+        seen(view(tree(""""dir":"y","c":4,"w":1"""), 368, 255)).let { assertEquals(12, it.size); near("the third of three", 322f, 212.5f, it["איש 9"]); assertTrue(it.getValue("איש 9").height() < 86) }
+        // sideways: the finger goes right and what is further left comes, a line at a time from the top
+        val side = view(tree(""""dir":"x","c":4,"r":2"""), 368, 200); look(side, "side")
+        seen(side).let { near("the first", 322f, 50f, it["איש 1"]); near("under it the second", 322f, 150f, it["איש 2"]); near("beside it the third", 230f, 50f, it["איש 3"]); assertEquals(8, it.size); assertTrue("upright", it.getValue("איש 1").let { r -> r.height() > r.width() }) }
+        finger(side, 60f, 100f, 200f, 0f); look(side, "side2"); seen(side).let { assertTrue("$it", "איש 11" in it && it.getValue("איש 5").centerX() > 240) }
+        val ltr = view(tree(""""dir":"x","c":4,"r":2""", more = ""","rtl":false"""), 368, 200); look(ltr, "ltr")
+        seen(ltr).let { near("from the left", 46f, 50f, it["איש 1"]); near("the second under it", 46f, 150f, it["איש 2"]) }
+        finger(ltr, 300f, 100f, -200f, 0f); assertTrue("איש 11" in seen(ltr))
+        // a touch on a thing goes to it, and one beside it opens the whole folder
+        while (opened() != null); val still = view(tree(""""dir":"y","c":4"""), 368, 180); val (x, y) = seen(still).getValue("איש 6").let { it.centerX() to it.centerY() }
+        finger(still, x, y, 0f, 0f); org.robolectric.shadows.ShadowLooper.idleMainLooper(); assertEquals("tel:6", opened()?.getStringExtra(FolderActivity.ITEM))
+        finger(side, 1f, 100f, 0f, 0f); org.robolectric.shadows.ShadowLooper.idleMainLooper(); opened()!!.let { assertTrue(it.getStringExtra(FolderActivity.ITEM) == null && it.component!!.className.endsWith("FolderActivity")) }
+        // little inside: it stands in the middle of a strip, a lock hides what is inside, and an empty one has a plus
+        near("a strip", 322f, 50f, seen(view(tree(""""dir":"y","c":4""", 3), 368, 100))["איש 1"])
+        assertEquals(1, seen(view(tree(""""dir":"y","c":4""", more = ""","lock":1"""), 368, 180)).size); assertEquals(1, seen(view(tree(""""dir":"x","c":4""", 0), 368, 180)).size)
+        look(view(tree(""""dir":"y","c":5,"as":"ink""""), 368, 180), "ink")
+    }
+
     /** What a person wrote: ticks, days in a row, countdowns, and who wins when both the studio and the home screen changed it. */
     @Test
     fun pages() {

@@ -184,6 +184,7 @@ object Widgets {
             val place = place(c, id)
             val tree = trees.getOrPut(dir.name) { JSONObject(File(dir, "tree.json").readText()) }
             if (tree.has("song")) Music.wake(c)
+            if (Build.VERSION.SDK_INT >= 31 && rows(c, m, id, dir, tree, place, now, key, density)) continue
             // a window of the landscape shows what lies behind its own place
             val window = tree.has("view")
             val stand = if (window) Vista.of(c, id, place) else null
@@ -209,6 +210,24 @@ object Widgets {
             m.updateAppWidget(id, if (sizes.size < 2) face(views, sizes.firstOrNull()?.w ?: 0f, sizes.firstOrNull()?.h ?: 0f) else sized(sizes.associate { SizeF(it.key.first, it.key.second) to face(RemoteViews(c.packageName, R.layout.widget), it.w, it.h) }))
             if (list.count { (i, k) -> keyOf(c, i, k) == key } < 2) done.clear()
         }
+    }
+    /** What each invisible folder showed when it was last sent, and when: one that has not changed is left alone, with the finger that may be on it. */
+    private val SENT = HashMap<Int, Pair<String, Long>>()
+    /** The invisible folder is a real list. False: this is another widget, or nobody knows yet how large it stands. */
+    @androidx.annotation.RequiresApi(31) private fun rows(c: Context, m: AppWidgetManager, id: Int, dir: File, tree: JSONObject, place: Pair<Int, Int>, now: Now, key: String, density: Float): Boolean {
+        val rows = Rows.of(tree) ?: return false
+        val (w, h) = place.first.toFloat() to place.second.toFloat()
+        if (w <= 0 || h <= 0) return false
+        val fold = Folder(c, dir.name, tree.getJSONObject("fold"), now.hour) { Scene.face(c, it) }
+        val says = "$place $density ${File(dir, "tree.json").lastModified()} ${fold.seen()}"; val at = android.os.SystemClock.elapsedRealtime()
+        if (SENT[id]?.let { it.first == says && at - it.second < 1_800_000 } == true) return true
+        val screen = c.resources.displayMetrics.let { it.widthPixels * it.heightPixels }
+        // down, the lines find their own width. On its side it has to know how large it is, and a launcher may be wrong about that
+        val rooms = if (rows.side) Room.all(w, h, if (doubt) (160 / (fold.items.size + 1)).coerceIn(1, 5) else 1) else listOf(Room(w to h, w, h))
+        val l = rows.views(c, fold, rooms, density, screen, fold.ink, press(c, "FOLDER", key)!!)
+        m.updateAppWidget(id, if (l.size < 2) l[0].second else sized(l.associate { (r, v) -> SizeF(r.key.first, r.key.second) to v }))
+        SENT[id] = says to at
+        return true
     }
     @androidx.annotation.RequiresApi(31) private fun sized(l: Map<SizeF, RemoteViews>) = RemoteViews(l)
     /** A launcher whose word about the size cannot be trusted. */
