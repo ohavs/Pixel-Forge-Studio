@@ -2,8 +2,8 @@
 // One set for all the pictures, S.wbits: [{k, x, y (parts of the screen), s, w: 0 round 1 wide, p: 0 nothing behind it 1 glass 2 full, c: a colour of its own}].
 // Glass is a shade of the other end under a breath of its colour, so it is read on snow and on night. wall/Bits.kt draws the same and answers the touches. Lengths are in the points of the picture (1600×3120), and parts of SIZE.
 const BITS={SIZE:172,LOW:.64,TEXT:.29,SIGN:.34,GAP:.08,PAD:.21,RING:.055,ROW:.7,
- KINDS:{mic:{n:'הקלטה',l:'Record',x:.8,d:SIGN.mic},alarm:{n:'שעון מעורר',x:.6,d:FOLD.path(ICONS.r.alarm[0])},day:{n:'תאריך',x:.4,d:''},
-  watch:{n:'סוללת השעון',x:.2,d:'M9 22 8 17.5Q6.625 16.5 5.813 15.075T5 12t.813-3.075T8 6.5L9 2h6l1 4.5q1.375 1 2.188 2.425T19 12t-.812 3.075T16 17.5L15 22Zm3-5q2.075 0 3.538-1.463T17 12t-1.463-3.538T12 7 8.463 8.463 7 12t1.463 3.538T12 17'}},
+ KINDS:{mic:{n:'הקלטה',l:'Record',x:.8,d:SIGN.mic},alarm:{n:'שעון מעורר',l:'Alarm clock',x:.6,d:FOLD.path(ICONS.r.alarm[0])},day:{n:'תאריך',l:'Date',x:.4,d:''},
+  watch:{n:'סוללת השעון',l:'Watch battery',x:.2,d:'M9 22 8 17.5Q6.625 16.5 5.813 15.075T5 12t.813-3.075T8 6.5L9 2h6l1 4.5q1.375 1 2.188 2.425T19 12t-.812 3.075T16 17.5L15 22Zm3-5q2.075 0 3.538-1.463T17 12t-1.463-3.538T12 7 8.463 8.463 7 12t1.463 3.538T12 17'}},
  get l(){return S.wbits||[]},by(k){return this.l.find(b=>b.k===k)},he:/^(he|iw)/.test(navigator.language||'he'),
  // what they tell now. ask: the watch itself is asked, and that takes a moment
  now:{alarm:0,watch:-1,mic:'',touch:true},async ask(watch){const r=await NATIVE.call('bits',{ask:!!watch}).catch(()=>null);if(r)this.now={...this.now,...r};return this.now},
@@ -41,7 +41,7 @@ const BITS={SIZE:172,LOW:.64,TEXT:.29,SIGN:.34,GAP:.08,PAD:.21,RING:.055,ROW:.7,
   R.forEach((r,i)=>{let x=.03*WAS+r.air;r.l.forEach((b,j)=>{b.x=(x+r.w[j]/2)/WAS;b.y=y+(i-(R.length-1)/2)*H;x+=r.w[j]+r.air});r.l.forEach(b=>this.hold(b))})},
  fresh(){return this.l.map(b=>({k:b.k,x:this.KINDS[b.k].x,y:this.ROW,s:1,w:0,p:1,c:''}))},
  // what the phone is told, with the signs and the words
- spec(){return this.l.map(b=>({...b,d:this.KINDS[b.k].d,t:b.k==='mic'?this.say('mic'):'',r:this.he?1:0}))},
+ spec(){return this.l.map(b=>({...b,d:this.KINDS[b.k].d,t:b.k==='mic'?this.say('mic'):this.he?this.KINDS[b.k].n:this.KINDS[b.k].l,r:this.he?1:0}))},
  /* ---- the page of the editor ---- */
  on:'',pane(){const l=this.l,b=this.by(this.on),n=this.now;let tile=([k,K])=>`<button class="tile" data-bit="${k}" ${press(this.by(k))}${k===this.on&&b?' data-on':''}><svg class="wbi" viewBox="0 0 24 24">${K.d?`<path d="${K.d}"/>`:`<text x="12" y="19">${new Date().getDate()}</text>`}</svg><span>${K.n}</span></button>`,
    top=`<div class="g4 wbt">${Object.entries(this.KINDS).map(tile).join('')}</div>`;

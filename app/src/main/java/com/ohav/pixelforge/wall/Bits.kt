@@ -23,6 +23,9 @@ class Bits(context: Context, l: JSONArray?) {
     /** [on]: how much of them is there; [hit]: the one under the finger, and how far its answer has gone. */
     class Shown(val say: Say, val on: Float = 1f, val hit: String? = null, val beat: Float = 0f)
 
+    /** One of them as a finger, or somebody who listens to the screen, meets it. */
+    class Spot(val k: String, val at: RectF, val said: String)
+
     private class Bit(q: JSONObject) {
         val k: String = q.getString("k")
         val x = (Paper.WIDE - Paper.SEEN) / 2 + q.getDouble("x").toFloat() * Paper.SEEN; val y = q.getDouble("y").toFloat() * Paper.HIGH; val d = SIZE * q.optDouble("s", 1.0).toFloat()
@@ -50,7 +53,7 @@ class Bits(context: Context, l: JSONArray?) {
 
     /** Where a finger finds it. A finger is wider than a small one of them. */
     private fun room(b: Bit, s: Say) = box(b, s).apply { inset(-max(ROOM, (FINGER - width()) / 2), -max(ROOM, (FINGER - height()) / 2)) }
-    fun spots(s: Say): List<Pair<String, RectF>> = all.map { it.k to room(it, s) }
+    fun spots(s: Say) = all.map { Spot(it.k, room(it, s), listOf(it.name, words(it, s)).filter { t -> t.isNotEmpty() }.distinct().joinToString(", ")) }
     /** The one at this point of the picture. */
     fun at(x: Float, y: Float, s: Say): String? = all.map { it to room(it, s) }.filter { it.second.contains(x, y) }.minByOrNull { (b, _) -> (b.x - x) * (b.x - x) + (b.y - y) * (b.y - y) }?.first?.k
 

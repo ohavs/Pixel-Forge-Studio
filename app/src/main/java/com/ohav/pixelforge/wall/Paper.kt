@@ -114,7 +114,7 @@ class Paper(private val context: Context, private val q: JSONObject, private val
 
     /** The piece at this point of the screen. */
     /** The pieces of the lock screen, each where a finger finds it on the screen. */
-    fun spots(say: Bits.Say) = bits.spots(say).map { (n, r) -> n to RectF(r.left * k + (w - WIDE * k) / 2, r.top * k + top, r.right * k + (w - WIDE * k) / 2, r.bottom * k + top) }
+    fun spots(say: Bits.Say) = bits.spots(say).onEach { it.at.apply { val x = (w - WIDE * k) / 2; set(left * k + x, top * k + this@Paper.top, right * k + x, bottom * k + this@Paper.top) } }
     fun bit(x: Float, y: Float, say: Bits.Say) = bits.at((x - (w - WIDE * k) / 2) / k, (y - top) / k, say)
     /** Only the pieces, over what is drawn already: on their way out when the phone opens. */
     fun bits(c: Canvas, now: Float, up: Int, down: Int, q: Bits.Shown) { c.save(); c.translate((w - WIDE * k) / 2, top); c.scale(k, k); bits.draw(c, ink(light(now, up, down)), q); c.restore() }

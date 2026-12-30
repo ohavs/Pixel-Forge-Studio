@@ -5,7 +5,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.PixelFormat
-import android.graphics.RectF
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -36,13 +35,13 @@ class Finger : AccessibilityService() {
     override fun onAccessibilityEvent(e: AccessibilityEvent?) = Unit
     override fun onInterrupt() = Unit
 
-    private fun put(l: List<Pair<String, RectF>>, press: (String) -> Unit) {
+    private fun put(l: List<Bits.Spot>, press: (String) -> Unit) {
         off(); val m = getSystemService(WindowManager::class.java)
-        for ((k, r) in l) {
+        for (q in l) { val k = q.k; val r = q.at
             val p = WindowManager.LayoutParams(r.width().toInt(), r.height().toInt(), r.left.toInt(), r.top.toInt(), WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS, PixelFormat.TRANSPARENT)
             p.gravity = Gravity.TOP or Gravity.LEFT; p.fitInsetsTypes = 0; p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS; p.title = "Rega $k"
-            val v = Pad(k, press); runCatching { m.addView(v, p); pads += v }.onFailure { Wall.Notes.add(this, "no window for $k: $it") }
+            val v = Pad(k, press); v.contentDescription = q.said; runCatching { m.addView(v, p); pads += v }.onFailure { Wall.Notes.add(this, "no window for $k: $it") }
         }
         if (told != pads.size) { told = pads.size; Wall.Notes.add(this, "windows for a finger: $told") }
     }
@@ -73,7 +72,7 @@ class Finger : AccessibilityService() {
         /** The wallpapers that want to know when a finger can be heard, or can be heard again. */
         val asks = LinkedHashSet<() -> Unit>()
         fun again() = asks.toList().forEach { it() }
-        fun lay(l: List<Pair<String, RectF>>, press: (String) -> Unit) { me?.put(l, press) }
+        fun lay(l: List<Bits.Spot>, press: (String) -> Unit) { me?.put(l, press) }
         fun clear() { me?.off() }
 
         private fun name(c: Context) = ComponentName(c, Finger::class.java)

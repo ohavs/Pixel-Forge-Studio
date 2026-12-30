@@ -74,6 +74,7 @@ class PaperPictureTest {
             assertTrue("$k $wide at $x, $y: ${r.toList()}", abs(cx - x * w) < 4 && abs(cy - y * h) < 4); assertTrue("$k $wide: ${r.toList()}", if (wide == 1) r[2] - r[0] > (r[3] - r[1]) * 1.3 else abs((r[2] - r[0]) - (r[3] - r[1])) <= 4)
             assertEquals(k, p.bit(cx, cy, say)); assertEquals(k, p.bit(r[0] + 2f, cy, say)); assertEquals("not above it", null, p.bit(cx, cy - 90, say)); assertEquals("not beside it", null, p.bit(cx, h - 40f, say))
         }
+        val row = paper(spec("bits" to JSONArray().put(bit("mic", .8, .7)).put(bit("alarm", .5, .3, "w" to 1))), w, h).spots(say); assertEquals(listOf("mic", "alarm"), row.map { it.k }); assertTrue("a window for a finger stands over its piece", row.all { q -> val (x, y) = if (q.k == "mic") .8f to .7f else .5f to .3f; abs(q.at.centerX() - x * w) < 2 && abs(q.at.centerY() - y * h) < 2 && q.at.width() >= 88 * w / 720f - 1 }); assertEquals(listOf("הקלטה", "הקלטה, 7:30"), row.map { it.said })
         val two = paper(spec("bits" to JSONArray().put(bit("mic", .4, .7)).put(bit("alarm", .52, .7))), w, h); assertEquals("of two that touch, the nearer", "mic", two.bit(.45f * w, .7f * h, say)); assertEquals("alarm", two.bit(.48f * w, .7f * h, say))
         assertEquals("without them nothing is there", null, paper(spec(), w, h).bit(360f, 1000f, say)); assertEquals("a broken one takes nothing with it", "mic", paper(spec("bits" to JSONArray().put(JSONObject()).put(bit("mic", .5, .7))), w, h).bit(360f, .7f * h, say))
     }
