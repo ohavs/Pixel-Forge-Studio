@@ -165,8 +165,12 @@ class Wall : WallpaperService() {
 
         /* ---- the pieces of the lock screen ---- */
         private fun locked() = !isPreview && (down || lone()) && guard.isKeyguardLocked
-        /** Fingers are listened to only while there is something to touch. */
-        private fun feel() { runCatching { setTouchEventsEnabled(!isPreview && gate?.bits?.any == true) } }
+        /**
+         * Fingers are listened to only while there is something to touch. Asking builds the window again, and asking while it is being built never ends:
+         * so only when the answer changes, and later.
+         */
+        private fun feel() { val on = !isPreview && gate?.bits?.any == true; if (on != felt) { felt = on; main.post { if (live) runCatching { setTouchEventsEnabled(felt) } } } }
+        private var felt = false
         /** On most phones it is [Finger] that hears them. An app that stands over the lock screen, a call or an alarm, hides the wallpaper, and then nothing is laid over it. */
         private val pads: () -> Unit = { val g = gate; if (g != null && g.bits.any && seen && locked() && getSystemService(PowerManager::class.java).isInteractive) Finger.lay(g.spots(say())) { press(it, "a finger") } }
         private fun wrist() { if (gate?.bits?.has("watch") == true && Wrist.due(this@Wall)) Wrist.ask(this@Wall) { main.post { if (live) { note("the watch answers", once = true); if (down || lone()) { if (seen) ask() else fresh() } } } } }
