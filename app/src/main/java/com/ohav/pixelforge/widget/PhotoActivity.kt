@@ -29,6 +29,7 @@ class PhotoActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        com.ohav.pixelforge.wall.Wall.took(this)
         val home = Widgets.home(this, intent.getStringExtra("key").orEmpty())
         val photos = runCatching { Photos(this, home.name, JSONObject(File(home, "tree.json").readText()).getJSONObject("pics"), java.time.LocalDateTime.now()) }.getOrNull()
         if (photos == null) { finish(); return }

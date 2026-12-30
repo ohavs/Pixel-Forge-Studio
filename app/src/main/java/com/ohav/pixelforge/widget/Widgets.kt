@@ -15,6 +15,7 @@ import android.provider.AlarmClock
 import android.provider.CalendarContract
 import android.util.SizeF
 import android.widget.RemoteViews
+import com.ohav.pixelforge.wall.Wall
 import com.ohav.pixelforge.BuildConfig
 import com.ohav.pixelforge.MainActivity
 import com.ohav.pixelforge.R
@@ -48,6 +49,8 @@ class WidgetTick : BroadcastReceiver() {
         val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0)
         val key = intent.getStringExtra("key")
         if (id != 0 && key != null) Widgets.bind(context, id, key)
+        // whatever has a name of its own here comes from a finger, and not from the clock or the phone
+        if (intent.action == "NONE" || FINGER.any(intent::hasExtra)) Wall.took(context)
         if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED || intent.action == Intent.ACTION_BOOT_COMPLETED) UpdateNews.start(context) // an update that nobody opened yet looks for the next one too
         if (intent.hasExtra("flip")) return Widgets.updateAsync(this, context, Widgets.KEYS) { Keys.ring(context) }
         intent.getStringExtra("song")?.let { return Widgets.updateAsync(this, context, Widgets.SONG) { Music.press(context, it) } }
@@ -61,6 +64,8 @@ class WidgetTick : BroadcastReceiver() {
             if (intent.hasExtra("next")) Photos.push(context, Widgets.home(context, key))
         } else Widgets.updateAsync(this, context)
     }
+
+    private companion object { val FINGER = listOf("flip", "song", "stand", "tick", "next") }
 }
 
 /** Designs on the home screen: files/widgets/<key>/ holds a design, preferences say which widget shows which. */
@@ -217,7 +222,7 @@ object Widgets {
     internal fun press(c: Context, a: String, key: String): PendingIntent? {
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         // "nothing" still has to take the touch, or the picture under it would
-        if (a == "NONE") return PendingIntent.getBroadcast(c, 0, Intent(c, WidgetTick::class.java), flags)
+        if (a == "NONE") return PendingIntent.getBroadcast(c, 0, Intent(c, WidgetTick::class.java).setAction("NONE"), flags)
         if (a.startsWith("TICK:")) return PendingIntent.getBroadcast(c, (a + key).hashCode(), Intent(c, WidgetTick::class.java).setAction("$a@$key").putExtra("key", key).putExtra("tick", a.substring(5)).addFlags(Intent.FLAG_RECEIVER_FOREGROUND), flags)
         // the next photograph takes its place at once, without opening anything
         if (a == "NEXT") return PendingIntent.getBroadcast(c, (a + key).hashCode(), Intent(c, WidgetTick::class.java).setAction("$a@$key").putExtra("key", key).putExtra("next", true).addFlags(Intent.FLAG_RECEIVER_FOREGROUND), flags)

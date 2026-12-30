@@ -64,6 +64,7 @@ class Vista(private val x: Float, private val y: Float, private val scale: Float
 class VistaActivity : Activity() {
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
+        com.ohav.pixelforge.wall.Wall.took(this)
         val id = intent.getIntExtra("stand", 0)
         val key = intent.getStringExtra("key").orEmpty()
         val news = id != 0 && Vista.learn(this, id, intent.sourceBounds, Widgets.place(this, id))

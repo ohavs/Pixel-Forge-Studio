@@ -47,6 +47,7 @@ abstract class CardActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        com.ohav.pixelforge.wall.Wall.took(this)
         key = intent.getStringExtra("key").orEmpty()
         begin(intent)
     }

@@ -33,6 +33,7 @@ class Torch : Service() {
         // the phone wants to see the notification before anything else, also when the light only goes out
         val note = note()
         if (Build.VERSION.SDK_INT >= 34) startForeground(NOTE, note, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE) else startForeground(NOTE, note)
+        com.ohav.pixelforge.wall.Wall.took(this)
         val on = burns || Keys.torch(this)
         lamp = lamp ?: Keys.lamp(this)
         val l = lamp

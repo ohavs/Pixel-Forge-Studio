@@ -192,6 +192,7 @@ class Wall : WallpaperService() {
         private var poked: String? = null
         private val opened = Runnable {
             val k = poked; poked = null; if (k == null || !seen || !awake() || guard.isKeyguardLocked || raw && finger.back) return@Runnable
+            if (raw && taken(this@Wall, finger.wait + 400)) { note("a widget of Rega took the touch", once = true); return@Runnable }
             finger.ours()
             runCatching { getSystemService(Vibrator::class.java).vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK)) }
             runCatching { startActivity(Widgets.target(this@Wall, if (k == "day") "CALENDAR" else "ALARM")!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.onSuccess { note("a touch on the ${if (k == "day") "date" else "clock"} opened its app${if (raw) ", after ${finger.wait} ms" else ""}", once = !BuildConfig.LAB) }.onFailure { note("a touch on the clock opened nothing: $it") }
@@ -380,6 +381,9 @@ class Wall : WallpaperService() {
         private const val BEAT = 360L
 
         fun name(c: Context) = ComponentName(c, Wall::class.java)
+        /** A widget of Rega was touched. One that lies over the clock, on another page of the home screen, does not open the clock as well. */
+        fun took(c: Context) { runCatching { val f = File(c.filesDir, "wall/took"); if (f.parentFile!!.isDirectory && !f.createNewFile()) f.setLastModified(System.currentTimeMillis()) } }
+        internal fun taken(c: Context, within: Long) = System.currentTimeMillis() - File(c.filesDir, "wall/took").lastModified() in 0..within
         /** The home screen that is known to tell a wallpaper of a touch, by its name: another may be chosen any day. */
         private fun home(c: Context) = c.packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)?.activityInfo?.packageName.orEmpty()
         fun speaks(c: Context) = runCatching { File(c.filesDir, "wall/tells").readText() == home(c) }.getOrDefault(false)
