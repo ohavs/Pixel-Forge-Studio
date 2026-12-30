@@ -73,6 +73,18 @@ const MATTER={U:900/368,q:1,kept:new Map(),
     if(light){const t=Math.max(l0,l1,l2);P-=t-l0;G-=t-l1;K-=t-l2}else{P+=l0;G+=l1;K+=l2}
     P=P<0?0:P>255?255:P;G=G<0?0:G>255?255:G;K=K<0?0:K>255?255:K;const s=e[i];out[i]=(255<<24|b8(K+(ink[2]-K)*s)<<16|b8(G+(ink[1]-G)*s)<<8|b8(P+(ink[0]-P)*s))>>>0}}
   return new Uint8ClampedArray(out.buffer)},
+ // smooth noise at one point, and numbers out of a hat that are the same on both sides
+ noise(x,y){const T=this.table(3),i=Math.floor(x),j=Math.floor(y),f=x-i,g=y-j,u=f*f*(3-2*f),v=g*g*(3-2*g),a=(i&63)*64,b=(i+1&63)*64,c=j&63,d=j+1&63,p=T[a+c]+(T[b+c]-T[a+c])*u;return p+(T[a+d]+(T[b+d]-T[a+d])*u-p)*v},
+ hat(s){return()=>{s=s+0x6d2b79f5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}},
+ // thousands of short strokes that lie as the wind blows, and in the mask it blows another way. c: the ground, the strokes from one colour to another, and in the mask from one to another.
+ // v: how fine the strokes in the mask are, the seed, how far the field has moved on, how hard it blows, how quiet the ground is
+ wind(a,W,H,q,n){const g=q*this.U,[bg,o1,o2,i1,i2]=n.c.map(this.rgb),[fine,seed,on,gust,calm]=n.v,w=W/g,h=H/g,P=new Float32Array(W*H*3),r=this.hat(seed*977+8),many=Math.ceil(w*h/3),turn=2.4*(.75+.9*Math.min(1,gust/40));for(let i=0;i<P.length;i+=3){P[i]=bg[0];P[i+1]=bg[1];P[i+2]=bg[2]}
+  for(const [want,N] of [[false,many],[true,Math.ceil(many*1.5/fine)]])for(let i=0;i<N;i++){const x=r()*w,y=r()*h,l=.6+r()*.7,j=r(),z=.7+r()*.6,cx=x*g,cy=y*g;if(a[Math.min(H-1,cy|0)*W+Math.min(W-1,cx|0)]>.5!==want)continue;
+    const t=(this.noise(x/70+seed*7.3+on,y/70+seed*3.1)-.5)*turn+.1+(want?1.45:0),L=(want?7.2*fine:9)*l*g/2,X=Math.cos(t)*L,Y=Math.sin(t)*L,hw=(want?1.25*(1+(fine-1)*.6):.8)*z*g/2,f=want?j:j*(1-calm),A=want?i1:o1,B=want?i2:o2,cr=A[0]+(B[0]-A[0])*f,cg=A[1]+(B[1]-A[1])*f,cb=A[2]+(B[2]-A[2])*f,al=want?.95:.8;
+    // along the longer way, a slice at a time
+    const flat=Math.abs(X)>=Math.abs(Y),m=flat?Math.abs(X):Math.abs(Y),k=flat?Y/X:X/Y,th=hw*L/m,c0=flat?cx:cy,d0=flat?cy:cx,top=flat?W:H,side=flat?H:W;
+    for(let s=Math.max(0,Math.floor(c0-m)),e=Math.min(top-1,Math.floor(c0+m));s<=e;s++){const cap=Math.min(s+1,c0+m)-Math.max(s,c0-m),mid=d0+(s+.5-c0)*k;for(let u=Math.max(0,Math.floor(mid-th)),v=Math.min(side-1,Math.floor(mid+th));u<=v;u++){const c=(Math.min(u+1,mid+th)-Math.max(u,mid-th))*cap*al,b=(flat?u*W+s:s*W+u)*3;P[b]+=(cr-P[b])*c;P[b+1]+=(cg-P[b+1])*c;P[b+2]+=(cb-P[b+2])*c}}}
+  const out=new Uint8ClampedArray(W*H*4);for(let i=0,j=0;i<P.length;i+=3,j+=4){out[j]=P[i];out[j+1]=P[i+1];out[j+2]=P[i+2];out[j+3]=255}return out},
  // the mask of some nodes, q points to a unit
  mask(kids,e,q){const c=document.createElement('canvas'),W=c.width=Math.round(CANVAS.w*q),H=c.height=Math.round(CANVAS.h*q),g=c.getContext('2d',{willReadFrequently:true});g.scale(q,q);STAMP.draw(g,kids,e);const p=g.getImageData(0,0,W,H).data,a=new Float32Array(W*H);for(let i=0;i<a.length;i++)a[i]=p[i*4+3]/255;return {a,W,H}},
  picture(o,e){const q=this.q,{a,W,H}=this.mask(o.kids,e,q),n={...o,v:o.v.map(v=>Math.round(ex(v,e)*1e3)/1e3)};let h=5381;for(let i=0;i<a.length;i++)h=Math.imul(h,33)^a[i]*255;const k=[n.m,h>>>0,W,H,n.c,n.v,n.m==='shade'?JSON.stringify(this.sun()):''].join(),was=this.kept.get(k);if(was)return was;

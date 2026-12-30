@@ -34,7 +34,7 @@ object Matter {
         var key = 5381L; for (i in a.indices) { a[i] = a[i] ushr 24; key = key * 33 + a[i] }
         key = ((key * 31 + w) * 31 + of.hashCode()) * 31 + if (of.kind == "shade") sun.hashCode() else 0
         kept[key]?.let { return it }
-        when (of.kind) { "quick" -> quick(a, w, h, q, of); "prism" -> prism(a, w, h, q, of); else -> shade(a, w, h, q, of, sun) }
+        when (of.kind) { "quick" -> quick(a, w, h, q, of); "prism" -> prism(a, w, h, q, of); "wind" -> wind(a, w, h, q, of); else -> shade(a, w, h, q, of, sun) }
         return Bitmap.createBitmap(a, w, h, Bitmap.Config.ARGB_8888).also { kept.put(key, it) }
     }
 
@@ -220,6 +220,33 @@ object Matter {
                 a[y * w + x] = -0x1000000 or (byte(r + (ink[0] - r) * s) shl 16) or (byte(g + (ink[1] - g) * s) shl 8) or byte(b + (ink[2] - b) * s)
             }
         }
+    }
+
+    /** Smooth noise at one point, and numbers out of a hat that are the same on both sides. */
+    private fun noise(x: Float, y: Float): Float { val t = table; val i = floor(x).toInt(); val j = floor(y).toInt(); val f = x - i; val g = y - j; val u = f * f * (3 - 2 * f); val v = g * g * (3 - 2 * g); val a = (i and 63) * 64; val b = ((i + 1) and 63) * 64; val c = j and 63; val d = (j + 1) and 63
+        val p = t[a + c] + (t[b + c] - t[a + c]) * u; return p + (t[a + d] + (t[b + d] - t[a + d]) * u - p) * v }
+    private class Hat(private var s: Int) { fun next(): Float { s += 0x6d2b79f5; var t = (s xor (s ushr 15)) * (1 or s); t = (t + (t xor (t ushr 7)) * (61 or t)) xor t; return ((t xor (t ushr 14)).toLong() and 0xffffffffL) / 4294967296f } }
+
+    /**
+     * Thousands of short strokes that lie as the wind blows, and in the mask it blows another way. c: the ground, the strokes from one colour to another, and in the mask from one to another.
+     * v: how fine the strokes in the mask are, the seed, how far the field has moved on, how hard it blows, how quiet the ground is.
+     */
+    private fun wind(a: IntArray, w: Int, h: Int, q: Float, n: Of) {
+        val g = q * U; val (bg, o1, o2, i1, i2) = n.c.map(::rgb); val (fine, seed, on, gust, calm) = n.v; val ww = w / g; val hh = h / g; val hat = Hat((seed * 977).roundToInt() + 8); val many = ceil(ww * hh / 3).toInt(); val turn = 2.4f * (.75f + .9f * min(1f, gust / 40))
+        val pr = FloatArray(w * h); val pg = FloatArray(w * h); val pb = FloatArray(w * h); pr.fill(bg[0]); pg.fill(bg[1]); pb.fill(bg[2])
+        for (inside in arrayOf(false, true)) repeat(if (inside) ceil(many * 1.5f / fine).toInt() else many) {
+            val x = hat.next() * ww; val y = hat.next() * hh; val l = .6f + hat.next() * .7f; val j = hat.next(); val z = .7f + hat.next() * .6f; val cx = x * g; val cy = y * g
+            if ((a[min(h - 1, cy.toInt()) * w + min(w - 1, cx.toInt())] > 127) != inside) return@repeat
+            val t = (noise(x / 70 + seed * 7.3f + on, y / 70 + seed * 3.1f) - .5f) * turn + .1f + if (inside) 1.45f else 0f; val long = (if (inside) 7.2f * fine else 9f) * l * g / 2; val dx = cos(t) * long; val dy = sin(t) * long
+            val half = (if (inside) 1.25f * (1 + (fine - 1) * .6f) else .8f) * z * g / 2; val f = if (inside) j else j * (1 - calm); val p = if (inside) i1 else o1; val r = if (inside) i2 else o2; val cr = p[0] + (r[0] - p[0]) * f; val cg = p[1] + (r[1] - p[1]) * f; val cb = p[2] + (r[2] - p[2]) * f; val al = if (inside) .95f else .8f
+            // along the longer way, a slice at a time
+            val flat = abs(dx) >= abs(dy); val m = if (flat) abs(dx) else abs(dy); val k = if (flat) dy / dx else dx / dy; val th = half * long / m; val c0 = if (flat) cx else cy; val d0 = if (flat) cy else cx; val top = if (flat) w else h; val side = if (flat) h else w
+            for (s in max(0, floor(c0 - m).toInt())..min(top - 1, floor(c0 + m).toInt())) {
+                val cap = min(s + 1f, c0 + m) - max(s.toFloat(), c0 - m); val mid = d0 + (s + .5f - c0) * k
+                for (u in max(0, floor(mid - th).toInt())..min(side - 1, floor(mid + th).toInt())) { val c = (min(u + 1f, mid + th) - max(u.toFloat(), mid - th)) * cap * al; val b = if (flat) u * w + s else s * w + u; pr[b] += (cr - pr[b]) * c; pg[b] += (cg - pg[b]) * c; pb[b] += (cb - pb[b]) * c }
+            }
+        }
+        for (i in a.indices) a[i] = -0x1000000 or (byte(pr[i]) shl 16) or (byte(pg[i]) shl 8) or byte(pb[i])
     }
     private fun one(v: Float) = if (v < 0) 0f else if (v > 1) 1f else v
     private fun far(x: Float, y: Float) = sqrt(x * x + y * y)
