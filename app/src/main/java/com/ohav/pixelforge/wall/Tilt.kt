@@ -5,6 +5,8 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.util.Log
+import com.ohav.pixelforge.BuildConfig
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.exp
@@ -24,8 +26,9 @@ class Tilt(c: Context, private val moved: () -> Unit) : SensorEventListener {
     private var on = false
     private val feel = Feel()
 
-    fun start() { if (!on && sensor != null) { on = true; feel.fresh(); all.registerListener(this, sensor, SensorManager.SENSOR_DELAY_GAME) } }
-    fun stop() { if (on) { on = false; all.unregisterListener(this) } }
+    fun start() { if (!on && sensor != null) { on = true; feel.fresh(); all.registerListener(this, sensor, SensorManager.SENSOR_DELAY_GAME); told() } }
+    fun stop() { if (on) { on = false; all.unregisterListener(this); told() } }
+    private fun told() { if (BuildConfig.LAB) Log.i("Rega", "wall: the hand is ${if (on) "felt" else "left alone"}") }
     override fun onAccuracyChanged(s: Sensor?, a: Int) {}
     override fun onSensorChanged(e: SensorEvent) { if (feel.push(e.values[0], e.values[1], e.values[2], e.timestamp)) { x = feel.x; y = feel.y; moved() } }
 
