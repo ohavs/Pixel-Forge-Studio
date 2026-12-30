@@ -10,7 +10,7 @@ const WALLP={on:false,rows:[['mine','התמונות שלך',[['my','']]],...WALL
  mini(){const e=$('walls').querySelector('.wnow');if(!e)return;e.innerHTML=[['home','מסך הבית'],['lock','מסך הנעילה']].map(([m,n])=>{const o=this[m]||m==='lock'&&this.both&&this.home&&{...this.home,clock:0};return `<button class="wq-n" data-now="${m}"><span class="wq${o?'':' none'}">${o?WALL.html(o)+(m==='lock'&&(!o.clock||o===this.home)?this.hour(o):''):ic('plus')}</span><b>${n}</b><small>${o?esc(WALL.by[o.id].n):'עוד לא נבחר'}</small></button>`}).join('')},
  // the phone's own clock, as it stands on the lock screen
  hour(o){const d=new Date(),h=S.h24!==false?d.getHours():(d.getHours()+11)%12+1;return `<span class="wq-h${o&&o.sky>168&&!o.day?' dk':''}"><small>${esc(WALL.say(d))}</small><b>${h}:${String(d.getMinutes()).padStart(2,'0')}</b></span>`},
- build(){const h=$('walls'),y=h.scrollTop;h.innerHTML='<div class="wnow"></div>'+MYPIC.sect()+WALLS.map(([k,n,l])=>`<section data-k="g-${k}"><h2>${n}</h2><div class="wgrid">${l.map(x=>this.card(x[0])).join('')}</div></section>`).join('');this.mini();h.scrollTop=y;this.measure()},
+ build(){const h=$('walls'),y=h.scrollTop;h.innerHTML=`<div class="wnow"></div><div class="wlast">${WLAST.html()}</div>`+MYPIC.sect()+WALLS.map(([k,n,l])=>`<section data-k="g-${k}"><h2>${n}</h2><div class="wgrid">${l.map(x=>this.card(x[0])).join('')}</div></section>`).join('');this.mini();h.scrollTop=y;this.measure()},
  redo(id){const e=$('walls').querySelector(`.wq[data-w="${id}"]`);if(e)e.outerHTML=this.card(id)},
  measure(){this.tops=[...$('walls').querySelectorAll('section')].map(s=>s.offsetTop);this.head(true)},
  get pad(){return parseFloat(getComputedStyle($('walls')).paddingTop)-52},
@@ -20,9 +20,11 @@ const WALLP={on:false,rows:[['mine','התמונות שלך',[['my','']]],...WALL
  hide(){this.on=false;clearTimeout(this.t);WV.on&&WV.close(true)},
  // the clocks in the pictures are right, always
  beat(){clearTimeout(this.t);this.t=setTimeout(()=>{if(!this.on)return;if(!document.hidden)this.tick();this.beat()},60020-Date.now()%60000)},
- tick(){const d=new Date();$('walls').querySelectorAll('.wq[data-w]').forEach(e=>WALL.tune(e,WALL.of(e.dataset.w),{d}));this.mini();WV.on&&WV.tick()},
+ tick(){const d=new Date();$('walls').querySelectorAll('.wq[data-w]').forEach(e=>WALL.tune(e,WALL.of(e.dataset.w),{d}));$('walls').querySelectorAll('.wq[data-l]').forEach(e=>WLAST.l[e.dataset.l]&&WALL.tune(e,WLAST.l[e.dataset.l],{d}));this.mini();WV.on&&WV.tick()},
  /* ---- what the phone wears now ---- */
- async sync(){const r=await NATIVE.call('wall').catch(()=>null);if(!r)return;const w=S.wall||={},was=this.home;await WALL.ready();if(r.on&&!w.home){w.home=WALL.fresh('cliff');save()}this.home=r.on?w.home:null;this.live=r.on&&!!r.both;this.lock=this.live&&w.live?w.lock:r.lock&&r.lock===w.lockId?w.lock:null;this.both=!this.lock&&this.live&&!!this.home;const a=this.wait;if(a&&this.home){this.wait=null;if(a==='home')toast('זה הרקע של מסך הבית עכשיו');else if(this.live)WV.shown();else WV.missed()}if(this.on)this.mini();WV.on&&WV.foot()},
+ async sync(){const r=await NATIVE.call('wall').catch(()=>null);if(!r)return;const w=S.wall||={},was=this.home;await WALL.ready();if(r.on&&!w.home){w.home=WALL.fresh('cliff');save()}this.home=r.on?w.home:null;this.live=r.on&&!!r.both;this.lock=this.live&&w.live?w.lock:r.lock&&r.lock===w.lockId?w.lock:null;this.both=!this.lock&&this.live&&!!this.home;const a=this.wait;if(a&&this.home){this.wait=null;if(a==='home')toast('זה הרקע של מסך הבית עכשיו');else if(this.live)WV.shown();else WV.missed()}if(this.on)this.mini();WV.on&&WV.foot();this.ease()},
+ // what is on the phone with a clock in a font that was pulled gets the natural one, by itself and once
+ async ease(){for(const m of ['home','lock']){const o=this[m];if(!o||!o.clock||!PULLED[o.f]||this.eased)continue;try{if(await this.put(WALL.natural(clone(o)),m)==='ask')this.eased=true}catch(e){this.eased=true;fault('wall',e)}}},
  shut:()=>Object.assign(new Error('הטלפון לא פתח את בחירת הרקע. אפשר גם דרך ההגדרות שלו: רקע, רקעים חיים, Rega'),{said:true}),
  async put(o,mode,how){const w=S.wall||={};if(mode==='lock'){const go=how=>NATIVE.call('walllock',{how,spec:WALL.spec(o)}),mine=live=>{w.lock=clone(o);w.live=live;save();this.lock=w.lock;this.both=false};
    if(how==='ask'){if(!this.home){w.home=clone(o);save()}const r=await go('ask');if(!r.asked)throw this.shut();w.lock=clone(o);w.live=true;save();this.wait='lock'}
@@ -32,8 +34,21 @@ const WALLP={on:false,rows:[['mine','התמונות שלך',[['my','']]],...WALL
   this.on&&this.mini();return !this.wait}
 };
 $('walls').addEventListener('scroll',()=>WALLP.on&&WALLP.head(),{passive:true});
-$('walls').onclick=e=>{const b=e.target.closest('button');if(!b)return;NATIVE.tick('pop');if(b.dataset.add)MYPIC.add();else if(b.dataset.now){const m=b.dataset.now,o=WALLP[m];WV.open(o?o.id:WALL.base[m==='lock'?1:0].id,m,b.querySelector('.wq'))}else WV.open(b.dataset.w,'home',b)};
+$('walls').onclick=e=>{const b=e.target.closest('button');if(!b)return;NATIVE.tick('pop');if(b.dataset.add)MYPIC.add();else if(b.dataset.now){const m=b.dataset.now,o=WALLP[m];WV.open(o?o.id:WALL.base[m==='lock'?1:0].id,m,b.querySelector('.wq'))}else if(b.dataset.l)WLAST.open(WLAST.l[b.dataset.l],b);else WV.open(b.dataset.w,'home',b)};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&WALLP.on){WALLP.sync();WALLP.tick();WALLP.beat()}});
+
+/* ---------- what the person designed: every clock that was finished in the editor, the newest first, also several on one picture ---------- */
+const WLAST={get l(){return S.wlast||[]},
+ // before the first time: what was edited until now
+ seed(){if(S.wlast)return;S.wlast=[];const w=S.wall||{};for(const m of ['lock','home'])for(const id of Object.keys((S.walls||{})[m]||{}))if(WALL.by[id])this.add(WALL.of(id,m));for(const m of ['lock','home'])if(w[m]&&w[m].clock&&WALL.by[w[m].id])this.add(PULLED[w[m].f]?WALL.natural(clone(w[m])):w[m])},
+ at(o){return this.l.findIndex(x=>WALL.same(x,o))},
+ add(o){if(WALL.same(o,WALL.fresh(o.id,'home',o.v)))return;const l=S.wlast||=[],i=this.at(o);if(i>=0)l.splice(i,1);l.unshift(clone(o));l.length=Math.min(l.length,40);save()},
+ // opened again, it is the design of its picture again, on both screens
+ open(o,el){for(const m of ['home','lock'])WALL.keep(o,m);WALLP.redo(o.id);WV.open(o.id,'home',el)},
+ drop(o){const i=this.at(o);if(i<0)return;const kept=['home','lock'].filter(m=>WALL.same(WALL.of(o.id,m,o.v),o));S.wlast.splice(i,1);for(const m of kept)WALL.drop(o.id,m);save();WV.close(true);WALLP.on&&WALLP.build();toast('נמחק מהאחרונים',5000,['ביטול',()=>{S.wlast.splice(i,0,o);for(const m of kept)WALL.keep(o,m);save();WALLP.on&&WALLP.build()}])},
+ html(){return this.l.length?`<h2>אחרונים</h2><div class="rowx">${this.l.map((o,i)=>`<button class="wq" data-l="${i}" aria-label="${esc(WALL.by[o.id].n)}, העיצוב שלך">${WALL.html(o)}</button>`).join('')}</div>`:''},
+ draw(){const e=$('walls').querySelector('.wlast');if(e){const x=e.querySelector('.rowx');const at=x?x.scrollLeft:0;e.innerHTML=this.html();const y=e.querySelector('.rowx');if(y&&at)y.scrollLeft=at}}
+};
 
 /* ---------- one of them, on the whole screen. Sideways are the others ---------- */
 const WV={on:false,mode:'home',i:0,o:null,ed:false,tab:'time',hist:[],at:0,
@@ -51,7 +66,7 @@ const WV={on:false,mode:'home',i:0,o:null,ed:false,tab:'time',hist:[],at:0,
  arrive(i){this.i=i;this.o=WALL.of(this.w.id,this.mode);[...$('wtrack').children].forEach((e,j)=>{if(Math.abs(j-i)>1){if(e.firstChild){e.innerHTML='';e.dataset.k=''}}else if(!e.firstChild||e.dataset.k!==WALL.key(this.spec(j))+this.mode)this.paint(j)});this.big(i);this.foot()},
  foot(){const w=this.w,o=this.o,$n=$('wv-name');$n.innerHTML=`<b>${esc(w.n)}</b>`;const e=$('wv-sky');e.hidden=!w.sky;e.innerHTML=w.sky?Object.entries(w.sky).map(([v,[n]])=>`<button class="dot" data-v="${v}" ${press(v===o.v)} aria-label="${n}"><i style="background:${WALLP.dot(w.id,v)}"></i></button>`).join(''):'';
   $('wv-mode').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===this.mode));const lock=this.mode==='lock',is=WALL.same(WALLP[this.mode],o),b=$('wv-set');b.disabled=is||!!this.busy;b.innerHTML=this.busy?'<span>רגע…</span>':is?ic('check')+`<span>${lock?'במסך הנעילה':'במסך הבית'}</span>`:`<span>${lock?'למסך הנעילה':'למסך הבית'}</span>`;
-  const l=$('wlock');l.innerHTML=lock&&!o.clock?WALLP.hour(o):'';$('wv').classList.toggle('lock',lock)},
+  $('wv-del').hidden=!w.own&&WLAST.at(o)<0;const l=$('wlock');l.innerHTML=lock&&!o.clock?WALLP.hour(o):'';$('wv').classList.toggle('lock',lock)},
  tick(){this.draw()},
  way(m){if(m===this.mode)return;NATIVE.tick();this.mode=m;$('wlock').animate([{opacity:0},{opacity:1}],{duration:260});this.arrive(this.i)},
  async sky(v){NATIVE.tick();(S.wallv||={})[this.w.id]=v;save();if(this.ed){this.o=WALL.of2(this.o,v,this.mode);this.push()}else{WALL.pickSky(this.w.id,v,this.mode);this.o=WALL.of(this.w.id,this.mode)}this.foot();await this.big(this.i);if(this.ed)this.pane(true)},
@@ -70,9 +85,15 @@ const WV={on:false,mode:'home',i:0,o:null,ed:false,tab:'time',hist:[],at:0,
  hide(){const o=S.wall&&S.wall.lock||this.o||WALL.of('cliff','lock');SHEET.open(`<h1>השעון של סמסונג</h1><div class="wh"><span class="wq">${WALL.html({...o,clock:0})}${WALLP.hour(o)}</span><div class="wh-b"><small>שקיפות</small><i></i><b></b></div></div><ol class="steps"><li>נועלים את הטלפון, ולוחצים לחיצה ארוכה על מקום ריק במסך הנעילה.</li><li>נוגעים בשעון, ובוחרים סגנון <b>בצבע אחד</b>. אם יש ברשימה "ללא שעון", בוחרים בו וזהו.</li><li>בצבעים פותחים את <b>בורר הצבעים</b> ומורידים את השקיפות ל־<b>0%</b>.</li><li>מקטינים את השעון, גוררים אותו לפינה, ולוחצים <b>סיום</b>.</li></ol><p class="hint">עושים את זה פעם אחת. הוא נשאר מוסתר גם כשמחליפים כאן רקע ושעון.</p><button class="cta wide" id="wh-ok">הבנתי</button>`);$('wh-ok').onclick=()=>{S.wall&&(S.wall.hid=1);save();SHEET.close()}},
  /* ---- the editor ---- */
  tabs(){return [...this.w.own?[['deep','עומק','layers']]:[],['time','שעון','clock'],['ink','צבע','color'],['pic','תמונה','image']]},
- edit(){if(!this.on||this.ed)return;NATIVE.tick('pop');this.ed=true;this.hist=[JSON.stringify(this.o)];this.at=0;this.tab=this.tabs()[0][0];$('wv').classList.add('ed');this.room();this.bar();this.pane();WALL.rest();if(this.slide().dataset.k.includes('+'))0;else this.big(this.i)},
+ edit(){if(!this.on||this.ed)return;NATIVE.tick('pop');this.ed=true;this.hist=[JSON.stringify(this.o)];this.at=0;this.tab=this.tabs()[0][0];$('wv').classList.add('ed');this.pair=false;this.twin();this.room();this.bar();this.pane();WALL.rest();if(this.slide().dataset.k.includes('+'))0;else this.big(this.i)},
  room(){const s=getComputedStyle(document.documentElement),st=parseFloat(s.getPropertyValue('--st'))||0,H=innerHeight,ph=Math.max(290,Math.min(H*.43,400)),top=st+66,k=(H-ph-top-14)/H;$('wv').style.setProperty('--wedh',ph+'px');for(const e of ['wtrack','wlock'])$(e).style.transform=this.ed?`translateY(${top}px) scale(${k.toFixed(4)})`:''},
- done(){if(!this.ed)return;this.ed=false;$('wv').classList.remove('ed');this.room();const o=this.o,m=this.mode;if(WALL.same(o,WALL.fresh(o.id,m,o.v)))WALL.drop(o.id,m);else WALL.keep(o,m);if(m==='home')WALLP.redo(o.id);const now=WALLP[m];if(this.hist.length>1&&now&&now.id===o.id&&!WALL.same(now,o))this.send(clone(o),m,true);if(this.on)this.foot()},
+ // the switch that stands first in the editor: what is changed for one screen is changed for the other too. The clock itself is on or off for each alone
+ twin(){const e=$('wv-both');e.setAttribute('aria-pressed',!S.wapart);e.firstChild.textContent=this.mode==='lock'?'לשנות גם במסך הבית':'לשנות גם במסך הנעילה'},
+ // pair: the switch was turned on just now, so the other screen gets all of it even if nothing else changed
+ done(){if(!this.ed)return;this.ed=false;$('wv').classList.remove('ed');this.room();const o=this.o,m=this.mode,n=m==='home'?'lock':'home',moved=this.hist.length>1,go=[],put=(o,m)=>{if(WALL.same(o,WALL.fresh(o.id,m,o.v)))WALL.drop(o.id,m);else WALL.keep(o,m);const now=WALLP[m];if(now&&now.id===o.id&&!WALL.same(now,o))go.push([clone(o),m])};
+  put(o,m);if(!S.wapart&&(moved||this.pair))put({...clone(o),clock:WALL.of(o.id,n,o.v).clock},n);if(!moved&&!this.pair)go.length=0;if(moved){WLAST.add(o);if(WALLP.on){WLAST.draw();WALLP.measure()}}WALLP.redo(o.id);if(go.length)this.follow(go);if(this.on)this.foot()},
+ // what is on the phone follows, on each screen where this picture is
+ async follow(l){if(l.length<2)return this.send(...l[0],true);this.busy=true;this.on&&this.foot();try{let ok=true;for(const [o,m] of l)ok=await WALLP.put(o,m)===true&&ok;if(ok){NATIVE.tick('ok');toast('שני המסכים עודכנו')}}catch(e){oops(e,'הרקע לא הוחלף')}finally{this.busy=false;this.on&&this.foot()}},
  push(){const s=JSON.stringify(this.o);if(s===this.hist[this.at])return;this.hist.length=this.at+1;this.hist.push(s);if(this.hist.length>60)this.hist.shift();this.at=this.hist.length-1;this.bar()},
  go(d){const n=this.at+d;if(n<0||n>=this.hist.length)return;NATIVE.tick();const v=this.o.v;this.at=n;this.o=JSON.parse(this.hist[n]);this.bar();if(v!==this.o.v)this.big(this.i);else this.draw();this.pane(true)},
  bar(){$('wv-undo').disabled=this.at<1;$('wv-redo').disabled=this.at>=this.hist.length-1;$('wv-reset').disabled=WALL.same(this.o,WALL.fresh(this.o.id,this.mode,this.o.v))},
@@ -91,7 +112,7 @@ const WV={on:false,mode:'home',i:0,o:null,ed:false,tab:'time',hist:[],at:0,
  ink(o){const l=this.inks(o),c=o.c||'#ffffff';this.cp=h2(c);return `<div class="rowx inks">${l.map(c=>`<button class="sw" data-ink="${c}" ${press(c===o.c)} style="background:${c||'linear-gradient(135deg,#ffb48a,#fff 50%,#5a9bdc)'}" aria-label="${c?'צבע':'לפי השעה'}"></button>`).join('')}</div><h2>צבע משלך</h2>${slider('c:h',['גוון',0,359,1,()=>''],Math.round(this.cp[0]),'hue pick')}${slider('c:s',['עוצמת צבע',0,1,.01,()=>''],+this.cp[1].toFixed(2),'sat pick')}${slider('c:l',['בהירות',0,1,.01,()=>''],+this.cp[2].toFixed(2),'lum pick')}${slider('a',['אטימות',.2,1,.01,v=>Math.round(v*100)+'%'],o.a)}`},
  pic(o,w){const p=v=>Math.round(v*100)+'%';return (w.sky?`<div class="sws">${Object.entries(w.sky).map(([v,[n]])=>`<label><button class="sw" data-v="${v}" ${press(v===o.v)} style="background:${WALLP.dot(w.id,v)}" aria-label="${n}"></button>${n}</label>`).join('')}</div>`:'')
   +(w.day&&!w.sun?`<button class="tog" data-flip="day" ${press(o.day)}><span>האור משתנה עם היום<small>זריחה, צהריים, שקיעה ולילה</small></span><i></i></button>`:'')
-  +slider('warm',['חמימות',-1,1,.05,v=>v?(v>0?'+':'')+Math.round(v*100):'0'],o.warm)+slider('dim',['עמעום',0,.8,.02,p],o.dim)+slider('shade',[this.mode==='lock'?'הצללה למטה':'הצללה מתחת לאפליקציות',0,.8,.02,p],o.shade)+(w.own?'<button class="tog go" id="own-del"><span>למחוק את הרקע הזה</span>'+ic('trash')+'</button>':'')},
+  +slider('warm',['חמימות',-1,1,.05,v=>v?(v>0?'+':'')+Math.round(v*100):'0'],o.warm)+slider('dim',['עמעום',0,.8,.02,p],o.dim)+slider('shade',[this.mode==='lock'?'הצללה למטה':'הצללה מתחת לאפליקציות',0,.8,.02,p],o.shade)},
  slideTo(k,v){const o=this.o;if(k.startsWith('c:')){this.cp['hsl'.indexOf(k[2])]=v;o.c=h3(...this.cp);$('wedp').querySelectorAll('.sl').forEach(e=>pickBg(e,this.cp));$('wedp').querySelectorAll('[data-ink]').forEach(b=>b.setAttribute('aria-pressed','false'))}else{o[k]=+(+v).toFixed(3);if(k==='s')WALL.hold(o)}this.draw();const e=$('wedp').querySelector(`[data-sl="${k}"]`);return this.text(k,v)},
  text(k,v){return k.startsWith('c:')?'':k==='warm'?(v?(v>0?'+':'')+Math.round(v*100):'0'):Math.round(v*100)+'%'},
  reset(){NATIVE.tick('pop');this.o=WALL.fresh(this.o.id,this.mode,this.o.v);this.did()},
@@ -108,11 +129,11 @@ Object.assign(WALL,{
  // the clock stays on the screen, and its date under the status bar
  hold(o){if(!o.clock||!this.fonts[o.f])return o;const F=this.fonts[o.f],h=this.high(F,this.size(F,o.s,o.l),o.l)/WAH,up=o.date?.078:.05;o.y=+Math.max(h/2+up,Math.min(.95-h/2,o.y)).toFixed(4);o.x=+Math.max(.1,Math.min(.9,o.x)).toFixed(4);return o}
 });
-$('wv-back').innerHTML=ic('back');$('wv-undo').innerHTML=ic('undo');$('wv-redo').innerHTML=ic('redo');$('wv-dice').innerHTML=ic('dice');$('wv-reset').innerHTML=ic('reset');
-$('wv-back').onclick=()=>{NATIVE.tick();WV.ed?WV.done():WV.close()};$('wv-edit').onclick=()=>WV.edit();$('wv-set').onclick=()=>WV.set();$('wv-undo').onclick=()=>WV.go(-1);$('wv-redo').onclick=()=>WV.go(1);$('wv-dice').onclick=()=>WV.dice();$('wv-reset').onclick=()=>WV.reset();
+$('wv-back').innerHTML=ic('back');$('wv-undo').innerHTML=ic('undo');$('wv-redo').innerHTML=ic('redo');$('wv-dice').innerHTML=ic('dice');$('wv-reset').innerHTML=ic('reset');$('wv-del').innerHTML=ic('trash');
+$('wv-back').onclick=()=>{NATIVE.tick();WV.ed?WV.done():WV.close()};$('wv-edit').onclick=()=>WV.edit();$('wv-set').onclick=()=>WV.set();$('wv-undo').onclick=()=>WV.go(-1);$('wv-redo').onclick=()=>WV.go(1);$('wv-dice').onclick=()=>WV.dice();$('wv-reset').onclick=()=>WV.reset();$('wv-del').onclick=()=>{NATIVE.tick();WV.w.own?MYPIC.drop():WLAST.drop(clone(WV.o))};$('wv-both').onclick=()=>{NATIVE.tick();S.wapart=S.wapart?0:1;save();WV.pair=!S.wapart;WV.twin()};
 $('wv-mode').onclick=e=>{const b=e.target.closest('button');b&&WV.way(b.dataset.m)};$('wv-sky').onclick=e=>{const b=e.target.closest('button');b&&WV.sky(b.dataset.v)};
 $('wedt').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.t===WV.tab)return;NATIVE.tick();WV.tab=b.dataset.t;WV.pane()};
-$('wedp').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,o=WV.o;NATIVE.tick();if(b.id==='we-hide')return WV.hide();if(b.id==='own-del')return MYPIC.drop();if(d.cut)return MYPIC.cut(+d.cut);if(d.font){await WALL.font(d.font);const F=WALL.fonts,a=WALL.high(F[o.f],WALL.size(F[o.f],o.s,o.l),o.l),z=WALL.high(F[d.font],WALL.size(F[d.font],o.s,o.l),o.l);o.y+=(a-z)/2/WAH;o.f=d.font;WV.did()}
+$('wedp').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,o=WV.o;NATIVE.tick();if(b.id==='we-hide')return WV.hide();if(d.cut)return MYPIC.cut(+d.cut);if(d.font){await WALL.font(d.font);const F=WALL.fonts,a=WALL.high(F[o.f],WALL.size(F[o.f],o.s,o.l),o.l),z=WALL.high(F[d.font],WALL.size(F[d.font],o.s,o.l),o.l);o.y+=(a-z)/2/WAH;o.f=d.font;WV.did()}
  else if(d.flip){o[d.flip]=o[d.flip]?0:1;WV.did()}else if(d.set){const [k,v]=d.set.split(':');if(o[k]===+v)return;if(k==='l'){const F=WALL.fonts[o.f],feet=o.y+WALL.high(F,WALL.size(F,o.s,o.l),o.l)/2/WAH;o.l=+v;o.s=WALL.room(o.f,o.l,o.l===2?o.s*.62:Math.min(.9,o.s/.62),feet);WALL.stand(o,feet)}else o[k]=+v;WV.did()}
  else if(d.ink!==undefined){o.c=d.ink;WV.did()}else if(d.v)WV.sky(d.v)};
 {const t=$('wtrack');let s=0;

@@ -45,7 +45,7 @@ class PaperPictureTest {
             fun pink(x: Int, y: Int) = b.getPixel(x, y).let { Color.red(it) > 200 && Color.green(it) < 60 && Color.blue(it) > 200 }
             val ys = (0 until 1560).filter { y -> (0 until 720).any { pink(it, y) } }; val xs = (0 until 720).filter { x -> ys.any { pink(x, it) } }
             val last = xs.last(); val first = xs.last { it < last && !xs.contains(it - 1) }; val high = if (two) ys.last { !ys.contains(it - 1) }.let { ys.last() - it + 1 } else ys.size
-            val zero = android.graphics.Rect(); android.graphics.Paint().apply { typeface = com.ohav.pixelforge.widget.Scene.face(app, "anton"); textSize = 1000f }.getTextBounds("0", 0, 1, zero)
+            val zero = android.graphics.Rect(); android.graphics.Paint().apply { typeface = com.ohav.pixelforge.widget.Scene.face(app, "heebo9"); textSize = 1000f }.getTextBounds("0", 0, 1, zero)
             assertEquals("$two", zero.width() / zero.height().toFloat(), (last - first + 1) / high.toFloat(), .02f)
         }
     }

@@ -22,7 +22,7 @@ const OWNM={
   for(const [a,b,c,d] of at){const n=Math.max(1,(Math.round(c)-Math.round(a))*(Math.round(d)-Math.round(b))),H=d-b,f=T.F(a,b,c,d),t=T.F(a,b,c,b+H*.5);hid+=f;area+=n;p-=Math.max(0,f/n-.44)*7+t/n*2.6;bad+=T.bad(a,b,c,d);good+=T.good(a,b,c,d);cov+=T.cov(a,b,c,d);y+=T.y(a,b,c,d);yy+=T.yy(a,b,c,d);free+=n-f}
   const share=hid/area,m=y/Math.max(1,free),sd=Math.sqrt(Math.max(0,yy/Math.max(1,free)-m*m)),line=(bad+good)/Math.sqrt(area),mid=(B[0][1]+B[3][3])/2;
   p-=Math.abs(share-.2)*2.2+cov/area*2.6+sd/255*1.6+Math.abs(o.x-.5)*.8+Math.max(0,mid-(T.c>254?.2:.42))*(T.c>254?.9:1.6);p+=(o.l===2?o.s*1.35:o.s)*.9;if(bad+good>0)p-=bad/(bad+good)*1.8*Math.min(1,line);if(share<.03)p-=.62;return {p,share,sky:Math.round(m),sd:Math.round(sd)}},
- LAY:[['anton',.86,1],['geist6',.86,1],['unbounded9',.84,1],['anton',.74,1],['geist6',.7,1],['unbounded9',.66,1],['geist6',.56,1],['anton',.54,1],['anton',.6,2],['unbounded9',.56,2],['geist6',.6,2]],
+ LAY:[['heebo9',.86,1],['geist6',.86,1],['heebo9',.74,1],['geist6',.7,1],['geist6',.56,1],['heebo9',.56,1],['heebo9',.6,2],['geist6',.6,2],['geist6',.5,2]],
  // the best clock of a picture, and how near it stands. One: only for this height; f: only with this font
  place(M,cuts,lay=this.LAY){const {z,y,w,h}=M;let best=null;
   for(const k of [...cuts,{c:255,q:0}]){const c=k.c,F=i=>z[i]>c,R=2,edge=i=>{const x=i%w;if(x>=w-R||i>=w*(h-R))return 0;let r=0;for(const j of [i+R,i+R*w]){const a=Math.min(z[i],z[j]),b=Math.max(z[i],z[j]);if(a<=c&&b>c)r=Math.max(r,.001+(b-a>9?Math.min(1,Math.min(c-a,b-c)/13)*Math.min(1,.3+Math.abs(y[i]-y[j])/16):0))}return r};

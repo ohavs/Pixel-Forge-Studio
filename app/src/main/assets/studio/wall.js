@@ -6,23 +6,23 @@ const WAW=1600,WAH=3120,WAS=1440,CLIFF=[0,(3120-1505)/3120,1,1];
 // A drawn one has several colours: {its id: [its name, the colour of the digits]}. day: its own light can follow the sun
 const WALLS=[
  ['mount','הרים',[
-  ['cliff','הצוק','anton',.87,.572,'',{sun:1,day:1}],
-  ['valley','קיר הסלע','anton',.78,.232,'#fff4e2',{day:1}],
+  ['cliff','הצוק','heebo9',.9,.557,'',{sun:1,day:1}],
+  ['valley','קיר הסלע','heebo9',.8,.226,'#fff4e2',{day:1}],
   ['dome','הכיפה בחורף','geist6',.86,.335,'#e9f1f7'],
   ['lake','אגם ופסגות','redhat7',.86,.255,'#ffffff',{day:1}],
   ['peaks','פסגה בשקיעה','abril',.84,.235,'#33406b',{day:1}],
-  ['teal','הר ושמי טורקיז','unbounded9',.56,.602,'#d9fbff',{l:2}],
+  ['teal','הר ושמי טורקיז','redhat7',.56,.602,'#d9fbff',{l:2}],
   ['tarn','שלולית בעמק','marcellus',.62,.2,'#3a2c22',{x:.34,day:1}]]],
  ['sand','מדבר',[
-  ['mesa','עמק המונומנטים','anton',.8,.262,'#fff1dc',{day:1}],
+  ['mesa','עמק המונומנטים','heebo9',.82,.25,'#fff1dc',{day:1}],
   ['dune','הדיונה','bagel',.88,.485,'#d4531a'],
   ['nightdune','חולות וכוכבים','marcellus',.56,.6,'#ffe6cf',{l:2}],
-  ['canyon','הקניון','karantina7',.72,.29,'#ffd9d2'],
+  ['canyon','הקניון','saira7',.8,.281,'#ffd9d2'],
   ['steps','עקבות בחול','jost5',.8,.356,'#453a30']]],
  ['space','חלל',[
-  ['earth','הארץ בלילה','unbounded9',.84,.362,'#d6e4ff'],
+  ['earth','הארץ בלילה','geist6',.86,.352,'#d6e4ff'],
   ['moonrise','מעל הירח','geist6',.86,.33,'#f3eee6'],
-  ['fullmoon','ירח מלא','anton',.84,.36,'#ffe4b8'],
+  ['fullmoon','ירח מלא','heebo9',.86,.347,'#ffe4b8'],
   ['nebula','ערפילית','abril',.84,.515,'#ffe9cd']]],
  ['alive','טבע',[
   ['jelly','מדוזה','outfit2',.9,.468,'#d5f6ff'],
@@ -30,27 +30,30 @@ const WALLS=[
   ['petals','עלי כותרת','bagel',.78,.2,'#c9780c'],
   ['tulips','צבעונים','marcellus',.84,.25,'#fff0e6'],
   ['tea','גבעות תה','redhat7',.84,.52,'#fbffe6'],
-  ['wave','הגל','dela',.8,.195,'#14305e'],
+  ['wave','הגל','bagel',.78,.19,'#14305e'],
   ['wren','ציפור על סלע','frank9',.82,.285,'#40352a'],
   ['otter','לוטרה','rubik9',.82,.33,'#ffe7da']]],
  ['town','עיר',[
-  ['tower','המגדל','karantina7',.76,.315,'#fffdf4',{day:1}],
+  ['tower','המגדל','heebo9',.78,.31,'#fffdf4',{day:1}],
   ['skyline','עיר על המים','geist6',.86,.222,'#ffffff'],
-  ['frames','הגשר','unbounded9',.8,.425,'#bdf1ff'],
+  ['frames','הגשר','saira7',.84,.415,'#bdf1ff'],
   ['oval','מבעד לעיגול','jost5',.74,.27,'#2c3647'],
   ['pier','המזח','marcellus',.84,.428,'#ffe6d6']]],
  ['drawn','מצוירים',[
   ['hills','גבעות בערפל','outfit2',.6,.62,0,{l:2,sky:{hDawn:['זריחה','#5a3a5c'],hSage:['מרווה','#2f564c'],hRust:['חלודה','#5d2412'],hNight:['לילה','#dfe8ff'],hPlum:['שזיף','#ffe3f2']}}],
   ['sea','ירח מעל הים','abril',.82,.298,0,{sky:{wMoon:['ירח','#e6eeff'],wSun:['שקיעה','#fff0d9'],wPearl:['פנינה','#4c5a78'],wJade:['ירקן','#e2fff5']}}],
-  ['clouds','מעל העננים','unbounded9',.8,.585,0,{sky:{cGold:['זהב','#7a5426'],cRose:['ורד','#6d4470'],cDay:['יום','#ffffff'],cNight:['לילה','#dfe7ff']}}],
+  ['clouds','מעל העננים','redhat7',.84,.575,0,{sky:{cGold:['זהב','#7a5426'],cRose:['ורד','#6d4470'],cDay:['יום','#ffffff'],cNight:['לילה','#dfe7ff']}}],
   ['silk','גלי צבע','bagel',.86,.56,0,{sky:{kDeep:['ים','#cfe0ff'],kPeach:['אפרסק','#fff0e4'],kPlum:['שזיף','#f3dcff'],kSand:['חול','#fff8ec'],kMint:['מנטה','#f0fff9']}}],
   ['aurora','זוהר הצפון','geist6',.86,.492,0,{sky:{aGreen:['ירוק','#d5fff0'],aViolet:['סגול','#e4e2ff'],aRed:['אדום','#fff0dc']}}],
-  ['town','עיר בלילה','anton',.86,.6,0,{sky:{tBlue:['כחול','#dfe8ff'],tDusk:['דמדומים','#ffe2ec'],tDawn:['זריחה','#4b4468'],tTeal:['טורקיז','#d8fff4']}}],
+  ['town','עיר בלילה','heebo9',.86,.6,0,{sky:{tBlue:['כחול','#dfe8ff'],tDusk:['דמדומים','#ffe2ec'],tDawn:['זריחה','#4b4468'],tTeal:['טורקיז','#d8fff4']}}],
   ['meadow','אחו פורח','marcellus',.86,.45,0,{sky:{mPoppy:['פרג','#7c3215'],mLilac:['לילך','#4a3a6b'],mFresh:['אביב','#2c6340'],mBlue:['לילה','#dbe4ff']}}],
   ['paper','שכבות נייר','redhat7',.58,.52,0,{l:2,sky:{lOcean:['ים','#c9ecec'],lCoral:['אלמוג','#ffd2bd'],lForest:['יער','#dcebc2'],lNight:['לילה','#c7ccff']}}],
   ['neon','שמש ניאון','monoton',.86,.52,0,{sky:{gPink:['ורוד','#4b0a45'],gBlue:['כחול','#0d2266'],gSun:['שמש','#5a1015']}}],
   ['balls','כדורים','rubik9',.86,.435,0,{sky:{bCandy:['ממתק','#6a3a8c'],bIce:['קרח','#4a6186'],bInk:['דיו','#c9b8ff'],bEarth:['אדמה','#6b4a34']}}]]]];
-const FACES=[['anton','Anton'],['geist6','Geist'],['redhat7','Red Hat'],['unbounded9','Unbounded'],['rubik9','Rubik'],['bagel','Bagel'],['jost5','Jost'],['outfit2','Outfit'],['marcellus','Marcellus'],['abril','Abril'],['frank9','Frank'],['karantina7','Karantina'],['dela','Dela'],['climate','Climate'],['doto','Doto'],['monoton','Monoton']];
+// only fonts whose digits are neither narrow nor wide: a 0 is .65 to .9 as wide as it is tall. On a whole screen anything else looks stretched
+const FACES=[['geist6','Geist'],['heebo9','Heebo'],['redhat7','Red Hat'],['rubik9','Rubik'],['saira7','Saira'],['bagel','Bagel'],['jost5','Jost'],['outfit2','Outfit'],['marcellus','Marcellus'],['abril','Abril'],['frank9','Frank'],['doto','Doto'],['monoton','Monoton']],
+ // those that looked so, and what stands in their place wherever one was chosen
+ PULLED={anton:'heebo9',karantina7:'heebo9',unbounded9:'redhat7',dela:'rubik9',climate:'rubik9'};
 /* ---------- the light of a day: the same moments as in Paper.kt ---------- */
 const DAYL=(()=>{const L=(a,b,c,ink,sun,glow,tint,ex,sat=1,stars=0)=>({sky:[a,b,c],ink,sun,glow,tint:tint.map(t=>t*ex),sat,stars});
  const night=L('#050a1c','#0e1f45','#2f4c7c','#eaf1ff','#dfe8ff',0,[.40,.52,.84],.62,.72,1),rose=L('#4f66b4','#d796b4','#ffd3c2','#fffaf4','#ffe2c0',.5,[1.02,.86,.90],.92),morning=L('#3f7cc8','#8fbbe6','#ffe9d2','#ffffff','#fff1d0',.42,[1.04,.98,.92],1),
@@ -65,7 +68,10 @@ const WALL={
  fonts:{},async font(f){if(this.fonts[f])return this.fonts[f];const F=new FontFace('Wall '+f,`url(ttf/${f}.ttf)`);await F.load();document.fonts.add(F);const g=(this.pen||=document.createElement('canvas').getContext('2d'));g.font=`1000px "Wall ${f}"`;const m=g.measureText('0'),w={};for(const c of '0123456789:')w[c]=g.measureText(c).width;
   return this.fonts[f]={w,wide:w[0]*4+w[':'],up:m.actualBoundingBoxAscent,down:m.actualBoundingBoxDescent,get tall(){return this.up+this.down}}},
  // the fonts of the gallery, and those a person chose in the editor
- ready(){return this._r||=Promise.all([...new Set([...this.list,...['home','lock'].flatMap(m=>[...Object.values((S.walls||{})[m]||{}),(S.wall||{})[m]])].map(w=>w&&w.f).filter(f=>FACES.some(x=>x[0]===f)))].map(f=>this.font(f)))},rest(){return Promise.all(FACES.map(([f])=>this.font(f)))},
+ ready(){return this._r||=(async()=>{const kept=['home','lock'].flatMap(m=>Object.values((S.walls||{})[m]||{})),own=S.own||[],l=[...this.list,...kept,...['home','lock'].map(m=>(S.wall||{})[m]),...S.wlast||[]].map(w=>w&&w.f);
+  await Promise.all([...new Set(l.flatMap(f=>[f,PULLED[f]]))].filter(f=>PULLED[f]||FACES.some(x=>x[0]===f)).map(f=>this.font(f)));const old=[...kept,...own].filter(o=>PULLED[o.f]);if(old.length){old.forEach(o=>this.natural(o));MYPIC.join();save()}WLAST.seed()})()},rest(){return Promise.all(FACES.map(([f])=>this.font(f)))},
+ // a clock in one of the fonts that were pulled gets the other font, on the same feet and as wide
+ natural(o){const h=()=>this.high(this.fonts[o.f],this.size(this.fonts[o.f],o.s,o.l),o.l)/WAH,feet=o.y+h()/2;o.f=PULLED[o.f];o.y=feet-h()/2;if(o.h)o.h=+h().toFixed(4);o.y=this.hold({...o,clock:1,date:1}).y;return o},
  /* ---- what is chosen for one of them: home and lock each keep their own ---- */
  // sky: how light the picture is behind the digits, 0–255
  fresh(id,mode='home',v){const w=this.by[id];if(w.own)return MYPIC.fresh(w,v);const k=w.sky?v||(S.wallv||{})[id]||Object.keys(w.sky)[0]:'',key=k?id+'_'+k:id,F=this.fonts[w.f],l=w.l||1,size=this.size(F,w.s,l),h=this.high(F,size,l),e=WALLF[key]||{y:120};

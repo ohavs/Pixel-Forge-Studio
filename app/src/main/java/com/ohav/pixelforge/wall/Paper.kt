@@ -52,7 +52,7 @@ class Paper(private val context: Context, private val q: JSONObject, private val
     private val behind = f("sky", 120f)
 
     // digits
-    private val digits = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG or Paint.LINEAR_TEXT_FLAG).apply { typeface = Scene.face(context, q.optString("f").filter(Char::isLetterOrDigit).ifEmpty { "anton" }); textSize = 1000f }
+    private val digits = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG or Paint.LINEAR_TEXT_FLAG).apply { typeface = Scene.face(context, q.optString("f").filter(Char::isLetterOrDigit).ifEmpty { "heebo9" }); textSize = 1000f }
     private val advance = "0123456789:".associateWith { digits.measureText(it.toString()) }
     private val size: Float
     private val rise: Float
@@ -167,7 +167,7 @@ class Paper(private val context: Context, private val q: JSONObject, private val
         private val STARS = run { var r = 7L; fun n(): Float { r = r * 16807 % 2147483647; return r / 2147483647f }; List(130) { floatArrayOf(n() * WIDE, n() * n() * 2050, .8f + n() * 2.2f, .25f + n() * .75f) } }
 
         /** What the phone wears before anything was chosen in the studio. */
-        const val FIRST = """{"id":"cliff","key":"cliff","sun":1,"day":1,"at":[0,0.51763,1,1],"g":0.65,"shade":0.2,"clock":1,"f":"anton","s":0.87,"l":1,"x":0.5,"y":0.4914,"date":1}"""
+        const val FIRST = """{"id":"cliff","key":"cliff","sun":1,"day":1,"at":[0,0.51763,1,1],"g":0.65,"shade":0.2,"clock":1,"f":"heebo9","s":0.9,"l":1,"x":0.5,"y":0.498,"date":1}"""
 
         private fun file(c: Context, name: String) = File(c.filesDir, "wall/$name")
         private fun write(f: File, s: String) { f.parentFile!!.mkdirs(); val t = File(f.path + ".new"); t.writeText(s); check(t.renameTo(f)) }

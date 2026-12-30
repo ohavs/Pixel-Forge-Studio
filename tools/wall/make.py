@@ -78,6 +78,15 @@ def fill(I, a):
         d = sm(w)[..., None]; t = np.clip(d * 14, 0, 1) * (1 - got); out += sm(c) / (d + 1e-5) * t; got += t
     return np.clip(out + (1 - got) * (c.sum((0, 1)) / max(1, w.sum())), 0, 1)
 
+# small things in the sky that read as dirt between the digits: middle and half the size, in parts of the width and the height
+WIPE = {'teal': (.642, .471, .026)}
+def wipe(name, B):
+    """The sky beside it is laid over it, as light as the sky is there."""
+    if name not in WIPE: return B
+    h, w = B.shape[:2]; x, y, r = WIPE[name]; x, y, r = round(x * w), round(y * h), round(r * w); n = r * 2; box = lambda q: B[y - n:y + n, q - n:q + n].astype('float32'); a, b = box(x - n * 2 - 4), box(x + n * 2 + 4)
+    d = np.hypot(*np.mgrid[-n:n, -n:n]); k = np.clip((r * 1.35 - d) / (r * .35), 0, 1)[..., None]; t = np.linspace(0, 1, n * 2)[None, :, None]; low = lambda v: cv2.GaussianBlur(v, (0, 0), r / 2); B = B.copy()
+    B[y - n:y + n, x - n:x + n] = box(x) * (1 - k) + (low(a) * (1 - t) + low(b) * t + a - low(a)) * k; return B
+
 def cut(name):
     from pymatting import estimate_alpha_cf, estimate_foreground_ml
     im, m = photo(name); H = min(HIGH, im.height); W = round(H * 1600 / 3120); im = im.resize((W, H), Image.LANCZOS); I = np.asarray(im); J = I / 255.
@@ -94,7 +103,7 @@ def cut(name):
     a = np.clip((a - .06) / .88, 0, 1)
     if name == 'dune': # sand in the wind: the photo has squares there
         k = np.clip((cv2.GaussianBlur(((a > .02) & (a < .98)).astype('float32'), (0, 0), 16) - .35) * 4, 0, 1); a = a * (1 - k) + cv2.GaussianBlur(a.astype('float32'), (0, 0), 11) * k; J = J * (1 - k[..., None]) + cv2.GaussianBlur(J.astype('float32'), (0, 0), 8) * k[..., None]
-    keep(name, estimate_foreground_ml(J, a).astype('float32'), a.astype('float32'), fill(J.astype('float32'), a.astype('float32')))
+    keep(name, estimate_foreground_ml(J, a).astype('float32'), a.astype('float32'), wipe(name, fill(J.astype('float32'), a.astype('float32'))))
 
 def rgba(C, A): return Image.fromarray((np.dstack([C, A]) * 255 + .5).clip(0, 255).astype('uint8'), 'RGBA')
 
