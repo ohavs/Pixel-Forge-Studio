@@ -18,7 +18,7 @@ const WALLS=[
   ['arches','קשתות','abril',.84,.27,0,{out:1,sky:{aClay:['חימר','#ffffff'],aSand:['חול','#fff4e6'],aNight:['לילה','#dbe5ff']}}]]],
  ['cloth','בד ומתכת',[
   ['pleats','קפלים','geist6',.86,.36,0,{sky:{pInk:['דיו','#e3e9ff'],pSilver:['כסף','#33405e'],pRose:['ורד','#6a2433']}}],
-  ['flux','סרט זכוכית','jost5',.86,.4,0,{sky:{xIce:['קרח','#33425f'],xSmoke:['עשן','#e6ddff'],xHoney:['דבש','#7a3d10']}}],
+  ['flux','סרט זכוכית','jost5',.62,.575,0,{x:.355,sky:{xIce:['קרח','#33425f'],xSmoke:['עשן','#e6ddff'],xHoney:['דבש','#7a3d10']}}],
   ['satin','סאטן','marcellus',.84,.42,0,{sky:{sRed:['אדום','#ffe6e0'],sNavy:['כחול','#dfe8ff'],sIvory:['שנהב','#5f4a35']}}],
   ['leaves','יריעות','marcellus',.84,.4,0,{sky:{lPine:['אורן','#ffe7bf'],lOnyx:['אוניקס','#ffe2b8'],lPlum:['שזיף','#ffdcd0']}}]]],
  ['cutp','נייר חתוך',[
