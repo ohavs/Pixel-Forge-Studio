@@ -79,6 +79,23 @@ class PaperPictureTest {
         assertEquals("without them nothing is there", null, paper(spec(), w, h).bit(360f, 1000f, say)); assertEquals("a broken one takes nothing with it", "mic", paper(spec("bits" to JSONArray().put(JSONObject()).put(bit("mic", .5, .7))), w, h).bit(360f, .7f * h, say))
     }
 
+    /** The alarm clock tells the hour of the next alarm, large and inside its circle; the day of a far one; and that there is none. */
+    @Test fun theAlarmTellsItsHour() {
+        val sign = "M12 22a9 9 0 1 1 0-18 9 9 0 0 1 0 18m0-9V8"; val w = 720; val h = 1560; val all = Bitmap.createBitmap(w * 5, 400, Bitmap.Config.ARGB_8888); val widths = ArrayList<Int>()
+        val say = listOf("7:00" to "", "22:45" to "", "7:00" to "ו׳", "12:45" to "Wed", "" to "")
+        for (plate in 0..1) for ((n, q) in say.withIndex()) {
+            val l = JSONArray(); for ((i, wide) in listOf(0, 1).withIndex()) l.put(JSONObject().put("k", "alarm").put("x", .3 + i * .4).put("y", .7).put("s", 1).put("p", plate).put("w", wide).put("d", sign).put("t", "שעון מעורר").put("r", if (n == 3) 0 else 1))
+            fun drawn(s: Bits.Say) = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { paper(spec("day" to 0, "bits" to l), w, h).draw(Canvas(it), 642f, 390, 1010, 0f, null, Bits.Shown(s)) }
+            val b = drawn(Bits.Say(q.first, "ד׳", "30", "", null, far = q.second)); Canvas(all).drawBitmap(Bitmap.createBitmap(b, 0, (h * .7f).toInt() - 100, w, 200), w * n.toFloat(), 200f * plate, null)
+            if (plate == 1) continue
+            // without a plate all that changes is the sign and the words
+            val bare = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { paper(spec("day" to 0), w, h).draw(Canvas(it), 642f, 390, 1010, 0f, null) }
+            val at = (0 until w / 2).filter { x -> ((.7 * h).toInt() - 10 until (.7 * h).toInt() + 20).any { y -> b.getPixel(x, y) != bare.getPixel(x, y) } }; widths += if (at.isEmpty()) 0 else at.last() - at.first()
+        }
+        File("build/pictures").apply { mkdirs() }.resolve("alarm.png").outputStream().use { all.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        val d = Bits.SIZE * w / 1440f; assertTrue("the hour is large, and inside: $widths of $d", widths.take(4).all { it > d * .6 && it < d * .96 })
+    }
+
     /** A microphone that records is red and counts the time, whatever it looks like at rest; afterwards it says that it was kept. */
     @Test fun aMicrophoneTellsThatItRecords() {
         val sign = "M9.88 13.13Q9 12.25 9 11V5q0-1.25 0.88-2.13T12 2t2.13 0.88T15 5v6q0 1.25-0.88 2.13T12 14t-2.13-0.88M11 20v-2.08q-2.3-0.32-3.94-1.95t-1.98-3.95q-0.05-0.42 0.22-0.72T6 11t0.71 0.29T7.1 12q0.35 1.75 1.74 2.88T12 16q1.8 0 3.17-1.14T16.9 12q0.1-0.42 0.39-0.71T18 11t0.7 0.3 0.23 0.72q-0.35 2.28-1.98 3.93T13 17.93V20q0 0.42-0.29 0.71T12 21t-0.71-0.29T11 20"

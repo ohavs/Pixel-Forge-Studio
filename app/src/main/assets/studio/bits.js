@@ -2,24 +2,28 @@
 // One set for all the pictures, S.wbits: [{k, x, y (parts of the screen), s, w: 0 round 1 wide, p: 0 nothing behind it 1 glass 2 full, c: a colour of its own,
 // o: the microphone: 0 Rega records, at once and behind the lock, 1 the recorder of the phone does}].
 // Glass is a shade of the other end under a breath of its colour, so it is read on snow and on night. wall/Bits.kt draws the same and answers the touches. Lengths are in the points of the picture (1600×3120), and parts of SIZE.
-const BITS={SIZE:172,LOW:.64,TEXT:.29,SIGN:.34,GAP:.08,PAD:.21,RING:.055,ROW:.7,
+const BITS={SIZE:172,LOW:.64,TEXT:.29,SIGN:.34,GAP:.08,PAD:.21,RING:.055,HOUR:.36,ROOMY:.8,ROW:.7,
  KINDS:{mic:{n:'הקלטה',l:'Record',x:.8,d:SIGN.mic},alarm:{n:'שעון מעורר',l:'Alarm clock',x:.6,d:FOLD.path(ICONS.r.alarm[0])},day:{n:'תאריך',l:'Date',x:.4,d:''},
   watch:{n:'סוללת השעון',l:'Watch battery',x:.2,d:'M9 22 8 17.5Q6.625 16.5 5.813 15.075T5 12t.813-3.075T8 6.5L9 2h6l1 4.5q1.375 1 2.188 2.425T19 12t-.812 3.075T16 17.5L15 22Zm3-5q2.075 0 3.538-1.463T17 12t-1.463-3.538T12 7 8.463 8.463 7 12t1.463 3.538T12 17'}},
  get l(){return S.wbits||[]},by(k){return this.l.find(b=>b.k===k)},he:/^(he|iw)/.test(navigator.language||'he'),
  // what they tell now. ask: the watch itself is asked, and that takes a moment
  now:{alarm:0,watch:-1,mic:'',touch:true,rec:true,tapes:[]},async ask(watch){const r=await NATIVE.call('bits',{ask:!!watch}).catch(()=>null);if(r)this.now={...this.now,...r};return this.now},
- say(k,d=new Date()){const lang=navigator.language||'he';if(k==='alarm'){if(!this.now.alarm)return '';const a=new Date(this.now.alarm);return `${S.h24!==false?a.getHours():(a.getHours()+11)%12+1}:${String(a.getMinutes()).padStart(2,'0')}`}
+ say(k,d=new Date()){const lang=navigator.language||'he';if(k==='alarm'){if(!this.now.alarm)return this.he?'אין התראה':'No alarm';const a=new Date(this.now.alarm);return `${S.h24!==false?a.getHours():(a.getHours()+11)%12+1}:${String(a.getMinutes()).padStart(2,'0')}`}
   return k==='day'?WALL.say(d):k==='watch'?this.now.watch>=0?this.now.watch+'%':'–':this.he?this.KINDS.mic.n:this.KINDS.mic.l},
- long(t,z){const g=this.pen||=document.createElement('canvas').getContext('2d');g.font=`500 ${z}px Heebo`;return g.measureText(t).width},
+ // the day of the alarm, when it is further than a day away
+ far(d=new Date()){const a=this.now.alarm;return a>+d+864e5?new Date(a).toLocaleDateString(navigator.language||'he',{weekday:'short'}):''},
+ long(t,z,w=500){const g=this.pen||=document.createElement('canvas').getContext('2d');g.font=`${w} ${z}px Heebo`;return g.measureText(t).width},
  // its place in the points of the picture
- box(b,d){const D=this.SIZE*(b.s||1),K=this.KINDS[b.k],t=b.w?this.say(b.k,d):'',long=t?this.long(t,D*this.TEXT):0,g=K.d?D*this.SIGN+(long?D*this.GAP:0):0,h=b.w?D*this.LOW:D,w=b.w?Math.max(h,long+g+D*this.PAD*2):D;
+ box(b,d){const D=this.SIZE*(b.s||1),K=this.KINDS[b.k],t=b.w?(b.k==='alarm'&&this.far(d)?this.far(d)+' ':'')+this.say(b.k,d):'',long=t?this.long(t,D*this.TEXT):0,g=K.d?D*this.SIGN+(long?D*this.GAP:0):0,h=b.w?D*this.LOW:D,w=b.w?Math.max(h,long+g+D*this.PAD*2):D;
   return {D,t,long,w,h,x:(WAW-WAS)/2+b.x*WAS,y:b.y*WAH}},
  one(b,ink,d){const {D,t,long,w,h,x,y}=this.box(b,d),K=this.KINDS[b.k],c=b.c||ink,on=b.p!==2?c:lumOf(c)>150?'#14161c':'#ffffff',f=v=>+v.toFixed(1),rect=(q,a)=>`<rect x="${f(x-w/2+q)}" y="${f(y-h/2+q)}" width="${f(w-q*2)}" height="${f(h-q*2)}" rx="${f(h/2)}" ${a}/>`,
-   sign=(x,y,z)=>K.d?`<path d="${K.d}" fill="${on}" transform="translate(${f(x-z/2)} ${f(y-z/2)}) scale(${(z/24).toFixed(4)})"/>`:'',word=(t,x,y,z,heavy)=>`<text x="${f(x)}" y="${f(y)}" font-size="${f(z)}" font-weight="${heavy?700:500}" fill="${on}">${esc(t)}</text>`;
+   sign=(x,y,z)=>K.d?`<path d="${K.d}" fill="${on}" transform="translate(${f(x-z/2)} ${f(y-z/2)}) scale(${(z/24).toFixed(4)})"/>`:'',word=(t,x,y,z,heavy)=>`<text x="${f(x)}" y="${f(y)}" font-size="${f(z)}" font-weight="${heavy?700:500}" fill="${on}" style="unicode-bidi:plaintext">${esc(t)}</text>`;
   const bright=lumOf(c)>120;let o=b.p===1?rect(0,bright?'fill="#14161c" fill-opacity=".3"':'fill="#fff" fill-opacity=".4"')+rect(0,`fill="${c}" fill-opacity=".1"`)+rect(1.25,`fill="none" stroke="${c}" stroke-opacity=".26" stroke-width="2.5"`):b.p===2?rect(0,`fill="${c}"`):'';
   if(b.w){const s=K.d&&b.k!=='day'?D*this.SIGN:0,x0=x-w/2+D*this.PAD,x1=x+w/2-D*this.PAD;o+=t?(s?sign(this.he?x1-s/2:x0+s/2,y,s):'')+word(t,this.he?x0+long/2:x1-long/2,y+D*this.TEXT*.355,D*this.TEXT):sign(x,y,D*this.SIGN)}
   else if(b.k==='day'){const now=d||new Date();o+=word(now.toLocaleDateString(navigator.language||'he',{weekday:'short'}),x,y-D*.13,D*.19)+word(String(now.getDate()),x,y+D*.27,D*.46,1)}
   else if(b.k==='watch'){const t=D*this.RING,r=D/2-t/2-(b.p?D*.045:0),v=this.now.watch,q=2*Math.PI*r;o+=`<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="none" stroke="${on}" stroke-opacity=".24" stroke-width="${f(t)}"/>`+(v>=0?`<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="none" stroke="${on}" stroke-width="${f(t)}" stroke-linecap="round" stroke-dasharray="${f(q*Math.max(2,v)/100)} ${f(q)}" transform="rotate(-90 ${f(x)} ${f(y)})"/>`:'')+sign(x,y-D*.13,D*.26)+word(this.say('watch'),x,y+D*.24,D*.23,1)}
+  // the hour is what one looks for: as large as fits, under a small sign that tells what it is
+  else if(b.k==='alarm'){const v=this.say('alarm'),far=this.far(d);o+=this.now.alarm?sign(x,y-D*(far?.28:.21),D*(far?.2:.25))+word(v,x,y+D*(far?.11:.21),D*Math.min(this.HOUR,this.ROOMY*100/this.long(v,100,700)),1)+(far?word(far,x,y+D*.33,D*.18):''):sign(x,y-D*.12,D*.38)+word(this.he?'אין':'None',x,y+D*.3,D*.2)}
   else o+=sign(x,y,D*.5);
   return `<g data-k="${b.k}"${!b.p&&bright?` style="filter:drop-shadow(0 ${f(D*.012)}px ${f(D*.07*.577+.5)}px rgba(0,0,0,.55))"`:''}>${o}</g>`},
  // the layer over the picture. sel: the one in hand; lines: what it stands in line with

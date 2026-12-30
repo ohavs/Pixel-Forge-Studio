@@ -17,6 +17,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.webkit.WebViewAssetLoader
 import com.ohav.pixelforge.Journal
+import com.ohav.pixelforge.wall.Own
 import com.ohav.pixelforge.watch.FaceBuilder
 import org.json.JSONObject
 import java.io.File
@@ -58,7 +59,9 @@ class BakeService : Service() {
     @SuppressLint("SetJavaScriptEnabled")
     private fun open() {
         ready = false
-        val files = WebViewAssetLoader.Builder().addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this)).build()
+        val files = WebViewAssetLoader.Builder().addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
+            // a face made of the person's own picture
+            .addPathHandler("/own/") { name -> Own.open(this, name)?.let { (kind, s) -> WebResourceResponse(kind, null, s) } }.build()
         web = WebView(this).apply {
             settings.javaScriptEnabled = true
             settings.allowFileAccess = false

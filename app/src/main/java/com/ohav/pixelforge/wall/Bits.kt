@@ -12,14 +12,15 @@ import com.ohav.pixelforge.widget.Scene
 import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.math.max
+import kotlin.math.min
 
 /**
  * What stands on the lock screen beside the clock and answers a touch: a microphone, the alarm clock, the day, the battery of the watch.
  * studio/bits.js places them and draws the same; its spec brings the sign and the words of each. All lengths are in the points of the picture, see [Paper].
  */
 class Bits(context: Context, l: JSONArray?) {
-    /** What they tell now: the next alarm or nothing, the short name of the day and its number, the whole date, the battery of the watch while it is known, how long it records already, and whether a recording was kept a moment ago. */
-    class Say(val alarm: String, val day: String, val number: String, val date: String, val wrist: Int?, val tape: String? = null, val kept: Boolean = false)
+    /** What they tell now: the next alarm or nothing, the short name of the day and its number, the whole date, the battery of the watch while it is known, how long it records already, whether a recording was kept a moment ago, and the day of the alarm when it is further than a day away. */
+    class Say(val alarm: String, val day: String, val number: String, val date: String, val wrist: Int?, val tape: String? = null, val kept: Boolean = false, val far: String = "")
     /** [on]: how much of them is there; [hit]: the one under the finger, and how far its answer has gone. */
     class Shown(val say: Say, val on: Float = 1f, val hit: String? = null, val beat: Float = 0f)
 
@@ -46,7 +47,8 @@ class Bits(context: Context, l: JSONArray?) {
     private val pen = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG)
     private val thin = Scene.face(context, "heebo5"); private val thick = Scene.face(context, "heebo7")
 
-    private fun words(b: Bit, s: Say) = when (b.k) { "alarm" -> s.alarm; "day" -> s.date; "watch" -> level(s); else -> s.tape.takeIf { b.k == "mic" } ?: b.name }
+    private fun none(b: Bit) = if (b.wide) (if (b.rtl) "אין התראה" else "No alarm") else if (b.rtl) "אין" else "None"
+    private fun words(b: Bit, s: Say) = when (b.k) { "alarm" -> if (s.alarm.isEmpty()) none(b) else listOf(s.far, s.alarm).filter { it.isNotEmpty() }.joinToString(" "); "day" -> s.date; "watch" -> level(s); else -> s.tape.takeIf { b.k == "mic" } ?: b.name }
     private fun level(s: Say) = s.wrist?.let { "$it%" } ?: "–"
     private fun long(b: Bit, s: Say): Float { pen.typeface = thin; pen.textSize = b.d * TEXT; return pen.measureText(words(b, s)).let { if (b.k == "mic") max(it, pen.measureText(b.name)) else it } }
     private fun box(b: Bit, s: Say): RectF {
@@ -89,6 +91,11 @@ class Bits(context: Context, l: JSONArray?) {
                 q.say.wrist?.let { fill(on, 1f); pen.style = Paint.Style.STROKE; pen.strokeCap = Paint.Cap.ROUND; c.drawArc(o, -90f, 360 * it.coerceIn(2, 100) / 100f, false, pen); pen.strokeCap = Paint.Cap.BUTT }
                 sign(b.x, b.y - d * .13f, d * .26f); say(level(q.say), b.x, b.y + d * .24f, d * .23f, true)
             }
+            // the hour is what one looks for: as large as fits, under a small sign that tells what it is
+            "alarm" -> if (q.say.alarm.isEmpty()) { sign(b.x, b.y - d * .12f, d * .38f); say(none(b), b.x, b.y + d * .3f, d * .2f, false) } else {
+                pen.typeface = thick; pen.textSize = 100f; val z = d * min(HOUR, ROOMY * 100 / pen.measureText(q.say.alarm)); val far = q.say.far.isNotEmpty()
+                sign(b.x, b.y - d * if (far) .28f else .21f, d * if (far) .2f else .25f); say(q.say.alarm, b.x, b.y + d * if (far) .11f else .21f, z, true); if (far) say(q.say.far, b.x, b.y + d * .33f, d * .18f, false)
+            }
             else -> if (tape == null) sign(b.x, b.y, d * .5f) else { sign(b.x, b.y - d * .12f, d * .4f); say(tape, b.x, b.y + d * .28f, d * if (tape.length > 5) .19f else .24f, true) }
         }
         pen.clearShadowLayer(); c.restore()
@@ -97,7 +104,7 @@ class Bits(context: Context, l: JSONArray?) {
     companion object {
         /** A round one of size 1, across. The other numbers are parts of it. */
         const val SIZE = 172f
-        private const val LOW = .64f; private const val TEXT = .29f; private const val SIGN = .34f; private const val GAP = .08f; private const val PAD = .21f; private const val RING = .055f
+        private const val LOW = .64f; private const val TEXT = .29f; private const val SIGN = .34f; private const val GAP = .08f; private const val PAD = .21f; private const val RING = .055f; private const val HOUR = .36f; private const val ROOMY = .8f
         private const val EDGE = 2.5f; private const val ROOM = 14f; private const val FINGER = 176f
         private val DARK = Color.rgb(20, 22, 28); private val RED = Color.rgb(224, 49, 44)
     }
