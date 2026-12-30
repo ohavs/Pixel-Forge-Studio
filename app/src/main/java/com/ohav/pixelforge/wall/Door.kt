@@ -20,7 +20,7 @@ class Door : Activity() {
     /** So is the finger, the face or the code: a phone answers at once only to what it sees, and to anything else not before somebody opens it by himself. */
     private var ask: (() -> Unit)? = null
     private var tries = 0
-    override fun onCreate(b: Bundle?) { val k = intent.getStringExtra(WHAT); if (k != "mic" && (k != TAPE || Tape.may(this))) setShowWhenLocked(true); super.onCreate(b); if (b == null) go(intent) else finish() }
+    override fun onCreate(b: Bundle?) { if (intent.getStringExtra(WHAT) != "mic") setShowWhenLocked(true); super.onCreate(b); if (b == null) go(intent) else finish() }
     override fun onResume() { super.onResume(); hear(); ask?.invoke() }
     private fun hear() { if (tape) { tape = false; Tape.begin(this, true); window.decorView.postDelayed({ finish(); Finger.again() }, 700) } }
     override fun onRequestPermissionsResult(code: Int, names: Array<out String>, said: IntArray) { super.onRequestPermissionsResult(code, names, said)
