@@ -1,2 +1,2 @@
 // Only what the lock screen got last: a light, the weather and an app beside the clock, our own recording, and both with a code. App lab with script: bits.cjs (and from: <a run>)
-process.env.PART='^ready|widget tab$|wallpaper is chosen|knows its wallpaper|another wallpaper at once|lock screen has a clock|pieces: (they are put|a finger on the microphone|a light|Rega records by itself|a recording can be ended|with a code)';require('./phone.cjs');
+process.env.PART='^ready|widget tab$|wallpaper is chosen|knows its wallpaper|another wallpaper at once|lock screen has a clock|pieces: (they are put|a finger on the microphone|a light|Rega records by itself|it goes on behind the lock|a recording can be ended|with a code)';require('./phone.cjs');
