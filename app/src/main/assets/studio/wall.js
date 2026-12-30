@@ -7,7 +7,7 @@ const WAW=1600,WAH=3120,WAS=1440,CLIFF=[0,(3120-1505)/3120,1,1];
 const WALLS=[
  // these four were made here, in tools/wall/sets
  ['glass','זכוכית',[
-  ['bubbles','בועות','redhat7',.84,.3,0,{sky:{bPink:['ורוד','#ffffff'],bSea:['ים','#ffffff'],bFire:['אש','#fff1dc']}}],
+  ['bubbles','בועות','redhat7',.84,.3,0,{sky:{bPink:['ורוד','#ffffff'],bSea:['ים','#08365f'],bFire:['אש','#fff1dc']}}],
   ['crystal','כדור בדולח','jost5',.84,.46,0,{sky:{qDusk:['דמדומים','#ffe6c8'],qDawn:['זריחה','#ffffff'],qNight:['לילה','#d4fff2']}}],
   ['domes','כיפות','geist6',.86,.3,0,{sky:{fBlue:['כחול','#dbe7ff'],fGreen:['ירוק','#dcf7e6'],fWine:['יין','#ffe1e1']}}],
   ['halo','טבעות אור','outfit2',.84,.4,0,{sky:{hPink:['ורוד','#5a2a5e'],hDeep:['לילה','#e3e8ff'],hMint:['מנטה','#2b5a4c']}}]]],
