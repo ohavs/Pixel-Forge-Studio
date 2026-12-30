@@ -5,6 +5,9 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.PixelFormat
+import android.media.AudioAttributes
+import android.media.AudioManager
+import android.media.AudioPlaybackConfiguration
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -28,6 +31,10 @@ class Finger : AccessibilityService() {
     private val main = Handler(Looper.getMainLooper())
     private val pads = ArrayList<View>()
     private val leave = Runnable { off() }
+    // a call or an alarm that rings over the lock screen has buttons of its own there, and nothing may stand before them
+    private val sound by lazy { getSystemService(AudioManager::class.java) }
+    private fun rings(l: List<AudioPlaybackConfiguration>) = sound.mode != AudioManager.MODE_NORMAL || l.any { it.audioAttributes.usage == AudioAttributes.USAGE_ALARM || it.audioAttributes.usage == AudioAttributes.USAGE_NOTIFICATION_RINGTONE }
+    private val ear = object : AudioManager.AudioPlaybackCallback() { override fun onPlaybackConfigChanged(l: List<AudioPlaybackConfiguration>) { if (rings(l)) off() } }
 
     override fun onServiceConnected() { super.onServiceConnected(); me = this; Wall.Notes.add(this, "the finger is on"); asks.toList().forEach { it() } }
     override fun onUnbind(intent: Intent?): Boolean { off(); if (me === this) me = null; return super.onUnbind(intent) }
@@ -36,16 +43,17 @@ class Finger : AccessibilityService() {
     override fun onInterrupt() = Unit
 
     private fun put(l: List<Bits.Spot>, press: (String) -> Unit) {
-        off(); val m = getSystemService(WindowManager::class.java)
+        off(); if (rings(sound.activePlaybackConfigurations)) return; val m = getSystemService(WindowManager::class.java)
         for (q in l) { val k = q.k; val r = q.at
             val p = WindowManager.LayoutParams(r.width().toInt(), r.height().toInt(), r.left.toInt(), r.top.toInt(), WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS, PixelFormat.TRANSPARENT)
             p.gravity = Gravity.TOP or Gravity.LEFT; p.fitInsetsTypes = 0; p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS; p.title = "Rega $k"
             val v = Pad(k, press); v.contentDescription = q.said; runCatching { m.addView(v, p); pads += v }.onFailure { Wall.Notes.add(this, "no window for $k: $it") }
         }
+        if (pads.isNotEmpty()) sound.registerAudioPlaybackCallback(ear, main)
         if (told != pads.size) { told = pads.size; Wall.Notes.add(this, "windows for a finger: $told") }
     }
-    private fun off() { main.removeCallbacks(leave); if (pads.isEmpty()) return; val m = getSystemService(WindowManager::class.java); for (v in pads) runCatching { m.removeViewImmediate(v) }; pads.clear() }
+    private fun off() { main.removeCallbacks(leave); if (pads.isEmpty()) return; val m = getSystemService(WindowManager::class.java); for (v in pads) runCatching { m.removeViewImmediate(v) }; pads.clear(); sound.unregisterAudioPlaybackCallback(ear) }
 
     /** One piece. A short touch presses it; a swipe that began on it does what it does anywhere on a lock screen. */
     private inner class Pad(val k: String, val press: (String) -> Unit) : View(this@Finger) {
