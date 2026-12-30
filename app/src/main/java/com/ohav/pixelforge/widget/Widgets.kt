@@ -13,7 +13,9 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.AlarmClock
 import android.provider.CalendarContract
+import android.util.SizeF
 import android.widget.RemoteViews
+import com.ohav.pixelforge.BuildConfig
 import com.ohav.pixelforge.MainActivity
 import com.ohav.pixelforge.R
 import com.ohav.pixelforge.update.UpdateNews
@@ -171,25 +173,39 @@ object Widgets {
             val window = tree.has("view")
             val stand = if (window) Vista.of(c, id, place) else null
             val known = stand != null || tree.has("glass") // a pane of glass asks for nothing: it learns its place on the way
-            val (scene, picture) = done.getOrPut(dir.name + (if (tree.optBoolean("flex")) "$place" else "") + if (window) "$stand" else "") {
-                val (a, b) = place
-                val s = Scene(c, dir, tree, now, if (a > 0 && b > 0) a / b.toFloat() else 0f, stand, window)
-                // one that is all lines and letters is drawn at the very pixels of its place
-                val k = if (tree.optBoolean("flex") && a > 0 && b > 0) min(a / s.width.toFloat(), b / s.height.toFloat()) * density else tree.optDouble("k", 1.0).toFloat()
-                s to s.draw(k.coerceIn(.3f, 4f))
+            val told = place.first > 0 && place.second > 0
+            /** The widget for a place of this size, or for nobody knows which. */
+            fun face(views: RemoteViews, w: Float, h: Float): RemoteViews {
+                val (scene, picture) = done.getOrPut("${dir.name} $w $h" + if (window) "$stand" else "") {
+                    val t = Room.tree(tree, w, h)
+                    val s = Scene(c, dir, t, now, if (told) w / h else 0f, stand, window)
+                    // one that is all lines and letters is drawn at the very pixels of its place, and one of pictures never larger than they are
+                    val fit = if (told) min(w / s.width, h / s.height) * density else 9f; val own = t.optDouble("k", 1.0).toFloat()
+                    s to s.draw((if (t.optBoolean("flex") && told) fit else min(own, if (s.whole) 9f else fit)).coerceIn(.3f, 4f))
+                }
+                views.setImageViewBitmap(R.id.face, picture)
+                (scene.folder?.aloud() ?: scene.page?.aloud() ?: scene.photos?.aloud() ?: scene.world?.aloud() ?: scene.song?.aloud() ?: name(tree)).takeIf { it.isNotEmpty() }?.let { views.setContentDescription(R.id.face, it) }
+                views.setOnClickPendingIntent(R.id.face, if (window) Vista.touch(c, id, key, scene.acts(scene.open), known) else press(c, scene.acts(scene.open), key) ?: press(c, "EDIT", key))
+                areas(c, views, w to h, scene, key, !window || known)
+                return views
             }
-            views.setImageViewBitmap(R.id.face, picture)
-            (scene.folder?.aloud() ?: scene.page?.aloud() ?: scene.photos?.aloud() ?: scene.world?.aloud() ?: scene.song?.aloud() ?: scene.name).takeIf { it.isNotEmpty() }?.let { views.setContentDescription(R.id.face, it) }
-            views.setOnClickPendingIntent(R.id.face, if (window) Vista.touch(c, id, key, scene.acts(scene.open), known) else press(c, scene.acts(scene.open), key) ?: press(c, "EDIT", key))
-            areas(c, views, place, scene, key, !window || known)
-            m.updateAppWidget(id, views)
+            // where it stands was learned from a touch, and with it how large it is
+            val sizes = if (!told) emptyList() else if (stand != null && !stand.isEmpty) listOf(Room(0f to 0f, stand.width(), stand.height())) else Room.all(place.first.toFloat(), place.second.toFloat(), if (Build.VERSION.SDK_INT >= 31 && doubt && !tree.optBoolean("round")) (LIMIT / (place.first * place.second * density * density * 4)).toInt() else 1)
+            m.updateAppWidget(id, if (sizes.size < 2) face(views, sizes.firstOrNull()?.w ?: 0f, sizes.firstOrNull()?.h ?: 0f) else sized(sizes.associate { SizeF(it.key.first, it.key.second) to face(RemoteViews(c.packageName, R.layout.widget), it.w, it.h) }))
+            if (list.count { (i, k) -> keyOf(c, i, k) == key } < 2) done.clear()
         }
     }
+    @androidx.annotation.RequiresApi(31) private fun sized(l: Map<SizeF, RemoteViews>) = RemoteViews(l)
+    /** A launcher whose word about the size cannot be trusted. */
+    private val doubt = Build.MANUFACTURER.equals("samsung", true) || BuildConfig.LAB
+    /** All the drawings of one widget together, in bytes. The phone refuses at about one and a half screens. */
+    private const val LIMIT = 7e6f
+    private fun name(tree: JSONObject) = tree.optJSONObject("meta")?.optString("name").orEmpty()
 
     /** Lays invisible buttons over the parts that open other apps. The picture stands in the middle of the widget, so by the [shape] of the place it may leave a border. */
-    private fun areas(c: Context, v: RemoteViews, shape: Pair<Int, Int>, scene: Scene, key: String, open: Boolean) {
+    private fun areas(c: Context, v: RemoteViews, shape: Pair<Float, Float>, scene: Scene, key: String, open: Boolean) {
         val own = scene.width / scene.height.toFloat()
-        val place = if (shape.first > 0 && shape.second > 0) shape.first / shape.second.toFloat() else own
+        val place = if (shape.first > 0 && shape.second > 0) shape.first / shape.second else own
         val (sw, sh) = if (place > own) own / place to 1f else 1f to place / own
         fun x(q: Float) = (1 - sw) / 2 + q / scene.width * sw
         // what reaches the edge of the picture above or below reaches the edge of the place too

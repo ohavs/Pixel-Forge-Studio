@@ -56,6 +56,29 @@ class WidgetPictureTest {
         assertTrue(tone(Glass.of(null as android.app.WallpaperColors?), 0) != tone(Glass.of(null as android.app.WallpaperColors?), 1))
     }
 
+    /** A widget that was given another place shows the shape that is right there, and fills it to the edges. */
+    @Test fun rooms() {
+        fun tree(w: Int, h: Int) = """"w":$w,"h":$h,"r":0,"flex":true,"back":"#ffffff""""
+        val shapes = mapOf("wide" to (900 to 440), "strip" to (900 to 210), "square" to (450 to 450), "mini" to (210 to 210), "tall" to (450 to 920), "big" to (900 to 900))
+        fun of(own: String, vararg more: String) = JSONObject("{${shapes.getValue(own).let { (a, b) -> tree(a, b) }},\"nodes\":[],\"alts\":{${more.joinToString(",") { m -> "\"$m\":{${shapes.getValue(m).let { (a, b) -> tree(a, b) }},\"nodes\":[]}" }}}}")
+        fun pick(t: JSONObject, w: Int, h: Int) = Room.tree(t, w.toFloat(), h.toFloat()).let { q -> shapes.entries.first { it.value == q.getInt("w") to q.getInt("h") }.key }
+        val all = of("wide", "strip", "square", "mini", "tall", "big")
+        assertEquals("wide", pick(all, 368, 180)); assertEquals("strip", pick(all, 368, 83)); assertEquals("strip", pick(all, 383, 107)); assertEquals("big", pick(all, 368, 380)); assertEquals("square", pick(all, 368, 280)); assertEquals("tall", pick(all, 180, 380)); assertEquals("square", pick(all, 180, 180)); assertEquals("mini", pick(all, 83, 83))
+        assertEquals("wide", pick(of("wide", "square"), 368, 83)) // nothing better: it is stretched
+        assertEquals("square", pick(of("square", "mini", "big"), 368, 380)) // the one that was chosen, only larger
+        assertEquals("wide", pick(of("strip", "wide"), 368, 180)); assertEquals("strip", pick(of("strip", "wide"), 0, 0))
+        fun look(j: String, w: Float, h: Float) = Scene(context, context.filesDir, JSONObject(j), Now(context, true, LocalDateTime.of(2026, 10, 10, 10, 8)), w / h)
+        look("{${tree(900, 440)},\"nodes\":[]}", 368f, 83f).let { assertEquals(368f / 83, it.width / it.height.toFloat(), .01f); assertTrue(it.whole) }
+        // pictures stay as they are in the middle, and their edges go on; a touch goes with them
+        File(context.filesDir, "p").outputStream().use { o -> Bitmap.createBitmap(100, 50, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.WHITE); for (x in 0 until 100) for (y in 0 until 25) setPixel(x, y, Color.RED) }.compress(Bitmap.CompressFormat.PNG, 100, o) }
+        look("""{"w":100,"h":50,"r":0,"back":"#0000ff","nodes":[{"k":"img","r":"p","x":0,"y":0,"w":100,"h":50},{"k":"g","x":0,"y":0,"w":50,"h":50,"kids":[],"launch":"ALARM"},{"k":"g","x":50,"y":0,"w":40,"h":50,"kids":[],"launch":"CALENDAR"}]}""", 400f, 100f).let { s -> val b = s.draw(1f)
+            assertEquals(200 to 50, b.width to b.height); assertEquals(Color.RED, b.getPixel(2, 5)); assertEquals(Color.RED, b.getPixel(197, 5)); assertEquals(Color.WHITE, b.getPixel(2, 45))
+            assertEquals(RectF(0f, 0f, 100f, 50f) to "ALARM", s.taps[0]); assertEquals(RectF(100f, 0f, 140f, 50f) to "CALENDAR", s.taps[1]) }
+        // one that is told larger than it is: a few sizes, each a little lower than the one before
+        Room.all(383f, 107f, 9).let { l -> assertEquals(5, l.size); assertEquals(107f, l[0].h, 0f); assertTrue(l.zipWithNext().all { (a, b) -> b.h < a.h && b.key.second < a.key.second && b.key.first == a.key.first }) }
+        assertEquals(1, Room.all(383f, 107f, 1).size); assertTrue(Room.all(180f, 380f, 9).let { l -> l.size > 2 && l.last().w < 160 && l.last().key.second < 300 })
+    }
+
     /** A window of the landscape shows the part of it that lies where the widget stands, and asks for a touch until it knows. */
     @Test fun windows() {
         val context = RuntimeEnvironment.getApplication()

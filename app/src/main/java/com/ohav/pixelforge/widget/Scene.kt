@@ -3,6 +3,7 @@ package com.ohav.pixelforge.widget
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.BitmapShader
 import android.graphics.BlendMode
 import android.graphics.Canvas
 import android.graphics.Color
@@ -37,16 +38,19 @@ import kotlin.math.sin
  * A widget is a still picture, so nodes that belong only to an awake watch (vis "act") are skipped.
  */
 class Scene(private val context: Context, private val dir: File, private val tree: JSONObject, private val now: Now, shape: Float = 0f, stand: RectF? = null, asks: Boolean = false) {
-    /** A design that can stretch takes the [shape] (width by height) of its place, within reason. */
-    private val size = (tree.getInt("w") to tree.getInt("h")).let { (a, b) ->
-        val own = a / b.toFloat()
-        if (shape <= 0 || !tree.optBoolean("flex")) a to b
-        else (shape / own).coerceIn(.72f, 1.4f).let { if (it >= 1) (a * it).roundToInt() to b else a to (b / it).roundToInt() }
-    }
-    val width = size.first
-    val height = size.second
-    private val w get() = width
-    private val h get() = height
+    /** What is painted: a design that can stretch takes the [shape] (width by height) of its place, to the edges. */
+    private val size = (tree.getInt("w") to tree.getInt("h")).let { (a, b) -> if (shape <= 0 || !tree.optBoolean("flex")) a to b else grown(a, b, shape) }
+    private val w = size.first
+    private val h = size.second
+    /** One made of pictures stays as it is in the middle, and what is behind it goes on to the edges ([far]). A round one is a thing by itself. */
+    private val all = if (shape <= 0 || tree.optBoolean("flex") || tree.optBoolean("round") || tree.optBoolean("bare")) size else grown(w, h, shape)
+    val width = all.first
+    val height = all.second
+    /** Nothing was added at its sides. */
+    val whole get() = all == size
+    private val dx = (width - w) / 2f
+    private val dy = (height - h) / 2f
+    private fun grown(a: Int, b: Int, shape: Float) = (shape / (a / b.toFloat())).coerceIn(.2f, 5f).let { if (it >= 1) (a * it).roundToInt() to b else a to (b / it).roundToInt() }
     private val paint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
 
     /** Areas that open another app, in tree pixels. */
@@ -55,7 +59,11 @@ class Scene(private val context: Context, private val dir: File, private val tre
     /** What the person gave to a button of the design instead of what it did by itself. */
     private val swap: JSONObject? = tree.optJSONObject("swap")
     /** What lies on a higher [floor] takes the touch: 0 the places of the design, 1 what stands in a folder, 2 the areas that the person drew, 3 small buttons. */
-    private fun tap(r: RectF, a: String, floor: Int) { val i = floors.indexOfLast { it <= floor } + 1; floors.add(i, floor); taps.add(i, r to (swap?.optString(a)?.ifEmpty { null } ?: a)) }
+    private fun tap(r: RectF, a: String, floor: Int) { if (!whole) aside(r); val i = floors.indexOfLast { it <= floor } + 1; floors.add(i, floor); taps.add(i, r to (swap?.optString(a)?.ifEmpty { null } ?: a)) }
+    /** All of the place, in the units of a picture that stands in the middle of it. */
+    private val far = RectF(-dx, -dy, w + dx, h + dy)
+    /** Moved with the picture; what reached its edge reaches the edge of the place. */
+    private fun aside(r: RectF) = r.set(if (r.left <= .5f) 0f else r.left + dx, if (r.top <= .5f) 0f else r.top + dy, if (r.right >= w - .5f) width.toFloat() else r.right + dx, if (r.bottom >= h - .5f) height.toFloat() else r.bottom + dy)
     /** The buttons of a player, as they are drawn. */
     private val keys = mutableListOf<RectF>()
     private fun key(r: RectF, a: String) { keys += r; tap(r, a, 3) }
@@ -104,11 +112,13 @@ class Scene(private val context: Context, private val dir: File, private val tre
         photos = tree.optJSONObject("pics")?.let { Photos(context, dir.name, it, now.at, scale) }
         if (tree.has("song")) song = Song(context, scale)
         folder?.scale = scale
-        val out = Bitmap.createBitmap((w * scale).roundToInt(), (h * scale).roundToInt(), Bitmap.Config.ARGB_8888)
+        val out = Bitmap.createBitmap((width * scale).roundToInt(), (height * scale).roundToInt(), Bitmap.Config.ARGB_8888)
         val c = Canvas(out)
         c.scale(scale, scale)
         c.drawColor(color(tree.getString("back")))
+        c.save(); c.translate(dx, dy)
         each(tree.getJSONArray("nodes")) { node(c, it) }
+        c.restore()
         reach()
         // Painted square, then everything outside the shape is wiped with a soft edge (clipPath would leave a jagged rim).
         // A bare design is shapes that stand on the home screen by themselves.
@@ -117,13 +127,12 @@ class Scene(private val context: Context, private val dir: File, private val tre
             paint.blendMode = BlendMode.DST_OUT
             c.drawPath(Path().apply {
                 val r = tree.optInt("r", 60).toFloat()
-                if (tree.optBoolean("round")) addOval(0f, 0f, w.toFloat(), h.toFloat(), Path.Direction.CW) else addRoundRect(0f, 0f, w.toFloat(), h.toFloat(), r, r, Path.Direction.CW)
+                if (tree.optBoolean("round")) addOval(0f, 0f, width.toFloat(), height.toFloat(), Path.Direction.CW) else addRoundRect(0f, 0f, width.toFloat(), height.toFloat(), r, r, Path.Direction.CW)
                 fillType = Path.FillType.INVERSE_WINDING
             }, paint)
         }
         return out
     }
-
     /** What a touch does on this very phone, now. */
     fun acts(a: String) = photos?.action(a) ?: song?.action(a) ?: a
 
@@ -181,7 +190,13 @@ class Scene(private val context: Context, private val dir: File, private val tre
         if (n.optString("tint") == "sky") paint.colorFilter = PorterDuffColorFilter(light.cloud, PorterDuff.Mode.MULTIPLY)
         if (n.has("a")) paint.alpha = (n.getDouble("a") * 255).roundToInt()
         val x = n.f("x") + slide(n)
-        c.drawBitmap(b, null, RectF(x, n.f("y"), x + n.f("w"), n.f("y") + n.f("h")), paint)
+        val to = RectF(x, n.f("y"), x + n.f("w"), n.f("y") + n.f("h"))
+        // a picture that lies behind everything: paper goes on as in a mirror, and in any other its last lines do
+        if (!whole && !n.has("tint") && to.left <= .5f && to.top <= .5f && to.right >= w - .5f && to.bottom >= h - .5f) {
+            val t = if (n.has("m")) Shader.TileMode.MIRROR else Shader.TileMode.CLAMP
+            paint.shader = BitmapShader(b, t, t).apply { setLocalMatrix(Matrix().apply { setScale(to.width() / b.width, to.height() / b.height); postTranslate(to.left, to.top) }) }
+            c.drawRect(far, paint); paint.shader = null
+        } else c.drawBitmap(b, null, to, paint)
     }
 
     private fun bitmap(name: String): Bitmap? = BitmapFactory.decodeFile(File(dir, name).path)
@@ -287,10 +302,10 @@ class Scene(private val context: Context, private val dir: File, private val tre
     private fun sky(c: Canvas, n: JSONObject) {
         paint.reset(); paint.isAntiAlias = true; paint.isDither = true
         paint.shader = LinearGradient(0f, 0f, 0f, h.toFloat(), light.top, floatArrayOf(0f, .36f, .72f, 1f), Shader.TileMode.CLAMP)
-        c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), paint)
+        c.drawRect(far, paint)
         paint.shader = null
         if (light.stars > .02f) n.getJSONArray("stars").let { l ->
-            for (i in 0 until l.length()) l.getJSONArray(i).let { s -> paint.color = fade(Color.WHITE, s.getDouble(3).toFloat() * light.stars); c.drawCircle((s.getDouble(0) * w).toFloat(), (s.getDouble(1) * h).toFloat(), s.getDouble(2).toFloat(), paint) }
+            for (i in 0 until l.length()) l.getJSONArray(i).let { s -> paint.color = fade(Color.WHITE, s.getDouble(3).toFloat() * light.stars); c.drawCircle((s.getDouble(0) * width).toFloat() - dx, (s.getDouble(1) * height).toFloat() - dy, s.getDouble(2).toFloat(), paint) }
         }
         if (now.day >= 1 || now.value("wx") > 1) return
         val s = n.getJSONArray("sun")
@@ -377,16 +392,16 @@ class Scene(private val context: Context, private val dir: File, private val tre
     private fun globe(c: Canvas, n: JSONObject) {
         val m = Matrix().also { c.getMatrix(it) }
         val k = m.mapRadius(1f)
-        val pw = (w * k).roundToInt(); val ph = (h * k).roundToInt()
+        val pw = (width * k).roundToInt(); val ph = (height * k).roundToInt()
         val (lat, lon) = now.place
         val kept = File(dir, "globe-$pw-$ph.jpg")
         val age = System.currentTimeMillis() - kept.lastModified()
         val b = (if (now.live && age in 0..230_000) BitmapFactory.decodeFile(kept.path) else null)
-            ?: Globe.draw(File(dir, n.getString("day")), File(dir, n.getString("night")), pw, ph, n.f("cx") * k, n.f("cy") * k, n.f("r") * k, (lat - n.f("south")).coerceIn(-60f, 60f), lon, now.utc)
+            ?: Globe.draw(File(dir, n.getString("day")), File(dir, n.getString("night")), pw, ph, (n.f("cx") + dx) * k, (n.f("cy") + dy) * k, n.f("r") * k, (lat - n.f("south")).coerceIn(-60f, 60f), lon, now.utc)
                 .also { b -> if (now.live) runCatching { kept.outputStream().use { b.compress(Bitmap.CompressFormat.JPEG, 94, it) } } }
         paint.reset(); paint.isFilterBitmap = true
         n.optJSONArray("tone")?.let { l -> paint.colorFilter = ColorMatrixColorFilter(FloatArray(20) { l.getDouble(it).toFloat() }) }
-        c.drawBitmap(b, null, RectF(0f, 0f, w.toFloat(), h.toFloat()), paint)
+        c.drawBitmap(b, null, far, paint)
         b.recycle()
     }
 
@@ -401,16 +416,17 @@ class Scene(private val context: Context, private val dir: File, private val tre
         var p = l.mapIndexed { i, v -> floatArrayOf((if (rtl) 1 - i / count.toFloat() else i / count.toFloat()) * w, if (v != null && hi > lo) y1 + (y0 - y1) * (v - lo) / (hi - lo) else (y0 + y1) / 2) }
         if (rtl) p = p.reversed()
         val line = Path().apply {
-            moveTo(p[0][0], p[0][1])
+            moveTo(p[0][0] - dx, p[0][1]); lineTo(p[0][0], p[0][1])
             for (i in 0 until p.size - 1) {
                 val a = p[max(0, i - 1)]; val b = p[i]; val d = p[i + 1]; val e = p[min(p.size - 1, i + 2)]
                 cubicTo(b[0] + (d[0] - a[0]) / 6, b[1] + (d[1] - a[1]) / 6, d[0] - (e[0] - b[0]) / 6, d[1] - (e[1] - b[1]) / 6, d[0], d[1])
             }
+            lineTo(p.last()[0] + dx, p.last()[1])
         }
         val a = n.f("a")
         paint.reset(); paint.isAntiAlias = true; paint.isDither = true
         paint.shader = LinearGradient(0f, y0, 0f, h.toFloat(), fade(light.ground[0], a), fade(light.ground[1], a), Shader.TileMode.CLAMP)
-        c.drawPath(Path(line).apply { lineTo(w.toFloat(), h.toFloat()); lineTo(0f, h.toFloat()); close() }, paint)
+        c.drawPath(Path(line).apply { lineTo(far.right, far.bottom); lineTo(far.left, far.bottom); close() }, paint)
         paint.shader = null
         paint.style = Paint.Style.STROKE; paint.strokeWidth = 2.4f; paint.color = fade(Color.WHITE, .5f)
         c.drawPath(line, paint)
@@ -427,7 +443,7 @@ class Scene(private val context: Context, private val dir: File, private val tre
         fun y(t: Double) = (y0 - sin(t * PI) * n.getDouble("h")).toFloat()
         fun disc(x: Float, y: Float, r: Float, col: Int) { paint.color = col; c.drawCircle(x, y, r, paint) }
         fill(look.getString("bg"))
-        c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), paint)
+        c.drawRect(far, paint)
         for (i in 0 until rings.length()) disc(x(q), y(q), r * rings.getDouble(i).toFloat(), color(glow.getString(i)))
         val from = if (up) now.rise else now.set
         val to = if (up) now.set else now.rise + 1440
@@ -435,7 +451,7 @@ class Scene(private val context: Context, private val dir: File, private val tre
         disc(x(q), y(q), r, color(look.getString("s")))
         if (!up) disc(x(q) + r * .42f, y(q) - r * .2f, r * .86f, color(glow.getString(rings.length() - 1)))
         paint.color = color(look.getString("gr"))
-        c.drawRect(0f, y0, w.toFloat(), h.toFloat(), paint)
+        c.drawRect(far.left, y0, far.right, far.bottom, paint)
     }
 
     /** A clock as a ring: from where the hour hand is now to where it will be when the alarm rings. */
