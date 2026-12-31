@@ -601,6 +601,24 @@ class WidgetPictureTest {
         look(view(tree(""""dir":"y","c":5,"as":"ink""""), 368, 180), "ink")
     }
 
+    /** The list of the invisible folder fills its widget, or the middle of it, also where a dp is more than one pixel. */
+    @Test
+    @Config(qualifiers = "w412dp-h915dp-xhdpi")
+    fun invisibleFolderOnADenseScreen() {
+        fun list(grid: String): Pair<View, View> {
+            val t = JSONObject("""{"fold":{"ink":"#ffffff","bg":"#16181e","key":"M6 10H18V20H6Z","l":[${(1..8).joinToString(",") { """{"t":"tel","v":"$it","n":"איש $it","c":"#3366cc"}""" }}],"grid":{"c":3,"r":2,"t":1,"as":"full","all":1,$grid}}}""")
+            val v = Rows.of(t)!!.views(context, Folder(context, "v1", t.getJSONObject("fold"), 10) { android.graphics.Typeface.DEFAULT }, listOf(Room(0f to 0f, 167f, 83f)), 2f, 800 * 1800, -1, Widgets.press(context, "FOLDER", "v1")!!).single().second
+            val box = android.appwidget.AppWidgetHostView(context); box.addView(v.apply(context, box))
+            Robolectric.buildActivity(android.app.Activity::class.java).setup().get().setContentView(box, android.view.ViewGroup.LayoutParams(334, 166)); org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            val list: View = box.findViewById(com.ohav.pixelforge.R.id.list)
+            repeat(2) { list.requestLayout(); box.measure(View.MeasureSpec.makeMeasureSpec(334, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(166, View.MeasureSpec.EXACTLY)); box.layout(0, 0, 334, 166); org.robolectric.shadows.ShadowLooper.idleMainLooper() }
+            return box to list
+        }
+        list(""""dir":"y","i":1,"a":1""").second.let { assertEquals(334 to 166, it.width to it.height); assertEquals(83f, (it as android.view.ViewGroup).getChildAt(0).height.toFloat(), 1f) }
+        list(""""dir":"y","i":0.6,"a":0""").second.let { assertTrue("${it.width} ${it.height}", it.width in 200..300 && it.height in 90..150 && kotlin.math.abs(it.left * 2 + it.width - 334) < 3) }
+        list(""""dir":"x","i":1,"a":1,"h":5,"k":3""").second.let { assertEquals(166f * 3, it.width.toFloat(), 3f); assertEquals(334f * 3, it.height.toFloat(), 3f) }
+    }
+
     /** What a person wrote: ticks, days in a row, countdowns, and who wins when both the studio and the home screen changed it. */
     @Test
     fun pages() {

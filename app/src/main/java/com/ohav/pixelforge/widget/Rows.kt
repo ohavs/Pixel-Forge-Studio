@@ -156,7 +156,11 @@ class Rows(j: JSONObject) {
                 // always, also when it is what the layout says: the home screen dresses the same list again, and what was told of it before stays
                 if (side && Build.VERSION.SDK_INT >= 34) { setFloat(R.id.list, "setScaleX", 1 / times); setFloat(R.id.list, "setScaleY", 1 / times) }
                 if (side) { setViewLayoutWidth(R.id.list, high * k, DP); setViewLayoutHeight(R.id.list, wide * k, DP) }
-                else { val full = ViewGroup.LayoutParams.MATCH_PARENT.toFloat(); setViewLayoutWidth(R.id.list, if (wide > r.w - .5f) full else wide, DP); setViewLayoutHeight(R.id.list, if (high > r.h - .5f) full else high, DP) }
+                else {
+                    // MATCH_PARENT is told in pixels: in dp the screen would multiply it, and it would mean something else
+                    fun tell(own: Float, room: Float, f: RemoteViews.(Float, Int) -> Unit) = if (own > room - .5f) f(ViewGroup.LayoutParams.MATCH_PARENT.toFloat(), PX) else f(own, DP)
+                    tell(wide, r.w) { v, u -> setViewLayoutWidth(R.id.list, v, u) }; tell(high, r.h) { v, u -> setViewLayoutHeight(R.id.list, v, u) }
+                }
                 setRemoteAdapter(R.id.list, items.build())
                 setPendingIntentTemplate(R.id.list, open)
                 setOnClickPendingIntent(R.id.face, open)
@@ -173,6 +177,7 @@ class Rows(j: JSONObject) {
         private const val SOFT = .95f
         private val SAMSUNG = Build.MANUFACTURER.equals("samsung", true)
         private const val DP = android.util.TypedValue.COMPLEX_UNIT_DIP
+        private const val PX = android.util.TypedValue.COMPLEX_UNIT_PX
         private val CELLS = intArrayOf(R.id.cell1, R.id.cell2, R.id.cell3, R.id.cell4, R.id.cell5, R.id.cell6, R.id.cell7, R.id.cell8)
         private val THINGS = intArrayOf(R.id.thing1, R.id.thing2, R.id.thing3, R.id.thing4, R.id.thing5, R.id.thing6, R.id.thing7, R.id.thing8)
 
