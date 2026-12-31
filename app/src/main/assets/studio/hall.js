@@ -114,7 +114,9 @@ const HALL={rows:[],row:-1,view:'',views:[],on:false,one:null,tops:[],ys:{},wide
  async look(){const r=await NATIVE.call('widgets').catch(()=>null);if(!r||!r.list)return;let ch=false,turned='';const on=new Map(r.list.map(x=>[x.key,x.meta])),old=[...on].filter(([,x])=>x&&!x.all&&x.shape!=='round'&&BY[x.face.d]);if(old.length)WIDGET.renew(old);
   for(const [key,meta] of on){let m=S.wid.find(m=>m.key===key);if(!m&&meta&&BY[meta.face.d]){m={key,name:meta.name,shape:meta.shape,face:meta.face,th:await thumb(meta.face,SHAPES3[meta.shape])};S.wid.unshift(m);ch=true;
    // it went straight from the editor, and the edit that was kept when the editor closed is the same one
-   const q=this.twin(m,x=>!x.on&&!on.has(x.key));if(q)S.wid.splice(S.wid.indexOf(q),1)}if(m&&!m.on){m.on=1;ch=true;if(m.late){delete m.late;if(meta&&sigOf(meta.face)!==sigOf(m.face))WIDGET.refresh(m)}}}
+   const q=this.twin(m,x=>!x.on&&!on.has(x.key));if(q)S.wid.splice(S.wid.indexOf(q),1)}if(m&&!m.on){m.on=1;ch=true;const other=meta&&sigOf(meta.face)!==sigOf(m.face);
+   // changed after it was handed over: the change follows. Otherwise it is what the home screen got
+   if(m.late){delete m.late;if(other)WIDGET.refresh(m)}else if(other&&BY[meta.face.d]){m.face=meta.face;m.th=await thumb(m.face,SHAPES3[m.shape])}}}
   // the one that is open was put there: from now on it is that one, and no longer the design it came from. Another one begins from the list
   const it=ED.on?ED.item:this.one&&APP.cur,put=it&&it.put&&!it.mine&&S.wid.find(m=>m.on&&m.key===it.put);if(put)it.mine=put;
   // what was written on the home screen comes back here, also into the editor that is open on it
