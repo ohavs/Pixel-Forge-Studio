@@ -14,7 +14,9 @@ const FRESH={
   // 1.0.51: the workshop left the dock and is a category of the watches
   ['s:work','עברה לכאן'],
   // 1.0.64: the subjects of the widgets are crossed like the watches
-  ['s:navs','גם בווידג׳טים']],
+  ['s:navs','גם בווידג׳טים'],
+  // 1.0.73: the icons of the invisible folder may keep their size
+  ['d:w-void','גודל אייקונים']],
  // what version 1.0.43 brought. For those who had the app before the tags came
  FIRST:['d:v-pat','d:k-any','d:a-open','d:w-light','d:w-alarm'],
  // the wallpapers get tags from 1.0.73 on. Whoever had the app before that had seen all but those that 1.0.72 brought, which came without one
