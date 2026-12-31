@@ -69,7 +69,7 @@ const WIDGET={busy:false,
  // the one on the home screen changes there, and the editor stays as it is, for another look
  async update(btn,item,f){if(this.busy)return;this.busy=true;const m=item.mine;btn.disabled=true;$('hold').classList.add('sending');SEND.p(.04);NATIVE.tick('pop');
   try{m.face=f;m.t=Date.now();m.ed=1;ED.told();m.th=await thumb(f,item.canvas);save();await this.place('widget',m.key,clone(f),m.shape,v=>SEND.p(v*.95));SEND.p(1,'#30d158');NATIVE.tick('ok');toast('עודכן במסך הבית')}
-  catch(e){ED.base='';SEND.p(1,'#ff453a');NATIVE.tick('err');oops(e,'הווידג׳ט במסך הבית לא התעדכן. אפשר לנסות שוב')}
+  catch(e){ED.had='';SEND.p(1,'#ff453a');NATIVE.tick('err');oops(e,'הווידג׳ט במסך הבית לא התעדכן. אפשר לנסות שוב')}
   setTimeout(()=>{$('hold').classList.remove('sending');btn.disabled=false;this.busy=false;SEND.p(0)},900)},
  // an edited design that already sits on the home screen changes there too
  async refresh(m){try{await this.place('widget',m.key,clone(m.face),m.shape);toast('עודכן במסך הבית')}catch(e){oops(e,'הווידג׳ט במסך הבית לא התעדכן. אפשר לנסות שוב')}}

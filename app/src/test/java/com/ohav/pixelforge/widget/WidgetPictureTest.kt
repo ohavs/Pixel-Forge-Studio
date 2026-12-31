@@ -533,12 +533,14 @@ class WidgetPictureTest {
     @Test
     fun invisibleFolder() {
         fun tree(grid: String, n: Int = 14, more: String = "") = JSONObject("""{"fold":{"ink":"#ffffff","bg":"#16181e","key":"M6 10H18V20H6Z","l":[${(1..n).joinToString(",") { """{"t":"tel","v":"$it","n":"איש $it","c":"#${"%02x".format(it * 16)}66cc"}""" }}],"grid":{"z":0.66,"g":0.1,"t":1,"as":"full","all":1,$grid}$more}}""")
+        // how far the home screen saw the finger go before the list took it
+        var saw = 0f
         fun view(t: JSONObject, w: Int, h: Int): android.widget.FrameLayout {
             val f = Folder(context, "v1", t.getJSONObject("fold"), 10) { android.graphics.Typeface.DEFAULT }
             val v = Rows.of(t)!!.views(context, f, listOf(Room(0f to 0f, w.toFloat(), h.toFloat())), 1f, 400 * 900, f.ink, Widgets.press(context, "FOLDER", "v1")!!).single().second
             // as the phone gets it, after it went from one process to another
             val far = android.os.Parcel.obtain().run { v.writeToParcel(this, 0); setDataPosition(0); android.widget.RemoteViews.CREATOR.createFromParcel(this) }
-            val box = android.appwidget.AppWidgetHostView(context); box.addView(far.apply(context, box))
+            val box = object : android.appwidget.AppWidgetHostView(context) { var x0 = 0f; override fun onInterceptTouchEvent(e: android.view.MotionEvent): Boolean { if (e.action == 0) { x0 = e.x; saw = 0f } else saw = maxOf(saw, kotlin.math.abs(e.x - x0)); return false } }; box.addView(far.apply(context, box))
             fun exactly(n: Int) = View.MeasureSpec.makeMeasureSpec(n, View.MeasureSpec.EXACTLY)
             // a list takes a finger only while it is in a window
             Robolectric.buildActivity(android.app.Activity::class.java).setup().get().setContentView(box, android.view.ViewGroup.LayoutParams(w, h)); org.robolectric.shadows.ShadowLooper.idleMainLooper()
@@ -574,7 +576,8 @@ class WidgetPictureTest {
         for (k in listOf(".75", ".95", "2", "4")) seen(view(tree(""""dir":"x","c":4,"r":2,"h":1,"k":$k"""), 368, 200)).let { near("the first of a larger list", 322f, 50f, it["איש 1"]); near("and the second", 322f, 150f, it["איש 2"]) }
         // and one that is not larger waits until the home screen saw the finger go 8 dp
         fun soft(dx: Float) = view(tree(""""dir":"x","c":4,"r":2,"h":2,"k":0.95"""), 368, 200).also { finger(it, 60f, 100f, dx, 0f) }.let { seen(it).getValue("איש 1").centerX() }
-        assertEquals("a finger that rests", 322f, soft(7.5f), 1f); assertTrue("one that goes", soft(30f) > 330f)
+        assertEquals("a finger that rests", 322f, soft(7.5f), 1f); assertTrue("one that goes", soft(30f) > 330f); assertTrue("$saw", saw > 8)
+        finger(view(tree(""""dir":"x","c":4,"r":2,"h":5,"k":3"""), 368, 200), 60f, 100f, 30f, 0f); assertTrue("$saw", saw < 8)
         // things of one size: 72 dp in a wide place and in a small one, only fewer of them, and a name leaves before its icon shrinks
         val big = """"by":"px","px":72,"s":0.18"""
         fun icon(r: RectF, label: Float) = r.height() - label - 4
