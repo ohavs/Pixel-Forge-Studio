@@ -103,7 +103,7 @@ const carry=(key,{grip,swap,can,done})=>{const p=$('pane'),sel=`[data-${key}]`;l
    const e=cards()[to];if(e)e.animate([{transform:`translate(${x}px,${y}px) scale(${grip?1.02:1.08})`,zIndex:3},{transform:'none',zIndex:3}],{duration:200,easing:'cubic-bezier(.2,.8,.2,1)'})};
  p.addEventListener('pointerdown',e=>{if(d&&d.up)return;const b=e.target.closest(sel),g=grip&&e.target.closest(grip);clearTimeout(t);d=null;if(!b||!can()||cards().length<2)return;d={el:b,id:e.pointerId,x:e.clientX,y:e.clientY};if(g)lift();else t=setTimeout(lift,300)});
  p.addEventListener('pointermove',e=>{if(!d||e.pointerId!==d.id)return;if(!d.up){if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>9){clearTimeout(t);d=null}return}d.x=e.clientX;d.y=e.clientY;put()});
- p.addEventListener('touchmove',e=>{if(d&&d.up)e.preventDefault()},{passive:false});
+ p.addEventListener('touchmove',e=>{if(d&&d.up)e.preventDefault()},{passive:false});p.addEventListener('dragstart',e=>e.preventDefault());
  // the click that ends a move is not a touch on what was moved
  p.addEventListener('click',e=>{if(moved){moved=false;e.stopImmediatePropagation();e.preventDefault()}},true);
  p.addEventListener('pointerup',e=>{if(d&&e.pointerId!==d.id)return;if(d&&d.up){moved=true;setTimeout(()=>{moved=false},60)}drop(true)});p.addEventListener('pointercancel',e=>{if(!d||e.pointerId===d.id)drop(false)});p.addEventListener('contextmenu',e=>{if(e.target.closest(sel))e.preventDefault()})};

@@ -100,7 +100,11 @@ class MainActivity : ComponentActivity() {
         val files = WebViewAssetLoader.Builder().addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
             .addPathHandler("/photo/") { name -> Photos.open(this, name)?.let { WebResourceResponse("image/jpeg", null, 200, "OK", mapOf("Cache-Control" to "max-age=31536000, immutable"), it) } }
             .addPathHandler("/own/") { name -> Own.open(this, name)?.let { (kind, s) -> WebResourceResponse(kind, null, 200, "OK", mapOf("Cache-Control" to "no-store"), s) } }.build()
-        web = WebView(this).apply {
+        // A finger that rests belongs to the page, which lifts what is under it. The WebView would take the touch away for itself after half a second, to drag the picture
+        // out or to open a menu; only a field that is written in keeps its long press, for pasting.
+        web = object : WebView(this) {
+            override fun performLongClick() = hitTestResult.type != HitTestResult.EDIT_TEXT_TYPE || super.performLongClick()
+        }.apply {
             setBackgroundColor(Color.BLACK)
             isVerticalScrollBarEnabled = false
             overScrollMode = WebView.OVER_SCROLL_NEVER
