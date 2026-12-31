@@ -2,16 +2,16 @@
 // are chosen apart, each with a clock of its own inside the picture. The phone has a clock on its lock screen too, and no app can take it away: hide() tells how.
 // A lock screen without our clock can also be a picture alone, which the phone takes without asking.
 const WALLC={mine:['#e4572e','#ffffff'],glass:['#2b6fd6','#ffffff'],build:['#e2702f','#2a0f00'],cloth:['#26305c','#e3e9ff'],cutp:['#ef8a3a','#3a1400'],mount:['#33526e','#ffffff'],sand:['#d9642a','#2a0f00'],space:['#141b38','#ffffff'],alive:['#4f7d4a','#ffffff'],town:['#4a4668','#ffffff'],drawn:['#c56b9a','#2c0719']};
-const WALLP={on:false,rows:[['mine','התמונות שלך',[['my','']]],...WALLS].map(([k,n,l])=>({k:'g-'+k,n,b:WALLC[k][0],f:WALLC[k][1],items:l.map(x=>({shape:'square',name:x[1]})),cover:`walls/g-${k}.webp`,make:false,lx:false})),row:-1,tops:[],home:null,lock:null,
+const WALLP={on:false,rows:[['mine','התמונות שלך',[['my','']]],...WALLS].map(([k,n,l])=>({k:'g-'+k,n,b:WALLC[k][0],f:WALLC[k][1],items:l.map(x=>({shape:'square',name:x[1],w:x[0]})),cover:`walls/g-${k}.webp`,make:false,lx:false})),row:-1,tops:[],home:null,lock:null,
  /* ---- the page ---- */
- card(id){const w=WALL.by[id],o=WALL.of(id);return `<button class="wq" data-w="${id}" aria-label="${esc(w.n)}">${WALL.html(o)}${w.sky?`<span class="wq-d">${Object.keys(w.sky).map(v=>`<i style="background:${this.dot(id,v)}"${v===o.v?' class="on"':''}></i>`).join('')}</span>`:''}</button>`},
+ card(id){const w=WALL.by[id],o=WALL.of(id);return `<button class="wq" data-w="${id}" data-new="w:${id}" aria-label="${esc(w.n)}">${WALL.html(o)}${w.sky?`<span class="wq-d">${Object.keys(w.sky).map(v=>`<i style="background:${this.dot(id,v)}"${v===o.v?' class="on"':''}></i>`).join('')}</span>`:''}</button>`},
  // a drawn one by its colours: the sky and what stands before it
  dot(id,v){const [a,b]=WALLF[id+'_'+v].d;return `linear-gradient(180deg,${a} 52%,${b} 52.5%)`},
  mini(){const e=$('walls').querySelector('.wnow');if(!e)return;e.innerHTML=[['home','מסך הבית'],['lock','מסך הנעילה']].map(([m,n])=>{const o=this[m]||m==='lock'&&this.both&&this.home&&{...this.home,clock:0};return `<button class="wq-n" data-now="${m}"><span class="wq${o?'':' none'}">${o?WALL.html(o,{bits:m==='lock'&&this.live&&!BITS.none})+(m==='lock'&&(!o.clock||o===this.home)?this.hour(o):''):ic('plus')}</span><b>${n}</b><small>${o?esc(WALL.by[o.id].n):'עוד לא נבחר'}</small></button>`}).join('')},
  // the phone's own clock, as it stands on the lock screen
  hour(o){const d=new Date(),h=S.h24!==false?d.getHours():(d.getHours()+11)%12+1;return `<span class="wq-h${o&&o.sky>168&&!o.day?' dk':''}"><small>${esc(WALL.say(d))}</small><b>${h}:${String(d.getMinutes()).padStart(2,'0')}</b></span>`},
- build(){const h=$('walls'),y=h.scrollTop;h.innerHTML=`<div class="wnow"></div><div class="wlast">${WLAST.html()}</div>`+MYPIC.sect()+WALLS.map(([k,n,l])=>`<section data-k="g-${k}"><h2>${n}</h2><div class="wgrid">${l.map(x=>this.card(x[0])).join('')}</div></section>`).join('');this.mini();h.scrollTop=y;PICK.draw();this.measure()},
- redo(id){const e=$('walls').querySelector(`.wq[data-w="${id}"]`);if(e)e.outerHTML=this.card(id)},
+ build(){const h=$('walls'),y=h.scrollTop;h.innerHTML=`<div class="wnow"></div><div class="wlast">${WLAST.html()}</div>`+MYPIC.sect()+WALLS.map(([k,n,l])=>`<section data-k="g-${k}"><h2>${n}</h2><div class="wgrid">${l.map(x=>this.card(x[0])).join('')}</div></section>`).join('');this.mini();h.scrollTop=y;PICK.draw();FRESH.watch(h);this.measure()},
+ redo(id){const e=$('walls').querySelector(`.wq[data-w="${id}"]`);if(e){e.outerHTML=this.card(id);FRESH.watch($('walls'))}},
  measure(){this.tops=[...$('walls').querySelectorAll('section')].map(s=>s.offsetTop);this.head(true)},
  get pad(){return parseFloat(getComputedStyle($('walls')).paddingTop)-52},
  head(quiet){const y=$('walls').scrollTop+this.pad+20;let r=-1;this.tops.forEach((t,i)=>{if(t<=y)r=i});if(!quiet&&r===this.row)return;const d=r>this.row?1:-1;this.row=r;if(this.on)APP.head(r<0?{n:'רקעים'}:this.rows[r],quiet?0:d);NAV.mark()},

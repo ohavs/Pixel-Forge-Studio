@@ -64,7 +64,7 @@ const HALL={rows:[],row:-1,view:'',views:[],on:false,one:null,tops:[],ys:{},wide
  // the finger goes on after the page has ended: the page gives way a little, and past the mark the next subject opens, or at the top the one before
  pull(e){const b=e.querySelector('.hb');let y=null,dir=0,d=0,hit=false;const show=()=>{const x=dir*78*(1-Math.exp(-d/95)),on=d>88;b.style.transform=d?`translateY(${x.toFixed(1)}px)`:'';e.style.setProperty('--p',Math.min(1,d/88).toFixed(3));if(on!==hit){hit=on;e.classList.toggle('hit',on);if(on)NATIVE.tick()}};
   e.addEventListener('touchstart',v=>{y=v.touches.length>1||PICK.at?null:v.touches[0].clientY;dir=d=0},{passive:true});
-  e.addEventListener('touchmove',v=>{if(y===null)return;const s=v.touches[0].clientY-y;y+=s;if(!dir){if(s>0&&this.row&&e.scrollTop<=0)dir=1;else if(s<0&&this.rows[this.row+1]&&e.scrollTop+e.clientHeight>=e.scrollHeight-1)dir=-1;else return;e.dataset.pull=dir}d=Math.max(0,d+s*dir);if(d&&v.cancelable)v.preventDefault();show();if(!d)dir=0},{passive:false});
+  e.addEventListener('touchmove',v=>{if(y===null||SWIPE.on)return;const s=v.touches[0].clientY-y;y+=s;if(!dir){if(s>0&&this.row&&e.scrollTop<=0)dir=1;else if(s<0&&this.rows[this.row+1]&&e.scrollTop+e.clientHeight>=e.scrollHeight-1)dir=-1;else return;e.dataset.pull=dir}d=Math.max(0,d+s*dir);if(d&&v.cancelable)v.preventDefault();show();if(!d)dir=0},{passive:false});
   const end=go=>{if(y===null)return;y=null;const i=this.row-dir,ok=go&&hit&&dir;if(ok){this.pass(i);return}if(d){const from=b.style.transform;d=0;show();b.animate([{transform:from},{transform:'none'}],{duration:320,easing:'cubic-bezier(.2,.9,.3,1)'})}dir=0};e.addEventListener('touchend',()=>end(true));e.addEventListener('touchcancel',()=>end(false))},
  // all the subjects, to jump to one
  index(){NATIVE.tick();SHEET.open(`<div class="cats sm">${this.rows.map((c,i)=>`<button class="cat" data-cat="${c.k}" ${press(i===this.row)} style="--b:${c.b};--f:${c.f}"><b>${esc(c.n)}</b><img alt="" decoding="async" class="${c.items[0].shape}" src="${c.cover}"></button>`).join('')}</div>`)},
@@ -73,7 +73,8 @@ const HALL={rows:[],row:-1,view:'',views:[],on:false,one:null,tops:[],ys:{},wide
  build(){const q=S.hall||{},now=(this.rows[this.row]||{}).k;this.view||=q.v||'fam';this.rows=this.cats();document.body.dataset.view=this.view;document.body.dataset.nav=NAV.way;const at=k=>this.rows.findIndex(c=>c.k===k),i=at(now);this.row=Math.max(0,i<0?at(this.view==='sub'?q.s:q.f):i);
   $('views').innerHTML=this.views.map(([k,n])=>`<button data-v="${k}" role="tab" aria-selected="${k===this.view}">${n}</button>`).join('');$('fams').innerHTML=this.view==='fam'?this.rows.map((c,j)=>`<button data-f="${c.k}" role="tab" aria-selected="${j===this.row}"${FRESH.cat(c)?' class="dotted"':''}>${esc(c.n)}</button>`).join(''):'';this.sight();this.draw();this.measure();if(this.view==='sub')NAV.mark()},
  // the other way to look at them
- turnTo(v){if(v===this.view)return;NATIVE.tick();this.view=v;this.wide=false;PICK.off();this.build();this.note();$('hall').animate([{opacity:.1,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:300,easing:'cubic-bezier(.2,.8,.2,1)'})},
+ // d: it was reached by a swipe, 1 from the right and -1 from the left
+ turnTo(v,d=0){if(v===this.view)return;NATIVE.tick();this.view=v;this.wide=false;PICK.off();this.build();this.note();$('hall').animate([{opacity:.1,transform:d?`translateX(${d*-90}px)`:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:300,easing:'cubic-bezier(.2,.8,.2,1)'})},
  el(i=this.row){return $('hall').children[this.view==='fam'?i:0]},
  // where each subject begins on the page of each family
  measure(){this.held=[];this.tops=this.view!=='fam'?[]:[...$('hall').children].map(p=>{const m=[];for(const e of p.querySelectorAll('[data-s]')){const k=e.dataset.s;if(!m.some(x=>x[0]===k))m.push([k,e.offsetTop])}return m});this.side(this.row,true)},
@@ -113,20 +114,38 @@ const HALL={rows:[],row:-1,view:'',views:[],on:false,one:null,tops:[],ys:{},wide
  async look(){const r=await NATIVE.call('widgets').catch(()=>null);if(!r||!r.list)return;let ch=false,turned='';const on=new Map(r.list.map(x=>[x.key,x.meta])),old=[...on].filter(([,x])=>x&&!x.all&&x.shape!=='round'&&BY[x.face.d]);if(old.length)WIDGET.renew(old);
   for(const [key,meta] of on){let m=S.wid.find(m=>m.key===key);if(!m&&meta&&BY[meta.face.d]){m={key,name:meta.name,shape:meta.shape,face:meta.face,th:await thumb(meta.face,SHAPES3[meta.shape])};S.wid.unshift(m);ch=true;
    // it went straight from the editor, and the edit that was kept when the editor closed is the same one
-   const q=this.twin(m,x=>!x.on&&!on.has(x.key));if(q)S.wid.splice(S.wid.indexOf(q),1)}if(m&&!m.on){m.on=1;ch=true}}
+   const q=this.twin(m,x=>!x.on&&!on.has(x.key));if(q)S.wid.splice(S.wid.indexOf(q),1)}if(m&&!m.on){m.on=1;ch=true;if(m.late){delete m.late;if(meta&&sigOf(meta.face)!==sigOf(m.face))WIDGET.refresh(m)}}}
+  // the one that is open was put there: from now on it is that one, and no longer the design it came from. Another one begins from the list
+  const it=ED.on?ED.item:this.one&&APP.cur,put=it&&it.put&&!it.mine&&S.wid.find(m=>m.on&&m.key===it.put);if(put)it.mine=put;
   // what was written on the home screen comes back here, also into the editor that is open on it
   for(const m of S.wid){const x=on.get(m.key),q=x&&x.face&&x.face.page,newer=f=>q&&q.v>((f.page||{}).v||0);if(!newer(m.face))continue;m.face.page=q;m.th=await thumb(m.face,SHAPES3[m.shape]);ch=true;if(ED.on&&ED.item.mine===m&&newer(ED.face)){ED.face.page=clone(q);ED.commit();ED.apply();ED.pane(true)}}
   // one that was made larger or smaller there wears another of its shapes, and is the same here: on the list, on its own page and in the editor
   for(const {key,shape:s} of r.list){const m=S.wid.find(m=>m.key===key);if(!m||!s||s===m.shape||!BY[m.face.d]||!this.shapesOf(BY[m.face.d]).includes(s))continue;m.shape=s;m.th=await thumb(m.face,SHAPES3[s]);ch=true;
    if(ED.on&&ED.item.mine===m){Object.assign(ED.item,{shape:s,canvas:SHAPES3[s]});APP.layout();DECK.load(DECK.rows,DECK.row,DECK.to);ED.apply();ED.pane(true)}else if(this.one&&APP.cur&&APP.cur.mine===m)turned=key}
-  // one that left the home screen: what the person made of it waits in "recent"
-  for(const m of [...S.wid])if(m.on&&!on.has(m.key)){if(this.edited(m)&&!this.twin(m)){delete m.on;m.t=Date.now()}else S.wid.splice(S.wid.indexOf(m),1);ch=true}
-  if(!ch)return;save();if(this.on)this.build();else if(turned&&!ED.on)this.again(turned);else if(this.one&&!ED.on&&APP.cur&&APP.cur.mine){if(!S.wid.includes(APP.cur.mine))this.close();else APP.dots(APP.cur)}},
+  // one that left the home screen: what the person made of it waits in "recent", and so does the one that is being edited right now
+  for(const m of [...S.wid])if(m.on&&!on.has(m.key)){if(this.edited(m)&&!this.twin(m)||ED.on&&ED.item.mine===m){delete m.on;m.t=Date.now()}else S.wid.splice(S.wid.indexOf(m),1);ch=true}
+  if(ED.on)sendLabel();if(!ch&&!put)return;save();if(this.on)this.build();else if(put&&!ED.on){if(!APP.saving)this.again(put.key)}else if(turned&&!ED.on)this.again(turned);else if(this.one&&!ED.on&&APP.cur&&APP.cur.mine){if(!S.wid.includes(APP.cur.mine))this.close();else{APP.dots(APP.cur);APP.told(APP.cur);sendLabel()}}},
  // chosen with a long press: whole designs, with all their edits
  drop(l){const n=l.length,all=S.wid.filter(m=>!m.on&&l.includes(m.face.d)),one=n===1;SHEET.open(`<h1>${one?'למחוק את הווידג׳ט הזה?':`למחוק ${n} ווידג׳טים?`}</h1>${all.length>n?`<p class="say">${one?`יימחקו כל ${all.length} העריכות שלו.`:'הם יימחקו עם כל העריכות שלהם.'}</p>`:''}<button class="cta wide danger" id="wd-yes">מחיקה</button><button class="cta alt wide" id="wd-no">להשאיר</button>`);$('wd-no').onclick=()=>SHEET.close();
   $('wd-yes').onclick=()=>{SHEET.close();NATIVE.tick('pop');PICK.off();const back=[...S.wid];S.wid=S.wid.filter(m=>!all.includes(m));save();this.build();toast(one?'הווידג׳ט נמחק':n+' ווידג׳טים נמחקו',5000,['ביטול',()=>{S.wid=back;save();this.on&&this.build()}])}}};
 PICK.wire($('hall'),{sel:'.ht[data-g]',key:b=>b.dataset.g,del:l=>HALL.drop(l)});
+// A finger that goes sideways anywhere on the page passes to the tab beside it: the page goes along with it, and past the mark the next one comes.
+// The page itself is left to scroll down by touch-action in the css, so nothing here has to hold the finger back. o: {can(d) is it ours to take, next(d) is there one beside,
+// go(d), box: what moves, rest: a finger that stood so long first wants something else}. d: 1 is the next one, which stands at the left, so the finger goes right
+const SWIPE={on:false,wire(el,o){let t=null;const box=o.box||el,put=x=>{box.style.transform=x?`translateX(${x.toFixed(1)}px)`:''},
+  home=(x,to,ms,fn)=>{put(0);const a=box.animate([{transform:`translateX(${x}px)`},{transform:to?`translateX(${to}px)`:'none',...to&&{opacity:0}}],{duration:ms,easing:to?'cubic-bezier(.4,0,.9,.6)':'cubic-bezier(.2,.9,.3,1)'});if(fn)a.onfinish=fn};
+  el.addEventListener('touchstart',e=>{this.on=false;if(t&&t.x)home(t.x,0,200);t=null;if(e.touches.length>1||PICK.at)return;const f=e.touches[0];t={x0:f.clientX,y0:f.clientY,x:0,h:[],in:e.target,at:e.timeStamp}},{passive:true,capture:true});
+  el.addEventListener('touchmove',e=>{if(!t)return;const f=e.touches[0],X=f.clientX-t.x0,Y=f.clientY-t.y0;if(!t.d){if(Math.hypot(X,Y)<9)return;const d=X>0?1:-1;if(Math.abs(X)<Math.abs(Y)*1.3||PICK.at||o.rest&&e.timeStamp-t.at>o.rest||!o.can(d,t.in)){t=null;return}t.d=d;this.on=true;t.x0+=d*9}
+   const x=f.clientX-t.x0;t.x=o.next(x>0?1:-1)?x:x*.2;t.h.push([e.timeStamp,x]);if(t.h.length>5)t.h.shift();put(t.x)},{passive:true,capture:true});
+  const end=go=>{const q=t;t=null;setTimeout(()=>{this.on=false});if(!q||!q.d)return;const [a,b]=[q.h[0],q.h.at(-1)],v=a&&b[0]>a[0]?(b[1]-a[1])/(b[0]-a[0]):0,d=q.x>0?1:-1;
+   if(go&&o.next(d)&&(Math.abs(q.x)>86&&v*d>-.1||Math.abs(q.x)>22&&v*d>.4))home(q.x,d*Math.max(180,Math.abs(q.x)+90),130,()=>o.go(d));else if(q.x)home(q.x,0,280)};
+  el.addEventListener('touchend',()=>end(true),{passive:true,capture:true});el.addEventListener('touchcancel',()=>end(false),{passive:true,capture:true})}};
 {const h=$('hall');let idle=0;
+ // the families are crossed by the page itself, and past the last of them comes the next tab
+ const by=d=>HALL.views[HALL.views.findIndex(v=>v[0]===HALL.view)+d];
+ SWIPE.wire(h,{can:d=>HALL.on&&(HALL.view!=='fam'||d>0&&HALL.row===HALL.rows.length-1&&Math.abs(HALL.el().offsetLeft-h.scrollLeft)<3),next:d=>!!by(d),go:d=>{const v=by(d);if(v&&HALL.on)HALL.turnTo(v[0],d)}});
+ // the tools of the editor of a widget, but not from what is itself moved sideways
+ SWIPE.wire($('pane'),{rest:280,can:(d,e)=>ED.on&&APP.tab==='widget'&&!e.closest('.sl,.rowx,input,textarea,.kpw,[contenteditable]'),next:d=>!!ED.beside(d),go:d=>{const x=ED.on&&ED.beside(d);if(x)ED.tool(x[0])}});
  // down a page: once it rests, the families beside it are brought to the same subject
  h.addEventListener('scroll',e=>{if(!HALL.on||HALL.view!=='fam'||e.target!==HALL.el())return;clearTimeout(idle);idle=setTimeout(()=>HALL.on&&HALL.level(),90)},{passive:true,capture:true});
  // sideways

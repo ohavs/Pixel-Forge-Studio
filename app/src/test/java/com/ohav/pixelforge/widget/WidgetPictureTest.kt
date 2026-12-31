@@ -571,7 +571,17 @@ class WidgetPictureTest {
         seen(side).let { near("the first", 322f, 50f, it["איש 1"]); near("under it the second", 322f, 150f, it["איש 2"]); near("beside it the third", 230f, 50f, it["איש 3"]); assertEquals(8, it.size); assertTrue("upright", it.getValue("איש 1").let { r -> r.height() > r.width() }) }
         finger(side, 60f, 100f, 200f, 0f); look(side, "side2"); seen(side).let { assertTrue("$it", "איש 11" in it && it.getValue("איש 5").centerX() > 240) }
         // however large the list itself is, the same is seen
-        for (k in listOf(2, 4)) seen(view(tree(""""dir":"x","c":4,"r":2,"k":$k"""), 368, 200)).let { near("the first of a larger list", 322f, 50f, it["איש 1"]); near("and the second", 322f, 150f, it["איש 2"]) }
+        for (k in listOf(".75", ".95", "2", "4")) seen(view(tree(""""dir":"x","c":4,"r":2,"h":1,"k":$k"""), 368, 200)).let { near("the first of a larger list", 322f, 50f, it["איש 1"]); near("and the second", 322f, 150f, it["איש 2"]) }
+        // and one that is not larger waits until the home screen saw the finger go 8 dp
+        fun soft(dx: Float) = view(tree(""""dir":"x","c":4,"r":2,"h":2,"k":0.95"""), 368, 200).also { finger(it, 60f, 100f, dx, 0f) }.let { seen(it).getValue("איש 1").centerX() }
+        assertEquals("a finger that rests", 322f, soft(7.5f), 1f); assertTrue("one that goes", soft(30f) > 330f)
+        // things of one size: 72 dp in a wide place and in a small one, only fewer of them, and a name leaves before its icon shrinks
+        val big = """"by":"px","px":72,"s":0.18"""
+        fun icon(r: RectF, label: Float) = r.height() - label - 4
+        for (d in listOf("x", "y")) {
+            val wide = seen(view(tree(""""dir":"$d","w":1,$big"""), 368, 216)); assertTrue("$wide", wide.size in 8..12); wide.getValue("איש 1").let { assertEquals(72f, icon(it, 14f * 1.62f), 3f) }
+            val small = view(tree(""""dir":"$d","w":1,$big"""), 180, 86); look(small, "px-$d"); seen(small).let { assertEquals(2, it.size); near("the first of a small one", 135f, 43f, it["איש 1"]); assertEquals(72f, icon(it.getValue("איש 1"), 0f), 1f) }
+        }
         val ltr = view(tree(""""dir":"x","c":4,"r":2""", more = ""","rtl":false"""), 368, 200); look(ltr, "ltr")
         seen(ltr).let { near("from the left", 46f, 50f, it["איש 1"]); near("the second under it", 46f, 150f, it["איש 2"]) }
         finger(ltr, 300f, 100f, -200f, 0f); assertTrue("איש 11" in seen(ltr))

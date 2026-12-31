@@ -38,23 +38,36 @@ class Rows(j: JSONObject) {
     private val shape = j.optString("d").ifEmpty { Folder.SQUIRCLE }
     private val look = j.optString("as", "full")
     private val all = j.optInt("all") == 1
+    /** Things of one size, so many dp, with [air] of it between them: as many as there is room for. Null: as many as were asked for, however small they come out. */
+    private val fixed = if (j.optString("by") == "px") j.optDouble("px", 56.0).toFloat() else null
+    private val air = j.optDouble("s", .18).toFloat()
     /**
-     * A list on its side is so many times larger than it is seen, and takes the finger that much earlier: three times is 2.7 dp, while the home screen turns
-     * its page after 8. Measured on an emulator: twice as large loses every quick swipe, eight times loses none, but then a touch that moves by a hair is no
-     * longer a touch. Phones differ, so a person can choose (voidui.js),
-     * from Android 14 on, where it is known that a widget may be told so.
+     * A list on its side may be larger than it is seen, and then it takes the finger that much earlier: three times is 2.7 dp instead of 8. On an emulator the home
+     * screen turns its page after 8, and twice as large still loses every quick swipe. On a Samsung every list that took the finger within 4 dp was followed by the
+     * menu of a long press: that home screen gives the press up only once it has seen the finger move, so there the list waits a little longer than 8.
+     * Phones differ, so a person can choose (voidui.js), from Android 14 on, where it is known that a widget may be told so.
      */
-    val times = if (Build.VERSION.SDK_INT < 34) SIDE else j.optDouble("k", SIDE.toDouble()).toFloat().coerceIn(1f, 8f)
+    val times = (if (j.has("h") || !SAMSUNG) j.optDouble("k", SIDE.toDouble()).toFloat().coerceIn(.5f, 8f) else SOFT).let { if (Build.VERSION.SDK_INT >= 34) it else if (it < 1.5f) SOFT else SIDE }
 
-    /** How it is set out in a place: one cell across the widget, one line down it, the thing itself, its letters and the room they take. */
-    class Plan(val cell: Float, val line: Float, val icon: Float, val font: Float, val label: Float)
+    /** How it is set out in a place: one cell across the widget, one line down it, the thing itself, its letters and the room they take, and how many stand in a line of the list. */
+    class Plan(val cell: Float, val line: Float, val icon: Float, val font: Float, val label: Float, val per: Int)
     fun set(w: Float, h: Float): Plan {
+        if (fixed != null) return fixed(fixed, w, h)
         val cell = w / cols; val font = (cell * .155f).coerceIn(9f, 14f); val label = if (names) font * 1.62f else 0f
-        if (side) return Plan(cell, h / lines, min(cell * z, (h / lines - label) * .94f).coerceAtLeast(8f), font, label)
-        if (!whole) return Plan(cell, cell * z + label + cell * gap, cell * z, font, label)
+        if (side) return Plan(cell, h / lines, min(cell * z, (h / lines - label) * .94f).coerceAtLeast(8f), font, label, lines)
+        if (!whole) return Plan(cell, cell * z + label + cell * gap, cell * z, font, label, cols)
         // as many whole lines as there is room for, and what is left over is shared between them
         val line = h / floor(h / (cell * (z + .1f) + label) + .25f).coerceAtLeast(1f)
-        return Plan(cell, line, min(cell * z, (line - label) * .94f).coerceAtLeast(8f), font, label)
+        return Plan(cell, line, min(cell * z, (line - label) * .94f).coerceAtLeast(8f), font, label, cols)
+    }
+    /** The same for things of one size. A name that would take room from its icon is left out. */
+    private fun fixed(px: Float, w: Float, h: Float): Plan {
+        val own = minOf(px, w * .96f, h * .96f); val c = floor(w / (own * (1 + air)) + .06f).toInt().coerceIn(1, MOST); val cell = w / c
+        val font = (cell * .155f).coerceIn(9f, 14f); val label = (font * 1.62f).let { if (names && h >= own + it) it else 0f }
+        val one = own * (1 + air) + label; val n = floor(h / one + .06f).toInt().coerceAtLeast(1)
+        if (!side && !whole) return Plan(cell, one, own, font, label, c)
+        val line = h / if (side) min(n, 6) else n
+        return Plan(cell, line, min(own, (line - label) * .96f).coerceAtLeast(8f), font, label, if (side) min(n, 6) else c)
     }
 
     /** One thing as it is seen, and how large. */
@@ -72,11 +85,12 @@ class Rows(j: JSONObject) {
         val each = (s.cell - 2f) * (s.icon + s.label + 2 * pad) * density * density * 4 * n
         val k = density * min(1f, sqrt(room / max(1f, each)))
         pen.textSize = s.font * k
-        if (names || look == "ink") pen.setShadowLayer(1.6f * k, 0f, .7f * k, edge)
+        val said = s.label > 0
+        if (said || look == "ink") pen.setShadowLayer(1.6f * k, 0f, .7f * k, edge)
         return List(n) { i ->
             val name = if (f.shut || bare) f.name() else f.items[i].name
             pen.typeface = f.type(if (name.any { it in '\u0590'..'\u05ff' }) "heebo5" else "geist5")
-            val t = if (!names || bare) "" else TextUtils.ellipsize(name, pen, (s.cell - 4f) * k, TextUtils.TruncateAt.END).toString()
+            val t = if (!said || bare) "" else TextUtils.ellipsize(name, pen, (s.cell - 4f) * k, TextUtils.TruncateAt.END).toString()
             val w = max(s.icon, pen.measureText(t) / k) + 2 * pad; val h = s.icon + s.label + 2 * pad
             val bw = max(1, ceil(w * k).toInt()); val bh = max(1, ceil(h * k).toInt())
             val b = Bitmap.createBitmap(if (side) bh else bw, if (side) bw else bh, Bitmap.Config.ARGB_8888)
@@ -127,12 +141,13 @@ class Rows(j: JSONObject) {
      * thing when a touch adds which. [screen]: how many pixels the phone has, for a widget may hold about one and a half of them in pictures.
      */
     @RequiresApi(31) fun views(c: Context, f: Folder, rooms: List<Room>, density: Float, screen: Int, ink: Int, open: PendingIntent): List<Pair<Room, RemoteViews>> {
-        val first = set(rooms[0].w, rooms[0].h)
-        val seen = things(f, first, density, ink, screen * 4.4f)
-        return rooms.map { r ->
-            val s = set(r.w, r.h); val k = if (side) times else 1f; val u = s.icon / first.icon
+        // drawn once for all of them, or twice when only some have room for the names
+        val plans = rooms.map { set(it.w, it.h) }; val kinds = plans.distinctBy { it.label > 0 }
+        val drawn = kinds.associate { (it.label > 0) to (it to things(f, it, density, ink, screen * 4.4f / kinds.size)) }
+        return rooms.mapIndexed { i0, r ->
+            val s = plans[i0]; val (first, seen) = drawn.getValue(s.label > 0); val k = if (side) times else 1f; val u = s.icon / first.icon
             val here = if (u == 1f) seen else seen.map { Seen(it.b, it.w * u, it.h * u, it.name, it.item) }
-            val per = if (side) lines else cols; val tall = if (side) s.cell else s.line; val room = if (side) r.w else r.h
+            val per = s.per; val tall = if (side) s.cell else s.line; val room = if (side) r.w else r.h
             // a line begins where reading does; on its side the left of the list is the top of the screen, or its bottom
             val back = if (side) !f.rtl else f.rtl
             val l = here.chunked(per).map { q -> (q + List(per - q.size) { null }).let { if (back) it.reversed() else it } }
@@ -143,8 +158,8 @@ class Rows(j: JSONObject) {
             if (lead > 0) items.addItem(1_000_000, line(c, lead * k, emptyList(), k))
             l.forEachIndexed { i, q -> items.addItem(i.toLong(), line(c, tall * k, q, k)) }
             if (rest - lead > .5f) items.addItem(1_000_001, line(c, (rest - lead) * k, emptyList(), k))
-            r to RemoteViews(c.packageName, if (!side) R.layout.folder_down else if (f.rtl) R.layout.folder_side_rtl else R.layout.folder_side_ltr).apply {
-                if (side && times != SIDE) { setFloat(R.id.list, "setScaleX", 1 / times); setFloat(R.id.list, "setScaleY", 1 / times) }
+            r to RemoteViews(c.packageName, if (!side) R.layout.folder_down else if (times < 1.5f) (if (f.rtl) R.layout.folder_soft_rtl else R.layout.folder_soft_ltr) else if (f.rtl) R.layout.folder_side_rtl else R.layout.folder_side_ltr).apply {
+                if (side && times != SIDE && times != SOFT) { setFloat(R.id.list, "setScaleX", 1 / times); setFloat(R.id.list, "setScaleY", 1 / times) }
                 if (side) { setViewLayoutWidth(R.id.list, r.h * k, DP); setViewLayoutHeight(R.id.list, r.w * k, DP) }
                 setRemoteAdapter(R.id.list, items.build())
                 setPendingIntentTemplate(R.id.list, open)
@@ -158,6 +173,9 @@ class Rows(j: JSONObject) {
         const val MOST = 8
         /** As it is written in folder_side_*.xml. */
         private const val SIDE = 3f
+        /** As it is written in folder_soft_*.xml. */
+        private const val SOFT = .95f
+        private val SAMSUNG = Build.MANUFACTURER.equals("samsung", true)
         private const val DP = android.util.TypedValue.COMPLEX_UNIT_DIP
         private val CELLS = intArrayOf(R.id.cell1, R.id.cell2, R.id.cell3, R.id.cell4, R.id.cell5, R.id.cell6, R.id.cell7, R.id.cell8)
         private val THINGS = intArrayOf(R.id.thing1, R.id.thing2, R.id.thing3, R.id.thing4, R.id.thing5, R.id.thing6, R.id.thing7, R.id.thing8)

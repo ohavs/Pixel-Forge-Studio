@@ -57,13 +57,20 @@ const WIDGET={busy:false,
   // asked again: it may have been changed or taken away while this one waited
   const x=((await NATIVE.call('widgets')).list.find(q=>q.key===key)||{}).meta;if(!x||x.all)return;return NATIVE.call('widget',{key,shape:x.shape,tree:{...await this.bake(x.face,x.shape),meta:{...x,all:1}}})});if(f===1)this.renewed=false}catch(e){fault('renew',e)}},
  sky:f=>BY[f.d].sky||f.parts.some(p=>['weather','rain','uv'].includes(p.k)),
- async pin(btn,item,f){if(this.busy)return;this.busy=true;const lab=btn.querySelector('span'),old=lab.textContent;btn.disabled=true;$('hold').classList.add('sending');SEND.p(.04);NATIVE.tick('pop');
+ // item.put: the name under which it was handed to the home screen. Whether it stands there is known only when the studio looks again (HALL.look), and until then
+ // the same one is handed over again under the same name, never as another one
+ async pin(btn,item,f){if(this.busy)return;if(item.put&&!item.mine){this.busy=true;await HALL.sync();this.busy=false;if(item.mine&&item.mine.on)return this.update(btn,item,f);if(!ED.on&&APP.cur!==item)return}this.busy=true;const lab=btn.querySelector('span'),old=lab.textContent;btn.disabled=true;$('hold').classList.add('sending');SEND.p(.04);NATIVE.tick('pop');
   try{f=await this.photos(f);f=f&&await this.people(f);f=f&&await SONGUI.ask(f);if(!f){this.none(btn,lab,old);return}lab.textContent='מכין';if(this.sky(f)&&!(await NATIVE.call('weather')).ok)toast('בלי מיקום משוער אין מזג אוויר. אפשר לאשר בפעם הבאה.',4200);
    const cal=BY[f.d].cal;if((cal===1||cal&&cal.includes(item.shape))&&!(await NATIVE.call('calendar')).ok)toast('בלי גישה ליומן הווידג׳ט יישאר ריק. אפשר לאשר בפעם הבאה.',4200);
-   const key=item.mine?item.mine.key:'m'+Date.now().toString(36);const r=await this.place('pin',key,f,item.shape,v=>SEND.p(v*.95));SEND.p(1,'#30d158');NATIVE.tick('ok');for(const t of [1500,4000,9000,20000])setTimeout(()=>HALL.sync(),t);const pg=BY[f.d].page;if(r.ok&&pg&&PAGE.blank(f.page||{}))toast(pg==='count'?'עד שבוחרים יום הוא סופר לשנה החדשה. נגיעה בו במסך הבית פותחת את הבחירה':'הוא ריק עד שכותבים בו. נגיעה בו במסך הבית פותחת את הכתיבה',5200);if(!r.ok)toast('אפשר להוסיף אותו מרשימת הווידג׳טים של מסך הבית, תחת '+ENV.name,5200)}
+   const key=item.mine?item.mine.key:item.put||='m'+Date.now().toString(36);if(ED.on&&ED.item===item)ED.told();const r=await this.place('pin',key,f,item.shape,v=>SEND.p(v*.95));SEND.p(1,'#30d158');NATIVE.tick('ok');for(const t of [1500,4000,9000,20000])setTimeout(()=>HALL.sync(),t);const pg=BY[f.d].page;if(r.ok&&pg&&PAGE.blank(f.page||{}))toast(pg==='count'?'עד שבוחרים יום הוא סופר לשנה החדשה. נגיעה בו במסך הבית פותחת את הבחירה':'הוא ריק עד שכותבים בו. נגיעה בו במסך הבית פותחת את הכתיבה',5200);if(!r.ok)toast('אפשר להוסיף אותו מרשימת הווידג׳טים של מסך הבית, תחת '+ENV.name,5200)}
   catch(e){SEND.p(1,'#ff453a');NATIVE.tick('err');oops(e,'הווידג׳ט לא נוצר. אפשר לנסות שוב')}
   setTimeout(()=>{$('hold').classList.remove('sending');lab.textContent=old;btn.disabled=false;this.busy=false;SEND.p(0)},900)},
  none(btn,lab,old){$('hold').classList.remove('sending');lab.textContent=old;btn.disabled=false;this.busy=false;SEND.p(0)},
+ // the one on the home screen changes there, and the editor stays as it is, for another look
+ async update(btn,item,f){if(this.busy)return;this.busy=true;const m=item.mine;btn.disabled=true;$('hold').classList.add('sending');SEND.p(.04);NATIVE.tick('pop');
+  try{m.face=f;m.t=Date.now();m.ed=1;ED.told();m.th=await thumb(f,item.canvas);save();await this.place('widget',m.key,clone(f),m.shape,v=>SEND.p(v*.95));SEND.p(1,'#30d158');NATIVE.tick('ok');toast('עודכן במסך הבית')}
+  catch(e){ED.base='';SEND.p(1,'#ff453a');NATIVE.tick('err');oops(e,'הווידג׳ט במסך הבית לא התעדכן. אפשר לנסות שוב')}
+  setTimeout(()=>{$('hold').classList.remove('sending');btn.disabled=false;this.busy=false;SEND.p(0)},900)},
  // an edited design that already sits on the home screen changes there too
  async refresh(m){try{await this.place('widget',m.key,clone(m.face),m.shape);toast('עודכן במסך הבית')}catch(e){oops(e,'הווידג׳ט במסך הבית לא התעדכן. אפשר לנסות שוב')}}
 };
