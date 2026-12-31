@@ -15,8 +15,8 @@ const HALL={rows:[],row:-1,view:'',views:[],on:false,one:null,tops:[],ys:{},wide
  shapesOf:a=>a.g==='home'?a.shapes:a.g==='info'?['round']:a.g==='hand'?['round','square']:['wide','square','round'],
  // one that the person made: on the home screen, or an edit that waits
  own:m=>({key:m.key,sec:m.on?'mine':'last',mine:m,name:m.name,get sub(){if(m.on)return 'במסך הבית';const l=HALL.edits(m.face.d),n=l.length;return (n>1?`עריכה ${n-l.indexOf(m)} מתוך ${n}, `:'נערך ')+BOOK.when({t:HALL.when(m)})},shape:m.shape,canvas:HALL.cv(m),get face(){return m.face},poster:()=>m.th}),
- // the invisible folder is seen in the size it really has there: how large things are in it is what is chosen
- cv:m=>m.on&&m.at&&BY[m.face.d].grid?{w:Math.round(m.at[0]*VOID.U),h:Math.round(m.at[1]*VOID.U),r:SHAPES3[m.shape].r,s:m.shape}:SHAPES3[m.shape],
+ // the invisible folder is seen in the size it really has there: how large things are in it is what is chosen. And nothing rounds its corners
+ cv:m=>m.on&&m.at&&BY[m.face.d].grid?{w:Math.round(m.at[0]*VOID.U),h:Math.round(m.at[1]*VOID.U),r:0,s:m.shape}:SHAPES3[m.shape],
  when:m=>m.t||parseInt(m.key.slice(1),36)||0,
  // all the edits of one design that are not on the home screen, the last one first
  edits(d){return S.wid.filter(m=>!m.on&&m.face.d===d).sort((a,b)=>this.when(b)-this.when(a))},
