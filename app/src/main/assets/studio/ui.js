@@ -81,16 +81,29 @@ const wireSliders=(root,onInput,onDone)=>root.querySelectorAll('.sl').forEach(e=
  e.onpointerup=ev=>{if(!on)return;on=false;if(Math.abs(ev.clientX-x0)<4&&Math.abs(ev.clientY-y0)<4){const r=e.getBoundingClientRect();put(a+(r.right-ev.clientX)/r.width*(b-a),true)}else put(last,true)};
  e.onpointercancel=()=>{if(on){on=false;put(v0,true)}};
  e.onkeydown=ev=>{const d={ArrowLeft:1,ArrowUp:1,ArrowRight:-1,ArrowDown:-1}[ev.key];if(d){ev.preventDefault();last=undefined;put(+e.getAttribute('aria-valuenow')+d*s*2,true)}}});
-// Things in the editor's panel that a finger puts in another order: a long press lifts one, a touch on its grip lifts it at once, and the
-// others make room as it moves. key: the data-… that holds the number of each. done: gets the numbers in their new order
-const carry=(key,{grip,can,done})=>{const p=$('pane'),sel=`[data-${key}]`;let t=0,d=null,moved=false;const cards=()=>[...p.querySelectorAll(sel)];
- const lift=()=>{if(!d)return;const b=d.el,r=b.getBoundingClientRect();d.up=carry.on=true;d.ox=d.x-r.left;d.oy=d.y-r.top;b.classList.add('up');NATIVE.tick('pop')},
-  drop=ok=>{clearTimeout(t);const g=d;d=null;if(!g||!g.up)return;carry.on=false;g.el.classList.remove('up');g.el.style.transform='';const l=cards().map(e=>+e.dataset[key]);if(ok&&l.some((v,i)=>i&&v<l[i-1])){NATIVE.tick('pop');done(l)}else ED.pane(true)};
- p.addEventListener('pointerdown',e=>{const b=e.target.closest(sel),g=grip&&e.target.closest(grip);if(!b||!can()||cards().length<2)return;d={el:b,id:e.pointerId,x:e.clientX,y:e.clientY};if(g)lift();else t=setTimeout(lift,300)});
- p.addEventListener('pointermove',e=>{if(!d||e.pointerId!==d.id)return;if(!d.up){if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>9){clearTimeout(t);d=null}return}d.x=e.clientX;d.y=e.clientY;const all=cards(),i=all.indexOf(d.el),j=all.findIndex(c=>{if(c===d.el)return false;const r=c.getBoundingClientRect();return e.clientX>r.left&&e.clientX<r.right&&e.clientY>r.top&&e.clientY<r.bottom});
-  if(j>=0){const was=all.map(c=>c.getBoundingClientRect());(j>i?all[j].after(d.el):all[j].before(d.el));all.forEach((c,k)=>{if(c===d.el)return;const r=c.getBoundingClientRect(),x=was[k].left-r.left,y=was[k].top-r.top;if(x||y)c.animate([{transform:`translate(${x}px,${y}px)`},{transform:'none'}],{duration:220,easing:'cubic-bezier(.2,.8,.2,1)'})});NATIVE.tick()}
-  d.el.style.transform='';const r=d.el.getBoundingClientRect();d.el.style.transform=`translate(${grip?0:e.clientX-d.ox-r.left}px,${e.clientY-d.oy-r.top}px) scale(${grip?1.02:1.08})`});
+// Things in the editor's panel that a finger puts in another order: a long press lifts one, a touch on its grip lifts it at once. key: the data-… that holds the
+// number of each. In a list the others make room as it moves; with swap it changes places with the one it is put on, and all the rest stay where they are.
+// done: gets the numbers in their new order. Where each stands is measured once, when one is lifted, and nothing is moved in the page until it is let go:
+// what slides aside under the finger is never taken for the place the finger is on.
+const carry=(key,{grip,swap,can,done})=>{const p=$('pane'),sel=`[data-${key}]`;let t=0,d=null,moved=false;const cards=()=>[...p.querySelectorAll(sel)];
+ const lift=()=>{if(!d)return;const l=cards(),b=d.el;d.up=carry.on=true;d.l=l;d.s=l.map(c=>({x:c.offsetLeft,y:c.offsetTop,w:c.offsetWidth,h:c.offsetHeight}));d.i=d.to=l.indexOf(b);d.x0=d.x;d.y0=d.y;d.top=p.scrollTop;b.classList.add('up');NATIVE.tick('pop');put();requestAnimationFrame(pull)},
+  // the numbers in the order they have now, and how far each stands from its place because of it
+  order=()=>{const l=d.s.map((_,k)=>k);if(swap)[l[d.i],l[d.to]]=[l[d.to],l[d.i]];else l.splice(d.to,0,...l.splice(d.i,1));return l},
+  away=()=>{const l=order(),out=[];if(grip){const gap=d.s.length>1?d.s[1].y-d.s[0].y-d.s[0].h:0;let y=d.s[0].y;for(const k of l){out[k]=[0,y-d.s[k].y];y+=d.s[k].h+gap}}else l.forEach((k,n)=>{out[k]=[d.s[n].x-d.s[k].x,d.s[n].y-d.s[k].y]});return out},
+  put=()=>{const s=d.s[d.i],x=d.dx=grip?0:d.x-d.x0,y=d.dy=d.y-d.y0+p.scrollTop-d.top,cx=s.x+s.w/2+x,cy=s.y+s.h/2+y,far=k=>Math.hypot(d.s[k].x+d.s[k].w/2-cx,d.s[k].y+d.s[k].h/2-cy);
+   // the nearest place, and another one only when it is clearly nearer
+   let to=d.s.reduce((a,_,k)=>far(k)<far(a)?k:a,d.to);if(to!==d.to&&far(to)>far(d.to)*.8)to=d.to;
+   if(to!==d.to){d.to=to;NATIVE.tick();const a=away();d.l.forEach((c,k)=>{if(k===d.i)return;c.style.transition='transform .2s cubic-bezier(.2,.8,.2,1)';c.style.transform=a[k][0]||a[k][1]?`translate(${a[k][0]}px,${a[k][1]}px)`:''})}
+   d.el.style.transform=`translate(${x}px,${y}px) scale(${grip?1.02:1.08})`},
+  // near the end of what is seen the panel goes on by itself
+  pull=()=>{if(!d||!d.up)return;const r=p.getBoundingClientRect(),b=Math.min(r.bottom,$('etabs').getBoundingClientRect().top||r.bottom),v=Math.hypot(d.x-d.x0,d.y-d.y0)<12?0:d.y<r.top+44?-1:d.y>b-34?1:0;if(v){const was=p.scrollTop;p.scrollTop+=v*6;if(p.scrollTop!==was)put()}requestAnimationFrame(pull)},
+  drop=ok=>{clearTimeout(t);const g=d;if(!g||!g.up){d=null;return}const l=order(),to=ok?g.to:g.i,x=g.s[g.i].x+g.dx-g.s[to].x,y=g.s[g.i].y+g.dy-g.s[to].y;d=null;carry.on=false;const nums=g.l.map(e=>+e.dataset[key]);
+   if(ok&&g.to!==g.i){NATIVE.tick('pop');done(l.map(k=>nums[k]))}else ED.pane(true);
+   // from the finger to its place
+   const e=cards()[to];if(e)e.animate([{transform:`translate(${x}px,${y}px) scale(${grip?1.02:1.08})`,zIndex:3},{transform:'none',zIndex:3}],{duration:200,easing:'cubic-bezier(.2,.8,.2,1)'})};
+ p.addEventListener('pointerdown',e=>{if(d&&d.up)return;const b=e.target.closest(sel),g=grip&&e.target.closest(grip);clearTimeout(t);d=null;if(!b||!can()||cards().length<2)return;d={el:b,id:e.pointerId,x:e.clientX,y:e.clientY};if(g)lift();else t=setTimeout(lift,300)});
+ p.addEventListener('pointermove',e=>{if(!d||e.pointerId!==d.id)return;if(!d.up){if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>9){clearTimeout(t);d=null}return}d.x=e.clientX;d.y=e.clientY;put()});
  p.addEventListener('touchmove',e=>{if(d&&d.up)e.preventDefault()},{passive:false});
  // the click that ends a move is not a touch on what was moved
  p.addEventListener('click',e=>{if(moved){moved=false;e.stopImmediatePropagation();e.preventDefault()}},true);
- p.addEventListener('pointerup',()=>{if(d&&d.up){moved=true;setTimeout(()=>{moved=false},60)}drop(true)});p.addEventListener('pointercancel',()=>drop(false));p.addEventListener('contextmenu',e=>{if(e.target.closest(sel))e.preventDefault()})};
+ p.addEventListener('pointerup',e=>{if(d&&e.pointerId!==d.id)return;if(d&&d.up){moved=true;setTimeout(()=>{moved=false},60)}drop(true)});p.addEventListener('pointercancel',e=>{if(!d||e.pointerId===d.id)drop(false)});p.addEventListener('contextmenu',e=>{if(e.target.closest(sel))e.preventDefault()})};

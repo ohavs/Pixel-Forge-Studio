@@ -18,13 +18,13 @@ let l=(await fold()).l.slice(-3);ok('a site, a place and a person',JSON.stringif
 // order, by a long press
 const box=async i=>{const r=await p.locator(`#fo-in [data-fi="${i}"]`).boundingBox();return [r.x+r.width/2,r.y+r.height/2]};await p.evaluate(()=>{$('pane').scrollTop=0});await wait(200);const [x0,y0]=await box(0),[x1,y1]=await box(2),cdp=await c.newCDPSession(p),T=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]});
 await T('touchStart',x0,y0);await wait(420);for(let i=1;i<=8;i++){await T('touchMove',x0+(x1-x0)*i/8,y0+(y1-y0)*i/8);await wait(30)}await shot('drag');await T('touchEnd');await wait(500);
-ok('a long press moves one',(await names()).slice(0,3).join()==='Chrome,Gmail,Calculator'&&!await p.evaluate(()=>SHEET.on),await names());
-await T('touchStart',x0,y0);await wait(60);for(let i=1;i<=6;i++){await T('touchMove',x0,y0-i*14);await wait(16)}await T('touchEnd');await wait(300);ok('a quick pull only scrolls',(await names())[0]==='Chrome');
+ok('a long press puts one in the place of another',(await names()).slice(0,3).join()==='Gmail,Chrome,Calculator'&&!await p.evaluate(()=>SHEET.on),await names());
+await T('touchStart',x0,y0);await wait(60);for(let i=1;i<=6;i++){await T('touchMove',x0,y0-i*14);await wait(16)}await T('touchEnd');await wait(300);ok('a quick pull only scrolls',(await names())[0]==='Gmail');
 // taken out by its own sheet, and back with undo
-await tap('#fo-in [data-fi="0"]');await wait(350);await shot('item');await p.tap('#fo-rm');await wait(500);ok('one is taken out',(await names())[0]==='Gmail',await names());await p.tap('#e-undo');await wait(400);ok('and comes back',(await names())[0]==='Chrome');
+await tap('#fo-in [data-fi="0"]');await wait(350);await shot('item');await p.tap('#fo-rm');await wait(500);ok('one is taken out',(await names())[0]==='Chrome',await names());await p.tap('#e-undo');await wait(400);ok('and comes back',(await names())[0]==='Gmail');
 // another content by the hour
 await tap('[data-fd=hours]');await wait(300);await tap('[data-fd="part:2"]');await tap('#fo-in [data-fi="0"]');await wait(350);await p.tap('#fo-rm');await wait(450);await tap('[data-fd="h:1"]');await shot('hours');let q=await fold();
-ok('the evening is another folder',q.hours.length===3&&q.hours[2].h===19&&q.hours[2].l.length===q.hours[0].l.length-1&&q.hours[0].l[0].n==='Chrome',q.hours.map(h=>[h.h,h.l.length]));
+ok('the evening is another folder',q.hours.length===3&&q.hours[2].h===19&&q.hours[2].l.length===q.hours[0].l.length-1&&q.hours[0].l[0].n==='Gmail',q.hours.map(h=>[h.h,h.l.length]));
 // what it does by itself
 await tap('[data-fd=learn]');await tap('[data-fd=lock]');await p.evaluate(()=>{$('pane').scrollTop=0});await shot('lock');q=await fold();ok('it learns and is locked',q.learn===1&&q.lock===1&&await p.evaluate(()=>!document.querySelector('.live image')),q);
 await tap('[data-fd="by:kind"]');await tap('[data-fd="kind:media"]');ok('by kind',(await names()).join()==='Spotify,YouTube',await names());await shot('kind');await tap('#fo-in [data-fi="0"]');await wait(350);await p.tap('#fo-rm');await wait(450);ok('one of the kind is hidden',(await names()).join()==='YouTube',await names());

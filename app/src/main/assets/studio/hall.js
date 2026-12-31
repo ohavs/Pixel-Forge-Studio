@@ -14,7 +14,9 @@ const bareOf=it=>{const a=it.a||it.mine&&BY[it.mine.face.d];return a&&a.bare?' b
 const HALL={rows:[],row:-1,view:'',views:[],on:false,one:null,tops:[],ys:{},wide:false,
  shapesOf:a=>a.g==='home'?a.shapes:a.g==='info'?['round']:a.g==='hand'?['round','square']:['wide','square','round'],
  // one that the person made: on the home screen, or an edit that waits
- own:m=>({key:m.key,sec:m.on?'mine':'last',mine:m,name:m.name,get sub(){if(m.on)return 'במסך הבית';const l=HALL.edits(m.face.d),n=l.length;return (n>1?`עריכה ${n-l.indexOf(m)} מתוך ${n}, `:'נערך ')+BOOK.when({t:HALL.when(m)})},shape:m.shape,canvas:SHAPES3[m.shape],get face(){return m.face},poster:()=>m.th}),
+ own:m=>({key:m.key,sec:m.on?'mine':'last',mine:m,name:m.name,get sub(){if(m.on)return 'במסך הבית';const l=HALL.edits(m.face.d),n=l.length;return (n>1?`עריכה ${n-l.indexOf(m)} מתוך ${n}, `:'נערך ')+BOOK.when({t:HALL.when(m)})},shape:m.shape,canvas:HALL.cv(m),get face(){return m.face},poster:()=>m.th}),
+ // the invisible folder is seen in the size it really has there: how large things are in it is what is chosen
+ cv:m=>m.on&&m.at&&BY[m.face.d].grid?{w:Math.round(m.at[0]*VOID.U),h:Math.round(m.at[1]*VOID.U),r:SHAPES3[m.shape].r,s:m.shape}:SHAPES3[m.shape],
  when:m=>m.t||parseInt(m.key.slice(1),36)||0,
  // all the edits of one design that are not on the home screen, the last one first
  edits(d){return S.wid.filter(m=>!m.on&&m.face.d===d).sort((a,b)=>this.when(b)-this.when(a))},
@@ -122,8 +124,8 @@ const HALL={rows:[],row:-1,view:'',views:[],on:false,one:null,tops:[],ys:{},wide
   // what was written on the home screen comes back here, also into the editor that is open on it
   for(const m of S.wid){const x=on.get(m.key),q=x&&x.face&&x.face.page,newer=f=>q&&q.v>((f.page||{}).v||0);if(!newer(m.face))continue;m.face.page=q;m.th=await thumb(m.face,SHAPES3[m.shape]);ch=true;if(ED.on&&ED.item.mine===m&&newer(ED.face)){ED.face.page=clone(q);ED.commit();ED.apply();ED.pane(true)}}
   // one that was made larger or smaller there wears another of its shapes, and is the same here: on the list, on its own page and in the editor
-  for(const {key,shape:s} of r.list){const m=S.wid.find(m=>m.key===key);if(!m||!s||s===m.shape||!BY[m.face.d]||!this.shapesOf(BY[m.face.d]).includes(s))continue;m.shape=s;m.th=await thumb(m.face,SHAPES3[s]);ch=true;
-   if(ED.on&&ED.item.mine===m){Object.assign(ED.item,{shape:s,canvas:SHAPES3[s]});APP.layout();DECK.load(DECK.rows,DECK.row,DECK.to);ED.apply();ED.pane(true)}else if(this.one&&APP.cur&&APP.cur.mine===m)turned=key}
+  for(const {key,shape:s,w,h} of r.list){const m=S.wid.find(m=>m.key===key);if(!m||!s||!BY[m.face.d])continue;const at=BY[m.face.d].grid&&w>0&&h>0&&(!m.at||m.at[0]!==w||m.at[1]!==h),other=s!==m.shape&&this.shapesOf(BY[m.face.d]).includes(s);if(at)m.at=[w,h];if(other){m.shape=s;m.th=await thumb(m.face,SHAPES3[s])}if(!at&&!other)continue;ch=true;
+   if(ED.on&&ED.item.mine===m){Object.assign(ED.item,{shape:m.shape,canvas:this.cv(m)});APP.layout();DECK.load(DECK.rows,DECK.row,DECK.to);ED.apply();ED.pane(true)}else if(this.one&&APP.cur&&APP.cur.mine===m)turned=key}
   // one that left the home screen: what the person made of it waits in "recent", and so does the one that is being edited right now
   for(const m of [...S.wid])if(m.on&&!on.has(m.key)){if(this.edited(m)&&!this.twin(m)||ED.on&&ED.item.mine===m){delete m.on;m.t=Date.now()}else S.wid.splice(S.wid.indexOf(m),1);ch=true}
   if(ED.on)sendLabel();if(!ch&&!put)return;save();if(this.on)this.build();else if(put&&!ED.on){if(!APP.saving)this.again(put.key)}else if(turned&&!ED.on)this.again(turned);else if(this.one&&!ED.on&&APP.cur&&APP.cur.mine){if(!S.wid.includes(APP.cur.mine))this.close();else{APP.dots(APP.cur);APP.told(APP.cur);sendLabel()}}},
@@ -147,7 +149,7 @@ const SWIPE={on:false,wire(el,o){let t=null;const box=o.box||el,put=x=>{box.styl
  const by=d=>HALL.views[HALL.views.findIndex(v=>v[0]===HALL.view)+d];
  SWIPE.wire(h,{can:d=>HALL.on&&(HALL.view!=='fam'||d>0&&HALL.row===HALL.rows.length-1&&Math.abs(HALL.el().offsetLeft-h.scrollLeft)<3),next:d=>!!by(d),go:d=>{const v=by(d);if(v&&HALL.on)HALL.turnTo(v[0],d)}});
  // the tools of the editor of a widget, but not from what is itself moved sideways
- SWIPE.wire($('pane'),{rest:280,can:(d,e)=>ED.on&&APP.tab==='widget'&&!e.closest('.sl,.rowx,input,textarea,.kpw,[contenteditable]'),next:d=>!!ED.beside(d),go:d=>{const x=ED.on&&ED.beside(d);if(x)ED.tool(x[0])}});
+ SWIPE.wire($('pane'),{rest:280,can:(d,e)=>!carry.on&&ED.on&&APP.tab==='widget'&&!e.closest('.sl,.rowx,input,textarea,.kpw,[contenteditable]'),next:d=>!!ED.beside(d),go:d=>{const x=ED.on&&ED.beside(d);if(x)ED.tool(x[0])}});
  // down a page: once it rests, the families beside it are brought to the same subject
  h.addEventListener('scroll',e=>{if(!HALL.on||HALL.view!=='fam'||e.target!==HALL.el())return;clearTimeout(idle);idle=setTimeout(()=>HALL.on&&HALL.level(),90)},{passive:true,capture:true});
  // sideways

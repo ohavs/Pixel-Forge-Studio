@@ -92,6 +92,8 @@ object Widgets {
             val tree = JSONObject(File(home(c, k), "tree.json").readText()); val meta = tree.optJSONObject("meta") ?: return@runCatching
             tree.optJSONObject("page")?.let { Page.kept(c, home(c, k).name, it) }?.let { meta.optJSONObject("face")?.put("page", it) }
             o.put("meta", meta).put("shape", shown(c, ids, tree) ?: meta.optString("shape"))
+            // how large the first of them stands, in dp
+            place(c, ids.first()).let { (w, h) -> if (w > 0 && h > 0) o.put("w", w).put("h", h) }
         } })
     }
     /** The shape that one design has on the home screen after it was made larger or smaller there. Null: as it was chosen, at least in one of its places. */
@@ -222,8 +224,8 @@ object Widgets {
         val says = "$place $density ${File(dir, "tree.json").lastModified()} ${fold.seen()}"; val at = android.os.SystemClock.elapsedRealtime()
         if (SENT[id]?.let { it.first == says && at - it.second < 1_800_000 } == true) return true
         val screen = c.resources.displayMetrics.let { it.widthPixels * it.heightPixels }
-        // down, the lines find their own width. On its side it has to know how large it is, and a launcher may be wrong about that
-        val rooms = if (rows.side) Room.all(w, h, if (doubt) (160 / (fold.items.size + 1)).coerceIn(1, 5) else 1) else listOf(Room(w to h, w, h))
+        // the rows fill it exactly, and a launcher may be wrong about how large it is
+        val rooms = Room.all(w, h, if (doubt) (160 / (fold.items.size + 1)).coerceIn(1, 5) else 1)
         val l = rows.views(c, fold, rooms, density, screen, fold.ink, press(c, "FOLDER", key)!!)
         m.updateAppWidget(id, if (l.size < 2) l[0].second else sized(l.associate { (r, v) -> SizeF(r.key.first, r.key.second) to v }))
         SENT[id] = says to at

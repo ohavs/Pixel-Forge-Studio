@@ -31,7 +31,7 @@ const sign=(x,y,z,q,c)=>G_(x,y,[I_(q+'==0',[O_(0,0,12.5,c.sun),F_(8,[G_(0,0,[R_(
 const CP=[['Snow',{bg:'#ffffff',ink:'#14171f',a:'#2f74ff',b:'#12b886',c:'#ff8a1f'}],['Night',{bg:'#16181e',ink:'#f4f6fb',a:'#6aa0ff',b:'#3ddc97',c:'#ffa64a'}],['Sky',{bg:'#d9e9ff',ink:'#0c2450',a:'#1f5eff',b:'#0b8f6c',c:'#ef6c0a'}],['Peach',{bg:'#ffe6d9',ink:'#40190d',a:'#e2482a',b:'#2c8a68',c:'#d98a00'}]];
 const cl=C=>({...C,mute:mix(C.bg,C.ink,.56),line:mix(C.bg,C.ink,.1),card:R_(0,0,'W','H',0,C.bg),sky:{sun:'#ffb42c',moon:mix(C.a,C.bg,.25),cloud:mix(C.bg,C.a,lumOf(C.bg)>120?.3:.5),back:C.a,rain:C.a}});
 // which look of the canvas this is
-const shapeOf=()=>CANVAS.round?'round':Object.keys(SHAPE_).find(k=>SHAPE_[k][0]===CANVAS.w&&SHAPE_[k][1]===CANVAS.h)||'square';
+const shapeOf=()=>CANVAS.s||(CANVAS.round?'round':Object.keys(SHAPE_).find(k=>SHAPE_[k][0]===CANVAS.w&&SHAPE_[k][1]===CANVAS.h)||'square');
 const SHAPE_={square:[450,450,76],wide:[900,440,76],strip:[900,210,76],mini:[210,210,66],tall:[450,920,76],big:[900,900,76]},canvasOf=s=>s==='round'||s==='phone'?{w:450,h:450,round:true}:(([w,h,r])=>({w,h,r}))(SHAPE_[s]),SHAPEN={wide:'רחב',square:'ריבוע',round:'עגול',strip:'פס',mini:'קטן',tall:'גבוה',big:'גדול'},SHAPEC={strip:'l',square:'s',wide:'w',phone:'p',mini:'m',tall:'t',big:'b'};
 const NRM=(v,n)=>`(${v}-tmin(${n}))/max(1,tmax(${n})-tmin(${n}))`;
 // z: what a touch opens in each shape, place by place, as [key, name, action, x, y, w, h] in sums; x is counted from the side where reading begins

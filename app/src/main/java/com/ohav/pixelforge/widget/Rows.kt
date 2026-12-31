@@ -13,12 +13,12 @@ import android.os.Build
 import android.text.TextPaint
 import android.text.TextUtils
 import android.view.View
+import android.view.ViewGroup
 import android.widget.RemoteViews
 import androidx.annotation.RequiresApi
 import com.ohav.pixelforge.R
 import org.json.JSONObject
 import kotlin.math.ceil
-import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sqrt
@@ -31,16 +31,13 @@ class Rows(j: JSONObject) {
     val side = j.optString("dir") == "x"
     private val cols = j.optInt("c", 4).coerceIn(1, MOST)
     private val lines = j.optInt("r", 2).coerceIn(1, MOST)
-    private val z = j.optDouble("z", .66).toFloat()
-    private val gap = j.optDouble("g", .1).toFloat()
-    private val whole = j.optInt("w") == 1
+    /** How large an icon is, 1 the largest that fits without touching its neighbours, and how far they are spread: 1 over the whole widget, 0 together in its middle. */
+    private val big = j.optDouble("i", .9).toFloat().coerceIn(.1f, 1f)
+    private val air = j.optDouble("a", 1.0).toFloat().coerceIn(0f, 1f)
     private val names = j.optInt("t") == 1
     private val shape = j.optString("d").ifEmpty { Folder.SQUIRCLE }
     private val look = j.optString("as", "full")
     private val all = j.optInt("all") == 1
-    /** Things of one size, so many dp, with [air] of it between them: as many as there is room for. Null: as many as were asked for, however small they come out. */
-    private val fixed = if (j.optString("by") == "px") j.optDouble("px", 56.0).toFloat() else null
-    private val air = j.optDouble("s", .18).toFloat()
     /**
      * A list on its side may be larger than it is seen, and then it takes the finger that much earlier: three times is 2.7 dp instead of 8. On an emulator the home
      * screen turns its page after 8, and twice as large still loses every quick swipe. On a Samsung every list that took the finger within 4 dp was followed by the
@@ -49,25 +46,22 @@ class Rows(j: JSONObject) {
      */
     val times = (if (j.has("h") || !SAMSUNG) j.optDouble("k", SIDE.toDouble()).toFloat().coerceIn(.5f, 8f) else SOFT).let { if (Build.VERSION.SDK_INT >= 34) it else if (it < 1.5f) SOFT else SIDE }
 
-    /** How it is set out in a place: one cell across the widget, one line down it, the thing itself, its letters and the room they take, and how many stand in a line of the list. */
-    class Plan(val cell: Float, val line: Float, val icon: Float, val font: Float, val label: Float, val per: Int)
+    /** How it is set out in a place: from the middle of one thing to the middle of the next, across the widget and down it, the thing itself, its letters and the room they take. */
+    class Plan(val cell: Float, val line: Float, val icon: Float, val font: Float, val label: Float)
     fun set(w: Float, h: Float): Plan {
-        if (fixed != null) return fixed(fixed, w, h)
-        val cell = w / cols; val font = (cell * .155f).coerceIn(9f, 14f); val label = if (names) font * 1.62f else 0f
-        if (side) return Plan(cell, h / lines, min(cell * z, (h / lines - label) * .94f).coerceAtLeast(8f), font, label, lines)
-        if (!whole) return Plan(cell, cell * z + label + cell * gap, cell * z, font, label, cols)
-        // as many whole lines as there is room for, and what is left over is shared between them
-        val line = h / floor(h / (cell * (z + .1f) + label) + .25f).coerceAtLeast(1f)
-        return Plan(cell, line, min(cell * z, (line - label) * .94f).coerceAtLeast(8f), font, label, cols)
+        val cw = w / cols; val rh = h / lines
+        val font = min(cw * .155f, rh * .2f).coerceIn(8f, 14f); val label = if (names) font * 1.3f else 0f
+        val icon = max(8f, min(cw * .92f, (rh - label) * (if (names) .94f else .92f)) * big)
+        fun near(l: Float, m: Float) = min(l, m) * (1 - air) + l * air
+        return Plan(near(cw, max(icon * 1.1f, if (names) font * 4.6f else 0f)), near(rh, (icon + label) * 1.07f), icon, font, label)
     }
-    /** The same for things of one size. A name that would take room from its icon is left out. */
-    private fun fixed(px: Float, w: Float, h: Float): Plan {
-        val own = minOf(px, w * .96f, h * .96f); val c = floor(w / (own * (1 + air)) + .06f).toInt().coerceIn(1, MOST); val cell = w / c
-        val font = (cell * .155f).coerceIn(9f, 14f); val label = (font * 1.62f).let { if (names && h >= own + it) it else 0f }
-        val one = own * (1 + air) + label; val n = floor(h / one + .06f).toInt().coerceAtLeast(1)
-        if (!side && !whole) return Plan(cell, one, own, font, label, c)
-        val line = h / if (side) min(n, 6) else n
-        return Plan(cell, line, min(own, (line - label) * .96f).coerceAtLeast(8f), font, label, if (side) min(n, 6) else c)
+
+    /** Which of [n] things stand in each line of the list, from where reading begins; -1 where nothing does. They follow one another a row after a row, and sideways, where a line of the list is a column, each screen is filled like that before the next one. */
+    fun lines(n: Int): List<List<Int>> {
+        if (!side) return (0 until n).chunked(cols).map { it + List(cols - it.size) { -1 } }
+        val one = cols * lines; val out = ArrayList<List<Int>>()
+        for (p in 0 until n step one) for (c in 0 until min(cols, n - p)) out += List(lines) { r -> (p + r * cols + c).let { if (it < n) it else -1 } }
+        return out
     }
 
     /** One thing as it is seen, and how large. */
@@ -105,7 +99,7 @@ class Rows(j: JSONObject) {
             val full = look != "ink"
             if (!full) shade(c, f, i, bw, bh, (pad + s.icon / 2) * k, s.icon * k, edge, k)
             f.draw(c, i, bw / 2f, (pad + s.icon / 2) * k, s.icon * k, if (full) "full" else "ink", ink, null, shape, px = (s.icon * k).toInt().coerceIn(192, 432))
-            if (t.isNotEmpty()) c.drawText(t, bw / 2f, (pad + s.icon + s.label * .58f) * k + s.font * k * .36f, pen)
+            if (t.isNotEmpty()) c.drawText(t, bw / 2f, (pad + s.icon + s.label * .52f) * k + s.font * k * .36f, pen)
             Seen(b, w, h, name, if (f.shut) null else f.items[i].id)
         }
     }
@@ -141,27 +135,28 @@ class Rows(j: JSONObject) {
      * thing when a touch adds which. [screen]: how many pixels the phone has, for a widget may hold about one and a half of them in pictures.
      */
     @RequiresApi(31) fun views(c: Context, f: Folder, rooms: List<Room>, density: Float, screen: Int, ink: Int, open: PendingIntent): List<Pair<Room, RemoteViews>> {
-        // drawn once for all of them, or twice when only some have room for the names
-        val plans = rooms.map { set(it.w, it.h) }; val kinds = plans.distinctBy { it.label > 0 }
-        val drawn = kinds.associate { (it.label > 0) to (it to things(f, it, density, ink, screen * 4.4f / kinds.size)) }
+        // drawn once for all of them
+        val plans = rooms.map { set(it.w, it.h) }; val first = plans.first()
+        val seen = things(f, first, density, ink, screen * 4.4f); val order = lines(seen.size)
         return rooms.mapIndexed { i0, r ->
-            val s = plans[i0]; val (first, seen) = drawn.getValue(s.label > 0); val k = if (side) times else 1f; val u = s.icon / first.icon
+            val s = plans[i0]; val k = if (side) times else 1f; val u = s.icon / first.icon
             val here = if (u == 1f) seen else seen.map { Seen(it.b, it.w * u, it.h * u, it.name, it.item) }
-            val per = s.per; val tall = if (side) s.cell else s.line; val room = if (side) r.w else r.h
+            // so much of the widget the list takes, in its middle: the rows and the columns that are asked for, and no more
+            val wide = min(r.w, s.cell * cols); val high = min(r.h, s.line * lines)
+            val tall = if (side) s.cell else s.line; val room = if (side) wide else high
             // a line begins where reading does; on its side the left of the list is the top of the screen, or its bottom
             val back = if (side) !f.rtl else f.rtl
-            val l = here.chunked(per).map { q -> (q + List(per - q.size) { null }).let { if (back) it.reversed() else it } }
+            val l = order.map { q -> q.map(here::getOrNull).let { if (back) it.reversed() else it } }
+            // what is left over stands at the end, and opens the folder as well
             val rest = room - l.size * tall
-            // what is left over: a little goes to both ends, and more stands at the end and opens the folder as well
-            val lead = if (!side && rest > .5f && rest < tall - .5f) rest / 2 else 0f
             val items = RemoteViews.RemoteCollectionItems.Builder().setHasStableIds(true).setViewTypeCount(1)
-            if (lead > 0) items.addItem(1_000_000, line(c, lead * k, emptyList(), k))
             l.forEachIndexed { i, q -> items.addItem(i.toLong(), line(c, tall * k, q, k)) }
-            if (rest - lead > .5f) items.addItem(1_000_001, line(c, (rest - lead) * k, emptyList(), k))
+            if (rest > .5f) items.addItem(1_000_001, line(c, rest * k, emptyList(), k))
             r to RemoteViews(c.packageName, if (!side) R.layout.folder_down else if (times < 1.5f) (if (f.rtl) R.layout.folder_soft_rtl else R.layout.folder_soft_ltr) else if (f.rtl) R.layout.folder_side_rtl else R.layout.folder_side_ltr).apply {
                 // always, also when it is what the layout says: the home screen dresses the same list again, and what was told of it before stays
                 if (side && Build.VERSION.SDK_INT >= 34) { setFloat(R.id.list, "setScaleX", 1 / times); setFloat(R.id.list, "setScaleY", 1 / times) }
-                if (side) { setViewLayoutWidth(R.id.list, r.h * k, DP); setViewLayoutHeight(R.id.list, r.w * k, DP) }
+                if (side) { setViewLayoutWidth(R.id.list, high * k, DP); setViewLayoutHeight(R.id.list, wide * k, DP) }
+                else { val full = ViewGroup.LayoutParams.MATCH_PARENT.toFloat(); setViewLayoutWidth(R.id.list, if (wide > r.w - .5f) full else wide, DP); setViewLayoutHeight(R.id.list, if (high > r.h - .5f) full else high, DP) }
                 setRemoteAdapter(R.id.list, items.build())
                 setPendingIntentTemplate(R.id.list, open)
                 setOnClickPendingIntent(R.id.face, open)

@@ -532,7 +532,7 @@ class WidgetPictureTest {
     /** The invisible folder is a real list, that goes down or sideways under the finger: what stands where, what a touch opens, and what a drag does. */
     @Test
     fun invisibleFolder() {
-        fun tree(grid: String, n: Int = 14, more: String = "") = JSONObject("""{"fold":{"ink":"#ffffff","bg":"#16181e","key":"M6 10H18V20H6Z","l":[${(1..n).joinToString(",") { """{"t":"tel","v":"$it","n":"איש $it","c":"#${"%02x".format(it * 16)}66cc"}""" }}],"grid":{"z":0.66,"g":0.1,"t":1,"as":"full","all":1,$grid}$more}}""")
+        fun tree(grid: String, n: Int = 14, more: String = "") = JSONObject("""{"fold":{"ink":"#ffffff","bg":"#16181e","key":"M6 10H18V20H6Z","l":[${(1..n).joinToString(",") { """{"t":"tel","v":"$it","n":"איש $it","c":"#${"%02x".format(it * 16)}66cc"}""" }}],"grid":{"i":0.9,"a":1,"t":1,"as":"full","all":1,$grid}$more}}""")
         // how far the home screen saw the finger go before the list took it
         var saw = 0f
         fun view(t: JSONObject, w: Int, h: Int): android.widget.FrameLayout {
@@ -562,42 +562,41 @@ class WidgetPictureTest {
         fun look(box: View, name: String) { System.getenv("widgetOut")?.let { o -> File(o).mkdirs(); Bitmap.createBitmap(box.width, box.height, Bitmap.Config.ARGB_8888).also { b -> android.graphics.Canvas(b).let { c -> c.drawColor(0xff4a5a8a.toInt()); box.draw(c) }; File(o, "void-$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } } } }
         fun opened() = shadowOf(RuntimeEnvironment.getApplication()).nextStartedActivity
         val down = view(tree(""""dir":"y","c":4"""), 368, 180); look(down, "down")
-        // cell 92, icon 60.7, letters 14 with 22.7 for them: a line is 92.6
-        seen(down).let { near("the first at the right", 322f, 46.3f, it["איש 1"]); near("the fourth at the left", 46f, 46.3f, it["איש 4"]); near("and then the next line", 322f, 138.9f, it["איש 5"]); assertEquals(8, it.size) }
+        // two rows of 90, four cells of 92
+        seen(down).let { near("the first at the right", 322f, 45f, it["איש 1"]); near("the fourth at the left", 46f, 45f, it["איש 4"]); near("and then the next line", 322f, 135f, it["איש 5"]); assertEquals(8, it.size) }
         finger(down, 180f, 150f, 0f, -120f); seen(down).let { assertTrue("$it", it.size in 8..12 && "איש 12" in it && it.getValue("איש 5").centerY() < 60) }
-        // whole lines: two have the room of two and a third between them, and a third comes in where it nearly fits, a little smaller
-        seen(view(tree(""""dir":"y","c":4,"w":1"""), 368, 216)).let { assertEquals(8, it.size); near("the second of two lines", 322f, 162f, it["איש 5"]) }
-        seen(view(tree(""""dir":"y","c":4,"w":1"""), 368, 255)).let { assertEquals(12, it.size); near("the third of three", 322f, 212.5f, it["איש 9"]); assertTrue(it.getValue("איש 9").height() < 86) }
-        // sideways: the finger goes right and what is further left comes, a line at a time from the top
+        // as many rows as were asked for
+        seen(view(tree(""""dir":"y","c":4,"r":3"""), 368, 255)).let { assertEquals(12, it.size); near("the third of three", 322f, 212.5f, it["איש 9"]) }
+        // sideways in the same order, a screen after a screen: the finger goes right and what is further left comes
         val side = view(tree(""""dir":"x","c":4,"r":2"""), 368, 200); look(side, "side")
-        seen(side).let { near("the first", 322f, 50f, it["איש 1"]); near("under it the second", 322f, 150f, it["איש 2"]); near("beside it the third", 230f, 50f, it["איש 3"]); assertEquals(8, it.size); assertTrue("upright", it.getValue("איש 1").let { r -> r.height() > r.width() }) }
-        finger(side, 60f, 100f, 200f, 0f); look(side, "side2"); seen(side).let { assertTrue("$it", "איש 11" in it && it.getValue("איש 5").centerX() > 240) }
+        seen(side).let { near("the first", 322f, 50f, it["איש 1"]); near("beside it the second", 230f, 50f, it["איש 2"]); near("under it the fifth", 322f, 150f, it["איש 5"]); assertEquals(8, it.size); assertTrue("upright", it.getValue("איש 1").let { r -> r.height() > r.width() }) }
+        finger(side, 60f, 100f, 200f, 0f); look(side, "side2"); seen(side).let { assertTrue("$it", "איש 9" in it && "איש 13" in it && it.getValue("איש 3").centerX() > 240) }
         // however large the list itself is, the same is seen
-        for (k in listOf(".75", ".95", "2", "4")) seen(view(tree(""""dir":"x","c":4,"r":2,"h":1,"k":$k"""), 368, 200)).let { near("the first of a larger list", 322f, 50f, it["איש 1"]); near("and the second", 322f, 150f, it["איש 2"]) }
+        for (k in listOf(".75", ".95", "2", "4")) seen(view(tree(""""dir":"x","c":4,"r":2,"h":1,"k":$k"""), 368, 200)).let { near("the first of a larger list", 322f, 50f, it["איש 1"]); near("and the fifth", 322f, 150f, it["איש 5"]) }
         // another hold on the list that stands there already: the home screen dresses it again, and nothing of the one before is left
         fun sent(k: String) = tree(""""dir":"x","c":4,"r":2,"h":1,"k":$k""").let { t -> Rows.of(t)!!.views(context, Folder(context, "v1", t.getJSONObject("fold"), 10) { android.graphics.Typeface.DEFAULT }, listOf(Room(0f to 0f, 368f, 200f)), 1f, 400 * 900, -1, Widgets.press(context, "FOLDER", "v1")!!).single().second }
         for ((a, b) in listOf("4" to "3", "1.3" to ".95")) { val box = view(tree(""""dir":"x","c":4,"r":2,"h":1,"k":$a"""), 368, 200); sent(b).reapply(context, box.getChildAt(0)); org.robolectric.shadows.ShadowLooper.idleMainLooper()
-            box.measure(View.MeasureSpec.makeMeasureSpec(368, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(200, View.MeasureSpec.EXACTLY)); box.layout(0, 0, 368, 200); seen(box).let { near("from $a to $b", 322f, 50f, it["איש 1"]); assertEquals(84f, it.getValue("איש 1").height(), 4f) } }
+            box.measure(View.MeasureSpec.makeMeasureSpec(368, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(200, View.MeasureSpec.EXACTLY)); box.layout(0, 0, 368, 200); seen(box).let { near("from $a to $b", 322f, 50f, it["איש 1"]); assertEquals(91.4f, it.getValue("איש 1").height(), 4f) } }
         // and one that is not larger waits until the home screen saw the finger go 8 dp
         fun soft(dx: Float) = view(tree(""""dir":"x","c":4,"r":2,"h":2,"k":0.95"""), 368, 200).also { finger(it, 60f, 100f, dx, 0f) }.let { seen(it).getValue("איש 1").centerX() }
         assertEquals("a finger that rests", 322f, soft(7.5f), 1f); assertTrue("one that goes", soft(30f) > 330f); assertTrue("$saw", saw > 8)
         finger(view(tree(""""dir":"x","c":4,"r":2,"h":5,"k":3"""), 368, 200), 60f, 100f, 30f, 0f); assertTrue("$saw", saw < 8)
-        // things of one size: 72 dp in a wide place and in a small one, only fewer of them, and a name leaves before its icon shrinks
-        val big = """"by":"px","px":72,"s":0.18"""
-        fun icon(r: RectF, label: Float) = r.height() - label - 4
+        // three in two rows in a small place, 167 x 83 dp: always six of them, larger without names, and brought together in the middle
         for (d in listOf("x", "y")) {
-            val wide = seen(view(tree(""""dir":"$d","w":1,$big"""), 368, 216)); assertTrue("$wide", wide.size in 8..12); wide.getValue("איש 1").let { assertEquals(72f, icon(it, 14f * 1.62f), 3f) }
-            val small = view(tree(""""dir":"$d","w":1,$big"""), 180, 86); look(small, "px-$d"); seen(small).let { assertEquals(2, it.size); near("the first of a small one", 135f, 43f, it["איש 1"]); assertEquals(72f, icon(it.getValue("איש 1"), 0f), 1f) }
+            fun small(more: String) = view(tree(""""dir":"$d","c":3,"r":2,$more"""), 167, 83).also { look(it, "small-$d-${more.filter(Char::isLetterOrDigit)}") }.let { seen(it) }
+            small(""""i":1""").let { assertEquals(6, it.size); assertEquals(28.9f + 10.8f + 4, it.getValue("איש 1").height(), 1.5f); near("the first", 139.2f, 20.75f, it["איש 1"]); near("the fourth", 139.2f, 62.25f, it["איש 4"]) }
+            small(""""i":1,"t":0""").let { assertEquals(6, it.size); assertEquals(38.2f + 4, it.getValue("איש 1").height(), 1.5f) }
+            small(""""i":0.7,"t":0,"a":0""").let { assertTrue("the next ones begin where the list ends $it", it.filterKeys { n -> n.substring(4).toInt() > 6 }.values.all { r -> r.centerX() < 83.5f - 48 || r.centerY() > 41.5f + 32 }); near("near the middle", 83.5f + 29.4f, 41.5f - 14.3f, it["איש 1"]); near("on the other side of it", 83.5f - 29.4f, 41.5f + 14.3f, it["איש 6"]) }
         }
         val ltr = view(tree(""""dir":"x","c":4,"r":2""", more = ""","rtl":false"""), 368, 200); look(ltr, "ltr")
-        seen(ltr).let { near("from the left", 46f, 50f, it["איש 1"]); near("the second under it", 46f, 150f, it["איש 2"]) }
-        finger(ltr, 300f, 100f, -200f, 0f); assertTrue("איש 11" in seen(ltr))
+        seen(ltr).let { near("from the left", 46f, 50f, it["איש 1"]); near("the fifth under it", 46f, 150f, it["איש 5"]) }
+        finger(ltr, 300f, 100f, -200f, 0f); assertTrue("איש 9" in seen(ltr))
         // a touch on a thing goes to it, and one beside it opens the whole folder
         while (opened() != null); val still = view(tree(""""dir":"y","c":4"""), 368, 180); val (x, y) = seen(still).getValue("איש 6").let { it.centerX() to it.centerY() }
         finger(still, x, y, 0f, 0f); org.robolectric.shadows.ShadowLooper.idleMainLooper(); assertEquals("tel:6", opened()?.getStringExtra(FolderActivity.ITEM))
         finger(side, 1f, 100f, 0f, 0f); org.robolectric.shadows.ShadowLooper.idleMainLooper(); opened()!!.let { assertTrue(it.getStringExtra(FolderActivity.ITEM) == null && it.component!!.className.endsWith("FolderActivity")) }
         // little inside: it stands in the middle of a strip, a lock hides what is inside, and an empty one has a plus
-        near("a strip", 322f, 50f, seen(view(tree(""""dir":"y","c":4""", 3), 368, 100))["איש 1"])
+        near("a strip", 322f, 50f, seen(view(tree(""""dir":"y","c":4,"r":1""", 3), 368, 100))["איש 1"])
         assertEquals(1, seen(view(tree(""""dir":"y","c":4""", more = ""","lock":1"""), 368, 180)).size); assertEquals(1, seen(view(tree(""""dir":"x","c":4""", 0), 368, 180)).size)
         look(view(tree(""""dir":"y","c":5,"as":"ink""""), 368, 180), "ink")
     }
