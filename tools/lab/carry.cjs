@@ -29,7 +29,10 @@ const WAYS={'as it is':()=>0,
  // a finger that does not rest still scrolls the panel, and moves nothing
  {await p.evaluate(()=>{$('pane').scrollTop=0});await wait(500);const a=await mid(4,.36),o=await names();sh(`input swipe ${a[0]} ${a[1]} ${a[0]} ${a[1]-300} 260`);await wait(1500);const y=await p.evaluate(()=>$('pane').scrollTop|0),good=y>40&&o===await names();if(!good)bad++;console.log(`a finger that does not rest scrolls: ${good?'ok':'FAILED'}`,y)}
  // a field that is written in keeps the long press of the phone: a word is chosen, and it can be copied and pasted
- {await p.evaluate(()=>FUI.name());await wait(1500);const a=await p.evaluate(()=>{const i=document.querySelector('#sheetc input');i.value='rega rega rega rega';const r=i.getBoundingClientRect(),d=devicePixelRatio;return [(r.x+r.width/2)*d|0,(r.y+r.height/2)*d|0,(r.right-24)*d|0,(r.x+24)*d|0]});let n=0;
-  for(const x of [a[0],a[2],a[3]]){sh(`input swipe ${x} ${a[1]} ${x} ${a[1]} 1000`);await wait(1500);n=await p.evaluate(()=>{const i=document.querySelector('#sheetc input');return i.selectionEnd-i.selectionStart});if(n)break}
-  shot('carry-field');if(!n)bad++;console.log(`a field keeps its long press: ${n?'ok':'FAILED'}`,n)}
+ {await p.evaluate(()=>FUI.name());await wait(1500);
+  // where a word of it stands now: the keyboard moves the field when it opens, so it is opened first
+  const word=()=>p.evaluate(()=>{const i=document.querySelector('#sheetc input'),r=i.getBoundingClientRect(),d=devicePixelRatio;return [(r.x+44)*d|0,(r.y+r.height/2)*d|0]}),press=(x,y,ms)=>sh(`input swipe ${x} ${y} ${x} ${y} ${ms}`);
+  await p.evaluate(()=>{const i=document.querySelector('#sheetc input');i.dir='ltr';i.value='rega rega rega';window.EV.length=0});press(...await word(),60);await wait(3000);let n=0,at=[];
+  for(let i=0;i<3&&!n;i++){at=await word();press(...at,1000);await wait(1500);n=await p.evaluate(()=>{const i=document.querySelector('#sheetc input');return i.selectionEnd-i.selectionStart})}
+  shot('carry-field');if(!n)bad++;console.log(`a field keeps its long press: ${n?'ok':'FAILED'}`,n,at.join(),JSON.stringify(await p.evaluate(()=>EV.map(e=>e[1]))).slice(0,300))}
  console.log(bad?bad+' bad':'all good');process.exit(bad?1:0)})().catch(e=>{console.log('FAILED',e.message);process.exit(1)});
