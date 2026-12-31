@@ -28,4 +28,8 @@ const WAYS={'as it is':()=>0,
   {await p.evaluate(()=>{$('pane').scrollTop=0});await wait(500);const a=await mid(4,.36),z=await mid(1,.36),o=await names();sh(`input draganddrop ${a.join(' ')} ${z.join(' ')} 1500`);await wait(1200);const good=o!==await names();if(!good)bad++;console.log(`up, as the system drags: ${good?'ok':'FAILED'}`)}}
  // a finger that does not rest still scrolls the panel, and moves nothing
  {await p.evaluate(()=>{$('pane').scrollTop=0});await wait(500);const a=await mid(4,.36),o=await names();sh(`input swipe ${a[0]} ${a[1]} ${a[0]} ${a[1]-300} 260`);await wait(1500);const y=await p.evaluate(()=>$('pane').scrollTop|0),good=y>40&&o===await names();if(!good)bad++;console.log(`a finger that does not rest scrolls: ${good?'ok':'FAILED'}`,y)}
+ // a field that is written in keeps the long press of the phone: a word is chosen, and it can be copied and pasted
+ {await p.evaluate(()=>FUI.name());await wait(1500);const a=await p.evaluate(()=>{const i=document.querySelector('#sheetc input');i.value='rega rega rega rega';const r=i.getBoundingClientRect(),d=devicePixelRatio;return [(r.x+r.width/2)*d|0,(r.y+r.height/2)*d|0,(r.right-24)*d|0,(r.x+24)*d|0]});let n=0;
+  for(const x of [a[0],a[2],a[3]]){sh(`input swipe ${x} ${a[1]} ${x} ${a[1]} 1000`);await wait(1500);n=await p.evaluate(()=>{const i=document.querySelector('#sheetc input');return i.selectionEnd-i.selectionStart});if(n)break}
+  shot('carry-field');if(!n)bad++;console.log(`a field keeps its long press: ${n?'ok':'FAILED'}`,n)}
  console.log(bad?bad+' bad':'all good');process.exit(bad?1:0)})().catch(e=>{console.log('FAILED',e.message);process.exit(1)});
