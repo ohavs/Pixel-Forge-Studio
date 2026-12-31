@@ -159,7 +159,8 @@ class Rows(j: JSONObject) {
             l.forEachIndexed { i, q -> items.addItem(i.toLong(), line(c, tall * k, q, k)) }
             if (rest - lead > .5f) items.addItem(1_000_001, line(c, (rest - lead) * k, emptyList(), k))
             r to RemoteViews(c.packageName, if (!side) R.layout.folder_down else if (times < 1.5f) (if (f.rtl) R.layout.folder_soft_rtl else R.layout.folder_soft_ltr) else if (f.rtl) R.layout.folder_side_rtl else R.layout.folder_side_ltr).apply {
-                if (side && times != SIDE && times != SOFT) { setFloat(R.id.list, "setScaleX", 1 / times); setFloat(R.id.list, "setScaleY", 1 / times) }
+                // always, also when it is what the layout says: the home screen dresses the same list again, and what was told of it before stays
+                if (side && Build.VERSION.SDK_INT >= 34) { setFloat(R.id.list, "setScaleX", 1 / times); setFloat(R.id.list, "setScaleY", 1 / times) }
                 if (side) { setViewLayoutWidth(R.id.list, r.h * k, DP); setViewLayoutHeight(R.id.list, r.w * k, DP) }
                 setRemoteAdapter(R.id.list, items.build())
                 setPendingIntentTemplate(R.id.list, open)

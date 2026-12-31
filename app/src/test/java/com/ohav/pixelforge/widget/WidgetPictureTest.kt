@@ -574,6 +574,10 @@ class WidgetPictureTest {
         finger(side, 60f, 100f, 200f, 0f); look(side, "side2"); seen(side).let { assertTrue("$it", "איש 11" in it && it.getValue("איש 5").centerX() > 240) }
         // however large the list itself is, the same is seen
         for (k in listOf(".75", ".95", "2", "4")) seen(view(tree(""""dir":"x","c":4,"r":2,"h":1,"k":$k"""), 368, 200)).let { near("the first of a larger list", 322f, 50f, it["איש 1"]); near("and the second", 322f, 150f, it["איש 2"]) }
+        // another hold on the list that stands there already: the home screen dresses it again, and nothing of the one before is left
+        fun sent(k: String) = tree(""""dir":"x","c":4,"r":2,"h":1,"k":$k""").let { t -> Rows.of(t)!!.views(context, Folder(context, "v1", t.getJSONObject("fold"), 10) { android.graphics.Typeface.DEFAULT }, listOf(Room(0f to 0f, 368f, 200f)), 1f, 400 * 900, -1, Widgets.press(context, "FOLDER", "v1")!!).single().second }
+        for ((a, b) in listOf("4" to "3", "1.3" to ".95")) { val box = view(tree(""""dir":"x","c":4,"r":2,"h":1,"k":$a"""), 368, 200); sent(b).reapply(context, box.getChildAt(0)); org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            box.measure(View.MeasureSpec.makeMeasureSpec(368, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(200, View.MeasureSpec.EXACTLY)); box.layout(0, 0, 368, 200); seen(box).let { near("from $a to $b", 322f, 50f, it["איש 1"]); assertEquals(84f, it.getValue("איש 1").height(), 4f) } }
         // and one that is not larger waits until the home screen saw the finger go 8 dp
         fun soft(dx: Float) = view(tree(""""dir":"x","c":4,"r":2,"h":2,"k":0.95"""), 368, 200).also { finger(it, 60f, 100f, dx, 0f) }.let { seen(it).getValue("איש 1").centerX() }
         assertEquals("a finger that rests", 322f, soft(7.5f), 1f); assertTrue("one that goes", soft(30f) > 330f); assertTrue("$saw", saw > 8)
