@@ -23,6 +23,7 @@ import com.ohav.pixelforge.link.WatchInstaller
 import com.ohav.pixelforge.press.BakeRoom
 import com.ohav.pixelforge.press.BakeService
 import com.ohav.pixelforge.press.RoomGone
+import com.ohav.pixelforge.update.Download
 import com.ohav.pixelforge.update.KeyException
 import com.ohav.pixelforge.update.Release
 import com.ohav.pixelforge.update.UpdateManager
@@ -229,7 +230,8 @@ class Bridge(private val a: MainActivity) {
                 UpdateManager.requestInstallPermission(a)
                 error("צריך לאשר התקנה מהאפליקציה הזו, ואז לחזור וללחוץ שוב")
             }
-            val file = UpdateManager.download(a, release ?: UpdateManager.latest(a)) { event("dl", it / 100f) }
+            val own = File(a.filesDir, "lab.apk") // the labs are signed with another key than the releases, so they bring a version of their own
+            val file = if (BuildConfig.LAB && own.exists()) Download(own, null) else UpdateManager.download(a, release ?: UpdateManager.latest(a)) { event("dl", it / 100f) }
             withContext(Dispatchers.IO) { UpdateManager.install(a, file) }
             JSONObject()
         }

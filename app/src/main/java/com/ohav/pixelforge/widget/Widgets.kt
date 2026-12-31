@@ -54,6 +54,7 @@ class WidgetTick : BroadcastReceiver() {
         // whatever has a name of its own here comes from a finger, and not from the clock or the phone
         if (intent.action == "NONE" || FINGER.any(intent::hasExtra)) Wall.took(context)
         if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED || intent.action == Intent.ACTION_BOOT_COMPLETED) UpdateNews.start(context) // an update that nobody opened yet looks for the next one too
+        if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) UpdateNews.came(context)
         if (intent.action == null && key == null && FINGER.none(intent::hasExtra) && Widgets.sleeps(context)) return
         if (intent.hasExtra("flip")) return Widgets.updateAsync(this, context, Widgets.KEYS) { Keys.ring(context) }
         intent.getStringExtra("song")?.let { return Widgets.updateAsync(this, context, Widgets.SONG) { Music.press(context, it) } }

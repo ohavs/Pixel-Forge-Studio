@@ -161,6 +161,7 @@ object UpdateManager {
                 Intent(context, InstallResultReceiver::class.java),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
             )
+            UpdateNews.going(context, true) // the phone closes the app for the new version
             session.commit(pending.intentSender)
         }
     }

@@ -18,4 +18,6 @@
     <string name="news_channel">עדכונים</string>
     <string name="news_title">גרסה %1$s של Rega מוכנה</string>
     <string name="news_text">נוגעים כאן כדי לעדכן</string>
+    <string name="news_came">Rega עודכנה לגרסה %1$s</string>
+    <string name="news_open">נוגעים כאן כדי לפתוח</string>
 </resources>

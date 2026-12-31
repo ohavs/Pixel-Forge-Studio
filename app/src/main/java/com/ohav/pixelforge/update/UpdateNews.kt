@@ -69,13 +69,26 @@ class UpdateNews : JobService() {
 
         fun tell(c: Context, r: Release) {
             if (!UpdateManager.isNewer(r) || !allowed(c) || prefs(c).getInt("told", 0) >= r.versionCode) return
-            // high: it comes down over whatever is on the screen
-            notes(c).createNotificationChannel(NotificationChannel(CHANNEL, c.getString(R.string.news_channel), NotificationManager.IMPORTANCE_HIGH))
-            val open = PendingIntent.getActivity(c, NOTE, Intent(c, MainActivity::class.java).putExtra("open", "update").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-            notes(c).notify(NOTE, Notification.Builder(c, CHANNEL).setSmallIcon(R.drawable.rega_note).setColor(0xFFFF5A2A.toInt())
-                .setContentTitle(c.getString(R.string.news_title, r.versionName)).setContentText(c.getString(R.string.news_text))
-                .setCategory(Notification.CATEGORY_RECOMMENDATION).setContentIntent(open).setAutoCancel(true).build())
+            say(c, c.getString(R.string.news_title, r.versionName), c.getString(R.string.news_text), Intent(c, MainActivity::class.java).putExtra("open", "update"))
             prefs(c).edit().putInt("told", r.versionCode).apply()
+        }
+
+        /** An update that asks nothing closes the app and leaves no button to open it again: it is remembered here, and [came] tells when the new version is in place. */
+        fun going(c: Context, on: Boolean) { prefs(c).edit().putBoolean("going", on).commit() }
+
+        fun came(c: Context) {
+            if (!prefs(c).getBoolean("going", false)) return
+            going(c, false)
+            if (allowed(c)) say(c, c.getString(R.string.news_came, BuildConfig.VERSION_NAME), c.getString(R.string.news_open), Intent(c, MainActivity::class.java))
+        }
+
+        // high: it comes down over whatever is on the screen
+        private fun say(c: Context, title: String, text: String, to: Intent) {
+            notes(c).createNotificationChannel(NotificationChannel(CHANNEL, c.getString(R.string.news_channel), NotificationManager.IMPORTANCE_HIGH))
+            val open = PendingIntent.getActivity(c, NOTE, to.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            notes(c).notify(NOTE, Notification.Builder(c, CHANNEL).setSmallIcon(R.drawable.rega_note).setColor(0xFFFF5A2A.toInt())
+                .setContentTitle(title).setContentText(text)
+                .setCategory(Notification.CATEGORY_RECOMMENDATION).setContentIntent(open).setAutoCancel(true).build())
         }
     }
 }
