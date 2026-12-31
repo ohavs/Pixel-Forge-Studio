@@ -1,6 +1,6 @@
 // A real finger that puts the apps of the invisible folder in another order: it rests on one, short or long, and then goes up, aside or down. The WebView has its own plans for a finger
 // that rests (a menu, dragging the picture out) and for one that goes up or down (scrolling), and only here are they seen: a browser on a computer has none of them.
-// App lab with from: <a run>, script: carry.cjs. WAYS: what is tried on top of the app as it is, to find what holds the finger.
+// App lab with from: <a run>, script: carry.cjs. WAYS: what was tried on top of 1.0.74 to find what holds the finger; only the last two did. With WAY=1 they are all tried again.
 const {execFileSync}=require('child_process'),fs=require('fs');
 const adb=(...a)=>execFileSync('adb',a,{maxBuffer:1e8,timeout:25000}),sh=c=>adb('shell',c).toString(),wait=ms=>new Promise(r=>setTimeout(r,ms)),P='com.ohav.pixelforge',shot=n=>fs.writeFileSync(`shots/s-${n}.png`,adb('exec-out','screencap','-p'));
 const WAYS={'as it is':()=>0,
@@ -17,7 +17,7 @@ const WAYS={'as it is':()=>0,
   new MutationObserver(l=>say('pane drawn anew',l.length)).observe($('pane'),{childList:true});
   return [navigator.userAgent.match(/Chrome\/\d+/)[0],document.querySelectorAll('#fo-in [data-fi]').length,document.querySelectorAll('#fo-in img').length,FUI.q.by||'hand']})));await wait(1200);
  const mid=(i,k)=>p.evaluate(([i,k])=>{const r=document.querySelector(`#fo-in [data-fi="${i}"]`).getBoundingClientRect(),d=devicePixelRatio;return [(r.x+r.width/2)*d|0,(r.y+r.height*k)*d|0]},[i,k]),names=()=>p.evaluate(()=>FOLD.items().map(x=>x.n).join());
- const D='input motionevent',ways=process.env.WAY?[process.env.WAY]:Object.keys(WAYS),all=[['up',4,1],['aside',4,3],['down',1,4]];
+ const D='input motionevent',ways=process.env.WAY?Object.keys(WAYS):['as it is'],all=[['up',4,1],['aside',4,3],['down',1,4]];
  for(const w of ways){await p.evaluate(WAYS[w]);console.log('way:',w);
   for(const [n,from,to] of ways.length>1?all.filter(a=>a[0]!=='aside'):all)for(const hold of ways.length>1?[.4,.9]:[.4,.9,1.8]){await p.evaluate(()=>{$('pane').scrollTop=0});await wait(500);await p.evaluate(()=>{EV.length=0});const a=await mid(from,.36),z=await mid(to,.36),o=(await names()).split(',');
    const N=10,go=Array.from({length:N},(_,i)=>`${D} MOVE ${a[0]+(z[0]-a[0])*(i+1)/N|0} ${a[1]+(z[1]-a[1])*(i+1)/N|0}`).join(';');
@@ -26,4 +26,6 @@ const WAYS={'as it is':()=>0,
    console.log(`${n}, after ${hold} s: ${good?'ok':'FAILED'}`,JSON.stringify(await p.evaluate(()=>EV.map(e=>[e[0]-EV[0][0],e[1]].join(' ').trim()))).slice(0,900));if(!good&&ways.length<2)shot(`carry-${n}-${hold}`)}
   // and one movement of the system's own, that waits just as long as a long press takes
   {await p.evaluate(()=>{$('pane').scrollTop=0});await wait(500);const a=await mid(4,.36),z=await mid(1,.36),o=await names();sh(`input draganddrop ${a.join(' ')} ${z.join(' ')} 1500`);await wait(1200);const good=o!==await names();if(!good)bad++;console.log(`up, as the system drags: ${good?'ok':'FAILED'}`)}}
+ // a finger that does not rest still scrolls the panel, and moves nothing
+ {await p.evaluate(()=>{$('pane').scrollTop=0});await wait(500);const a=await mid(4,.36),o=await names();sh(`input swipe ${a[0]} ${a[1]} ${a[0]} ${a[1]-300} 260`);await wait(1500);const y=await p.evaluate(()=>$('pane').scrollTop|0),good=y>40&&o===await names();if(!good)bad++;console.log(`a finger that does not rest scrolls: ${good?'ok':'FAILED'}`,y)}
  console.log(bad?bad+' bad':'all good');process.exit(bad?1:0)})().catch(e=>{console.log('FAILED',e.message);process.exit(1)});
