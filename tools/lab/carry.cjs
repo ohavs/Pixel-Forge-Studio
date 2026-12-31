@@ -18,7 +18,7 @@ const WAYS={'as it is':()=>0,
   return [navigator.userAgent.match(/Chrome\/\d+/)[0],document.querySelectorAll('#fo-in [data-fi]').length,document.querySelectorAll('#fo-in img').length,FUI.q.by||'hand']})));await wait(1200);
  const mid=(i,k)=>p.evaluate(([i,k])=>{const r=document.querySelector(`#fo-in [data-fi="${i}"]`).getBoundingClientRect(),d=devicePixelRatio;return [(r.x+r.width/2)*d|0,(r.y+r.height*k)*d|0]},[i,k]),names=()=>p.evaluate(()=>FOLD.items().map(x=>x.n).join());
  const D='input motionevent',ways=process.env.WAY?[process.env.WAY]:Object.keys(WAYS),all=[['up',4,1],['aside',4,3],['down',1,4]];
- for(const w of ways){await p.evaluate(`(${WAYS[w]})()`);console.log('way:',w);
+ for(const w of ways){await p.evaluate(WAYS[w]);console.log('way:',w);
   for(const [n,from,to] of ways.length>1?all.filter(a=>a[0]!=='aside'):all)for(const hold of ways.length>1?[.4,.9]:[.4,.9,1.8]){await p.evaluate(()=>{$('pane').scrollTop=0});await wait(500);await p.evaluate(()=>{EV.length=0});const a=await mid(from,.36),z=await mid(to,.36),o=(await names()).split(',');
    const N=10,go=Array.from({length:N},(_,i)=>`${D} MOVE ${a[0]+(z[0]-a[0])*(i+1)/N|0} ${a[1]+(z[1]-a[1])*(i+1)/N|0}`).join(';');
    sh(`${D} DOWN ${a.join(' ')};sleep ${hold};${go};${D} UP ${z.join(' ')}`);await wait(1200);
