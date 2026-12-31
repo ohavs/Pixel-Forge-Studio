@@ -34,6 +34,9 @@ class Rows(j: JSONObject) {
     /** How large an icon is, 1 the largest that fits without touching its neighbours, and how far they are spread: 1 over the whole widget, 0 together in its middle. */
     private val big = j.optDouble("i", .9).toFloat().coerceIn(.1f, 1f)
     private val air = j.optDouble("a", 1.0).toFloat().coerceIn(0f, 1f)
+    private val right: Boolean? = if (j.has("rtl")) j.optBoolean("rtl") else null
+    /** Whether the first one stands on the right: as the phone counts its pages, and not as its letters are read. One that was made before that was asked goes by the letters. */
+    fun rtl(f: Folder) = right ?: f.rtl
     private val names = j.optInt("t") == 1
     private val shape = j.optString("d").ifEmpty { Folder.SQUIRCLE }
     private val look = j.optString("as", "full")
@@ -89,7 +92,7 @@ class Rows(j: JSONObject) {
             val bw = max(1, ceil(w * k).toInt()); val bh = max(1, ceil(h * k).toInt())
             val b = Bitmap.createBitmap(if (side) bh else bw, if (side) bw else bh, Bitmap.Config.ARGB_8888)
             val c = Canvas(b)
-            if (side) { if (f.rtl) { c.translate(0f, bw.toFloat()); c.rotate(-90f) } else { c.translate(bh.toFloat(), 0f); c.rotate(90f) } }
+            if (side) { if (rtl(f)) { c.translate(0f, bw.toFloat()); c.rotate(-90f) } else { c.translate(bh.toFloat(), 0f); c.rotate(90f) } }
             if (bare) {
                 val m = (pad + s.icon / 2) * k; val r = s.icon * k * .24f
                 pen.strokeWidth = s.icon * k * .07f; pen.strokeCap = Paint.Cap.ROUND
@@ -145,14 +148,14 @@ class Rows(j: JSONObject) {
             val wide = min(r.w, s.cell * cols); val high = min(r.h, s.line * lines)
             val tall = if (side) s.cell else s.line; val room = if (side) wide else high
             // a line begins where reading does; on its side the left of the list is the top of the screen, or its bottom
-            val back = if (side) !f.rtl else f.rtl
+            val back = if (side) !rtl(f) else rtl(f)
             val l = order.map { q -> q.map(here::getOrNull).let { if (back) it.reversed() else it } }
             // what is left over stands at the end, and opens the folder as well
             val rest = room - l.size * tall
             val items = RemoteViews.RemoteCollectionItems.Builder().setHasStableIds(true).setViewTypeCount(1)
             l.forEachIndexed { i, q -> items.addItem(i.toLong(), line(c, tall * k, q, k)) }
             if (rest > .5f) items.addItem(1_000_001, line(c, rest * k, emptyList(), k))
-            r to RemoteViews(c.packageName, if (!side) R.layout.folder_down else if (times < 1.5f) (if (f.rtl) R.layout.folder_soft_rtl else R.layout.folder_soft_ltr) else if (f.rtl) R.layout.folder_side_rtl else R.layout.folder_side_ltr).apply {
+            r to RemoteViews(c.packageName, if (!side) R.layout.folder_down else if (times < 1.5f) (if (rtl(f)) R.layout.folder_soft_rtl else R.layout.folder_soft_ltr) else if (rtl(f)) R.layout.folder_side_rtl else R.layout.folder_side_ltr).apply {
                 // always, also when it is what the layout says: the home screen dresses the same list again, and what was told of it before stays
                 if (side && Build.VERSION.SDK_INT >= 34) { setFloat(R.id.list, "setScaleX", 1 / times); setFloat(R.id.list, "setScaleY", 1 / times) }
                 if (side) { setViewLayoutWidth(R.id.list, high * k, DP); setViewLayoutHeight(R.id.list, wide * k, DP) }

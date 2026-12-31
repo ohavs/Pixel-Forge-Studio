@@ -591,6 +591,13 @@ class WidgetPictureTest {
         val ltr = view(tree(""""dir":"x","c":4,"r":2""", more = ""","rtl":false"""), 368, 200); look(ltr, "ltr")
         seen(ltr).let { near("from the left", 46f, 50f, it["איש 1"]); near("the fifth under it", 46f, 150f, it["איש 5"]) }
         finger(ltr, 300f, 100f, -200f, 0f); assertTrue("איש 9" in seen(ltr))
+        // the side it begins on is that of the phone, whatever language it is written in
+        seen(view(tree(""""dir":"x","c":4,"r":2,"rtl":false"""), 368, 200)).let { near("the first at the left", 46f, 50f, it["איש 1"]) }; seen(view(tree(""""dir":"y","c":4,"r":2,"rtl":false"""), 368, 200)).let { near("the second beside it", 138f, 50f, it["איש 2"]) }
+        // however many there are, the first screen has no hole in it while there is something further on
+        for (c in 1..5) for (r in 1..4) for (n in 1..40) for (d in listOf("x", "y")) Rows(JSONObject("""{"dir":"$d","c":$c,"r":$r}""")).lines(n).let { l ->
+            assertEquals((0 until n).toList(), l.flatten().filter { it >= 0 }.sorted())
+            if (n >= c * r) assertEquals("$d $c $r $n", (0 until c * r).toList(), l.take(if (d == "x") c else r).flatten().sorted())
+        }
         // a touch on a thing goes to it, and one beside it opens the whole folder
         while (opened() != null); val still = view(tree(""""dir":"y","c":4"""), 368, 180); val (x, y) = seen(still).getValue("איש 6").let { it.centerX() to it.centerY() }
         finger(still, x, y, 0f, 0f); org.robolectric.shadows.ShadowLooper.idleMainLooper(); assertEquals("tel:6", opened()?.getStringExtra(FolderActivity.ITEM))

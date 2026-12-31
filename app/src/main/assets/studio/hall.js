@@ -113,7 +113,7 @@ const HALL={rows:[],row:-1,view:'',views:[],on:false,one:null,tops:[],ys:{},wide
  /* ---- what is really on the home screen ---- */
  // one at a time: two that look at once would both find a new widget and list it twice
  sync(){return this.last=(this.last||Promise.resolve()).then(()=>this.look()).catch(e=>fault('widgets',e))},
- async look(){const r=await NATIVE.call('widgets').catch(()=>null);if(!r||!r.list)return;let ch=false,turned='';const on=new Map(r.list.map(x=>[x.key,x.meta])),old=[...on].filter(([,x])=>x&&!x.all&&x.shape!=='round'&&BY[x.face.d]);if(old.length)WIDGET.renew(old);
+ async look(){const r=await NATIVE.call('widgets').catch(()=>null);if(!r||!r.list)return;let ch=false,turned='';const on=new Map(r.list.map(x=>[x.key,x.meta])),old=[...on].filter(([,x])=>x&&BY[x.face.d]&&!(x.all>=WIDGET.made(x.face.d))&&x.shape!=='round');if(old.length)WIDGET.renew(old);
   for(const [key,meta] of on){let m=S.wid.find(m=>m.key===key);if(!m&&meta&&BY[meta.face.d]){m={key,name:meta.name,shape:meta.shape,face:meta.face,th:await thumb(meta.face,SHAPES3[meta.shape])};S.wid.unshift(m);ch=true;
    // it went straight from the editor, and the edit that was kept when the editor closed is the same one
    const q=this.twin(m,x=>!x.on&&!on.has(x.key));if(q)S.wid.splice(S.wid.indexOf(q),1)}if(m&&!m.on){m.on=1;ch=true;const other=meta&&sigOf(meta.face)!==sigOf(m.face);

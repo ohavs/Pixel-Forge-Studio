@@ -34,7 +34,7 @@ class FolderActivity : CardActivity() {
             return finish()
         }
         // the lines of a list that lies on its side are not where the launcher says
-        fold.optJSONObject("grid")?.let(::Rows)?.let { g -> if (g.side) intent.sourceBounds?.let { intent.sourceBounds = Rows.stood(it, folder.rtl, g.times) } }
+        fold.optJSONObject("grid")?.let(::Rows)?.let { g -> if (g.side) intent.sourceBounds?.let { intent.sourceBounds = Rows.stood(it, g.rtl(folder), g.times) } }
         clear()
         if (folder.shut) unlock(folder) else show(folder)
     }
@@ -72,6 +72,8 @@ class FolderActivity : CardActivity() {
                 }, LinearLayout.LayoutParams(each, WRAP_CONTENT))
             })
         }
+        // the same order as in the widget, from the same side
+        folder.grid?.let { rows.layoutDirection = if (Rows(it).rtl(folder)) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR }
         col.addView(ScrollView(this).apply { isVerticalScrollBarEnabled = false; overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS; addView(rows) }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, 1f))
         grow(col)
     }

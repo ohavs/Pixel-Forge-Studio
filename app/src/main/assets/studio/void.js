@@ -1,7 +1,7 @@
 // The invisible folder: only what is inside it, straight on the wallpaper. Nothing has to be opened: it scrolls where it stands, down or sideways.
 // face.fold.g says how it is set out: {dir: 'y' down or 'x' sideways, and nothing else depends on it; c: how many in a row, r: how many rows are seen, always as many, and what
 // is left comes by scrolling; i: how large an icon is, 1 the largest that fits without touching its neighbours; a: the air between them, 1 spreads them over the whole widget and
-// 0 brings them together in its middle; t: names, d: the shape of an icon, as: 'full' or 'ink', all: an empty place opens the folder,
+// 0 brings them together in its middle; o: the side the first one stands on, 'r' or 'l', and until it is chosen the one from which the phone itself counts its pages; t: names, d: the shape of an icon, as: 'full' or 'ink', all: an empty place opens the folder,
 // h: how early the list takes the finger from the home screen, one of HOLD, and none until it is chosen: then the phone goes by who made it (Rows.kt)}
 // They stand in the order in which they were chosen, a row after a row; sideways each screen is filled like that before the next one begins.
 // On the phone the list is a real one (widget/Rows.kt), set out by the same sums; the nodes here are how it looks before it was moved.
@@ -10,6 +10,7 @@ const VOID={D:{dir:'y',c:4,r:2,i:.9,a:1,t:1,d:'soft',as:'full',all:1},
  // so many times larger than it is seen is the list that lies on its side, and the finger is taken after 8 dp divided by that. The home screen of Samsung takes a finger that
  // it saw move less than about 8 for one that rests, and opens its menu in the middle of a swipe; others turn their page at 8, so there it has to be sooner
  HOLD:[.75,.95,1.3,2,3,4],hold:g=>g.h||(ENV.sam?2:5),U:900/368,
+ rtl:g=>g.o?g.o==='r':/^(he|iw|ar|fa|ur|yi)\b/i.test(navigator.language||'he'),
  // what fits each shape, until it is chosen
  BY:{square:{c:3,r:2},strip:{r:1},mini:{c:2,t:0},tall:{c:3,r:4},big:{r:4}},at:0,pos:0,raf:0,
  of:q=>({...VOID.D,...VOID.BY[shapeOf()],...q&&q.g}),
@@ -17,8 +18,8 @@ const VOID={D:{dir:'y',c:4,r:2,i:.9,a:1,t:1,d:'soft',as:'full',all:1},
  sums(g){const u=VOID.U,cw=`(W/${g.c})`,rh=`(H/${g.r})`,f=`clamp(min(${cw}*.155,${rh}*.2),${F2(8*u)},${F2(14*u)})`,lab=g.t?`(${f}*1.3)`:'0',z=`max(${F2(8*u)},min(${cw}*.92,(${rh}-${lab})*${g.t?.94:.92})*${g.i})`;
   if(g.a>=1)return {f,lab,z,cw,row:rh,x:'0',y:'0'};
   const near=(l,m)=>`(min(${l},${m})*${F2(1-g.a)}+${l}*${F2(g.a)})`,px=near(cw,g.t?`max(${z}*1.1,${f}*4.6)`:`${z}*1.1`),py=near(rh,`(${z}+${lab})*1.07`);return {f,lab,z,cw:px,row:py,x:`((W-${g.c}*${px})/2)`,y:`((H-${g.r}*${py})/2)`}},
- nodes(C){const g=VOID.of(C.fo),s=VOID.sums(g),x=g.dir==='x',one=g.c*g.r,col=x?`(floor(i/${one})*${g.c}+mod(mod(i,${one}),${g.c}))`:`mod(i,${g.c})`,line=x?`floor(mod(i,${one})/${g.c})`:`floor(i/${g.c})`,off=F2(VOID.at),
-   X=S_(`${s.x}+${s.cw}*(${col}+.5)${x?`-(${off})`:''}`),Y=`${s.y}+${s.row}*${line}${x?'':`-(${off})`}+(${s.row}-${s.z}-${s.lab})/2`,shade={drop:[1.5,3,lumOf(C.ink)>128?'#00000085':'#ffffff90']};
+ nodes(C){const g=VOID.of(C.fo),s=VOID.sums(g),side=v=>VOID.rtl(g)?`W-(${v})`:v,x=g.dir==='x',one=g.c*g.r,col=x?`(floor(i/${one})*${g.c}+mod(mod(i,${one}),${g.c}))`:`mod(i,${g.c})`,line=x?`floor(mod(i,${one})/${g.c})`:`floor(i/${g.c})`,off=F2(VOID.at),
+   X=side(`${s.x}+${s.cw}*(${col}+.5)${x?`-(${off})`:''}`),Y=`${s.y}+${s.row}*${line}${x?'':`-(${off})`}+(${s.row}-${s.z}-${s.lab})/2`,shade={drop:[1.5,3,lumOf(C.ink)>128?'#00000085':'#ffffff90']};
   // so many as are seen: what lies further on is only drawn when it is scrolled to
   const n=x?`min(cnt,${one}*(1+ceil((${off})/(${s.cw}*${g.c}))))`:`min(cnt,${g.c}*(${g.r}+ceil((${off})/${s.row})))`,icon=K_('i',X,`${Y}+${s.z}/2`,s.z,g.as==='ink'?'ink':'full',g.as==='ink'?C.ink:null,{d:VSH[g.d][1]}),
    // brought together they scroll within their own place, and not over the empty edge
@@ -32,6 +33,6 @@ const VOID={D:{dir:'y',c:4,r:2,i:.9,a:1,t:1,d:'soft',as:'full',all:1},
  stop(){cancelAnimationFrame(VOID.raf);VOID.raf=0}};
 FAMS.push(
 fam('void','Invisible',['square','wide','strip','tall','big','mini'],[['Light',{bg:'#16181e',ink:'#ffffff'}],['Dark',{bg:'#ffffff',ink:'#14171f'}],['Butter',{bg:'#2a2113',ink:'#ffe6a3'}],['Sky',{bg:'#0f2036',ink:'#bfe0ff'}],['Rose',{bg:'#34101f',ink:'#ffc4d6'}]],C=>VOID.nodes(C),
- {bare:1,look:'wide',rn:{bg:'התיקייה הפתוחה',ink:'שמות וסימנים'},z:()=>[['all','התיקייה','FOLDER']],fold:C=>{const g=VOID.of(C.fo);return {bg:C.bg,ink:C.ink,as:g.as,grid:{...g,d:VSH[g.d][1],...g.h&&{k:VOID.HOLD[g.h-1]}}}}})
+ {bare:1,look:'wide',rn:{bg:'התיקייה הפתוחה',ink:'שמות וסימנים'},z:()=>[['all','התיקייה','FOLDER']],fold:C=>{const g=VOID.of(C.fo);return {bg:C.bg,ink:C.ink,as:g.as,grid:{...g,rtl:VOID.rtl(g),d:VSH[g.d][1],...g.h&&{k:VOID.HOLD[g.h-1]}}}}})
 );
 FAMS[FAMS.length-1].grid=1;

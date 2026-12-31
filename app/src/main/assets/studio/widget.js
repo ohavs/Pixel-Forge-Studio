@@ -49,13 +49,15 @@ const WIDGET={busy:false,
  async photos(f){if(!BY[f.d].pics)return f;f=clone(f);if(PIC.blank(f.pics)){const l=await PICUI.pick(PMOST);if(!l.length)return null;f.pics={...f.pics,l};if(ED.on){PICUI.sel=0;PICUI.edit(q=>{q.l=l},true)}}f.pics.v=Date.now();f.pics.s=PIC.turn(f.pics.e??60);return f},
  async people(f){const d=BY[f.d].fold;if(!d||d.kind!=='people'||f.fold&&f.fold.l&&f.fold.l.length)return f;const l=await KUI.who(f);if(!l)return null;if(ED.on)FUI.edit(q=>{q.l=l});return {...clone(f),fold:{...f.fold,l}}},
  // bakes a widget and hands it over: op is 'pin' or 'widget'
- place(op,key,f,shape,p){return BAKER.turn(async()=>NATIVE.call(op,{key,shape,tree:{...await this.bake(f,shape,p),meta:{name:BY[f.d].n,shape,face:f,all:1}}}))},
+ // which making of a widget this is: one that was made before is made again when the studio opens. The invisible folder was set out anew in 1.0.74
+ made:d=>BY[d].grid?2:1,
+ place(op,key,f,shape,p){return BAKER.turn(async()=>NATIVE.call(op,{key,shape,tree:{...await this.bake(f,shape,p),meta:{name:BY[f.d].n,shape,face:f,all:this.made(f.d)}}}))},
  // all the shapes of the design go along: the person may give the widget another place, and then it shows the one that is right there
  async bake(f,shape,p){const alts=shape==='round'?[]:HALL.shapesOf(BY[f.d]).filter(s=>s!==shape&&s!=='round').map(s=>[s,SHAPES3[s]]);return (await BAKER.make(f,{still:true,canvas:SHAPES3[shape],alts,progress:p})).tree},
  // those that were placed before this was so get their other shapes too, once and quietly. l: [key, what the phone keeps about it]
  async renew(l){if(this.renewed)return;this.renewed=true;await new Promise(r=>setTimeout(r,2500));for(const [key] of l)try{const f=await BAKER.turn(async()=>{if(ED.on&&ED.item.mine&&ED.item.mine.key===key)return 1;
   // asked again: it may have been changed or taken away while this one waited
-  const x=((await NATIVE.call('widgets')).list.find(q=>q.key===key)||{}).meta;if(!x||x.all)return;return NATIVE.call('widget',{key,shape:x.shape,tree:{...await this.bake(x.face,x.shape),meta:{...x,all:1}}})});if(f===1)this.renewed=false}catch(e){fault('renew',e)}},
+  const x=((await NATIVE.call('widgets')).list.find(q=>q.key===key)||{}).meta;if(!x||x.all>=this.made(x.face.d))return;return NATIVE.call('widget',{key,shape:x.shape,tree:{...await this.bake(x.face,x.shape),meta:{...x,all:this.made(x.face.d)}}})});if(f===1)this.renewed=false}catch(e){fault('renew',e)}},
  sky:f=>BY[f.d].sky||f.parts.some(p=>['weather','rain','uv'].includes(p.k)),
  // item.put: the name under which it was handed to the home screen. Whether it stands there is known only when the studio looks again (HALL.look), and until then
  // the same one is handed over again under the same name, never as another one

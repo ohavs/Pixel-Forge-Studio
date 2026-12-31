@@ -35,6 +35,8 @@ class Folder(private val context: Context, private val key: String, private val 
     val shut = j.optInt("lock") == 1
     private val learns = j.optInt("learn") == 1
     val rtl = j.optBoolean("rtl", true)
+    /** How it is set out in the widget, when that is a list of its own (Rows.kt). */
+    val grid: JSONObject? = j.optJSONObject("grid")
     private fun JSONObject.colour(k: String, or: Int) = optString(k).takeIf { it.isNotEmpty() }?.let { Scene.color(it) } ?: or
     val ground = j.colour("bg", Color.WHITE)
     val ink = j.colour("ink", Color.BLACK)
