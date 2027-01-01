@@ -80,6 +80,15 @@ class WayTest {
         leave(); idle(2000); touch(tel(1)); assertEquals(1, opened().size); idle(5000); assertTrue(opened().isEmpty())
     }
 
+    /** Without our wallpaper nobody tells when somebody went home, but one app after another is known. */
+    @Test
+    fun withoutOurWallpaper() {
+        fun app(n: String) = Way.screen(context, n, Intent(Intent.ACTION_MAIN).setComponent(ComponentName(n, "$n.Main")), "v1", false)
+        touch(app("a.one")); assertEquals(1, opened().size); idle(5000); assertTrue(opened().isEmpty())
+        touch(app("a.one")); assertEquals(1, opened().size); idle(5000); assertTrue(opened().isEmpty())
+        touch(app("a.two")); assertEquals(1, opened().size); idle(650); assertTrue(opened().isEmpty()); idle(5000); assertEquals("a.two", opened().single().component!!.packageName)
+    }
+
     @Test
     fun theLastTouchIsTheOneThatCounts() {
         leave(); idle(200); touch(tel(1)); opened(); idle(300); touch(tel(2)); idle(5000); assertTrue(opened().all { it.dataString == "tel:2" })

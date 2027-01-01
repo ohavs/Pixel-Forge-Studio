@@ -22,7 +22,7 @@ import java.time.format.DateTimeFormatter
  * A touch is allowed to open from here also in the half second after going home, when nobody but the home screen is.
  *
  * The phone may still put the app that was just left over the new one. It is not told to anybody, so a touch that came [SOON] after going home asks twice more: an app
- * that is there already does not notice. When the home screen came is known from our wallpaper, and without it a touch asks once.
+ * that is there already does not notice. When the home screen came is known from our wallpaper. Without it a touch asks once more when it opens another app than the last one.
  */
 open class Way : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
@@ -70,6 +70,7 @@ open class Way : BroadcastReceiver() {
         private val ends = Any()
         private var came = 0L
         private var touched = 0L
+        private var last = ""
         private var tale: StringBuilder? = null
         private fun now() = SystemClock.uptimeMillis()
         private fun note(what: String, at: Long = now()) { tale?.append(" · ${at - if (came > 0) came else touched} $what") }
@@ -80,10 +81,12 @@ open class Way : BroadcastReceiver() {
             val name = (to.component?.packageName ?: to.`package` ?: to.action).orEmpty().substringAfterLast('.'); note("touch $name")
             fun ask() = runCatching { c.startActivity(Intent(to).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.onFailure { note(it.javaClass.simpleName) }.isSuccess
             if (!ask()) Toast.makeText(c, "אין בטלפון אפליקציה שפותחת את זה", Toast.LENGTH_SHORT).show()
-            else if (came > 0 && touched - came < SOON && to.component?.packageName != c.packageName) {
+            else if (to.component?.packageName != c.packageName) {
                 // the first screen of an app may be asked for at any time; a number to dial or a site only once more, when all is quiet
-                val quiet = maxOf(came + SETTLED, touched + 800)
-                for (at in if (to.action == Intent.ACTION_MAIN) listOf(touched + 400, quiet) else listOf(quiet)) hand.postAtTime({ note("again $name"); ask() }, asks, at)
+                val main = to.action == Intent.ACTION_MAIN; val quiet = maxOf(came + SETTLED, touched + 800)
+                val more = if (came > 0) (if (touched - came >= SOON) emptyList() else if (main) listOf(touched + 400, quiet) else listOf(quiet)) else if (main && last.isNotEmpty() && last != name) listOf(touched + 700) else emptyList()
+                for (at in more) hand.postAtTime({ note("again $name"); ask() }, asks, at)
+                last = name
             }
             end(c, 3500)
         }
@@ -100,7 +103,7 @@ open class Way : BroadcastReceiver() {
         fun finger(c: Context, at: Long) { if (came > 0 && at - came in 0..SOON * 2) { note("finger", at); end(c, 3500) } }
 
         /** As when the app begins. */
-        internal fun forget(c: Context) { hand.removeCallbacksAndMessages(null); came = 0; touched = 0; tale = null; file(c).delete() }
+        internal fun forget(c: Context) { hand.removeCallbacksAndMessages(null); came = 0; touched = 0; last = ""; tale = null; file(c).delete() }
 
         private fun end(c: Context, ms: Long) { hand.removeCallbacksAndMessages(ends); hand.postAtTime({ write(c) }, ends, now() + ms) }
         private fun write(c: Context) {
