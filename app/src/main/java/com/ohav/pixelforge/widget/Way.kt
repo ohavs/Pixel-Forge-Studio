@@ -99,6 +99,9 @@ open class Way : BroadcastReceiver() {
         /** And a finger that came down on the home screen, whatever it touched. */
         fun finger(c: Context, at: Long) { if (came > 0 && at - came in 0..SOON * 2) { note("finger", at); end(c, 3500) } }
 
+        /** As when the app begins. */
+        internal fun forget(c: Context) { hand.removeCallbacksAndMessages(null); came = 0; touched = 0; tale = null; file(c).delete() }
+
         private fun end(c: Context, ms: Long) { hand.removeCallbacksAndMessages(ends); hand.postAtTime({ write(c) }, ends, now() + ms) }
         private fun write(c: Context) {
             hand.removeCallbacksAndMessages(ends); val line = tale?.toString() ?: return; tale = null

@@ -31,6 +31,10 @@ class WayTest {
     private fun tel(n: Int) = Widgets.press(context, "go:tel:$n", "v1")!!
     private fun leave() { idle(5000); Way.home(context, false); Way.home(context, true); opened() }
 
+    /** What is known since the last time anybody went home outlives a test. */
+    @org.junit.Before
+    fun fresh() { Way.forget(context) }
+
     /** Nothing of ours stands between a touch and what it opens: the home screen only tells us of it. */
     @Test
     fun noScreenInBetween() {
