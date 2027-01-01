@@ -1,5 +1,5 @@
 // From one app straight to another: home, and a finger on the next thing while the first one is still on its way out. What stands in front in the end is asked of the system.
-// Two grounds: a pane of glass with an area of its own, and two things of the invisible folder.
+// Three grounds: a pane of glass with an area of its own, two things of the invisible folder, and two icons of the home screen itself, to tell our mistakes from those of the phone.
 // App lab with script: hop.cjs
 const {execFileSync}=require('child_process'),fs=require('fs');
 const adb=(...a)=>execFileSync('adb',a,{maxBuffer:1e8,timeout:60000}),sh=c=>adb('shell',c).toString(),wait=ms=>new Promise(r=>setTimeout(r,ms)),P='com.ohav.pixelforge',shot=n=>fs.writeFileSync(`shots/s-${n}.png`,adb('exec-out','screencap','-p'));
@@ -18,8 +18,9 @@ const top=()=>(sh('dumpsys activity activities | grep -E "topResumedActivity" ||
  sh('input keyevent KEYCODE_HOME');await wait(3000);shot('hop');const l=nodes(dump()),grounds={};
  const w=l.find(n=>/:id\/tap\dgo$/.test(n.id)),w0=w&&l.filter(n=>/:id\/face$/.test(n.id)&&n.b[0]<w.b[0]&&n.b[1]<=w.b[1]+4&&n.b[3]>=w.b[3]-4)[0];if(w0)grounds.glass=[{...w0,says:'the widget',x:w0.b[0]+(w0.b[2]-w0.b[0])*.25|0},{...w,says:'its area'}];
  const f=l.filter(n=>/:id\/thing\d$/.test(n.id)&&n.says);if(f.length>1)grounds.folder=f.slice(0,2);
+ const ic=l.filter(n=>/launcher/i.test(n.pkg)&&/^(Phone|Messages|Chrome|Camera|Photos|YouTube|Gmail|Settings)$/.test(n.text||n.says)).sort((a,b)=>b.y-a.y);if(ic.length>1)grounds.icons=ic.slice(0,2);
  console.log(Object.entries(grounds).map(([k,v])=>k+': '+v.map(n=>`${n.says||n.text||n.id}@${n.x},${n.y}`).join(' | ')).join('\n'));
- const home={swipe:'input swipe 270 1196 270 560 120',key:'input keyevent KEYCODE_HOME'},only=(process.env.GROUNDS||'folder,glass').split(',');
+ const home={swipe:'input swipe 270 1196 270 560 120',key:'input keyevent KEYCODE_HOME'},only=(process.env.GROUNDS||'folder,icons,glass').split(',');
  // who got the screen, one after the other, in milliseconds from the moment the finger fell
  const tale=()=>{const l=[...sh('logcat -d -b main,system,events -v epoch | grep -E "HOPTAP|Rega .*hop:|wm_set_resumed_activity|wm_task_to_front|START u0|ecents.*(cancel|finishInner)|wm_create_activity|wm_finish_activity|ackground activity|BAL_BLOCK" || true').matchAll(/^\s*(\d+\.\d+)\s.*?(HOPTAP|hop:|wm_set_resumed_activity|wm_task_to_front|wm_create_activity|wm_finish_activity|START u0|ackground activity|cancel|finishInner)(.*)$/gm)].filter(m=>!/calling|Queuing|Completing/.test(m[3])),z=l.find(m=>m[2]==='HOPTAP'),t0=z?+z[1]:+(l[0]||[0,0])[1];
   return l.filter(m=>m[2]!=='HOPTAP').map(m=>`${Math.round((m[1]-t0)*1000)} ${m[2].replace('wm_','').replace('_activity','')} ${((m[3].match(/cmp=([^ }]+)/)||m[3].match(/([\w.]+\/[\w.$]+)/)||[0,m[3].slice(0,70)])[1]).replace(/^.*\//,'')}`).join(' > ').slice(0,1300)};
@@ -30,8 +31,8 @@ const top=()=>(sh('dumpsys activity activities | grep -E "topResumedActivity" ||
   const own=[];for(const n of two){await back();sh(`input tap ${n.x} ${n.y}; sleep 3`);own.push(top())}
   console.log(`${k}: ${own.join('  |  ')}`);if(own[0].split('/')[0]===own[1].split('/')[0]||own.some(o=>/launcher/i.test(o))){console.log('not two apps');shot('hop-'+k);bad++;continue}
   // three things can go wrong, and only the last is about who opens what: the swipe did not leave the app, the touch fell on a home screen that hears nothing yet, or it was heard and something else stands there
-  const sum={right:0,wrong:0,unheard:0,noswipe:0};let at=1;for(const [how,go] of Object.entries(home))for(const d of (process.env.WAITS||(how==='key'?'0.5,0.8,1.2':k==='folder'?'0.15,0.3,0.45,0.6,0.8,1,0.3,0.4,0.5,0.6,0.7,0.8,0.9,1.1':'0.15,0.3,0.45,0.6,0.8,0.3,0.45,0.6')).split(',')){const to=1-at,n=two[to];
-   sh(`logcat -b all -c; ${go}; sleep ${d}; log -t HOPTAP x; input tap ${n.x} ${n.y}; sleep 1.8`);const t=top(),now=t.split('/')[0],ok=now===own[to].split('/')[0],same=now===own[at].split('/')[0],l=tale(),heard=/(^|> )-?\d+ (START u0|create) (?!\.NexusLauncher)/.test(l)&&!(same&&/toHome=false/.test(l)&&!/\.widget\./.test(l)),what=ok?'right':heard?'wrong':same?'noswipe':'unheard';sum[what]++;
+  const sum={right:0,wrong:0,unheard:0,noswipe:0};let at=1;for(const [how,go] of Object.entries(home))for(const d of (process.env.WAITS||(how==='key'?'0.5,0.8,1.2':k!=='glass'?'0.15,0.3,0.45,0.6,0.8,1,0.3,0.4,0.5,0.6,0.7,0.8,0.9,1.1':'0.15,0.3,0.45,0.6,0.8,0.3,0.45,0.6')).split(',')){const to=1-at,n=two[to];
+   sh(`logcat -b all -c; ${go}; sleep ${d}; log -t HOPTAP x; input swipe ${n.x} ${n.y} ${n.x} ${n.y} 60; sleep 2`);const t=top(),now=t.split('/')[0],ok=now===own[to].split('/')[0],same=now===own[at].split('/')[0],l=tale(),heard=/(^|> )-?\d+ (START u0|create) (?!\.NexusLauncher)/.test(l)&&!(same&&/toHome=false/.test(l)&&!/\.widget\./.test(l)),what=ok?'right':heard?'wrong':same?'noswipe':'unheard';sum[what]++;
    console.log(`  ${k} ${how} +${d}s: ${what}${ok?'':same?' (the same app again)':' ('+t+')'}  ${what==='wrong'||process.env.ALL?l:(l.match(/hop: [^>]*/)||[l.slice(0,90)])[0]}`);if(ok)at=to;else if(!same){await back();sh(`input tap ${n.x} ${n.y}; sleep 2`);at=to}}
   console.log(`${k}: ${JSON.stringify(sum)}`);bad+=sum.wrong;await back()}
  console.log(bad?bad+' bad':'all good');process.exit(bad?1:0)})().catch(e=>{console.log('FAILED',e.message);process.exit(1)});
