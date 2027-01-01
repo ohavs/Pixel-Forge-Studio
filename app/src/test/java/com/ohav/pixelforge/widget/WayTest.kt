@@ -77,7 +77,8 @@ class WayTest {
     @Test
     fun rightAfterGoingHome() {
         leave(); idle(300); touch(tel(1)); assertEquals(1, opened().size); idle(700); assertTrue(opened().isEmpty()); idle(400); assertEquals("tel:1", opened().single().dataString); idle(5000); assertTrue(opened().isEmpty())
-        leave(); idle(2000); touch(tel(1)); assertEquals(1, opened().size); idle(5000); assertTrue(opened().isEmpty())
+        leave(); idle(1500); touch(tel(1)); assertEquals(1, opened().size); idle(5000); assertEquals(1, opened().size)
+        leave(); idle(2100); touch(tel(1)); assertEquals(1, opened().size); idle(5000); assertTrue(opened().isEmpty())
     }
 
     /** Without our wallpaper nobody tells when somebody went home, but one app after another is known. */

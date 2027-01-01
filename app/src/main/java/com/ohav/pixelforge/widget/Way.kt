@@ -46,7 +46,7 @@ open class Way : BroadcastReceiver() {
     companion object {
         const val ITEM = "item"
         /** So long after going home the app that was left may still come back. */
-        private const val SOON = 1200L
+        private const val SOON = 2000L
         private const val SETTLED = 1300L
 
         /** Our wallpaper lives for as long as the home screen does, so there a touch never waits for the app to wake up, and it is known since when the home screen is seen. */
@@ -101,7 +101,7 @@ open class Way : BroadcastReceiver() {
             note("home")
         }
         /** And a finger that came down on the home screen, whatever it touched. */
-        fun finger(c: Context, at: Long) { if (came > 0 && at - came in 0..SOON * 2) { note("finger", at); end(c, 3500) } }
+        fun finger(c: Context, at: Long) { if (came > 0 && at - came in 0..SOON) { note("finger", at); end(c, 3500) } }
 
         /** As when the app begins. */
         internal fun forget(c: Context) { hand.removeCallbacksAndMessages(null); came = 0; touched = 0; last = ""; tale = null; file(c).delete() }
