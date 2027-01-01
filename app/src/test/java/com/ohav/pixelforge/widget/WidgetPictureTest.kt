@@ -333,7 +333,7 @@ class WidgetPictureTest {
         fun scene() = Scene(context, File("s1"), JSONObject("""{"w":300,"h":100,"back":"#ffffff","open":"SONG","song":1,"nodes":[{"k":"vr","x":0,"y":0,"w":"300*mat","h":50,"r":0,"f":{"tone":[0.5,0.1,0,1]}},{"k":"vi","q":"mco","kids":[{"k":"vr","x":200,"y":50,"w":100,"h":50,"r":0,"f":{"pic":0,"song":1,"x":200,"y":50,"w":100,"h":50}}]},{"k":"vm","t":"PLAY","x":0,"y":0,"w":100,"h":100},{"k":"vm","t":"NEXT","x":100,"y":0,"w":100,"h":100}]}"""), Now(context, true, LocalDateTime.of(2026, 10, 10, 10, 8))).also { pics[it] = it.draw(1f) }
         fun words(s: Scene) = listOf("mt", "ma", "ml").map { s.song!!.text(it, true) }
         Music.put(context, null)
-        scene().let { s -> assertEquals("SONG:ASK", s.acts(s.open)); assertEquals("הנגן לא מחובר", s.song!!.aloud()); assertEquals("song", shadowOf(Widgets.press(context, s.acts(s.open), "s1")).savedIntent.getStringExtra("open")); assertEquals(Color.WHITE, pics[s]!!.getPixel(250, 75)) }
+        scene().let { s -> assertEquals("SONG:ASK", s.acts(s.open)); assertEquals("הנגן לא מחובר", s.song!!.aloud()); assertEquals("song", Intent.parseUri(shadowOf(Widgets.press(context, s.acts(s.open), "s1")).savedIntent.getStringExtra("to"), 0).getStringExtra("open")); assertEquals(Color.WHITE, pics[s]!!.getPixel(250, 75)) }
         hear()
         scene().let { s -> assertEquals(listOf("שקט עכשיו", "נגיעה פותחת את הנגן", ""), words(s)); assertEquals("MUSIC_PLAYER", s.acts(s.open))
             // a button presses the player also when no song is known yet; it never opens the app
@@ -560,7 +560,8 @@ class WidgetPictureTest {
         fun near(what: String, x: Float, y: Float, r: RectF?) = assertTrue("$what $r", r != null && kotlin.math.abs(r.centerX() - x) < 1.5f && kotlin.math.abs(r.centerY() - y) < 1.5f)
         fun finger(box: View, x: Float, y: Float, dx: Float, dy: Float) { val t = android.os.SystemClock.uptimeMillis(); for (i in 0..11) android.view.MotionEvent.obtain(t, t + i * 16, if (i == 0) 0 else if (i == 11) 1 else 2, x + dx * minOf(i, 10) / 10, y + dy * minOf(i, 10) / 10, 0).let { box.dispatchTouchEvent(it); it.recycle() } }
         fun look(box: View, name: String) { System.getenv("widgetOut")?.let { o -> File(o).mkdirs(); Bitmap.createBitmap(box.width, box.height, Bitmap.Config.ARGB_8888).also { b -> android.graphics.Canvas(b).let { c -> c.drawColor(0xff4a5a8a.toInt()); box.draw(c) }; File(o, "void-$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } } } }
-        fun opened() = shadowOf(RuntimeEnvironment.getApplication()).nextStartedActivity
+        /** What the last touch opened, on its way through Way. */
+        fun opened(): Intent? = shadowOf(RuntimeEnvironment.getApplication()).run { broadcastIntents.lastOrNull { it.component?.className == Way::class.java.name }?.let { Way().onReceive(context, it) }; clearBroadcastIntents(); nextStartedActivity }
         val down = view(tree(""""dir":"y","c":4"""), 368, 180); look(down, "down")
         // two rows of 90, four cells of 92
         seen(down).let { near("the first at the right", 322f, 45f, it["איש 1"]); near("the fourth at the left", 46f, 45f, it["איש 4"]); near("and then the next line", 322f, 135f, it["איש 5"]); assertEquals(8, it.size) }
