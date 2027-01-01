@@ -117,15 +117,9 @@
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|keyboard|keyboardHidden|locale|layoutDirection|fontScale|assetsPaths"
             android:windowSoftInputMode="stateHidden|adjustResize"
             android:theme="@style/Folder" />
-        <!-- A touch on a window of the landscape passes here, and tells it where it stands. -->
-        <activity
-            android:name=".widget.VistaActivity"
-            android:exported="false"
-            android:excludeFromRecents="true"
-            android:launchMode="singleTask"
-            android:taskAffinity=""
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|keyboard|keyboardHidden|locale|layoutDirection|fontScale|assetsPaths"
-            android:theme="@style/Folder" />
+        <!-- A touch on a widget passes here on its way to what it opens: where the wallpaper lives when it is ours, or else with the widgets. -->
+        <receiver android:name=".widget.Way" android:exported="false" />
+        <receiver android:name=".widget.WallWay" android:process=":wall" android:exported="false" />
         <!-- The photographs of a widget over the whole screen. -->
         <activity
             android:name=".widget.PhotoActivity"

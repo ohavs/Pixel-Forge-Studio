@@ -5,8 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Rect
 import android.graphics.RectF
-import android.app.Activity
-import android.os.Bundle
 
 /**
  * One landscape behind the whole home screen (studio/view.js): a widget is a window, and shows the part that lies where it stands.
@@ -55,28 +53,8 @@ class Vista(private val x: Float, private val y: Float, private val scale: Float
         fun touch(c: Context, id: Int, key: String, go: String, known: Boolean): PendingIntent {
             val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE // the launcher adds the place
             if (!known) return PendingIntent.getBroadcast(c, id, Intent(c, WidgetTick::class.java).setAction("STAND:$id").putExtra("stand", id).putExtra("key", key).addFlags(Intent.FLAG_RECEIVER_FOREGROUND), flags)
-            return PendingIntent.getActivity(c, id, Intent(c, VistaActivity::class.java).setAction("STAND:$id").putExtra("stand", id).putExtra("key", key).putExtra("go", go).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION), flags)
+            val to = Widgets.screen(c, go, key)
+            return Way.stand(c, id, key, go, to ?: if (Widgets.press(c, go, key) == null) Widgets.screen(c, "EDIT", key) else null)
         }
-    }
-}
-
-/** On the way to what a widget opens: nothing is seen of it. */
-class VistaActivity : Activity() {
-    override fun onCreate(state: Bundle?) { super.onCreate(state); begin() }
-    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); begin() }
-
-    private fun begin() {
-        Hop.leave(this)
-        com.ohav.pixelforge.wall.Wall.took(this)
-        val id = intent.getIntExtra("stand", 0)
-        val key = intent.getStringExtra("key").orEmpty()
-        val news = id != 0 && Vista.learn(this, id, intent.sourceBounds, Widgets.place(this, id))
-        if (news) sendBroadcast(Intent(this, WidgetTick::class.java).putExtra("key", key).putExtra("stood", true))
-        val go = intent.getStringExtra("go").orEmpty()
-        val done = Widgets.press(this, go, key)
-        // a screen is waited for; what is done without one is not
-        if ((Widgets.screen(this, go, key) ?: if (done == null) Widgets.screen(this, "EDIT", key) else null)?.let { Hop.to(this, it) } == true) return
-        done?.let { p -> runCatching { startIntentSender(p.intentSender, null, 0, 0, 0) } }
-        finish()
     }
 }

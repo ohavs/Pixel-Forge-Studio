@@ -28,7 +28,7 @@ object Journal {
     fun text(c: Context, watch: String): String {
         val f = file(c)
         return "Rega ${BuildConfig.VERSION_NAME} · ${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE} (${Build.VERSION.SDK_INT})\n${icon(c)}\n$watch\n" +
-            (if (f.exists()) f.readText().takeLast(KEEP) else "\nאין תקלות\n") + com.ohav.pixelforge.widget.Hop.tales(c).let { if (it.isEmpty()) "" else "\n— from a widget to an app\n$it\n" } + com.ohav.pixelforge.wall.Wall.Notes.text(c).let { if (it.isEmpty()) "" else "\n— wallpaper\n$it" }
+            (if (f.exists()) f.readText().takeLast(KEEP) else "\nאין תקלות\n") + com.ohav.pixelforge.widget.Way.tales(c).let { if (it.isEmpty()) "" else "\n— after going home\n$it\n" } + com.ohav.pixelforge.wall.Wall.Notes.text(c).let { if (it.isEmpty()) "" else "\n— wallpaper\n$it" }
     }
 
     /** The icon as packed in the app beside the one the phone shows for it. Two different colours mean the phone puts a picture of its own. */

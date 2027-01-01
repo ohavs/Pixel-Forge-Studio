@@ -60,11 +60,14 @@ object Keys {
         else -> false
     }
 
-    /** For a touch on the home screen. The torch lives in a service, or it would go out when the phone puts the app away. */
+    /** What is turned on or off in its place. All the others open something. */
+    fun flips(c: Context, v: String) = v == "TORCH" || v == "SOUND" && !hushed(c)
+
+    /** For a touch on the home screen; null for what opens something. The torch lives in a service, or it would go out when the phone puts the app away. */
     fun press(c: Context, v: String, flags: Int): PendingIntent? = when {
         v == "TORCH" -> if (lamp(c) == null) null else PendingIntent.getForegroundService(c, 0, Intent(c, Torch::class.java), flags)
-        v == "SOUND" && !hushed(c) -> PendingIntent.getBroadcast(c, 0, Intent(c, WidgetTick::class.java).setAction("SOUND").putExtra("flip", true).addFlags(Intent.FLAG_RECEIVER_FOREGROUND), flags)
-        else -> target(c, v)?.let { PendingIntent.getActivity(c, "KEY:$v".hashCode(), it, flags) }
+        flips(c, v) -> PendingIntent.getBroadcast(c, 0, Intent(c, WidgetTick::class.java).setAction("SOUND").putExtra("flip", true).addFlags(Intent.FLAG_RECEIVER_FOREGROUND), flags)
+        else -> null
     }
 
     /** For a touch inside the app: true when it was done here, with nothing to open. */

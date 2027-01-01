@@ -537,7 +537,7 @@ class WidgetPictureTest {
         var saw = 0f
         fun view(t: JSONObject, w: Int, h: Int): android.widget.FrameLayout {
             val f = Folder(context, "v1", t.getJSONObject("fold"), 10) { android.graphics.Typeface.DEFAULT }
-            val v = Rows.of(t)!!.views(context, f, listOf(Room(0f to 0f, w.toFloat(), h.toFloat())), 1f, 400 * 900, f.ink, Widgets.press(context, "FOLDER", "v1")!!, Widgets.things(context, "v1"), "v1").single().second
+            val v = Rows.of(t)!!.views(context, f, listOf(Room(0f to 0f, w.toFloat(), h.toFloat())), 1f, 400 * 900, f.ink, Widgets.press(context, "FOLDER", "v1")!!, Way.list(context, "v1", false)).single().second
             // as the phone gets it, after it went from one process to another
             val far = android.os.Parcel.obtain().run { v.writeToParcel(this, 0); setDataPosition(0); android.widget.RemoteViews.CREATOR.createFromParcel(this) }
             val box = object : android.appwidget.AppWidgetHostView(context) { var x0 = 0f; override fun onInterceptTouchEvent(e: android.view.MotionEvent): Boolean { if (e.action == 0) { x0 = e.x; saw = 0f } else saw = maxOf(saw, kotlin.math.abs(e.x - x0)); return false } }; box.addView(far.apply(context, box))
@@ -574,7 +574,7 @@ class WidgetPictureTest {
         // however large the list itself is, the same is seen
         for (k in listOf(".75", ".95", "2", "4")) seen(view(tree(""""dir":"x","c":4,"r":2,"h":1,"k":$k"""), 368, 200)).let { near("the first of a larger list", 322f, 50f, it["איש 1"]); near("and the fifth", 322f, 150f, it["איש 5"]) }
         // another hold on the list that stands there already: the home screen dresses it again, and nothing of the one before is left
-        fun sent(k: String) = tree(""""dir":"x","c":4,"r":2,"h":1,"k":$k""").let { t -> Rows.of(t)!!.views(context, Folder(context, "v1", t.getJSONObject("fold"), 10) { android.graphics.Typeface.DEFAULT }, listOf(Room(0f to 0f, 368f, 200f)), 1f, 400 * 900, -1, Widgets.press(context, "FOLDER", "v1")!!, Widgets.things(context, "v1"), "v1").single().second }
+        fun sent(k: String) = tree(""""dir":"x","c":4,"r":2,"h":1,"k":$k""").let { t -> Rows.of(t)!!.views(context, Folder(context, "v1", t.getJSONObject("fold"), 10) { android.graphics.Typeface.DEFAULT }, listOf(Room(0f to 0f, 368f, 200f)), 1f, 400 * 900, -1, Widgets.press(context, "FOLDER", "v1")!!, Way.list(context, "v1", false)).single().second }
         for ((a, b) in listOf("4" to "3", "1.3" to ".95")) { val box = view(tree(""""dir":"x","c":4,"r":2,"h":1,"k":$a"""), 368, 200); sent(b).reapply(context, box.getChildAt(0)); org.robolectric.shadows.ShadowLooper.idleMainLooper()
             box.measure(View.MeasureSpec.makeMeasureSpec(368, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(200, View.MeasureSpec.EXACTLY)); box.layout(0, 0, 368, 200); seen(box).let { near("from $a to $b", 322f, 50f, it["איש 1"]); assertEquals(91.4f, it.getValue("איש 1").height(), 4f) } }
         // and one that is not larger waits until the home screen saw the finger go 8 dp
@@ -600,8 +600,8 @@ class WidgetPictureTest {
         }
         // a touch on a thing goes to it, and one beside it opens the whole folder
         while (opened() != null); val still = view(tree(""""dir":"y","c":4"""), 368, 180); val (x, y) = seen(still).getValue("איש 6").let { it.centerX() to it.centerY() }
-        finger(still, x, y, 0f, 0f); org.robolectric.shadows.ShadowLooper.idleMainLooper(); assertEquals("tel:6", opened()?.getStringExtra(FolderActivity.ITEM))
-        finger(side, 1f, 100f, 0f, 0f); org.robolectric.shadows.ShadowLooper.idleMainLooper(); opened()!!.let { assertTrue(it.getStringExtra(FolderActivity.ITEM) == null && it.component!!.className.endsWith("FolderActivity")) }
+        finger(still, x, y, 0f, 0f); org.robolectric.shadows.ShadowLooper.idleMainLooper(); assertEquals("tel:6", opened()?.dataString)
+        finger(side, 1f, 100f, 0f, 0f); org.robolectric.shadows.ShadowLooper.idleMainLooper(); opened()!!.let { assertTrue(it.component!!.className.endsWith("FolderActivity")) }
         // little inside: it stands in the middle of a strip, a lock hides what is inside, and an empty one has a plus
         near("a strip", 322f, 50f, seen(view(tree(""""dir":"y","c":4,"r":1""", 3), 368, 100))["איש 1"])
         assertEquals(1, seen(view(tree(""""dir":"y","c":4""", more = ""","lock":1"""), 368, 180)).size); assertEquals(1, seen(view(tree(""""dir":"x","c":4""", 0), 368, 180)).size)
@@ -614,7 +614,7 @@ class WidgetPictureTest {
     fun invisibleFolderOnADenseScreen() {
         fun list(grid: String): Pair<View, View> {
             val t = JSONObject("""{"fold":{"ink":"#ffffff","bg":"#16181e","key":"M6 10H18V20H6Z","l":[${(1..8).joinToString(",") { """{"t":"tel","v":"$it","n":"איש $it","c":"#3366cc"}""" }}],"grid":{"c":3,"r":2,"t":1,"as":"full","all":1,$grid}}}""")
-            val v = Rows.of(t)!!.views(context, Folder(context, "v1", t.getJSONObject("fold"), 10) { android.graphics.Typeface.DEFAULT }, listOf(Room(0f to 0f, 167f, 83f)), 2f, 800 * 1800, -1, Widgets.press(context, "FOLDER", "v1")!!, Widgets.things(context, "v1"), "v1").single().second
+            val v = Rows.of(t)!!.views(context, Folder(context, "v1", t.getJSONObject("fold"), 10) { android.graphics.Typeface.DEFAULT }, listOf(Room(0f to 0f, 167f, 83f)), 2f, 800 * 1800, -1, Widgets.press(context, "FOLDER", "v1")!!, Way.list(context, "v1", false)).single().second
             val box = android.appwidget.AppWidgetHostView(context); box.addView(v.apply(context, box))
             Robolectric.buildActivity(android.app.Activity::class.java).setup().get().setContentView(box, android.view.ViewGroup.LayoutParams(334, 166)); org.robolectric.shadows.ShadowLooper.idleMainLooper()
             val list: View = box.findViewById(com.ohav.pixelforge.R.id.list)

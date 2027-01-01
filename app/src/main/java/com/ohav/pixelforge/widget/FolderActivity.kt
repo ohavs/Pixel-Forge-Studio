@@ -23,18 +23,11 @@ import java.time.LocalTime
 
 /**
  * A folder widget, opened: everything inside it over the home screen, growing out of the widget itself.
- * With [ITEM] it only counts what was touched and goes there, and nothing is seen of it.
  */
 class FolderActivity : CardActivity() {
     override fun begin(intent: Intent) {
-        Hop.leave(this)
         val fold = runCatching { JSONObject(File(Widgets.home(this, key), "tree.json").readText()).getJSONObject("fold") }.getOrNull() ?: return finish()
         val folder = Folder(this, Widgets.home(this, key).name, fold, LocalTime.now().hour, ::face)
-        intent.getStringExtra(ITEM)?.let { id ->
-            // it leaves by itself when the app stands over it, and at once when there is none to wait for
-            if (!go(folder, folder.items.firstOrNull { it.id == id } ?: Folder.Item(id.substringBefore(':'), id.substringAfter(':'), ""), null)) finish()
-            return
-        }
         // the lines of a list that lies on its side are not where the launcher says
         fold.optJSONObject("grid")?.let(::Rows)?.let { g -> if (g.side) intent.sourceBounds?.let { intent.sourceBounds = Rows.stood(it, g.rtl(folder), g.times) } }
         clear()
@@ -80,18 +73,11 @@ class FolderActivity : CardActivity() {
         grow(col)
     }
 
-    /** From the open card, or without one, when there is no [v]. True: an app is on its way over this screen, which must stay until then. */
-    private fun go(folder: Folder, it: Folder.Item, v: View?): Boolean {
+    private fun go(folder: Folder, it: Folder.Item, v: View) {
         folder.opened(it.id)
         // what only turns something on or off opens nothing
-        if (it.t == "act" && Keys.flip(this, it.v)) { sendBroadcast(Intent(this, WidgetTick::class.java)); return false }
-        val i = runCatching { Widgets.target(this, Folder.action(it)) }.getOrNull()
-        val how = v?.let { ActivityOptions.makeClipRevealAnimation(it, 0, 0, it.width, it.height).toBundle() }
-        val gone = i != null && if (v == null) Hop.to(this, i) else runCatching { startActivity(i, how) }.isSuccess
-        if (!gone) Toast.makeText(this, "אין בטלפון אפליקציה שפותחת את זה", Toast.LENGTH_SHORT).show()
-        if (folder.learns) sendBroadcast(Intent(this, WidgetTick::class.java)) // the order may have changed
-        return gone && v == null
+        if (it.t != "act" || !Keys.flip(this, it.v)) runCatching { startActivity(Widgets.target(this, Folder.action(it)), ActivityOptions.makeClipRevealAnimation(v, 0, 0, v.width, v.height).toBundle()) }
+            .onFailure { Toast.makeText(this, "אין בטלפון אפליקציה שפותחת את זה", Toast.LENGTH_SHORT).show() }
+        sendBroadcast(Intent(this, WidgetTick::class.java)) // the order may have changed
     }
-
-    companion object { const val ITEM = "item" }
 }

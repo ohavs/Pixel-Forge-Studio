@@ -98,9 +98,6 @@ class Folder(private val context: Context, private val key: String, private val 
         else -> null
     }
 
-    /** An app that the home screen can open by itself. Null for anything that has to pass through the folder: another kind, or a folder that counts what is opened. */
-    fun straight(id: String): android.content.Intent? = if (shut || learns || !id.startsWith("app:")) null else runCatching { Widgets.target(context, id) }.getOrNull()
-
     /** What a touch on one of them does: straight to it, or through the folder when it has to notice. */
     fun action(i: Int): String? = if (shut) null else items.getOrNull(i)?.let { if (learns) "ITEM:" + it.id else action(it) }
 
@@ -205,20 +202,20 @@ class Folder(private val context: Context, private val key: String, private val 
     }
 
     /* ---- the habit ---- */
-    private fun prefs() = context.getSharedPreferences("folds", Context.MODE_PRIVATE)
-    private fun book() = runCatching { JSONObject(prefs().getString(key, "{}")!!) }.getOrDefault(JSONObject())
-    /** What was opened from here lately weighs more: half of it is forgotten in two weeks. */
-    private fun scores(now: Long = System.currentTimeMillis()): Map<String, Double> = book().let { b -> b.keys().asSequence().associateWith { k -> b.getJSONArray(k).let { fade(it.getDouble(0), now - it.getLong(1)) } } }
-
-    fun opened(id: String, now: Long = System.currentTimeMillis()) {
-        val was = scores(now)[id] ?: 0.0
-        prefs().edit().putString(key, book().put(id, JSONArray().put(was + 1).put(now)).toString()).apply()
-    }
+    private fun scores() = scores(context, key, System.currentTimeMillis())
+    fun opened(id: String, now: Long = System.currentTimeMillis()) = opened(context, key, id, now)
 
     companion object {
         const val SQUIRCLE = "M0 -50C38 -50 50 -38 50 0C50 38 38 50 0 50C-38 50 -50 38 -50 0C-50 -38 -38 -50 0 -50Z"
         const val DISC = "M0 -50A50 50 0 0 1 0 50A50 50 0 0 1 0 -50Z"
         private val PATHS = java.util.concurrent.ConcurrentHashMap<String, Path>()
+        private fun book(c: Context, key: String) = runCatching { JSONObject(c.getSharedPreferences("folds", Context.MODE_PRIVATE).getString(key, "{}")!!) }.getOrDefault(JSONObject())
+        /** What was opened from there lately weighs more: half of it is forgotten in two weeks. */
+        private fun scores(c: Context, key: String, now: Long): Map<String, Double> = book(c, key).let { b -> b.keys().asSequence().associateWith { k -> b.getJSONArray(k).let { fade(it.getDouble(0), now - it.getLong(1)) } } }
+        fun opened(c: Context, key: String, id: String, now: Long = System.currentTimeMillis()) {
+            val was = scores(c, key, now)[id] ?: 0.0
+            c.getSharedPreferences("folds", Context.MODE_PRIVATE).edit().putString(key, book(c, key).put(id, JSONArray().put(was + 1).put(now)).toString()).apply()
+        }
         fun fade(v: Double, ms: Long) = v * .5.pow(ms.coerceAtLeast(0) / (14 * 86_400_000.0))
         fun forget(c: Context, keys: Collection<String>) { val p = c.getSharedPreferences("folds", Context.MODE_PRIVATE); p.edit().apply { p.all.keys.filter { it !in keys }.forEach { remove(it) } }.apply() }
 

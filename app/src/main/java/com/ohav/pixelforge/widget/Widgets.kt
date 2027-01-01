@@ -58,10 +58,15 @@ class WidgetTick : BroadcastReceiver() {
         if (intent.action == null && key == null && FINGER.none(intent::hasExtra) && Widgets.sleeps(context)) return
         if (intent.hasExtra("flip")) return Widgets.updateAsync(this, context, Widgets.KEYS) { Keys.ring(context) }
         intent.getStringExtra("song")?.let { return Widgets.updateAsync(this, context, Widgets.SONG) { Music.press(context, it) } }
-        // the first touch on a window of the landscape tells it where it stands; later ones pass through VistaActivity
         val stand = intent.getIntExtra("stand", 0)
+        // a touch that opened something (Way.kt) also says what it was, and where the widget stands
+        if (key != null && intent.hasExtra("passed")) {
+            val item = intent.getStringExtra(Way.ITEM); item?.let { Folder.opened(context, Widgets.home(context, key).name, it) }
+            if (stand != 0 && Vista.learn(context, stand, intent.sourceBounds, Widgets.place(context, stand)) || item != null) Widgets.updateAsync(this, context, key)
+            return
+        }
+        // the first touch on a window of the landscape tells it where it stands
         if (key != null && stand != 0) return Widgets.updateAsync(this, context, key) { Vista.learn(context, stand, intent.sourceBounds, Widgets.place(context, stand)) }
-        if (key != null && intent.hasExtra("stood")) return Widgets.updateAsync(this, context, key)
         val line = intent.getStringExtra("tick")
         if (key != null && (line != null || intent.hasExtra("page") || intent.hasExtra("next"))) Widgets.updateAsync(this, context, key) {
             line?.let { Page.tick(context, Widgets.home(context, key), it) }
@@ -222,12 +227,12 @@ object Widgets {
         val (w, h) = place.first.toFloat() to place.second.toFloat()
         if (w <= 0 || h <= 0) return false
         val fold = Folder(c, dir.name, tree.getJSONObject("fold"), now.hour) { Scene.face(c, it) }
-        val says = "$place $density ${File(dir, "tree.json").lastModified()} ${fold.seen()}"; val at = android.os.SystemClock.elapsedRealtime()
+        val says = "${Way.at(c).simpleName} $place $density ${File(dir, "tree.json").lastModified()} ${fold.seen()}"; val at = android.os.SystemClock.elapsedRealtime()
         if (SENT[id]?.let { it.first == says && at - it.second < 1_800_000 } == true) return true
         val screen = c.resources.displayMetrics.let { it.widthPixels * it.heightPixels }
         // the rows fill it exactly, and a launcher may be wrong about how large it is
         val rooms = Room.all(w, h, if (doubt) (160 / (fold.items.size + 1)).coerceIn(1, 5) else 1)
-        val l = rows.views(c, fold, rooms, density, screen, fold.ink, press(c, "FOLDER", key)!!, things(c, key), key)
+        val l = rows.views(c, fold, rooms, density, screen, fold.ink, press(c, "FOLDER", key)!!, Way.list(c, key, fold.learns))
         m.updateAppWidget(id, if (l.size < 2) l[0].second else sized(l.associate { (r, v) -> SizeF(r.key.first, r.key.second) to v }))
         SENT[id] = says to at
         return true
@@ -250,12 +255,6 @@ object Widgets {
         Spots.lay(v, if (open) scene.taps.mapNotNull { (r, a) -> press(c, scene.acts(a), key)?.let { RectF(x(r.left), y(r.top), x(r.right), y(r.bottom)) to it } }.takeLast(Spots.many) else emptyList())
     }
 
-    /**
-     * What a touch on a line of the folder starts. It is the folder, unless the touch brings an app along (Folder.straight): then the home screen opens that app by itself,
-     * which Android always lets it, and nothing of ours stands in between (see Hop.kt). A list has one of these for all its things, so the touch must be able to change it.
-     */
-    internal fun things(c: Context, key: String): PendingIntent = PendingIntent.getActivity(c, "THINGS$key".hashCode(), Intent(c, FolderActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE or Intent.FILL_IN_COMPONENT)
-
     /** Null when nothing on this phone answers to the action. */
     internal fun press(c: Context, a: String, key: String): PendingIntent? {
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
@@ -264,13 +263,12 @@ object Widgets {
         if (a.startsWith("TICK:")) return PendingIntent.getBroadcast(c, (a + key).hashCode(), Intent(c, WidgetTick::class.java).setAction("$a@$key").putExtra("key", key).putExtra("tick", a.substring(5)).addFlags(Intent.FLAG_RECEIVER_FOREGROUND), flags)
         // the next photograph takes its place at once, without opening anything
         if (a == "NEXT") return PendingIntent.getBroadcast(c, (a + key).hashCode(), Intent(c, WidgetTick::class.java).setAction("$a@$key").putExtra("key", key).putExtra("next", true).addFlags(Intent.FLAG_RECEIVER_FOREGROUND), flags)
-        if (a.startsWith("KEY:")) return Keys.press(c, a.substring(4), flags)
+        if (a.startsWith("KEY:")) Keys.press(c, a.substring(4), flags)?.let { return it }
         // the buttons of the player, the player itself, and how to let Rega see it
-        if (a == "SONG:ASK" || a == "SONG:OPEN") return PendingIntent.getActivity(c, a.hashCode(), screen(c, a, key) ?: return null, flags)
-        if (a.startsWith("SONG:")) return PendingIntent.getBroadcast(c, a.hashCode(), Intent(c, WidgetTick::class.java).setAction(a).putExtra("song", a.substring(5)).addFlags(Intent.FLAG_RECEIVER_FOREGROUND), flags)
+        if (a.startsWith("SONG:") && a != "SONG:ASK" && a != "SONG:OPEN") return PendingIntent.getBroadcast(c, a.hashCode(), Intent(c, WidgetTick::class.java).setAction(a).putExtra("song", a.substring(5)).addFlags(Intent.FLAG_RECEIVER_FOREGROUND), flags)
         // the launcher adds where the widget stands on the screen, so that what opens over the home screen grows out of it
-        val grows = a == "PAGE" || a == "FOLDER" || a.startsWith("ITEM:")
-        return PendingIntent.getActivity(c, (a + key).hashCode(), screen(c, a, key) ?: return null, if (grows) PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE else flags)
+        if (a.startsWith("ITEM:")) return Way.item(c, a.substring(5), key)
+        return Way.screen(c, a, screen(c, a, key) ?: return null, key, a == "PAGE" || a == "FOLDER")
     }
 
     /** The screen that an action opens, ours or that of another app. Null for what is done without one, and when nothing on this phone answers. */
@@ -279,9 +277,9 @@ object Widgets {
         a == "SONG:OPEN" -> Music.open(c)
         a == "VIEW" -> Intent(c, PhotoActivity::class.java).putExtra("key", key).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         a == "PAGE" -> Intent(c, PageActivity::class.java).putExtra("key", key).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
-        a == "FOLDER" || a.startsWith("ITEM:") -> Intent(c, FolderActivity::class.java).putExtra("key", key).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION).apply { if (a != "FOLDER") putExtra(FolderActivity.ITEM, a.substring(5)) }
+        a == "FOLDER" -> Intent(c, FolderActivity::class.java).putExtra("key", key).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
         a == "EDIT" -> studio(c, key)
-        a == "KEY:TORCH" || a == "KEY:SOUND" -> null
+        a.startsWith("KEY:") && Keys.flips(c, a.substring(4)) -> null
         else -> runCatching { target(c, a) }.getOrNull()
     }
 

@@ -36,6 +36,7 @@ import android.view.ViewConfiguration
 import com.ohav.pixelforge.BuildConfig
 import com.ohav.pixelforge.widget.Keys
 import com.ohav.pixelforge.widget.Now
+import com.ohav.pixelforge.widget.Way
 import com.ohav.pixelforge.widget.Weather
 import com.ohav.pixelforge.widget.Widgets
 import kotlinx.coroutines.runBlocking
@@ -235,7 +236,7 @@ class Wall : WallpaperService() {
         override fun onSurfaceRedrawNeeded(holder: SurfaceHolder) { super.onSurfaceRedrawNeeded(holder); paint() }
 
         override fun onVisibilityChanged(shown: Boolean) {
-            val visible = shown || always(); seen = visible; doze(); finger.seen(visible, SystemClock.uptimeMillis()); if (!visible) call(null); fellAt = SystemClock.uptimeMillis(); hold(); main.removeCallbacks(minute); main.removeCallbacks(opens)
+            val visible = shown || always(); if (!isPreview && !down) Way.home(this@Wall, shown); seen = visible; doze(); finger.seen(visible, SystemClock.uptimeMillis()); if (!visible) call(null); fellAt = SystemClock.uptimeMillis(); hold(); main.removeCallbacks(minute); main.removeCallbacks(opens)
             if (visible) {
                 if (!dozes) Cost.on(); val shut = !isPreview && (dozes || guard.isKeyguardLocked && SystemClock.uptimeMillis() - toldAt > 2000) // the guard may still be on its way out
                 polls = 0; if (shut) { down = true; note("seen on the lock screen, for ${flags()}", once = true); watch(); if (!dozes) wrist(); listen(); air(); pads() } else if (down) lift("seen") else if (owed) upAt = SystemClock.uptimeMillis()
@@ -328,7 +329,7 @@ class Wall : WallpaperService() {
         }
         /** A short touch on one of them. Anything longer or farther belongs to the lock screen itself. */
         override fun onTouchEvent(e: MotionEvent) {
-            if (!locked()) { from = null; return bare(e) }
+            if (!locked()) { from = null; if (e.actionMasked == MotionEvent.ACTION_DOWN && !isPreview) Way.finger(this@Wall, e.eventTime); return bare(e) }
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> { if (Finger.passes(this@Wall)) note("the lock screen passes a touch"); from = Triple(e.x, e.y, gate?.bit(e.x, e.y, say())) }
                 MotionEvent.ACTION_UP -> { val f = from; from = null; val k = f?.third; if (k != null && e.eventTime - e.downTime < 450 && hypot(e.x - f.first, e.y - f.second) < ViewConfiguration.get(this@Wall).scaledTouchSlop * 2) press(k, "a touch it was given") }
