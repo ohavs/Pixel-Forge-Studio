@@ -73,11 +73,12 @@ class FolderActivity : CardActivity() {
         grow(col)
     }
 
+    /** From the open card, out of [v]. */
     private fun go(folder: Folder, it: Folder.Item, v: View) {
         folder.opened(it.id)
         // what only turns something on or off opens nothing
         if (it.t != "act" || !Keys.flip(this, it.v)) runCatching { startActivity(Widgets.target(this, Folder.action(it)), ActivityOptions.makeClipRevealAnimation(v, 0, 0, v.width, v.height).toBundle()) }
             .onFailure { Toast.makeText(this, "אין בטלפון אפליקציה שפותחת את זה", Toast.LENGTH_SHORT).show() }
-        sendBroadcast(Intent(this, WidgetTick::class.java)) // the order may have changed
+        if (folder.learns || it.t == "act") sendBroadcast(Intent(this, WidgetTick::class.java)) // the order may have changed, or what is on
     }
 }

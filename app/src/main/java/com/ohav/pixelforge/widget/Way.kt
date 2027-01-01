@@ -71,13 +71,14 @@ open class Way : BroadcastReceiver() {
         private var came = 0L
         private var touched = 0L
         private var last = ""
+        private var zero = 0L
         private var tale: StringBuilder? = null
         private fun now() = SystemClock.uptimeMillis()
-        private fun note(what: String, at: Long = now()) { tale?.append(" · ${at - if (came > 0) came else touched} $what") }
-        private fun begin() { tale = StringBuilder(LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss.SSS"))) }
+        private fun note(what: String, at: Long = now()) { tale?.append(" · ${at - zero} $what") }
+        private fun begin(at: Long) { zero = at; tale = StringBuilder(LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss.SSS"))) }
 
         private fun open(c: Context, to: Intent) {
-            hand.removeCallbacksAndMessages(asks); touched = now(); if (tale == null) begin()
+            hand.removeCallbacksAndMessages(asks); touched = now(); if (tale == null) begin(touched)
             val name = (to.component?.packageName ?: to.`package` ?: to.action).orEmpty().substringAfterLast('.'); note("touch $name")
             fun ask() = runCatching { c.startActivity(Intent(to).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.onFailure { note(it.javaClass.simpleName) }.isSuccess
             if (!ask()) Toast.makeText(c, "אין בטלפון אפליקציה שפותחת את זה", Toast.LENGTH_SHORT).show()
@@ -96,7 +97,7 @@ open class Way : BroadcastReceiver() {
             if (!seen) return note("covered")
             // whoever went home again does not wait for it any more
             if (now() - touched > 500) hand.removeCallbacksAndMessages(asks)
-            if (now() - came > 300) { write(c); came = now(); begin() }
+            if (now() - came > 300) { write(c); came = now(); begin(came) }
             note("home")
         }
         /** And a finger that came down on the home screen, whatever it touched. */
