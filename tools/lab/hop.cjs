@@ -36,8 +36,10 @@ const top=()=>(sh('dumpsys activity activities | grep -E "topResumedActivity" ||
   // what each of them opens when nobody hurries. HOME on the home screen itself would turn to its first page
   const own=[];for(const n of two){await enter(n);await wait(1000);own.push(top())}
   console.log(`${k}: ${own.join('  |  ')}`);if(own[0].split('/')[0]===own[1].split('/')[0]||own.some(o=>/launcher/i.test(o))){console.log('not two apps');shot('hop-'+k);bad++;continue}
+  // when nobody hurries: from the touch until the phone begins to open
+  {const t=[];for(let i=0;i<8;i++){await back();await wait(1200);const n=two[i%2];sh(`logcat -b all -c; log -t HOPTAP x; input tap ${n.x} ${n.y}; sleep 1.5`);const m=tale().match(/(?:^|> )(\d+) (?:task_to_front|create|START u0) (?!\[0,\d+,0\] > \d+ set_resumed \.Nexus)/);if(m)t.push(+m[1])}t.sort((a,b)=>a-b);console.log(`${k}${ours?' under our wallpaper':''}, quiet: opens after ${t[t.length>>1]} ms (${t.join(' ')})`);await enter(two[1])}
   // three things can go wrong, and only the last is about who opens what: the swipe did not leave the app, the touch fell on a home screen that hears nothing yet, or it was heard and something else stands there
-  const sum={right:0,wrong:0,unheard:0,noswipe:0};let at=1;
+  if(process.env.LAG)continue;const sum={right:0,wrong:0,unheard:0,noswipe:0};let at=1;
   if(k===only[0]&&!ours){let stays=0;const n=8;for(let i=0;i<n;i++){sh(`logcat -b all -c; ${home.swipe}; sleep 1.6`);if(!launcher()){stays++;console.log('  alone: still in the app  '+tale())}else await enter(two[1])}await enter(two[1]);console.log(`the swipe alone: ${stays} of ${n} did not leave the app`)}
   for(const [how,go] of Object.entries(home))for(const d of (process.env.WAITS||(ours?(how==='key'?'0.5,0.8':'0.2,0.3,0.4,0.5,0.7'):how==='key'?'0.5,0.8,1.2':k!=='glass'?'0.15,0.3,0.45,0.6,0.8,1,0.3,0.4,0.5,0.6,0.7,0.8,0.9,1.1':'0.15,0.3,0.45,0.6,0.8,0.3,0.45,0.6')).split(',')){const to=1-at,n=two[to];
    sh(`logcat -b all -c; ${go}; sleep ${d}; log -t HOPTAP x; input swipe ${n.x} ${n.y} ${n.x} ${n.y} 60; sleep 2`);const t=top(),now=t.split('/')[0],ok=now===own[to].split('/')[0],same=now===own[at].split('/')[0],l=tale(),heard=/(^|> )-?\d+ (START u0|create) (?!\.NexusLauncher)/.test(l)&&!(same&&/toHome=false/.test(l)&&!/\.widget\./.test(l)),what=ok?'right':heard?'wrong':same?'noswipe':'unheard';sum[what]++;
