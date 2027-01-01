@@ -23,7 +23,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: app-lab-${{ github.ref }}-${{ inputs.script }}${{ inputs.gauge }}-${{ inputs.sdk || '35' }}
+  group: app-lab-${{ github.ref }}-${{ inputs.script }}${{ inputs.gauge }}-${{ inputs.sdk || '35' }}-${{ inputs.from }}
   cancel-in-progress: false
 
 jobs:

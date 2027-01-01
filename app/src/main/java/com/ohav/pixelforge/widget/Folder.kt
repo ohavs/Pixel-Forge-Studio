@@ -98,6 +98,9 @@ class Folder(private val context: Context, private val key: String, private val 
         else -> null
     }
 
+    /** An app that the home screen can open by itself. Null for anything that has to pass through the folder: another kind, or a folder that counts what is opened. */
+    fun straight(id: String): android.content.Intent? = if (shut || learns || !id.startsWith("app:")) null else runCatching { Widgets.target(context, id) }.getOrNull()
+
     /** What a touch on one of them does: straight to it, or through the folder when it has to notice. */
     fun action(i: Int): String? = if (shut) null else items.getOrNull(i)?.let { if (learns) "ITEM:" + it.id else action(it) }
 

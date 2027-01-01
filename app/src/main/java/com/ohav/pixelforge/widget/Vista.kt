@@ -62,14 +62,21 @@ class Vista(private val x: Float, private val y: Float, private val scale: Float
 
 /** On the way to what a widget opens: nothing is seen of it. */
 class VistaActivity : Activity() {
-    override fun onCreate(state: Bundle?) {
-        super.onCreate(state)
+    override fun onCreate(state: Bundle?) { super.onCreate(state); begin() }
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); begin() }
+
+    private fun begin() {
+        Hop.leave(this)
         com.ohav.pixelforge.wall.Wall.took(this)
         val id = intent.getIntExtra("stand", 0)
         val key = intent.getStringExtra("key").orEmpty()
         val news = id != 0 && Vista.learn(this, id, intent.sourceBounds, Widgets.place(this, id))
-        (Widgets.press(this, intent.getStringExtra("go").orEmpty(), key) ?: Widgets.press(this, "EDIT", key))?.let { p -> runCatching { startIntentSender(p.intentSender, null, 0, 0, 0) } }
         if (news) sendBroadcast(Intent(this, WidgetTick::class.java).putExtra("key", key).putExtra("stood", true))
+        val go = intent.getStringExtra("go").orEmpty()
+        val done = Widgets.press(this, go, key)
+        // a screen is waited for; what is done without one is not
+        if ((Widgets.screen(this, go, key) ?: if (done == null) Widgets.screen(this, "EDIT", key) else null)?.let { Hop.to(this, it) } == true) return
+        done?.let { p -> runCatching { startIntentSender(p.intentSender, null, 0, 0, 0) } }
         finish()
     }
 }

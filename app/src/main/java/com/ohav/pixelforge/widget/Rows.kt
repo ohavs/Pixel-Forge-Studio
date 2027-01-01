@@ -118,9 +118,10 @@ class Rows(j: JSONObject) {
     }
 
     /** A line of the list, [tall] dp high: [l] from its left, null where nothing stands. The whole of it is [k] times larger than it is seen. */
-    @RequiresApi(31) private fun line(c: Context, tall: Float, l: List<Seen?>, k: Float) = RemoteViews(c.packageName, R.layout.folder_row).apply {
+    @RequiresApi(31) private fun line(c: Context, f: Folder, tall: Float, l: List<Seen?>, k: Float, key: String) = RemoteViews(c.packageName, R.layout.folder_row).apply {
         setViewLayoutHeight(R.id.rest, tall, DP); setViewLayoutHeight(R.id.line, tall, DP)
-        if (all) setOnClickFillInIntent(R.id.rest, Intent())
+        fun folder() = Intent().putExtra("key", key).addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION)
+        if (all) setOnClickFillInIntent(R.id.rest, folder())
         for (p in 0 until MOST) {
             setViewVisibility(CELLS[p], if (p < l.size) View.VISIBLE else View.GONE)
             val s = l.getOrNull(p)
@@ -129,15 +130,15 @@ class Rows(j: JSONObject) {
             setImageViewBitmap(THINGS[p], s.b)
             setViewLayoutWidth(THINGS[p], (if (side) s.h else s.w) * k, DP); setViewLayoutHeight(THINGS[p], (if (side) s.w else s.h) * k, DP)
             setContentDescription(THINGS[p], s.name)
-            setOnClickFillInIntent(THINGS[p], Intent().apply { if (s.item != null) putExtra(FolderActivity.ITEM, s.item) })
+            setOnClickFillInIntent(THINGS[p], s.item?.let(f::straight) ?: folder().apply { if (s.item != null) putExtra(FolderActivity.ITEM, s.item) })
         }
     }
 
     /**
-     * The widget, for each of the [rooms] it may turn out to stand in, by the size from which on it is chosen. [open] opens the folder, and goes straight to one
-     * thing when a touch adds which. [screen]: how many pixels the phone has, for a widget may hold about one and a half of them in pictures.
+     * The widget, for each of the [rooms] it may turn out to stand in, by the size from which on it is chosen. [open] opens the folder; [each] is for the
+     * things in it, and a touch adds which (Widgets.things). [screen]: how many pixels the phone has, for a widget may hold about one and a half of them in pictures.
      */
-    @RequiresApi(31) fun views(c: Context, f: Folder, rooms: List<Room>, density: Float, screen: Int, ink: Int, open: PendingIntent): List<Pair<Room, RemoteViews>> {
+    @RequiresApi(31) fun views(c: Context, f: Folder, rooms: List<Room>, density: Float, screen: Int, ink: Int, open: PendingIntent, each: PendingIntent, key: String): List<Pair<Room, RemoteViews>> {
         // drawn once for all of them
         val plans = rooms.map { set(it.w, it.h) }; val first = plans.first()
         val seen = things(f, first, density, ink, screen * 4.4f); val order = lines(seen.size)
@@ -153,8 +154,8 @@ class Rows(j: JSONObject) {
             // what is left over stands at the end, and opens the folder as well
             val rest = room - l.size * tall
             val items = RemoteViews.RemoteCollectionItems.Builder().setHasStableIds(true).setViewTypeCount(1)
-            l.forEachIndexed { i, q -> items.addItem(i.toLong(), line(c, tall * k, q, k)) }
-            if (rest > .5f) items.addItem(1_000_001, line(c, rest * k, emptyList(), k))
+            l.forEachIndexed { i, q -> items.addItem(i.toLong(), line(c, f, tall * k, q, k, key)) }
+            if (rest > .5f) items.addItem(1_000_001, line(c, f, rest * k, emptyList(), k, key))
             r to RemoteViews(c.packageName, if (!side) R.layout.folder_down else if (times < 1.5f) (if (rtl(f)) R.layout.folder_soft_rtl else R.layout.folder_soft_ltr) else if (rtl(f)) R.layout.folder_side_rtl else R.layout.folder_side_ltr).apply {
                 // always, also when it is what the layout says: the home screen dresses the same list again, and what was told of it before stays
                 if (side && Build.VERSION.SDK_INT >= 34) { setFloat(R.id.list, "setScaleX", 1 / times); setFloat(R.id.list, "setScaleY", 1 / times) }
@@ -165,7 +166,7 @@ class Rows(j: JSONObject) {
                     tell(wide, r.w) { v, u -> setViewLayoutWidth(R.id.list, v, u) }; tell(high, r.h) { v, u -> setViewLayoutHeight(R.id.list, v, u) }
                 }
                 setRemoteAdapter(R.id.list, items.build())
-                setPendingIntentTemplate(R.id.list, open)
+                setPendingIntentTemplate(R.id.list, each)
                 setOnClickPendingIntent(R.id.face, open)
                 setContentDescription(R.id.list, f.name())
             }

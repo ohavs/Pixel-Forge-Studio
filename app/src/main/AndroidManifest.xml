@@ -107,15 +107,6 @@
             android:taskAffinity=""
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|keyboard|keyboardHidden|locale|layoutDirection|fontScale|assetsPaths"
             android:theme="@style/Folder" />
-        <!-- A touch on one of several apps of a widget passes here. -->
-        <activity
-            android:name=".widget.HopActivity"
-            android:exported="false"
-            android:excludeFromRecents="true"
-            android:launchMode="singleTask"
-            android:taskAffinity=""
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|keyboard|keyboardHidden|locale|layoutDirection|fontScale|assetsPaths"
-            android:theme="@style/Folder" />
         <!-- A list, habits or a note, opened over the home screen. -->
         <activity
             android:name=".widget.PageActivity"
@@ -131,9 +122,10 @@
             android:name=".widget.VistaActivity"
             android:exported="false"
             android:excludeFromRecents="true"
-            android:noHistory="true"
+            android:launchMode="singleTask"
             android:taskAffinity=""
-            android:theme="@android:style/Theme.NoDisplay" />
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|keyboard|keyboardHidden|locale|layoutDirection|fontScale|assetsPaths"
+            android:theme="@style/Folder" />
         <!-- The photographs of a widget over the whole screen. -->
         <activity
             android:name=".widget.PhotoActivity"

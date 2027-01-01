@@ -1,5 +1,5 @@
 // From one app straight to another: home, and a finger on the next thing while the first one is still on its way out. What stands in front in the end is asked of the system.
-// Three grounds: icons of the home screen itself (what the phone does without us), two areas of one widget, and two things of the invisible folder.
+// Two grounds: a pane of glass with an area of its own, and two things of the invisible folder.
 // App lab with script: hop.cjs
 const {execFileSync}=require('child_process'),fs=require('fs');
 const adb=(...a)=>execFileSync('adb',a,{maxBuffer:1e8,timeout:60000}),sh=c=>adb('shell',c).toString(),wait=ms=>new Promise(r=>setTimeout(r,ms)),P='com.ohav.pixelforge',shot=n=>fs.writeFileSync(`shots/s-${n}.png`,adb('exec-out','screencap','-p'));
@@ -12,14 +12,14 @@ const top=()=>(sh('dumpsys activity activities | grep -E "topResumedActivity" ||
  sh('cmd overlay enable com.android.internal.systemui.navbar.gestural');await wait(2500);
  sh('wm size 540x1200; wm density 210');await wait(5000);const [W,H]=[540,1200];
  const place=async(id,shape)=>{sh(`am start -n ${P}/.MainActivity`);await wait(2500);await p.evaluate(([id,shape])=>{HALL.close(true);APP.setTab('widget');HALL.design(id,shape)},[id,shape]);await wait(1800);await p.evaluate(()=>{$('b-send').click()});await press(/^(add|הוספ)/i);await wait(5000)};
- await place('w-void','wide');await place('w-dwx','wide');
- const apps=await p.evaluate(async()=>{await HALL.sync();const m=S.wid.find(m=>m.on&&m.face.d==='w-dwx'),l=await ZONES.load(),q=['com.android.settings/','com.google.android.deskclock/'].map(k=>l.find(a=>a.p.startsWith(k)));m.face.ar=q.map((q,i)=>({x:i*.5,y:0,w:.5,h:1,a:'app:'+q.p+'|'+q.n}));await WIDGET.refresh(m);return q.map(q=>q.p)});console.log('areas',apps.join(' '),await p.evaluate(()=>JSON.stringify(VOID.of(S.wid.find(m=>m.on&&m.face.d==='w-void').face.fold))));
+ const glass='w-gclk';
+ await place('w-void','wide');await place(glass,'wide');
+ const apps=await p.evaluate(async id=>{await HALL.sync();const m=S.wid.find(m=>m.on&&m.face.d===id),l=await ZONES.load(),q=['com.android.settings/','com.google.android.deskclock/'].map(k=>l.find(a=>a.p.startsWith(k))),go=q=>'app:'+q.p+'|'+q.n;m.face.go={all:go(q[0])};m.face.ar=[{x:.5,y:0,w:.5,h:1,a:go(q[1])}];await WIDGET.refresh(m);return q.map(q=>q.p)},glass);console.log('glass',glass,apps.join(' '),await p.evaluate(()=>JSON.stringify(VOID.of(S.wid.find(m=>m.on&&m.face.d==='w-void').face.fold))));
  sh('input keyevent KEYCODE_HOME');await wait(3000);shot('hop');const l=nodes(dump()),grounds={};
- const hot=l.filter(n=>/launcher/.test(n.pkg)&&n.text&&n.y>850&&n.b[3]-n.b[1]<200);if(hot.length>1)grounds.icons=hot.slice(0,2);
- const w=l.filter(n=>/:id\/tap\dgo$/.test(n.id));if(w.length>1)grounds.areas=w.slice(0,2);
+ const w=l.find(n=>/:id\/tap\dgo$/.test(n.id)),w0=w&&l.filter(n=>/:id\/face$/.test(n.id)&&n.b[0]<w.b[0]&&n.b[1]<=w.b[1]+4&&n.b[3]>=w.b[3]-4)[0];if(w0)grounds.glass=[{...w0,says:'the widget',x:w0.b[0]+(w0.b[2]-w0.b[0])*.25|0},{...w,says:'its area'}];
  const f=l.filter(n=>/:id\/thing\d$/.test(n.id)&&n.says);if(f.length>1)grounds.folder=f.slice(0,2);
  console.log(Object.entries(grounds).map(([k,v])=>k+': '+v.map(n=>`${n.says||n.text||n.id}@${n.x},${n.y}`).join(' | ')).join('\n'));
- const home={swipe:'input swipe 270 1196 270 560 120',key:'input keyevent KEYCODE_HOME'},only=(process.env.GROUNDS||'folder,areas').split(',');
+ const home={swipe:'input swipe 270 1196 270 560 120',key:'input keyevent KEYCODE_HOME'},only=(process.env.GROUNDS||'folder,glass').split(',');
  // who got the screen, one after the other, in milliseconds from the moment the finger fell
  const tale=()=>{const l=[...sh('logcat -d -b main,system,events -v epoch | grep -E "HOPTAP|Rega .*hop:|wm_set_resumed_activity|wm_task_to_front|START u0|ecents.*(cancel|finishInner)|wm_create_activity|wm_finish_activity|ackground activity|BAL_BLOCK" || true').matchAll(/^\s*(\d+\.\d+)\s.*?(HOPTAP|hop:|wm_set_resumed_activity|wm_task_to_front|wm_create_activity|wm_finish_activity|START u0|ackground activity|cancel|finishInner)(.*)$/gm)].filter(m=>!/calling|Queuing|Completing/.test(m[3])),z=l.find(m=>m[2]==='HOPTAP'),t0=z?+z[1]:+(l[0]||[0,0])[1];
   return l.filter(m=>m[2]!=='HOPTAP').map(m=>`${Math.round((m[1]-t0)*1000)} ${m[2].replace('wm_','').replace('_activity','')} ${((m[3].match(/cmp=([^ }]+)/)||m[3].match(/([\w.]+\/[\w.$]+)/)||[0,m[3].slice(0,70)])[1]).replace(/^.*\//,'')}`).join(' > ').slice(0,1300)};
