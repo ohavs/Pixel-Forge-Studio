@@ -10,17 +10,18 @@ const top=()=>(sh('dumpsys activity activities | grep -m1 -E "topResumedActivity
 (async()=>{let bad=0;
  const pid=sh('pidof '+P).trim().split(' ')[0];adb('forward','tcp:9333','localabstract:webview_devtools_remote_'+pid);const p=await require('./page.cjs')(9333,()=>bad++);for(let i=0;i<60&&!await p.evaluate(()=>document.title==='ready');i++)await wait(400);
  sh('cmd overlay enable com.android.internal.systemui.navbar.gestural');await wait(2500);
+ sh('wm size 540x1200; wm density 210');await wait(5000);const [W,H]=[540,1200];
  const place=async(id,shape)=>{sh(`am start -n ${P}/.MainActivity`);await wait(2500);await p.evaluate(([id,shape])=>{HALL.close(true);APP.setTab('widget');HALL.design(id,shape)},[id,shape]);await wait(1800);await p.evaluate(()=>{$('b-send').click()});await press(/^(add|הוספ)/i);await wait(5000)};
  await place('w-void','wide');await place('w-dwx','wide');
  const apps=await p.evaluate(async()=>{await HALL.sync();const m=S.wid.find(m=>m.on&&m.face.d==='w-dwx'),l=await ZONES.load(),q=['com.android.settings/','com.google.android.deskclock/'].map(k=>l.find(a=>a.p.startsWith(k)));m.face.ar=q.map((q,i)=>({x:i*.5,y:0,w:.5,h:1,a:'app:'+q.p+'|'+q.n}));await WIDGET.refresh(m);return q.map(q=>q.p)});console.log('areas',apps.join(' '));
  sh('input keyevent KEYCODE_HOME');await wait(3000);shot('hop');const l=nodes(dump()),grounds={};
- const hot=l.filter(n=>/launcher/.test(n.pkg)&&n.text&&n.y>1700&&n.b[3]-n.b[1]<400);if(hot.length>1)grounds.icons=hot.slice(0,2);
+ const hot=l.filter(n=>/launcher/.test(n.pkg)&&n.text&&n.y>850&&n.b[3]-n.b[1]<200);if(hot.length>1)grounds.icons=hot.slice(0,2);
  const w=l.filter(n=>/:id\/tap\dgo$/.test(n.id));if(w.length>1)grounds.areas=w.slice(0,2);
  const f=l.filter(n=>/:id\/thing\d$/.test(n.id)&&n.says);if(f.length>1)grounds.folder=f.slice(0,2);
  console.log(Object.entries(grounds).map(([k,v])=>k+': '+v.map(n=>`${n.says||n.text||n.id}@${n.x},${n.y}`).join(' | ')).join('\n'));
- const home={swipe:'input swipe 540 2390 540 1300 110',key:'input keyevent KEYCODE_HOME'},only=(process.env.GROUNDS||'areas,folder,icons').split(',');
+ const home={swipe:'input swipe 270 1196 270 560 120',key:'input keyevent KEYCODE_HOME'},only=(process.env.GROUNDS||'areas,folder,icons').split(',');
  // who got the screen, one after the other, in milliseconds from the moment the finger fell
- const tale=()=>{const l=[...sh('logcat -d -b main,system,events -v epoch | grep -E "HOPTAP|wm_set_resumed_activity|wm_task_to_front|START u0|ecents.*(cancel|merge|finishInner)|wm_create_activity" || true').matchAll(/^\s*(\d+\.\d+)\s.*?(HOPTAP|wm_set_resumed_activity|wm_task_to_front|wm_create_activity|START u0|cancel|merge|finishInner)(.*)$/gm)],z=l.find(m=>m[2]==='HOPTAP'),t0=z?+z[1]:+(l[0]||[0,0])[1];
+ const tale=()=>{const l=[...sh('logcat -d -b main,system,events -v epoch | grep -E "HOPTAP|wm_set_resumed_activity|wm_task_to_front|START u0|ecents.*(cancel|finishInner)|wm_create_activity|wm_finish_activity|ackground activity|BAL_BLOCK" || true').matchAll(/^\s*(\d+\.\d+)\s.*?(HOPTAP|wm_set_resumed_activity|wm_task_to_front|wm_create_activity|wm_finish_activity|START u0|ackground activity|cancel|finishInner)(.*)$/gm)].filter(m=>!/calling|Queuing|Completing/.test(m[3])),z=l.find(m=>m[2]==='HOPTAP'),t0=z?+z[1]:+(l[0]||[0,0])[1];
   return l.filter(m=>m[2]!=='HOPTAP').map(m=>`${Math.round((m[1]-t0)*1000)} ${m[2].replace('wm_','').replace('_activity','')} ${((m[3].match(/cmp=([^ }]+)/)||m[3].match(/([\w.]+\/[\w.$]+)/)||[0,m[3].slice(0,70)])[1]).replace(/^.*\//,'')}`).join(' > ').slice(0,900)};
  try{sh('wm shell protolog enable-text WM_SHELL_RECENTS_TRANSITION; wm shell protolog enable-logcat WM_SHELL_RECENTS_TRANSITION')}catch(e){}
  const launcher=()=>/launcher/i.test(top()),back=async()=>{if(!launcher()){sh('input keyevent KEYCODE_HOME');await wait(2000)}};
@@ -28,7 +29,9 @@ const top=()=>(sh('dumpsys activity activities | grep -m1 -E "topResumedActivity
   // what each of them opens when nobody hurries. HOME on the home screen itself would turn to its first page
   const own=[];for(const n of two){await back();sh(`input tap ${n.x} ${n.y}; sleep 3`);own.push(top())}
   console.log(`${k}: ${own.join('  |  ')}`);if(own[0].split('/')[0]===own[1].split('/')[0]||own.some(o=>/launcher/i.test(o))){console.log('not two apps');shot('hop-'+k);bad++;continue}
-  let at=1;for(const [how,go] of Object.entries(home))for(const d of (process.env.WAITS||'0.1,0.25,0.4,0.6,0.9').split(',')){const to=1-at,n=two[to];
-   sh(`logcat -b all -c; ${go}; sleep ${d}; log -t HOPTAP x; input tap ${n.x} ${n.y}; sleep 2`);const t=top(),now=t.split('/')[0],ok=now===own[to].split('/')[0],same=now===own[at].split('/')[0];
-   console.log(`  ${k} ${how} +${d}s: ${ok?'ok':same?'THE SAME APP AGAIN':'stayed at '+t}  ${tale()}`);if(!ok)bad++;if(ok)at=to;else if(!same){await back();sh(`input tap ${n.x} ${n.y}; sleep 2.5`);at=to}}await back()}
+  // three things can go wrong, and only the last is about who opens what: the swipe did not leave the app, the touch fell on a home screen that hears nothing yet, or it was heard and something else stands there
+  const sum={right:0,wrong:0,unheard:0,noswipe:0};let at=1;for(const [how,go] of Object.entries(home))for(const d of (process.env.WAITS||(how==='key'?'0.5,0.8,1.2':'0.15,0.3,0.45,0.6,0.8,0.3,0.45,0.6')).split(',')){const to=1-at,n=two[to];
+   sh(`logcat -b all -c; ${go}; sleep ${d}; log -t HOPTAP x; input tap ${n.x} ${n.y}; sleep 1.8`);const t=top(),now=t.split('/')[0],ok=now===own[to].split('/')[0],same=now===own[at].split('/')[0],l=tale(),heard=/(^|> )-?\d+ (START u0|create) (?!\.NexusLauncher)/.test(l),what=ok?'right':heard?'wrong':same?'noswipe':'unheard';sum[what]++;
+   console.log(`  ${k} ${how} +${d}s: ${what}${ok?'':same?' (the same app again)':' ('+t+')'}  ${what==='wrong'||process.env.ALL?l:l.slice(0,160)}`);if(ok)at=to;else if(!same){await back();sh(`input tap ${n.x} ${n.y}; sleep 2`);at=to}}
+  console.log(`${k}: ${JSON.stringify(sum)}`);bad+=sum.wrong;await back()}
  console.log(bad?bad+' bad':'all good');process.exit(bad?1:0)})().catch(e=>{console.log('FAILED',e.message);process.exit(1)});
