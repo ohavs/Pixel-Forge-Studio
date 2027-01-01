@@ -18,11 +18,17 @@ const top=()=>(sh('dumpsys activity activities | grep -m1 -E "topResumedActivity
  const w=l.filter(n=>/:id\/tap\dgo$/.test(n.id));if(w.length>1)grounds.areas=w.slice(0,2);
  const f=l.filter(n=>/:id\/thing\d$/.test(n.id)&&n.says);if(f.length>1)grounds.folder=f.slice(0,2);
  console.log(Object.entries(grounds).map(([k,v])=>k+': '+v.map(n=>`${n.says||n.text||n.id}@${n.x},${n.y}`).join(' | ')).join('\n'));
- const home={swipe:'input swipe 540 2390 540 1300 110',key:'input keyevent KEYCODE_HOME'};
- for(const [k,two] of Object.entries(grounds)){
-  // what each of them opens when nobody hurries
-  const own=[];for(const n of two){sh(`input keyevent KEYCODE_HOME; sleep 2; input tap ${n.x} ${n.y}; sleep 3`);own.push(top())}
-  console.log(`${k}: ${own.join('  |  ')}`);if(own[0].split('/')[0]===own[1].split('/')[0]||own.some(o=>/launcher/i.test(o))){console.log('not two apps');bad++;continue}
-  let at=1;for(const [how,go] of Object.entries(home))for(const d of (process.env.WAITS||'0,0.1,0.2,0.35,0.6,1').split(',')){const to=1-at,n=two[to];sh('logcat -c');sh(`${go}; sleep ${d}; input tap ${n.x} ${n.y}; sleep 2.2`);const t=top(),ok=t.split('/')[0]===own[to].split('/')[0];
-   console.log(`  ${k} ${how} +${d}s: ${ok?'ok':'WRONG, '+(t.split('/')[0]===own[at].split('/')[0]?'the same app again':t)}`);if(!ok){bad++;console.log(sh('logcat -d -v time | grep -E "START u0|wm_task_to_front|ecents.*(ancel|merge)|Background activity|ActivityTaskManager" | tail -8 | cut -c1-260 || true'));if(t.split('/')[0]!==own[at].split('/')[0]){sh(`input keyevent KEYCODE_HOME; sleep 2; input tap ${n.x} ${n.y}; sleep 2.5`)}else continue}at=to}}
+ const home={swipe:'input swipe 540 2390 540 1300 110',key:'input keyevent KEYCODE_HOME'},only=(process.env.GROUNDS||'areas,folder,icons').split(',');
+ // who got the screen, one after the other, in milliseconds from the moment the finger fell
+ const tale=()=>{const l=[...sh('logcat -d -b main,system,events -v epoch | grep -E "HOPTAP|wm_set_resumed_activity|wm_task_to_front|START u0|ecents.*(cancel|merge|finishInner)|wm_create_activity" || true').matchAll(/^\s*(\d+\.\d+)\s.*?(HOPTAP|wm_set_resumed_activity|wm_task_to_front|wm_create_activity|START u0|cancel|merge|finishInner)(.*)$/gm)],z=l.find(m=>m[2]==='HOPTAP'),t0=z?+z[1]:+(l[0]||[0,0])[1];
+  return l.filter(m=>m[2]!=='HOPTAP').map(m=>`${Math.round((m[1]-t0)*1000)} ${m[2].replace('wm_','').replace('_activity','')} ${((m[3].match(/cmp=([^ }]+)/)||m[3].match(/([\w.]+\/[\w.$]+)/)||[0,m[3].slice(0,70)])[1]).replace(/^.*\//,'')}`).join(' > ').slice(0,900)};
+ try{sh('wm shell protolog enable-text WM_SHELL_RECENTS_TRANSITION; wm shell protolog enable-logcat WM_SHELL_RECENTS_TRANSITION')}catch(e){}
+ const launcher=()=>/launcher/i.test(top()),back=async()=>{if(!launcher()){sh('input keyevent KEYCODE_HOME');await wait(2000)}};
+ for(const k of only){const two=grounds[k];if(!two){console.log(k+': not found');bad++;continue}
+  // what each of them opens when nobody hurries. HOME on the home screen itself would turn to its first page
+  const own=[];for(const n of two){await back();sh(`input tap ${n.x} ${n.y}; sleep 3`);own.push(top())}
+  console.log(`${k}: ${own.join('  |  ')}`);if(own[0].split('/')[0]===own[1].split('/')[0]||own.some(o=>/launcher/i.test(o))){console.log('not two apps');shot('hop-'+k);bad++;continue}
+  let at=1;for(const [how,go] of Object.entries(home))for(const d of (process.env.WAITS||'0.1,0.25,0.4,0.6,0.9').split(',')){const to=1-at,n=two[to];
+   sh(`logcat -b all -c; ${go}; sleep ${d}; log -t HOPTAP x; input tap ${n.x} ${n.y}; sleep 2`);const t=top(),now=t.split('/')[0],ok=now===own[to].split('/')[0],same=now===own[at].split('/')[0];
+   console.log(`  ${k} ${how} +${d}s: ${ok?'ok':same?'THE SAME APP AGAIN':'stayed at '+t}  ${tale()}`);if(!ok)bad++;if(ok)at=to;else if(!same){await back();sh(`input tap ${n.x} ${n.y}; sleep 2.5`);at=to}}await back()}
  console.log(bad?bad+' bad':'all good');process.exit(bad?1:0)})().catch(e=>{console.log('FAILED',e.message);process.exit(1)});
