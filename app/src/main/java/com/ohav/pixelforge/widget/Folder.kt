@@ -33,7 +33,7 @@ class Folder(private val context: Context, private val key: String, private val 
     var scale = 1f
 
     val shut = j.optInt("lock") == 1
-    private val learns = j.optInt("learn") == 1
+    val learns = j.optInt("learn") == 1
     val rtl = j.optBoolean("rtl", true)
     /** How it is set out in the widget, when that is a list of its own (Rows.kt). */
     val grid: JSONObject? = j.optJSONObject("grid")

@@ -204,8 +204,10 @@ object Widgets {
                 }
                 views.setImageViewBitmap(R.id.face, picture)
                 (scene.folder?.aloud() ?: scene.page?.aloud() ?: scene.photos?.aloud() ?: scene.world?.aloud() ?: scene.song?.aloud() ?: name(tree)).takeIf { it.isNotEmpty() }?.let { views.setContentDescription(R.id.face, it) }
-                views.setOnClickPendingIntent(R.id.face, if (window) Vista.touch(c, id, key, scene.acts(scene.open), known) else press(c, scene.acts(scene.open), key) ?: press(c, "EDIT", key))
-                areas(c, views, w to h, scene, key, !window || known)
+                // one that opens several apps is the one where a finger comes back right after the first
+                val many = (scene.taps.map { it.second } + scene.open).map(scene::acts).filter(::leads).distinct().size > 1
+                views.setOnClickPendingIntent(R.id.face, if (window) Vista.touch(c, id, key, scene.acts(scene.open), known) else press(c, scene.acts(scene.open), key, many) ?: press(c, "EDIT", key))
+                areas(c, views, w to h, scene, key, !window || known, many)
                 return views
             }
             // where it stands was learned from a touch, and with it how large it is
@@ -240,19 +242,26 @@ object Widgets {
     private fun name(tree: JSONObject) = tree.optJSONObject("meta")?.optString("name").orEmpty()
 
     /** Lays invisible buttons over the parts that open other apps. The picture stands in the middle of the widget, so by the [shape] of the place it may leave a border. */
-    private fun areas(c: Context, v: RemoteViews, shape: Pair<Float, Float>, scene: Scene, key: String, open: Boolean) {
+    private fun areas(c: Context, v: RemoteViews, shape: Pair<Float, Float>, scene: Scene, key: String, open: Boolean, many: Boolean) {
         val own = scene.width / scene.height.toFloat()
         val place = if (shape.first > 0 && shape.second > 0) shape.first / shape.second else own
         val (sw, sh) = if (place > own) own / place to 1f else 1f to place / own
         fun x(q: Float) = (1 - sw) / 2 + q / scene.width * sw
         // what reaches the edge of the picture above or below reaches the edge of the place too
         fun y(q: Float) = if (q <= .5f) 0f else if (q >= scene.height - .5f) 1f else (1 - sh) / 2 + q / scene.height * sh
-        Spots.lay(v, if (open) scene.taps.mapNotNull { (r, a) -> press(c, scene.acts(a), key)?.let { RectF(x(r.left), y(r.top), x(r.right), y(r.bottom)) to it } }.takeLast(Spots.many) else emptyList())
+        Spots.lay(v, if (open) scene.taps.mapNotNull { (r, a) -> press(c, scene.acts(a), key, many)?.let { RectF(x(r.left), y(r.top), x(r.right), y(r.bottom)) to it } }.takeLast(Spots.many) else emptyList())
     }
 
-    /** Null when nothing on this phone answers to the action. */
-    internal fun press(c: Context, a: String, key: String): PendingIntent? {
+    /** Is it another app that this opens, and not something of ours or something that is done in its place. */
+    private fun leads(a: String) = a == "SONG:OPEN" || a != "KEY:TORCH" && a != "KEY:SOUND" && (listOf("app:", "go:", "KEY:", "EVENT:").any(a::startsWith) || a in APPS)
+    private val APPS = setOf("MUSIC_PLAYER", "MESSAGE", "PHONE", "ALARM", "CALENDAR", "EVENT", "PLACE", "WEATHER", "BATTERY_STATUS", "STORAGE", "SETTINGS")
+
+    /** Null when nothing on this phone answers to the action. [many]: the widget opens other apps too, and this one is opened by way of Hop.kt. */
+    internal fun press(c: Context, a: String, key: String, many: Boolean = false): PendingIntent? {
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        if (many && leads(a)) return runCatching { target(c, a) }.getOrNull()?.let {
+            PendingIntent.getActivity(c, (a + key).hashCode(), Intent(c, HopActivity::class.java).setAction("$a@$key").putExtra("go", a).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION), flags)
+        }
         // "nothing" still has to take the touch, or the picture under it would
         if (a == "NONE") return PendingIntent.getBroadcast(c, 0, Intent(c, WidgetTick::class.java).setAction("NONE"), flags)
         if (a.startsWith("TICK:")) return PendingIntent.getBroadcast(c, (a + key).hashCode(), Intent(c, WidgetTick::class.java).setAction("$a@$key").putExtra("key", key).putExtra("tick", a.substring(5)).addFlags(Intent.FLAG_RECEIVER_FOREGROUND), flags)
@@ -280,6 +289,7 @@ object Widgets {
 
     fun target(c: Context, a: String): Intent? {
         if (a.startsWith("KEY:")) return Keys.target(c, a.substring(4))
+        if (a == "SONG:OPEN") return Music.open(c)
         fun app(category: String) = Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, category)
         if (a.startsWith("app:")) {
             val part = ComponentName.unflattenFromString(a.substring(4)) ?: return null
