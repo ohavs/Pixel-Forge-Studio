@@ -13,6 +13,9 @@ on:
         description: run whose apps to drive, instead of building
       script:
         description: a script of tools/lab to run on the phone instead of the whole tour
+      sdk:
+        description: the Android of the phone, as its image is called (35, 36.1, 37.0)
+        default: '35'
       gauge:
         description: only the watch, only how often it draws (needs "from")
 
@@ -20,7 +23,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: app-lab-${{ github.ref }}-${{ inputs.script }}${{ inputs.gauge }}
+  group: app-lab-${{ github.ref }}-${{ inputs.script }}${{ inputs.gauge }}-${{ inputs.sdk || '35' }}
   cancel-in-progress: false
 
 jobs:
@@ -87,7 +90,7 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           (sudo apt-get -qq install -y ffmpeg > /dev/null) &
           mkdir -p $ANDROID_AVD_HOME
-          IMG="system-images;android-35;${{ matrix.image }};x86_64"; SM=$ANDROID_HOME/cmdline-tools/latest/bin
+          IMG="system-images;android-${{ inputs.sdk || '35' }};${{ matrix.image }};x86_64"; SM=$ANDROID_HOME/cmdline-tools/latest/bin
           yes | $SM/sdkmanager "emulator" "platform-tools" "$IMG" > /dev/null
           echo no | $SM/avdmanager create avd -n phone -k "$IMG" -d pixel_7 --force
           wait
